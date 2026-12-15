@@ -7,6 +7,7 @@ research/ecbench_open_questions_20261014/native-publish/target/
 !research/ecbench_open_questions_20261014/locked/Cargo.lock
 !research/ecbench_leads_20261015/decimal-reference/Cargo.lock
 research/ecbench_leads_20261015/decimal-reference/target/
+research/xedni_bounded_target_link_20261211/native/target/
 !ecc2k130/dp-ingest/Cargo.lock
 !research/ic_candidate_tournament_20260915/goal_20260924/native-f5-control-v1/build-validation-v1/data/Cargo.lock
 
@@ -175,3 +176,11 @@ target-rootfind-floor/
 
 # special-j solving-degree study build dir
 research/special_j_solving_degree_20261202/tool/target/
+
+research/prime_pdp_relation_speedup_20261211/native/target/
+research/four_faces_lifting_20261214/target/
+
+# PDP cold-lane build output: >1MiB executables under target/release/build/*/out/
+# belong in the store or nowhere (artifacts policy); tracked small build
+# metadata (fingerprints, .d, rlib/rmeta) is unaffected. T-551, 2026-12-12.
+research/*/native/target/release/build/*/out/

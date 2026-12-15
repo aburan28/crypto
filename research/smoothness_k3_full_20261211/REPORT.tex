@@ -1,0 +1,163 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=27pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006A68}
+\definecolor{ink}{HTML}{172F44}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Two counterexamples and the full height balls on the original K3}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[1]{{\LARGE\sffamily\bfseries\color{ink}#1}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\MW}{\operatorname{MW}}
+\newcommand{\pair}[2]{\langle #1,#2\rangle}
+\begin{document}
+\titleline{The planted lattice misses height-four sections}
+\textsf{Original elliptic K3 \quad $\F_{1021}(s)$ \quad seed 20261205 \quad fibre $s=0$}
+
+For a section group $G$ write $\mu_G(Q)=\min_{P\in G,\,P(0)=Q}h(P)$, taking $+\infty$ for an empty fibre. The planted rank-nine group $L$ gives a strict subset of the full rational image at each cap tested. Here $M=E(\F_{1021}(s))$. The full calculation uses the Tate theorem for K3 surfaces and the Artin--Tate formula. The two counterexamples below can be checked independently of those theorems.
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Cap & Classes in $L$ & Classes in $M$ & Points from $L$ & Points from $M$ & Gain\\
+\midrule
+4 &273 &309 &257 &287 &30\\
+6 &529 &937 &397 &629 &232\\
+8 &3587 &5509 &1025 &1061 &36\\
+\bottomrule
+\end{tabular}
+\end{center}
+Counts include the identity. Of 1,063 points only $(173,74)$ and $(173,947)$ have full minimum above eight. Finite records are producer-checked, \texttt{[pcc:unverified]}.
+
+\begin{center}
+{\small\sffamily\color{ink}Points covered out of 1,063 \qquad
+\textcolor{ink}{\rule{10pt}{6pt}} Planted \quad \textcolor{sea}{\rule{10pt}{6pt}} Additional}\\[4pt]
+\newcommand{\barpair}[2]{{\color{ink}\rule{#1pt}{7pt}}{\color{sea}\rule{#2pt}{7pt}}\hfill}
+\small\sffamily
+\begin{tabular}{@{}rlr@{}}
+Cap 4 & \makebox[265.75pt][l]{\barpair{64.25}{7.50}} & 287\\
+Cap 6 & \makebox[265.75pt][l]{\barpair{99.25}{58}} & 629\\
+Cap 8 & \makebox[265.75pt][l]{\barpair{256.25}{9}} & 1,061
+\end{tabular}
+\end{center}
+\head{Two short certificates}
+Use the ascending coefficients of the \href{https://github.com/isogeny-labs/crypto/blob/5d191776541a76c16aee164900edc8e30e2e72db/research/smoothness_k3_cold_20261211/positive.tsv}{original short model} $Y^2=X^3+A(s)X+B(s)$,
+\[
+\begin{aligned}
+ A&=[201,13,162,243,962,300,61,679,186],\\
+ B&=[86,75,252,517,19,67,743,479,731,616,975,145,645].
+\end{aligned}
+\]
+Set $Z=1$ in both cases. The priority witness $W$ and a second section $S$ are
+\[
+\begin{aligned}
+ X_W&=[0,626,924,569,976], &Y_W&=[370,969,576,29,56,26,323],\\
+ X_S&=[201,386,716,716,7], &Y_S&=[359,129,833,47,351,870,195].
+\end{aligned}
+\]
+Substitution gives zero residue in every coefficient. Equivalently, test 13 distinct arguments since the residue has degree at most 12. With $Z=1$ and degrees at most four and six these sections avoid the zero section $O$ everywhere, including infinity in the minimal chart. The discriminant has degree 24 and is squarefree, so the singular fibres are irreducible. Shioda's formula gives $h(P)=4+2P\cdot O$ for every nonzero section. Thus each witness has the smallest possible positive height.
+\[
+\begin{array}{c|cc}
+ Q & \mu_L(Q)&\mu_M(Q)\\\hline
+ (0,370)&8&4\\
+ (201,359)&>8&4
+\end{array}
+\]
+The second row alone disproves equality at all three caps. The first resolves the outside-image control for the planted cap of six. The planted exclusions follow from the enumeration on page 4 with the coefficient of $S$ fixed to zero. No inference from a solver timeout is used.
+
+\newpage
+\titleline{Recovering the surface and the low-height lattice}
+Write $\alpha=810+439s+110s^2$, $\beta=12s-s^2$, and $t=-\beta/\alpha$. The rational elliptic surface $R$ has short coefficients
+\[
+ a=[280,-256,-63,147,-387],\qquad b=[-70,46,141,-31,29,418,-501].
+\]
+The K3 surface $X$ is its degree-two pullback, with $A=\alpha^4a(t)$ and $B=\alpha^6b(t)$. The discriminant of $\beta+t\alpha$ in $s$ is $D=-319(t-96)(t-24)$. Its zeros are good fibres. The rational discriminant has twelve simple roots. The verifier checks these facts and compares the pullback with the \href{https://github.com/isogeny-labs/crypto/pull/7004}{original cubic pencil} via its binary quartic invariants.
+
+\head{The generators}
+The rational elliptic surface has geometric section lattice $E_8$, by the blowup description and the absence of reducible fibres. The eight polynomial sections $E_i$ in \texttt{ROOTS} have height Gram matrix $I+J$ on $R$, where $J$ is all ones. Its determinant is nine, so they span over $\mathbb Q$ and all geometric sections of $R$ are rational. Torsion vanishes by the height formula. The index-three extension consists exactly of coefficients $k_i/3$ with integral $k_i$ all congruent modulo three. Indeed integrality of pairings forces $(I+J)k=0\bmod 3$, and the resulting subgroup has the required index. Pullback doubles this pairing. Denote the inherited group by $U$. It is the fixed subgroup of the deck involution $\sigma$ by Galois descent.
+
+Let $N$ have coordinates $[768,158,588,567,600]$, $[529,143,728,359,682,60,684]$. This is the negative of the moving point on the original line $(149+s,347+3s)$. The verifier compares the quartic map at eight good arguments. The line section misses $O$ and has height four. Distinct height-four sections have intersection at most six, since their difference has height at most sixteen. Hence the comparisons identify it. The conjugate belongs to $U+\Z N$ since the trace is inherited. This gives exactly the planted group.
+
+\head{A second direction}
+For $A_1=N-\sigma N$ and $A_2=S-\sigma S$, define $K(v,w)=\pair{v}{w}/2$ on differences. Direct intersection gives
+\[
+ K(A_i,A_j)_{ij}=\begin{pmatrix}4&1\\1&4\end{pmatrix},\quad
+ \begin{aligned}\pair{N}{E_i}&=(-1,-2,-2,-2,-2,-2,-2,-2)_i,\\
+ \pair{S}{E_i}&=(-1,-1,-1,-1,-1,-1,-1,1)_i.\end{aligned}
+\]
+Indeed the intersection of two polynomial sections is the degree of the gcd of the coordinate differences plus their common order at infinity. Sections lie in the smooth locus, so these differences generate the diagonal ideal locally. The verifier checks the conjugates on eight smooth fibres using the same intersection bound. Here $\pair{N}{S}=1$.
+
+Their orthogonal projections off $U$ are $A_i/2$. Hence $L_{10}=U+\Z N+\Z S$ has determinant $2^8\cdot15/4=960$. Its saturation in $M$ equals itself. On $(1-\sigma)M$ the pairing $K$ is integral since $K(P-\sigma P,Q-\sigma Q)=\pair{P}{Q-\sigma Q}$. A squarefree determinant of 15 precludes a proper integral overlattice of the two differences in their span. Subtracting the corresponding combination of $N,S$ leaves an invariant section.
+\newpage
+\titleline{Bounding every remaining rational section}
+{\small
+The ten inherited classes of $H^2(R)$ contribute $(1-pT)^{10}$ to the K3 Frobenius determinant, $p=1021$. On the orthogonal complement of this nondegenerate pullback let $P(T)$ be the degree-12 determinant $\det(1-TF)$ for geometric Frobenius. For $q=p^n$, set
+\[
+ C_n=\sum_{t\in\mathbb P^1(\F_q)}\sum_{x\in\F_q}
+ \chi_q\big(D(t)(x^3+a(t)x+b(t))\big).
+\]
+At infinity use the leading coefficients of weights $2,4,6$. The cover has $1+\chi_q(D)$ points above each base point. Since the sum of $\chi_q(D)$ is zero, subtracting the two surface counts gives $C_n=\Tr(F^n)$ on this complement, including nodal fibres. Thus $P=\exp(-\sum C_nT^n/n)$.
+
+\head{Replaying the traces modulo $p^6$}
+Write $f=D(x^3+ax+b)$. On Teichmüller lifts put $V=\prod_{i=0}^{n-1}f(x^{p^i},t^{p^i})$, $u=V^{(p-1)/2}$. For a nonzero residue, $u$ reduces to its quadratic character by the norm formula. The polynomial $u\sum_{m=0}^5\binom{-1/2}{m}(u^2-1)^m$ lifts that sign modulo $p^6$ by the binomial series. For a zero residue all its odd powers vanish to sufficient order.
+
+For each odd power $r=1,3,\ldots,11$, put $k=r(p-1)/2$. Index a matrix by nonnegative pairs $v=(i,j)$ satisfying $2i\le3r$, $2i+j\le4r$. Put $M_{v,w}=[x,t]^{pv-w}f^k$, meaning coefficient extraction. Sum diagonal entries of $M^n$ with weight
+\[
+ (q-1+[i=0])\,(q-1+[j=0]+[2i+j=4r]).
+\]
+Indeed summing over nonzero lifts kills exponents outside $(q-1)\Z^2$. For a tuple of exponents $e_l$ of $f^k$, every cyclically rotated weighted sum $\sum p^l e_l$ is then divisible by $q-1$. Its quotient belongs to the index polygon by convexity. These quotients give the unique closed path with steps $pv-w$ (read the digits in reverse order). The two zero faces restore affine zeros. The top weighted face restores the $t=\infty$ chart, since there $x$ scales with weight two. This proves the trace algorithm in \texttt{traces.cpp}. The first trace also agrees with a direct sum.
+
+\head{Rank and determinant}
+Newton recurrence gives the first six coefficients, starting with the constant,
+\[
+ 1,\ -229,\ -1539668,\ 551451289,\ 563031766069,\ -1732173082138714 .
+\]
+Each is unique modulo $p^6$ by the checked bounds $|c_i|\le\binom{12}i p^i$. The middle coefficient is zero modulo $p^6$. Poincaré duality gives either sign of reciprocity. Positive sign would give $p^6P(1/p)\equiv620212504847407459\ne0\bmod p^6$, impossible since $A_1$ is rational. Negative sign forces the middle coefficient to vanish exactly. With $z=pT$,
+\[
+ pP(z/p)=(1-z)^3(1+z)R(z),\quad
+ R=[1021,1813,2118,2723,3370,2723,2118,1813,1021].
+\]
+The Tate theorem gives rational Picard rank 13 and Shioda--Tate gives $\operatorname{rank}M=11$. The Artin--Tate formula gives $|\disc M|\cdot|\operatorname{Br}(X)|=2R(1)=37440$ since the trivial lattice is unimodular, the torsion is zero, and $\chi(\mathcal O_X)=2$. The finite Brauer order is a square $m^2$ (Liu--Lorenzini--Raynaud, \emph{On the Brauer group of a surface}).
+}
+\newpage
+\titleline{Completeness, recognition and cost}
+Take $P_3$ generating $M/L_{10}$ and $A_3=(1-\sigma)P_3$. The rank-three integral Gram matrix of $K$ on $A_1,A_2,A_3$ has determinant $37440/(32m^2)=1170/m^2$, because the inherited determinant is $256$ and the three projected generators have Gram matrix $K/2$. Thus $m=1$ or $3$. For a last column $(x,y,z)$ the determinant is
+\[
+ 15z-4x^2+2xy-4y^2\equiv -(x-y)^2\pmod3.
+\]
+This excludes $130\equiv1\bmod3$. Hence $m=1$. The projection of $P_3$ perpendicular to $L_{10}$ has squared length $37440/960=39$. Every section outside $L_{10}$ therefore has height at least 39, proving completeness through eight.
+
+\head{Enumeration and independent query check}
+Write $P=\sum(k_i/3)E_i+rN+sS$ and $g_i=\pair{rN+sS}{E_i}$. Set $w_i=2k_i+3g_i-\sum_j g_j/3$. Completing the square gives
+\[
+ h(P)=2r^2+rs+2s^2+\frac{\sum_i w_i^2+(\sum_i w_i)^2}{18}.
+\]
+At cap eight, $|r|,|s|\le2$. For each common residue $k_i\bmod3$, enumerate the permitted $w_i$ in steps of six, pruning only by the sum of squares. Set $s=0$ for the planted calculation. Division by three after specialization is unique since the fibre order is 1,063.
+
+For each group the verifier also builds a lookup from all signed height-four labels, retaining coincident images. It checks that all labels through eight occur among unordered pair sums. After checking zero and single labels, it looks up $Q-b$ for each signed image $b$, checking the height of each labelled sum. An exact six ends the search. An eight is kept until all smaller possibilities are excluded. All 1,063 minima truncated at eight agree with direct enumeration for each group.
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Work across the fibre & Planted & Expanded\\\midrule
+Stored labels / distinct nonzero keys &272 / 256&308 / 286\\
+Setup group-add calls, including doubling and identity&10,854&12,260\\
+Direct membership probes &1,062&1,062\\
+Translated probes, each with one addition &187,553&148,154\\
+Pair heights checked &34,377&31,364\\
+Unordered pairs for the separate completeness check&37,128&47,586\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small
+The expanded test stores 36 more labels. Its earlier exits depend on this fixture and iteration order. Counts include label specialization from the supplied generators. The shifts reuse labels and store one negated point per label. The independent proof requires additional setup. Six matrices of orders 8, 45, 112, 209, 336 and 493 each require five matrix products. The largest matrix alone holds 243,049 residues. These are operation and storage counts for a fixed toy fixture.
+
+\textbf{Replay.} The \href{https://github.com/isogeny-labs/crypto/pull/7829}{study in PR \#7829} gives the Rust test, FLINT kernel, frozen trace rows and reproduction commands. An earlier standalone Python calculation supplied the reference rows. The native replay checks them and both coverage ledgers. See \href{https://arxiv.org/abs/0907.0298}{Schütt--Shioda} for heights, \href{https://arxiv.org/abs/1206.4002}{Charles} for Tate, and Milne, \emph{On a conjecture of Artin and Tate}, for the leading term.}
+\end{document}

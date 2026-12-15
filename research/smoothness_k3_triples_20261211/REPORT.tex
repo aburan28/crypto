@@ -1,0 +1,130 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Pair and triple height budgets on four elliptic K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/3bd1cf81d59d654034bf7e961e310e3fd03bfceb/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_triples_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 PAIRS AND TRIPLES \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\begin{document}
+\titleline{01 \quad RESULT}{Two letters now cover every reachable point}
+Allowing sums of three original sections as letters resolves all 1,732 exceptions from the \source{smoothness_k3_two_20261211/REPORT.pdf}{pair-only census}. The smallest common height cap for the full panel is \textbf{14}. The surface thresholds are 14, 8, 10 and 12 for fixtures 4, 5, 7 and 8.
+
+Give genuine pair sums a budget $P$ and genuine triple sums a separate budget $T$. A genuine triple needs three original factors even after all equalities in the section lattice. A budget of zero includes no added letters of that class. Old factors stay free. All answers attain the original minimum height above each point.
+
+\head{How many of the 1,732 points still fail?}
+\begin{center}
+\renewcommand{\arraystretch}{1.20}
+\begin{tabular}{@{}r|rrrrr@{}}
+ & \multicolumn{5}{c}{Triple cap $T$}\\
+Pair cap $P$ & 0 & 10 & 12 & 14 & 16\\
+\midrule
+0  & 1,732 & 1,732 & 1,182 & 460 & \cell{0}\\
+6  & 1,732 & 1,732 & 1,034 & 460 & \cell{0}\\
+8  & 1,732 & 1,730 & 1,002 & 248 & \cell{0}\\
+10 & 1,732 & 1,730 & 622 & 248 & \cell{0}\\
+12 & 1,732 & 1,730 & \textcolor{amber}{\textbf{122}} & \cell{0} & \cell{0}\\
+14 & 1,732 & 1,730 & 122 & \cell{0} & \cell{0}\\
+16 & 1,732 & 1,730 & 100 & \cell{0} & \cell{0}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Shaded cells cover the whole five-letter class. The \file{records/grid.tsv}{complete grid} includes every larger budget step. At $P=T=12$, all 122 misses are on fixture 4. Even unrestricted pairs leave 100 failures if $T$ stays at 12.
+
+\head{Two incomparable ways to cover this class}
+The exact minimal budgets are \textbf{$(0,16)$ and $(12,14)$}. At the first, every solution uses two triples. At the second, 460 points require a pair and a triple, 28 require two triples, and 1,244 allow either split. These counts are for signed targets, counting each point fixed by negation once.
+
+The second corner also covers every shorter class by the previous pair-only result. The first corner concerns just the five-letter obstruction. No extrapolation to the shorter classes at zero pair budget is needed.
+
+{\small\texttt{[pcc:unverified]} throughout. These finite computations imply no minimum dictionary size, general smoothness or speedup.}
+\newpage
+\titleline{02 \quad PROOF}{Two types of split exhaust the possibilities}
+The \source{smoothness_k3_panel_20261211/README.md}{rank certificates} identify full rational section lattices on four \source{smoothness_k3_20261206/fixtures.tsv}{frozen models}. For a smooth parameter $s$ let $\sigma_s$ denote specialization. Let $M_s(Q)$ consist of all lattice labels of minimum height above a reachable point $Q$. The old length of $Q$ is the shortest old word over this entire set.
+
+\head{Exact letter classes}
+The old dictionary $D$ contains all 272 signed height-four sections and also the original $\pm S$ of height eight on fixture 7. Put
+\[
+ B=(D+D)\setminus(D\cup\{0\}),\qquad
+ C=(D+B)\setminus(B\cup D\cup\{0\}).
+\]
+Every label of shortest length three splits into an old letter and a genuine pair. Otherwise two of its factors could collapse to a single old letter or zero. Conversely every element of $C$ has an explicit three-factor construction and was excluded from all shorter classes. The \rust{three/triples.rs}{builder} deduplicates signed labels, orders positive representatives by height and then lexicographically, and permits both signs. Repetition is allowed.
+
+\head{Pointwise frontier}
+If $Q$ has old length five, any split with fewer than five old factors contradicts minimality of that length. Thus one letter must lie in $C$ and the other in $B$ or $C$. Grouping an old five-letter optimum into blocks of two and three proves unrestricted feasibility. For each $v\in M_s(Q)$ record the costs
+\[
+\begin{array}{ll}
+(h(x),h(y)) & x\in B,\ y=v-x\in C,\\
+(0,\max\{h(x),h(y)\}) & x\in C,\ y=v-x\in C .
+\end{array}
+\]
+Each recorded pair supplies a construction. Every admissible construction dominates a recorded cost coordinatewise. Taking the minimal elements gives the exact Pareto frontier. We retain both class frontiers separately so a cheaper solution of the other type cannot hide a feasible split.
+
+\head{Completeness of the search}
+The native pass looks up complementary labels using a linear radix-64 key. Each old coordinate has magnitude at most three. Each side of an equality between a target and two letters has coordinates bounded by 30, checked for targets and at most 18 for the sum. Differences below 64 preclude carries between equal encodings. In the two-triple loop, once a solution has cost $t$, subsequent first letters of height at least $t$ cannot improve it. This pruning is local to that split type.
+\newpage
+\titleline{03 \quad SHARPNESS}{What happens on the other 152 million points?}
+The \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{original census} covers 21,492 smooth rational fibres, including infinity. Of 152,076,755 reachable points, the earlier pair alphabet handles 152,075,023. At equal caps, adding triples cannot improve \emph{any} of their individual optimal caps. Indeed the first genuine triple on each surface costs at least the previous largest finite cap there.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ID & First triple & Old finite max & Five-letter points & Their cap & All points\\
+\midrule
+\file{records/sizes-4.tsv}{4}&12&12&1,614&14&14\\
+\file{records/sizes-5.tsv}{5}&12&8&0&---&8\\
+\file{records/sizes-7.tsv}{7}&10&10&2&10&10\\
+\file{records/sizes-8.tsv}{8}&12&12&116&12&12\\
+\bottomrule
+\end{tabular}
+\end{center}
+We also tested every remaining old three- or four-letter point one step below the previous finite maximum. The respective caps were 10, 6, 8 and 10. The \file{checks.txt}{residual counts} by old length were $(84,4374)$, $(10,0)$, $(250,316)$ and $(18,350)$. Every one failed. Combining the two classes proves the exact all-point thresholds in the last column.
+
+\head{Recovering all the lifts}
+The \rust{three/triples/inputs.rs}{input pass} reads the signed orbit records from the previous census. Above height 18 it recovers the full tie lists. At lower heights it runs the exact specialization-kernel closest-vector search again. For each point the verifier checks distinct labels, exact norm, specialization and cardinality against the prior complete census. A subset of the right size exhausts the minimizing set.
+
+The five-letter targets form 867 negation orbits, including two fixed points and no points at infinity. Their representative lists have 1,569 labels. Negation preserves height and both budgets. Count the two signs of a point separately unless $y=0$, where both signs of a minimizing label belong to one list. The identity is already free.
+
+\head{A forced double on fixture 4}
+Over $s=710$, $(386,3969)$ has minimum height 44. The \file{records/five-4.tsv}{mixed frontier} is $(6,20),(10,16)$. Slots $10053,-13468$ attain $(0,14)$ with two triples. Thus $(12,14)$ forces two triples even though the target has an old word of length five. The opposite point $(386,4222)$ uses $-10053,13468$.
+
+The 102,466 points outside the images have no lift. Singular fibres and fixtures 1, 2, 3 and 6 remain outside the full-lattice result.
+\newpage
+\titleline{04 \quad VERIFICATION}{An independent enumeration and its cost}
+\head{A second algorithm}
+The \file{check.rs}{verifier} starts from the \source{smoothness_k3_dictionary_20261211/records/atoms.tsv}{original atoms}, enumerates unordered triples with repetition and excludes zero, old letters and pairs. It computes heights with an integer quadratic form and sorts the signed labels lexicographically. For a target $v$ start at the smallest and largest remaining entries. If their sum is too small, even the largest partner fails with the left entry. Discard that entry. If too large discard the right entry. On equality record the split and advance both ends, since each complement is unique. Testing the diagonal includes equal summands.
+
+This search made 365,822,233 comparisons. It recomputed the three frontiers per orbit and every one of the 640 rows of the \file{records/grid.tsv}{joint and individual grid}. It uses all tied labels and no packed-key lookups. The full replay also checks the lower classes against the previous binary export.
+
+\head{Alphabet and construction costs}
+Each count below is per surface, up to sign, beyond the original factors. The last two columns charge all classes available at the sharp panel cap.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ID & Full pairs & Full triples & Pairs at 14 & Triples at 14\\
+\midrule
+4, 5 or 8 &6,513&111,048&6,377&5,504\\
+7 &6,786&124,347&6,646&7,122\\
+\bottomrule
+\end{tabular}
+\end{center}
+The \file{run.txt}{native run} uses 20,438,340 mixed probes, 6,797,258 double probes and 28,148,743 probes on the shorter residuals. The \rust{three/triples/replay.rs}{witness pass} reconstructs the 1,495 slots needed by the certificates using 48,113 samples. It checks the \source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/witness.rs}{primitive equation} on each original model and replays 3,259 constructions in 6,508 signed checks. The \source{smoothness_k3_two_20261211/geometry.rs}{second group law} checks the exported values against the atom basis.
+
+\head{Replay and storage}
+The 25 new \file{EXPORTS.sha256}{expanded tables} add 949,294 bytes to the earlier census. The \file{read.rs}{reader} scans the compact five-letter index and the needed surface catalog, with a fallback to the pair census for the other points. Run \texttt{bash replay.sh --compact} for the full five-letter arithmetic conditional on the supplied lifts. The \file{replay.sh}{full run} regenerates the underlying census from pinned traces and checks the signed queries as well.
+
+{\small\texttt{[pcc:unverified]} \quad Sources at \texttt{3bd1cf81d5}. \quad \file{SHA256SUMS}{Compact manifest}.}
+\end{document}

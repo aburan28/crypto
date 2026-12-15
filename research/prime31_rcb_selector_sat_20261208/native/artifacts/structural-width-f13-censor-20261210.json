@@ -1,0 +1,80 @@
+{
+  "schema": "prime31.rcb-selector-structural-width-censor/v1",
+  "pcc": "unverified",
+  "recorded_utc": "2026-12-10T17:16:28Z",
+  "field_bits": 13,
+  "split": "development",
+  "outcome": "resource_censored",
+  "source_receipt": {
+    "path": "structural-width-source-receipt-20261210.json",
+    "sha256": "c46cea54ce801c5ac426d02acda6405c343605957dc41bb39d13246b3f96bead"
+  },
+  "binary_sha256": "71adf1fc6408ec0ddf5dc32b5f4fab1c82e7707c2678a37be23e73db514c34b7",
+  "process_meter": {
+    "path": "scripts/process_meter.py",
+    "sha256": "0f579085a226f0a9efa8ccb02720c57df1bf7d3b47868ef16aee55d38b27cfca"
+  },
+  "command": [
+    "taskset",
+    "-c",
+    "2",
+    "prime31-rcb-selector-source",
+    "structural-width-development",
+    "13"
+  ],
+  "limits": {
+    "watchdog_seconds": 900,
+    "virtual_memory_bytes": 17179869184,
+    "threads": 1,
+    "cpu_affinity": [
+      2
+    ]
+  },
+  "environment": {
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "run": {
+    "id": "a",
+    "report_path": "structural-width-f13-run-a.json",
+    "report_bytes": 0,
+    "report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "report_complete": false,
+    "stderr_path": "structural-width-f13-run-a.stderr.txt",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "metrics_path": "structural-width-f13-run-a.metrics.json",
+    "metrics_bytes": 603,
+    "metrics_sha256": "c4f9b0391bed7fbaeb195b8981401334a5af16ccffff677b0f2a7f3c8ca56b17",
+    "returncode": -15,
+    "termination_signal": 15,
+    "timed_out": true,
+    "orphan_group_terminated": false,
+    "wall_seconds": 900.0382689070002,
+    "user_seconds": 892.5093439999999,
+    "system_seconds": 5.952606,
+    "total_core_seconds": 898.4619499999999,
+    "peak_rss_bytes": 615669760
+  },
+  "replay_policy": {
+    "run_b_permitted": false,
+    "reason": "run A did not return a complete control-clean report",
+    "unchanged_row_retry_permitted": false
+  },
+  "gate_effect": {
+    "protocol_verdict": "STATIC_GATE_REJECTED",
+    "scope": "the frozen representative structural implementation under the static/toy cap",
+    "development_f13_complete": false,
+    "all_429_topology_selection_open": false,
+    "structural_holdouts_open": false,
+    "candidate_solver_authorized": false,
+    "candidate_solver_invocations": 0
+  },
+  "interpretation": {
+    "supported": "the frozen implementation did not finish the required F13 development report within 900 seconds",
+    "not_supported": "a lower bound on complete-RCB encodings, SAT, tensor contraction, or prime-field index calculus"
+  },
+  "s3_used": false
+}

@@ -14,8 +14,7 @@ PROTOCOL.md §1: the cube-root target is "an algorithm in which no phase grows
 more steeply than `l^(1/3)`." The frozen ladder (ladder/runs/) measured the
 phase exponents through quadtab — before C1/C2/C3: relations 0.258, linear
 algebra 0.423 bitop [0.367, 0.481] / 0.379 width-normalized [0.323, 0.437],
-descent flat. Only C2 (W8, on LA — the binding phase) can change an exponent,
-and C2 measured only the LA constant (0.436x), never LA's exponent after W8.
+descent flat. C2 measured linear-algebra cost at one size (0.436x).
 
 **The core question: did C2 (W8) bring the LA phase's exponent under 1/3?**
 Both readings of amendment 1 are reported, as the frozen protocol requires:
@@ -23,6 +22,9 @@ the bitop exponent (primary) and the width-normalized `~norm` exponent
 (sensitivity).
 
 ## Method
+
+This archive studies a weak cover over an extension field. Its four base
+primes are 383, 661, 1009 and 1511. It supplies no S59 prime-field runtime.
 
 The combined tree (frozen chainB + patch_w8.py + patch_sharedbfast.py; C1/STICK
 already in chainB) and the frozen ladder instrument (`../build/patch_ladder.py`'s
@@ -77,42 +79,38 @@ is the prepare driver's base descent, not the L1+C1 descent.
 
 ## Answer to the core question
 
-**No — W8 did not bring the LA exponent under 1/3.** LA is the only phase above
-1/3 in the bitop primary reading (0.441, CI lower limit 0.336 — marginal, just
-over 0.333) and CONSISTENT with 1/3 in the width-normalized reading (0.397
-[0.292, 0.477], the CI straddling 0.333). The exponent is unchanged from the
-frozen quadtab ladder within the noise: the original LA was 0.423 [0.367, 0.481]
-bitop / 0.379 [0.323, 0.437] width-normalized, and both original point values
-lie inside the combined CIs. W8 cut the LA constant (0.436x, the C2 verdict),
-not the exponent.
+**The four-size study did not establish a linear-algebra slope below 1/3.**
+The primary fit was 0.441 [0.336, 0.520], with its lower limit just above
+1/3. The width-normalized fit was 0.397 [0.292, 0.477], which includes 1/3.
+The original ladder gave 0.423 [0.367, 0.481] and 0.379 [0.323, 0.437]
+under the same readings. Pairing all 96 targets by size, index, subgroup order
+and target hash gives a combined-minus-original slope difference of +0.017894
+(95% interval −0.031431 to +0.039903). The same within-size resamples were
+used for both arms in 20,000 replicates (seed 20261208). The width adjustment
+cancels in the paired difference. The interval includes zero. Equivalence
+would require a specified tolerance. This comparison covers all changes
+between the combined and original configurations. [Reproduce the fits](../verify_archived_slopes.py) [pcc:unverified]
 
 ## Cube-root status
 
-- Per the target's definition, **LA is the obstacle**: it grows as l^0.441
-  (bitop, ABOVE 1/3) / l^0.397 (width-normalized, CONSISTENT). The recipe is
-  not a cube-root algorithm while LA's exponent exceeds 1/3.
+- Linear algebra had the largest fitted slope among the four phases, and is
+  the only phase whose primary interval lies above 1/3 on this ladder.
 - **But the total is below l^(1/3) over the measured range** (383–1511): total
   exponent 0.119 bitop / 0.075 width-normalized. Descent is essentially FLAT
-  (0.034, CI through 0) and is the largest share (84.2% at p383 → 41.8% at
+  (0.034, CI through 0) and its share falls (84.2% at p383 → 41.8% at
   p1511); relations is 0.269; LA's share is small (0.48% → 7.44%). The flat
   descent + sub-1/3 relations dominate the total.
-- **Asymptotically LA is the concern**: its share grows with size because its
-  exponent (0.44) exceeds the total's (0.12). If LA's exponent holds, LA would
-  dominate the total as l → ∞ and the total would grow as l^0.44 > l^(1/3).
-  Over the measured range this has not yet happened.
-- **Distance to rho** (lower bound; no ranking): the recipe's total is 0.7%–16%
-  of the registered-price rho model, shrinking with size (0.1616 at p383 →
-  0.0074 at p1511); the recipe is 6–135x cheaper than rho and pulls ahead as l
-  grows (total exponent 0.119 < rho's 1/2).
+- The lower bound on fully charged candidate cost divided by the registered
+  rho model falls from 0.1616 to 0.0074. Both values are below one. The
+  unpriced costs can move the full ratio above one, so the cost ranking and
+  any speedup remain undetermined.
 
-## The next lever
+## Limits of extrapolation
 
-Reduce LA's EXPONENT (W8 reduced its constant). LA is the asymptotic cube-root
-obstacle. The descent round's negative (the F4 replay's reduction is already
-optimized) + the flat descent exponent together say the descent phase is not
-the exponent obstacle — LA is. The next round attacks the LA exponent (the
-scalar Wiedemann's O(N^2) Berlekamp-Massey scaling on the sparse rows, or a
-different LA structure).
+Linear algebra's cost share rose from 0.48% to 7.44% across the four sizes.
+At the largest size, relations accounted for 50.7% and base descent for
+41.8%. These are observed shares. Four sizes on one curve family do not
+determine which phase will dominate at larger sizes. [pcc:unverified]
 
 ## Deviations and gaps
 

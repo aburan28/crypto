@@ -1,0 +1,13 @@
+[package]
+name = "koblitz_pure_ic_20261213"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Zero-dependency pure-Rust Binary Koblitz Curve Pure Index Calculus across Tracks K1-K5 (chain-free symmetrized S5, 2E-coset trace confinement, ONB-II vs poly basis, target-free relative F4 reuse, fixed-n surplus sweep, and 2n-fold Frobenius-orbit Block Wiedemann / Z[tau]-SGE CRT)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

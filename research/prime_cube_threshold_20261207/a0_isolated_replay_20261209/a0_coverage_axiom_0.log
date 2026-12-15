@@ -1,0 +1,28 @@
+TensorBoundaryBounds.zmodCanonicalDilationNondeg (modulus X m : ℕ) [Fact (Nat.Prime modulus)] (hm : 2 ≤ m)
+  (hChar : ringChar (ZMod modulus) ≠ 2) (twoNonzeroBase : 2 ≠ 0) (B : ZMod modulus)
+  [(TensorBoundaryBounds.shortCharacterCurve 0 0 B).IsElliptic] (hDelta : WeierstrassCurve.Δ (ECDLP.L43.shortW 0 B) ≠ 0)
+  (cubicNonsingular : 27 * B ^ 2 ≠ 0) (BNonzero : B ≠ 0) (T : Finset (ZMod modulus))
+  (factorBasePositive : ∀ value ∈ T, 0 < value.val) (factorBaseBound : ∀ value ∈ T, value.val ≤ X)
+  (intervalShort : 3 * X < modulus) (arityBelow : 3 * (2 ^ (2 * m) * (2 * m)) ^ 2 < modulus) :
+  ECDLP.L49.DilationNondeg 0 B m T (2 * m * 2 ^ (2 * m - 2))
+'TensorBoundaryBounds.zmodCanonicalDilationNondeg' depends on axioms: [propext, Classical.choice, Quot.sound]
+TensorBoundaryBounds.zmodCanonical_oneTwelfth_linear_decomposition_coverage (modulus X n : ℕ) [Fact (Nat.Prime modulus)]
+  (hn : 1 ≤ n) (hChar : ringChar (ZMod modulus) ≠ 2) (twoNonzeroBase : 2 ≠ 0) (B : ZMod modulus)
+  [(TensorBoundaryBounds.shortCharacterCurve 0 0 B).IsElliptic] (hDelta : WeierstrassCurve.Δ (ECDLP.L43.shortW 0 B) ≠ 0)
+  (cubicNonsingular : 27 * B ^ 2 ≠ 0) (BNonzero : B ≠ 0) (T : Finset (ZMod modulus))
+  (factorBasePositive : ∀ value ∈ T, 0 < value.val) (factorBaseBound : ∀ value ∈ T, value.val ≤ X)
+  (TArity : 12 * n < T.card) (fieldLarge : 324 ≤ Fintype.card (ZMod modulus)) (factorBaseAtLeastTwo : 2 ≤ T.card)
+  (minimalRoot : (T.card - 1) ^ (n + 1) < modulus) (rootCovers : modulus ≤ T.card ^ (n + 1))
+  (intervalShort : 3 * X < modulus) (arityBelow : 3 * (2 ^ (2 * (n + 1)) * (2 * (n + 1))) ^ 2 < modulus) :
+  ∃ Good,
+    Fintype.card (ZMod modulus)ˣ ≤ 12 * Good.card ∧
+      ∀ u ∈ Good,
+        T.card ≤ 2 * (ECDLP.L43.fb (↑u ^ 4 * 0) (↑u ^ 6 * B) T).card ∧
+          (↑(ECDLP.L43.fb (↑u ^ 4 * 0) (↑u ^ 6 * B) T).card ^ (n + 1) / 2) ^ 2 /
+                (12 * ↑(TensorBoundaryBounds.zmodCanonicalEnergyLinearConstant n * modulus)) ≤
+              ↑{R | (ECDLP.L46.Dec (ECDLP.L43.shortW 0 B) (fun x => ↑u ^ 2 * x ∈ T) n R).Nonempty}.card ∧
+            ↑modulus / (48 * 4 ^ (n + 1) * ↑(TensorBoundaryBounds.zmodCanonicalEnergyLinearConstant n)) ≤
+              ↑{R | (ECDLP.L46.Dec (ECDLP.L43.shortW 0 B) (fun x => ↑u ^ 2 * x ∈ T) n R).Nonempty}.card
+'TensorBoundaryBounds.zmodCanonical_oneTwelfth_linear_decomposition_coverage' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

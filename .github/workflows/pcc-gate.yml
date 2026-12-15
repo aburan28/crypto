@@ -1,3 +1,7 @@
+# 2026-12-14: jobs run on the owner's local wrx90 runner (self-hosted, 1 CPU /
+# 8G cap): hosted admission is frozen org-wide by the billing failure and
+# admission delay is the documented bottleneck (.github/CI_LATENCY_ANALYSIS.md).
+# Check names and concurrency are unchanged; see PR #8320.
 name: pcc-gate
 
 # Contract: docs/SABOTAGE_RESISTANCE.md. The `gate` job runs on every pull
@@ -12,10 +16,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      claim_id:
+        description: "Sign only this claim id (e.g. PCC-20261203-45cf81). Empty: sign claims changed in HEAD's last commit."
+        required: false
+        default: ""
 
 jobs:
   gate:
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 15
     permissions:
       contents: read
@@ -26,6 +35,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      # wrx90 shares one workspace per repo across workflows: the rust jobs
+      # check out sparsely with patterns that omit /tools/pcc/, and
+      # actions/checkout leaves an existing sparse state enabled, so this
+      # job's relative paths would not resolve. Disable it and
+      # re-materialize the full tree. A no-op on hosted runners.
+      - name: Defeat inherited sparse-checkout state
+        run: |
+          if [ "$(git config --get core.sparseCheckout || true)" = "true" ]; then
+            git sparse-checkout disable
+            git checkout --force -q HEAD
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -99,17 +119,20 @@ jobs:
           # shellcheck disable=SC2086
           python3 tools/pcc/pcc.py lint-prose $files
       - name: pcc tests
-        run: python3 tools/pcc/test_pcc.py
+        run: |
+          python3 tools/pcc/test_pcc.py
+          python3 tools/pcc/test_sign_proofs.py
 
   sign:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: wrx90
     # Signing a Lean theorem claim re-verifies it: proof-gate.sh runs
     # `lake exe cache get` + `lake build` for the claim's project, which is
     # minutes per claim. Keep headroom over the Python-only gate's 15.
     timeout-minutes: 60
     permissions:
       contents: write
+      pull-requests: write
     concurrency:
       group: pcc-sign
       cancel-in-progress: false
@@ -117,6 +140,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+      # Defeat inherited sparse state: see the same step in the gate job.
+      - name: Defeat inherited sparse-checkout state
+        run: |
+          if [ "$(git config --get core.sparseCheckout || true)" = "true" ]; then
+            git sparse-checkout disable
+            git checkout --force -q HEAD
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -135,30 +165,161 @@ jobs:
             sleep 3
           done
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # Ledger landing identity: the built-in Actions app can never be a
+      # ruleset bypass actor on this organization (known GitHub limitation),
+      # so the direct push below uses a dedicated ledger app when its secrets
+      # are configured; the app's identity is the ruleset's bypass actor.
+      # Minting is best effort: if it fails (app not installed, secrets
+      # wrong) the token stays empty and the push falls through to the
+      # workflow token and the verdict PR path.
+      - name: Check whether the ledger app identity is configured
+        id: ident
+        env:
+          APP_ID: ${{ secrets.PCC_LEDGER_APP_ID }}
+        run: |
+          if [ -n "$APP_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Mint the ledger app token
+        if: steps.ident.outputs.configured == 'true'
+        id: ledger-app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.PCC_LEDGER_APP_ID }}
+          private-key: ${{ secrets.PCC_LEDGER_APP_PRIVATE_KEY }}
+      # The claim set is scoped, never the whole tree: main carries 1600+
+      # theorem claims over 190+ Lean projects, and re-verifying all of them
+      # (a lake build each) cannot finish in one job, so an unscoped loop times
+      # out and persists nothing. A push signs only the claims its commits
+      # touched; a manual run signs one claim (claim_id) or the claims changed
+      # in HEAD's last commit (empty). verdict re-verifies before it signs, so
+      # a claim that no longer holds is never signed.
       - name: Sign verdicts for claims that do not stand
         env:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
           PCC_KEYRING_SHA256: ${{ vars.PCC_KEYRING_SHA256 }}
+          LEDGER_APP_TOKEN: ${{ steps.ledger-app-token.outputs.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          CLAIM_ID: ${{ github.event.inputs.claim_id }}
+          BEFORE: ${{ github.event.before }}
         run: |
           if [ -z "$PCC_SIGNING_KEY" ]; then
             echo "::notice::PCC_SIGNING_KEY is not set; no verdicts signed"
             exit 0
           fi
+          # Collect the claim ids in scope for this run.
+          ids=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CLAIM_ID" ]; then
+            # A manual run may carry a comma-separated list of claim ids (the
+            # backfill dispatches batches); each is signed and verdicted below.
+            ids="$(printf '%s' "$CLAIM_ID" | tr ',' ' ')"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            case "$BEFORE" in
+              ''|0000000000000000000000000000000000000000)
+                range="HEAD" ;;   # branch first appeared: just this commit
+              *)
+                git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE" || true
+                range="$BEFORE HEAD" ;;
+            esac
+            # shellcheck disable=SC2086
+            changed="$(git diff --name-only $range -- 'pcc/claims/*.json' 2>/dev/null || true)"
+            for f in $changed; do ids="$ids $(basename "$f" .json)"; done
+          else
+            # manual run, no claim_id: claims changed in HEAD's last commit.
+            changed="$(git diff --name-only HEAD~1 HEAD -- 'pcc/claims/*.json' 2>/dev/null || true)"
+            for f in $changed; do ids="$ids $(basename "$f" .json)"; done
+          fi
+          ids="$(echo "$ids" | tr ' ' '\n' | sed '/^$/d' | sort -u)"
+          if [ -z "$ids" ]; then
+            echo "::notice::no claims in scope for this run; nothing to sign"
+            exit 0
+          fi
+          # Landing order for the signed ledger append:
+          # 1. direct push as the ledger app, when its token was minted (its
+          #    identity is the ruleset's bypass actor);
+          # 2. direct push as the workflow token -- declined while the
+          #    ruleset requires PRs, but keeps working if protection relaxes;
+          # 3. auto-merge verdict PR: the PR gate re-verifies the chain
+          #    before merge, and a stale base fails visibly instead of
+          #    corrupting main. Two verdicts signed against the same base
+          #    would break the append-only chain, so wait for any open
+          #    verdict PR to merge first, then re-sync to the latest main
+          #    before signing.
+          for _ in $(seq 1 75); do
+            open_pr="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number' 2>/dev/null || true)"
+            [ -z "$open_pr" ] && break
+            sleep 20
+          done
+          if [ -n "${open_pr:-}" ]; then
+            echo "::error::verdict PR #$open_pr is still open after 25 minutes; fix or merge it before the next signing run"
+            exit 1
+          fi
+          git fetch --no-tags origin main --quiet || true
+          git reset --hard -q FETCH_HEAD
           KEYFILE="$(mktemp)"
           trap 'rm -f "$KEYFILE"' EXIT
           chmod 600 "$KEYFILE"
           printf '%s' "$PCC_SIGNING_KEY" > "$KEYFILE"
-          for f in pcc/claims/*.json; do
-            [ -e "$f" ] || continue
-            id="$(basename "$f" .json)"
+          echo "$ids" | while IFS= read -r id; do
+            [ -n "$id" ] || continue
+            if [ ! -e "pcc/claims/$id.json" ]; then
+              echo "::warning::claim $id has no file pcc/claims/$id.json; skipped"
+              continue
+            fi
             if ! python3 tools/pcc/pcc.py standing "$id"; then
+              # Sign the claim's unsigned proofs first, but only where the
+              # signatures could flip its verdict (measurement/speedup carrying
+              # both minimum-proof groups); best effort -- verdict is the
+              # arbiter and re-verifies the edited claim before it signs.
+              python3 tools/pcc/sign_proofs.py --sign-key "$KEYFILE" --key-id ci-main --flip-only "$id" || true
               python3 tools/pcc/pcc.py verdict --sign-key "$KEYFILE" --key-id ci-main "$id" || true
             fi
           done
           if [ -n "$(git status --porcelain pcc/ledger.jsonl)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add pcc/ledger.jsonl
+            # The signing work rides along: claim edits (signature references)
+            # and the .sig.json files sign_proofs.py wrote sit next to the
+            # pinned artifacts; the verdict re-verified every one of them.
+            git add -A
             git commit -m "pcc: signed verdicts for ${GITHUB_SHA}"
-            git push origin HEAD:main
+            if [ -n "${LEDGER_APP_TOKEN:-}" ]; then
+              # Configure the app credentials exactly as actions/checkout
+              # would (extraheader basic auth), push, and restore the
+              # workflow-token credentials for the fallback tiers. The
+              # ledger entry is signed by PCC_SIGNING_KEY regardless; the
+              # push identity only decides which landing tier is used and
+              # who the ruleset sees (the bypass audit names the app).
+              ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
+              git config --local http.https://github.com/.extraheader \
+                "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
+              if git push -q origin HEAD:main 2>/dev/null; then
+                exit 0
+              fi
+              echo "::warning::ledger-app push declined (bypass not active?); falling back to the workflow token and the verdict PR"
+              if [ -n "$ORIG_HDR" ]; then
+                git config --local http.https://github.com/.extraheader "$ORIG_HDR"
+              else
+                git config --local --unset-all http.https://github.com/.extraheader || true
+              fi
+            fi
+            if git push origin HEAD:main 2>/dev/null; then
+              exit 0
+            fi
+            # Direct push declined by the ruleset: land through an auto-merge
+            # PR. The PR gate re-verifies the chain before merge; a stale base
+            # fails its ledger check visibly instead of corrupting main.
+            git push -q -f origin "HEAD:pcc/signed-verdicts"
+            num="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number' 2>/dev/null || true)"
+            if [ -z "$num" ]; then
+              # gh pr create accepts no --json/--jq; create first, then look up.
+              gh pr create --base main --head pcc/signed-verdicts \
+                --title "pcc: signed verdicts for ${GITHUB_SHA:0:8}" \
+                --body "Signed pcc verdicts for the claims in scope of ${GITHUB_SHA}, produced by the pcc-gate sign job. The ledger stays append-only; the PR gate checks the chain before merge."
+              num="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number')"
+            fi
+            gh pr merge "$num" --auto --merge
           fi

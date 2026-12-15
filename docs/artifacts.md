@@ -5,15 +5,15 @@ under their SHA-256. Git keeps a small manifest next to them. A checkout only
 carries the bytes it asks for, so `actions/checkout` stays small and CI stops
 failing with "unable to write file".
 
-Owner decision (2026-10-24): data moves out of Git to
-`s3://setec-astronomy-artifacts`. History is not rewritten; CI fetches with
-`filter: blob:none`, so old blobs cost nothing.
+Owner decision (2026-10-24): data moves out of Git to object storage. The
+current remote (2026-12-10) is `s3://clyde-frog`. History is not rewritten;
+CI fetches with `filter: blob:none`, so old blobs cost nothing.
 
 ## What lives where
 
 | piece | where |
 |:--|:--|
-| data bytes | `s3://setec-astronomy-artifacts/store/sha256/ab/<hex>`, write-once, same layout as `crypto store` |
+| data bytes | `s3://clyde-frog/store/sha256/ab/<hex>`, write-once, same layout as `crypto store` |
 | manifest | `.artifacts.json` in the data's directory, tracked: name -> `sha256`, `bytes` |
 | ignore rule | a managed block in that directory's `.gitignore`, so a hydrated file is never committed again |
 | policy and remote | `.artifacts/config.json` |
@@ -87,7 +87,7 @@ tracked files that belong in the store.
 - Secrets `ARTIFACTS_AWS_ACCESS_KEY_ID` and `ARTIFACTS_AWS_SECRET_ACCESS_KEY`,
   variable `ARTIFACTS_AWS_REGION` (default `us-west-2`). The IAM principal
   needs `s3:GetObject`, `s3:PutObject` and `s3:ListBucket` on
-  `setec-astronomy-artifacts/store/*`; read-only jobs need only get and list.
+  `clyde-frog/store/*`; read-only jobs need only get and list.
 - Checkouts with `fetch-depth: 0` also set `filter: blob:none`.
 
 Never delete remote objects from an agent session. The remote is write-once;

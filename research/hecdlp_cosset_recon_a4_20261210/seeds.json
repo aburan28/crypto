@@ -1,0 +1,57 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_cosset_recon_a4_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "6c58be84af82458ba259b46c7d8407138e4483c71a46eec952a057b5818acf16",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "86fcdab49397197c501af2449fff7126d861500c1da7423ca0bff6e065ffc093",
+      "stream_u64": "9726889764318550396",
+      "role": "lex-first rank-2 isotropic odd quintic p=11 (3,4); A.4 on reconstructed Thomae 16-tuple then over F_{p^6}"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "1de9731f0df06f0acb9c8506b8c8224dfbb605498cc1b9f20fcf166923248f24",
+      "stream_u64": "2155380473888534282",
+      "role": "isotropic control p=11 (-3,4) in the same Honda-Tate panel"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "a9673f379a75e4c66604922a2319a105af0c541a0b04b3e76e905f2b45c0c695",
+      "stream_u64": "12206794823058187462",
+      "role": "symplectic control p=13 (t,s)=(5,26); not a (3,3) kernel"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "positive_control": {
+    "source": "Cosset-Robert eprint 2011/143 Example 4.4 / Appendix A.4; PR #7670 n_need_fp8=0 n_null_hits=0",
+    "p": 109,
+    "curve": "y^2 = x^5 + 82 x^4 + 24 x^3 + 95 x^2 + 16 x",
+    "mumford_P": {"u": [28, 53, 1], "v": [0, 29]},
+    "level2_null": [2, 97, 44, 70],
+    "double_P": [100, 23, 71, 98],
+    "lambda1_cubed": 93,
+    "image_null": [38, 46, 71, 8],
+    "image_curve": "y^2 = x^6 + 108",
+    "rosenhain_count": 120,
+    "thomae_theta8_variants": ["A", "B", "C"],
+    "a4_cap": 32,
+    "dupont_match_required": false
+  },
+  "isotropic_targets": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 11, "t": 3, "s": 4},
+    {"p": 13, "t": 1, "s": 6}
+  ],
+  "symplectic_controls": [
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ],
+  "magma_required": false,
+  "magma_absent_is_recorded": true
+}

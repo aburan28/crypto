@@ -1,0 +1,20 @@
+error: mismatched closing delimiter: `)`
+   --> launch.rs:74:32
+    |
+74  | fn main_result() -> Result<()> {
+    |                                ^ unclosed delimiter
+...
+109 |     save(&out.join("COMPLETE.txt")), "")?;
+    |                                        ^ mismatched closing delimiter
+
+error: unexpected closing delimiter: `}`
+   --> launch.rs:111:1
+    |
+109 |     save(&out.join("COMPLETE.txt")), "")?;
+    |                                        - missing open `(` for this delimiter
+110 |     Ok(())
+111 | }
+    | ^ unexpected closing delimiter
+
+error: aborting due to 2 previous errors
+

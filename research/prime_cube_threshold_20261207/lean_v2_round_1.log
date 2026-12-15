@@ -1,0 +1,20 @@
+ECDLP.L114.round_failure_le.{u_1, u_2, u_3} {G : Type u_1} [AddCommGroup G] {N f s Nd : ℕ} [NeZero N] {O : Type u_2}
+  {ι : Type u_3} [Fintype ι] [DecidableEq ι] (H1 H2 P Q : G) (hN : ∀ (g : G), N • g = 0)
+  (R : ECDLP.L114.RoundSpec ![H1, H2, P, Q] hN f s Nd O)
+  (hsurj : Function.Surjective ⇑(ECDLP.L114.evG ![H1, H2, P, Q] hN)) (q ℓ v : ι → ℕ) (hq0 : ∀ (i : ι), q i ≠ 0)
+  (hpow : ∀ (i : ι), q i = ℓ i ^ v i) (hprime : ∀ (i : ι), Nat.Prime (ℓ i))
+  (hqM : ∀ (i : ι), q i * ECDLP.L114.cofac q i = N) (hcop : ∀ (i : ι), (ECDLP.L114.cofac q i).Coprime (q i))
+  (I : Finset ι) (ν0 : ℕ) (hbig : ∀ i ∈ I, ν0 ≤ ℓ i) (D : ι → ℕ) (hD : ∀ i ∈ I, 0 < D i)
+  (hGen : ∀ i ∈ I, ECDLP.L114.GenBound (q i) (ECDLP.L114.evL ![H1, H2, P, Q] hN ⋯).ker s (D i)) :
+  ↑{p ∈ Finset.range ν0 ×ˢ Finset.univ |
+          ¬R.Acc (ECDLP.L114.trans (ECDLP.L114.evG ![H1, H2, P, Q] hN) R.Orc (R.shift ↑p.1) [] Nd p.2) ∨
+            (∃ l ∈ Finset.image ℓ I,
+                ↑l ∣
+                  (R.Ttop (ECDLP.L114.trans (ECDLP.L114.evG ![H1, H2, P, Q] hN) R.Orc (R.shift ↑p.1) [] Nd p.2) -
+                      (Matrix.scalar (Fin f)) ↑p.1).det) ∨
+              ∃ i ∈ I, ¬ECDLP.L114.GoodAt H1 H2 P Q hN R q i ⋯ (↑p.1) p.2}.card ≤
+    ↑{p ∈ Finset.range ν0 ×ˢ Finset.univ |
+              ¬R.Acc (ECDLP.L114.trans (ECDLP.L114.evG ![H1, H2, P, Q] hN) R.Orc (R.shift ↑p.1) [] Nd p.2)}.card +
+        ↑(I.card * f) * ↑(Fintype.card (Fin Nd → Fin 4 → ZMod N)) +
+      (∑ i ∈ I, 1 / ↑(D i)) * (↑ν0 * ↑(Fintype.card (Fin Nd → Fin 4 → ZMod N)))
+'ECDLP.L114.round_failure_le' depends on axioms: [propext, Classical.choice, Quot.sound]

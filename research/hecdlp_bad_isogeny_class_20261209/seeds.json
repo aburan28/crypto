@@ -1,0 +1,39 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_bad_isogeny_class_20261209",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "6b9b6f25492954c127dd55658085b6da3e1124deb424bf42b61e97d9e306226e",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "0edb3c3c56c0d54fa7dfb1064da71f276de98a28d109b0341a4fd132630c880f",
+      "stream_u64": "1070515566281807183"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "7639c0b98ecd2afd59adf588a5738f510b73d804f1b4481f24749a05eea2a8ce",
+      "stream_u64": "8519052073345297149"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "5382ad051b6ca2db71e18df6ebbd124d5dd843060b28cebf6955ce6010949fb9",
+      "stream_u64": "6017562289566950107"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "sampled": {
+    "primes": [17, 19, 23, 29, 31],
+    "accepted_per_arm": 2000,
+    "model": "monic quintic, retry until squarefree",
+    "pairing": "independent streams; compared statistic is split rate"
+  },
+  "holdout": {
+    "primes": [31],
+    "accepted": 200,
+    "used_for_tuning": false
+  }
+}

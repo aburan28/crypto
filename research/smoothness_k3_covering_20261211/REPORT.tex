@@ -1,0 +1,194 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Exact covering heights for eight elliptic K3 fibres}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/2a5008b1b0320b849998408a52b305dc1d6f5000/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_covering_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 COVERING \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\begin{document}
+\titleline{01 \quad RESULTS}{The last point enters by height eighteen}
+On each \source{smoothness_k3_20261206/fixtures.tsv}{frozen line base change}, put $\mu(Q)=\min_{P(0)=Q}h(P)$ over all $\F_p(s)$-rational sections, where $h$ is Shioda height. The least height covering the fibre is $H_*=\max_Q\mu(Q)$. The last two points on fixture 1 are $(173,74)$ and $(173,947)$ at height ten. The two largest fibres each have a final opposite pair at eighteen.
+
+\head{Distribution of the exact minimum}
+\begin{center}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrrrrrrrr@{}}
+\toprule
+ID & $p$ & Order & 4 & 6 & 8 & 10 & 12 & 14 & 16 & 18 & $H_*$\\
+\midrule
+1&1021&1063&286&342&432&2&0&0&0&0&10\\
+2&2039&2113&258&184&1172&340&156&2&0&0&14\\
+3&4093&4021&258&240&1726&620&1058&86&32&0&16\\
+4&8191&8167&272&246&2388&1172&2944&606&536&2&18\\
+\midrule
+5&1021&971&246&160&498&50&16&0&0&0&12\\
+6&2039&2111&262&162&1188&230&268&0&0&0&12\\
+7&4093&4093&258&236&1618&572&980&298&130&0&16\\
+8&8191&8147&272&242&2290&1050&3244&668&378&2&18\\
+\bottomrule
+\end{tabular}
+\end{center}
+Add one point of height zero to each row. There are no points of minimum two. IDs 1--4 use seed 20261205 and IDs 5--8 use 20261206. All extremal coordinates appear in the \file{run.txt}{EXTREMAL rows}. Coordinates refer to the original short models at $s=0$.
+
+\head{Additional height beyond the earlier cap of eight}
+\begin{center}
+\small\sffamily
+\newcommand{\barrow}[3]{#1 & \textcolor{ink}{\rule{124pt}{7pt}}\textcolor{sea}{\rule{#2pt}{7pt}} & #3\\}
+\begin{tabular}{@{}rlr@{}}
+ID & \textcolor{ink}{Earlier cap}\quad\textcolor{sea}{Additional height} & Last shell size\\
+\midrule
+\barrow{1}{31}{2}
+\barrow{2}{93}{2}
+\barrow{3}{124}{32}
+\barrow{4}{155}{2}
+\barrow{5}{62}{16}
+\barrow{6}{62}{268}
+\barrow{7}{124}{130}
+\barrow{8}{155}{2}
+\bottomrule
+&\makebox[124pt][r]{8}\makebox[155pt][r]{18}&\\
+\end{tabular}
+\end{center}
+{\small K3-cover-v1. Horizontal scale in height units. The last column counts points. Exhaustive census of 30,686 points, with no sampling uncertainty. All records are producer-checked \texttt{[pcc:unverified]}.}
+\newpage
+\titleline{02 \quad PROOF}{A stopping rule that accounts for missing directions}
+\head{General criterion}
+Let $M$ be a positive definite torsion-free section lattice with even integral heights, and let $\pi$ be specialization to a finite group. Suppose $L$ is a saturated known sublattice. Let $\lambda$ be a lower bound on the squared length of every nonzero vector in the projection of $M$ perpendicular to $L$. Use $\lambda=\infty$ for full rank. Enumerate complete shells of $L$ in increasing height and record every first hit, including ties. Stop at the first shell $H$ covering the entire group if $H<\lambda$.
+\begin{center}
+\colorbox{sand}{\parbox{.94\linewidth}{\centering\small
+$P\notin L \ \Longrightarrow\ P_\perp\ne0\ \Longrightarrow\
+h(P)\ge\|P_\perp\|^2\ge\lambda>H$\\[4pt]
+$\pi(B_H(L))=G,\quad \pi(B_{H-2}(L))\ne G \quad\Longrightarrow\quad H_*=H$}}
+\end{center}
+Saturation gives the first implication. No excluded point can improve or tie the recorded minimum. If the bound is reached first the implementation stops unresolved. For corank one the projected generator has squared length $\det M/\det L$ by the Schur complement. Higher corank needs an actual projected minimum bound.
+
+\head{Why this applies here}
+Use the \source{smoothness_k3_panel_20261211/REPORT.pdf}{rank and saturation certificates of \#7832} on the same nine-point blowups with good branch fibres, squarefree degree-24 discriminant and no reducible fibres. Heights of nonzero sections are $4+2P\cdot O$. The inherited lattice is $E_8(2)$. Write $N$ for the line section and $S$ for the extra direction on IDs 1, 2 and 7. Adjoin these to the inherited group to obtain $L$. The verifier recomputes the ranks and discriminant products from the pinned traces and tests all possible square divisors, using the congruence modulo three on ID 1 and the binary determinant modulo four on ID 7.
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+IDs & Rank $M$ & Rank $L$ & $\det L$ & $\lambda$ & $H_*$ & $(b,c)$\\
+\midrule
+1&11&10&960&39&10&$(4,-1)$\\
+2&11&10&2496&$2318/78$&14&$(10,-1)$\\
+3&10&9&512&$359/8$&16&--\\
+4,5,8&9&9&512&$\infty$&18,12,18&--\\
+6&10&9&512&$167/8$&12&--\\
+7&10&10&3328&$\infty$&16&$(14,2)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The projection of $rN+jS$ perpendicular to $E_8(2)$ has squared length $2r^2+crj+bj^2/2$. For $\Delta=4b-c^2$, minimizing over one real coefficient gives $r^2\le2bH/\Delta$ and $j^2\le8H/\Delta$. Without $S$ take $j=0$ and $2r^2\le H$. The \rust{cover.rs}{shell loop} uses the shifted inherited norm from \#7832 and exact integer square roots. These bounds grow with the current shell. The observed eighteen is an output.
+\newpage
+\titleline{03 \quad REPLAY}{Independent minima and polynomial witnesses}
+\head{A second integral basis}
+The first enumeration uses coefficients $k_i/3$ on the eight exceptional sections $E_i$, with all $k_i$ equal modulo three. The \rust{cover/audit.rs}{second enumeration} instead uses
+\[
+ E_1,\dots,E_7,\quad T=N+\sigma N,\quad N,\quad S\text{ when available}.
+\]
+The numerator vector of $T$ is $(-2,1,1,1,1,1,1,1)$. Subtracting $k_8 T$ clears the last exceptional coefficient and leaves multiples of three. Thus this is an integral basis. The second computation uses direct intersections for its Gram matrix and adds integral multiples of the actual fibre points.
+
+For a current Gram matrix $G/d$ with first diagonal $a$, first off-diagonal column $u$ and trailing block $B$, minimizing over the first real variable leaves $(aB-uu^\top)/(ad)$. Store $(aB-uu^\top)/d$ with denominator $a$, checking exact division. Enumerate backwards. For fixed suffix $z$, put $l=u^\top z$ and $c=z^\top Bz$. The exact admissible interval follows from
+\[
+ (ax+l)^2\le l^2+a(dH-c).
+\]
+Every integral completion survives. At the final level use the original form, so there are no false inclusions. Translate back to the first basis and compare every tied minimum label and the total ball cardinality. Only the known lattice, input model and arithmetic bounds are shared between the two enumerations.
+
+\head{All 15,442 former misses}
+For every point with minimum $h>8$ choose a shortest expression among all minimizing labels. The \rust{cover/witness.rs}{reconstruction} specializes that label at $2h+3$ good affine samples, skipping poles. Set $e=(h-4)/2$. Recover $x=X/Z^2$ by a one-dimensional interpolation kernel with degrees at most $h$ and $2e$, normalized by $Z(0)=1$. Recover $Z$ coefficientwise from the square and interpolate $Y=yZ^3$ to degree $3h/2$.
+
+Verify $Y^2=X^3+AXZ^4+BZ^6$ coefficientwise, check $\gcd(X,Z)=1$ and exclude a simultaneous zero at infinity in the homogeneous charts of degrees $h$ and $e$. This gives $P\cdot O=e$ including infinity. Verify the target and all samples. Distinct height-$h$ sections intersect at most $2h-2$ times by the height pairing and Cauchy--Schwarz. The sample agreements therefore identify the section with its label.
+
+The exported rows are parsed anew and checked at $3h+1$ distinct arguments, enough for a polynomial of degree at most $3h$. Read-back enforces distinct points and complete counts. The \file{EXPORTS.sha256}{digests} pin every expanded point and section file. The \file{replay.sh}{replay driver} checks these and the compact signed representatives from a new build.
+\newpage
+\titleline{04 \quad FACTORS}{Three factors suffice on the panel}
+A factor is a section label, and the sum must specialize to the target \emph{and} have its minimum height. Let $\mathcal A$ contain every height-four section, including both signs. The enlarged set also permits $\pm S$ on IDs 2 and 7. Those two extra sections have heights six and eight respectively. On ID 1 the extra section already belongs to $\mathcal A$.
+
+\head{Shortest total length and the cost of omitting $S$}
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & One & Two & Three & Pure two & Pure three & Pure impossible\\
+\midrule
+1&286&776&0&776&0&0\\
+2&260&1764&88&1664&14&176\\
+3&258&3490&272&3490&272&0\\
+4&272&6214&1680&6214&1680&0\\
+5&246&724&0&724&0&0\\
+6&262&1848&0&1848&0&0\\
+7&260&3184&648&3132&620&82\\
+8&272&6316&1558&6316&1558&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first three columns use the enlarged set. Pure means height-four factors alone. Pure single counts are the height-four column on page 1. The origin takes zero factors. The hardware-independent counts cover every target, with no statistical extrapolation.
+
+\head{Necessity even at unbounded word length}
+On IDs 2 and 7 every height-four label has $j=0$ by the projection bounds. The exceptional sections, $N$ and $\sigma N$ generate the entire $j=0$ group. A pure word therefore attains the minimum exactly when some minimizing label has $j=0$. This excludes every pure word for 176 and 82 points respectively, even with arbitrarily many factors. A single extra direction suffices in each case. Exactly one copy with a suitable sign is necessary and sufficient on every excluded point. This statement concerns the specified dictionaries. Other choices of generator can be possible.
+
+\head{Two independent word checks}
+For a given label any shortest enlarged word uses $|j|$ copies of the extra factor since opposite copies cancel. Remove them. The \rust{cover/words.rs}{word solver} stores all sums of zero to two atoms and increases the length as needed. With $n$ atoms left, prune only if the remaining norm exceeds $4n^2$ by the triangle inequality. Minimize across all tied labels. Each reported word is summed back to its exact label.
+
+Separately, the \rust{cover/join.rs}{point query} stores all unordered pairs with repetition including the origin as padding. For each target $Q$ and first factor $a$ probe the bucket at $Q-a$. Test every compatible ordered-index triple $i\le j\le k$ at its actual height. The census checks exactly $\binom{n+2}{3}$ triples for $n$ pieces including padding. This independently checks the three-factor upper bound, the shortest lengths and the exception counts.
+\newpage
+\titleline{05 \quad COSTS}{What each method pays}
+{\small
+\head{Preprocessing and lookup}
+The first method expands successive balls and specializes only new shells. It stores one minimum per target for lookup and retains ties for verification. A lookup takes one key probe and no group additions. The audit uses the integral basis at the final height. Both tables below use the same complete streams including the origin.
+\begin{center}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & Labels visited & Final ball & Setup adds & Audit adds & Tied labels & Lookups\\
+\midrule
+1&18305&11549&527951&65540&2665&1063\\
+2&65047&33591&1579205&153091&4159&2113\\
+3&107810&56883&2949243&217728&7167&4021\\
+4&181077&73267&3846061&284621&12721&8167\\
+5&26892&16867&727832&72219&2329&971\\
+6&26892&16867&744699&72219&4153&2111\\
+7&124810&68171&3460976&274639&7103&4093\\
+8&181077&73267&3772794&284621&12717&8147\\
+\bottomrule
+\end{tabular}
+\end{center}
+\head{Three-factor queries}
+Setup includes specialization of each nonzero piece and one addition per pair. Storage is shown as pair entries (two 16-bit indices each) and distinct bucket keys. Each first piece costs one subtraction and one key probe per target. Index ordering filters bucket visits before height tests. Rows marked $+$ include the extra signed generator.
+\begin{center}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & Setup adds & Pairs & Keys & Query adds & Visits & Height tests\\
+\midrule
+1&60155&47895&1063&328467&14799555&4965115\\
+2&48255&37401&2073&576849&10210473&3428425\\
+$2+$&48858&37950&2079&581075&10436250&3504050\\
+3&49343&37401&3767&1097733&10210473&3428425\\
+4&49343&37401&6521&2229591&10210473&3428425\\
+5&47439&37401&971&265083&10210473&3428425\\
+6&47711&37401&2111&576303&10210473&3428425\\
+7&49071&37401&3431&1117389&10210473&3428425\\
+$7+$&49680&37950&3473&1125575&10436250&3504050\\
+8&49071&37401&6631&2224131&10210473&3428425\\
+\bottomrule
+\end{tabular}
+\end{center}
+\head{Scope and verification charges}
+Counts use calls to the curve addition routine including doublings and identity additions. The factor tables presuppose the verified height-four set and the supplied extra sections. Both methods share the rank, lattice and geometry checks. These are logical counts, excluding allocator overhead. No timing or speedup is inferred on the shared Linux runner.
+
+The \file{run.txt}{run transcript} separately records verification tree nodes, word probes, replayed factors, reconstruction samples, coefficient checks, read-back evaluations and compact decoding additions. Peak temporary space includes the current ball and the two collections of tied labels, in addition to the stored result. See the \file{replay.sh}{native replay} for exact commands. The exhaustive comparison is limited to these eight specializations. Whether the three-factor conclusion survives other fibres is open.
+}
+\end{document}
