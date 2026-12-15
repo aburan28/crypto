@@ -142,6 +142,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   assumption before checkpoint, image, Kubernetes, producer, verifier,
   controls, mutations, counters or per-curve outcomes; no rerun or refit.
   [pcc:unverified]
+- [ ] Record H127 result-custody PR #8365's exact merge, main-branch evidence
+  replay, private-ledger standing, autonomy episode and lessons outcome
+  (Codex automation, started 2026-12-15, branch
+  `codex/h127-postmerge-custody-20261215`). [pcc:unverified]
 - [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
   report the candidate and both frozen scaling controls without replacement
