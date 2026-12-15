@@ -35,6 +35,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      # wrx90 shares one workspace per repo across workflows: the rust jobs
+      # check out sparsely with patterns that omit /tools/pcc/, and
+      # actions/checkout leaves an existing sparse state enabled, so this
+      # job's relative paths would not resolve. Disable it and
+      # re-materialize the full tree. A no-op on hosted runners.
+      - name: Defeat inherited sparse-checkout state
+        run: |
+          if [ "$(git config --get core.sparseCheckout || true)" = "true" ]; then
+            git sparse-checkout disable
+            git checkout --force -q HEAD
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -129,6 +140,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+      # Defeat inherited sparse state: see the same step in the gate job.
+      - name: Defeat inherited sparse-checkout state
+        run: |
+          if [ "$(git config --get core.sparseCheckout || true)" = "true" ]; then
+            git sparse-checkout disable
+            git checkout --force -q HEAD
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -251,7 +269,7 @@ jobs:
               echo "::warning::claim $id has no file pcc/claims/$id.json; skipped"
               continue
             fi
-            if ! python3 tools/pcc/pcc.py standing "$id"; do
+            if ! python3 tools/pcc/pcc.py standing "$id"; then
               # Sign the claim's unsigned proofs first, but only where the
               # signatures could flip its verdict (measurement/speedup carrying
               # both minimum-proof groups); best effort -- verdict is the
