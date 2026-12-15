@@ -60,6 +60,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Test trace-constrained Ulmer markings for additional target rank (Cloud, started 2026-12-15, branch lane/elliptic-surface-trace-split)
+
 - [x] Test all joint-count digit rules on complete ternary intervals (Cloud, started 2026-12-15, branch lane/elliptic-surface-interval-counts) — PR #8337
 
 - [x] Interpolate the joint Ulmer center divisor on the quotient (Cloud, started 2026-12-15, branch lane/elliptic-surface-joint-interpolation) — PR #8335
