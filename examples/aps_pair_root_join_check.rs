@@ -49,6 +49,13 @@ enum Command {
         #[arg(long)]
         dir: PathBuf,
     },
+    /// Comparison analysis of a ladder run: per-cell ratios vs matched rho
+    /// and log-log slopes vs p, per the frozen protocol's decision rules.
+    Analyse {
+        /// Directory containing ladder_*.json and rho_*.json records.
+        #[arg(long)]
+        dir: PathBuf,
+    },
     /// Both panels.
     All {
         /// Output directory for the per-case records.
@@ -429,12 +436,162 @@ fn run_replay(dir: &PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// Comparison analysis under the frozen protocol's decision rules:
+/// per-class ratios vs matched rho (no cross-class conversion; the repo
+/// rho reference exposes group-op counters only, so the field class is
+/// one-sided and declared), and per-replicate log-log OLS slopes of cost
+/// vs p over the three rungs.
+fn run_analyse(dir: &PathBuf) -> Result<(), String> {
+    let fixtures = prj::ladder_fixtures();
+    let rungs: Vec<(&str, f64)> = fixtures
+        .iter()
+        .map(|f| (f.id, f.p as f64))
+        .collect();
+    let mut cells: Vec<serde_json::Value> = Vec::new();
+    for fx in &fixtures {
+        for rep in 0u8..3 {
+            for &unequal in &[false, true] {
+                let profile = if unequal { "unequal" } else { "balanced" };
+                let rp = dir.join(format!("ladder_{}_rep{}_{}.json", fx.id, rep, profile));
+                let text = fs::read_to_string(&rp).map_err(|e| format!("{}: {e}", rp.display()))?;
+                let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                let rho_path = dir.join(format!("rho_{}_rep{}.json", fx.id, rep));
+                let rho_text =
+                    fs::read_to_string(&rho_path).map_err(|e| format!("{}: {e}", rho_path.display()))?;
+                let rho: serde_json::Value = serde_json::from_str(&rho_text).map_err(|e| e.to_string())?;
+                let c = &v["counts"];
+                let l4_field_ms = c["field_mul"].as_u64().unwrap_or(0) + c["field_sq"].as_u64().unwrap_or(0);
+                let l4_group = c["group_add"].as_u64().unwrap_or(0) + c["group_double"].as_u64().unwrap_or(0);
+                let rho_group = rho["total_steps"].as_u64().unwrap_or(0)
+                    + rho["table_adds"].as_u64().unwrap_or(0)
+                    + rho["table_doubles"].as_u64().unwrap_or(0)
+                    + rho["initial_start_adds"].as_u64().unwrap_or(0)
+                    + rho["initial_start_doubles"].as_u64().unwrap_or(0)
+                    + rho["restart_adds"].as_u64().unwrap_or(0)
+                    + rho["restart_doubles"].as_u64().unwrap_or(0)
+                    + rho["escape_doubles"].as_u64().unwrap_or(0)
+                    + rho["collision_checks"].as_u64().unwrap_or(0);
+                let ratio_group = if rho_group > 0 { l4_group as f64 / rho_group as f64 } else { f64::NAN };
+                println!(
+                    "{} rep{} {}: status={} attempts={} L4_field_mul+sq={} L4_group={} rho_group={} group_ratio={:.3}",
+                    fx.id, rep, profile,
+                    v["status"].as_str().unwrap_or("?"),
+                    v["attempts_used"].as_u64().unwrap_or(0),
+                    l4_field_ms, l4_group, rho_group, ratio_group,
+                );
+                cells.push(serde_json::json!({
+                    "fixture_id": fx.id, "p": fx.p, "replicate": rep, "profile": profile,
+                    "status": v["status"], "attempts_used": v["attempts_used"],
+                    "l4_field_mul_sq": l4_field_ms, "l4_group_ops": l4_group,
+                    "rho_group_ops": rho_group, "rho_field_mul_sq": serde_json::Value::Null,
+                    "group_ops_ratio_l4_over_rho": ratio_group,
+                }));
+            }
+        }
+    }
+    // per-replicate OLS slopes across the rungs
+    let mut slope_summary = serde_json::Map::new();
+    for profile in ["balanced", "unequal"] {
+        let mut pm = serde_json::Map::new();
+        for metric in ["l4_field_mul_sq", "l4_group_ops", "rho_group_ops"] {
+            // collect (log p, log cost) per replicate across rungs
+            let mut per_rep: Vec<f64> = Vec::new();
+            for rep in 0u8..3 {
+                let mut xs = Vec::new();
+                let mut ys = Vec::new();
+                for (fid, p) in &rungs {
+                    let cell = cells
+                        .iter()
+                        .find(|c| {
+                            c["fixture_id"].as_str() == Some(fid)
+                                && c["replicate"].as_u64() == Some(rep as u64)
+                                && c["profile"].as_str() == Some(profile)
+                        })
+                        .ok_or("cell missing")?;
+                        let cost = cell[metric].as_f64().ok_or("cost missing")?;
+                    xs.push(p.ln());
+                    ys.push(cost.ln());
+                }
+                let n = xs.len() as f64;
+                let xbar = xs.iter().sum::<f64>() / n;
+                let ybar = ys.iter().sum::<f64>() / n;
+                let sxy: f64 = xs.iter().zip(ys.iter()).map(|(x, y)| (x - xbar) * (y - ybar)).sum();
+                let sxx: f64 = xs.iter().map(|x| (x - xbar) * (x - xbar)).sum();
+                let slope = sxy / sxx;
+                per_rep.push(slope);
+            }
+            let mean = per_rep.iter().sum::<f64>() / 3.0;
+            let var = per_rep.iter().map(|s| (s - mean) * (s - mean)).sum::<f64>() / 2.0;
+            let sd = var.sqrt();
+            println!(
+                "{profile} {metric}: per-rep slopes {} {mean:.3} sd {sd:.3}",
+                per_rep.iter().map(|s| format!("{s:.3}")).collect::<Vec<_>>().join(", ")
+            );
+            pm.insert(
+                metric.to_string(),
+                serde_json::json!({
+                    "per_replicate": per_rep, "mean": mean, "sample_sd": sd,
+                }),
+            );
+        }
+        slope_summary.insert(profile.to_string(), serde_json::Value::Object(pm));
+    }
+    // kill rule: group-ops ratio < 1.0 on three consecutive sizes, per
+    // (profile, replicate)
+    let mut kill = serde_json::Map::new();
+    for profile in ["balanced", "unequal"] {
+        let mut fired = Vec::new();
+        for rep in 0u8..3 {
+            let mut below = 0usize;
+            let mut triggered = false;
+            for (fid, _) in &rungs {
+                let cell = cells
+                    .iter()
+                    .find(|c| {
+                        c["fixture_id"].as_str().unwrap_or_default() == *fid
+                            && c["replicate"].as_u64() == Some(rep as u64)
+                            && c["profile"].as_str().unwrap_or_default() == profile
+                    })
+                    .unwrap();
+                let ratio = cell["group_ops_ratio_l4_over_rho"].as_f64().unwrap_or(f64::NAN);
+                if ratio < 1.0 {
+                    below += 1;
+                    if below >= 3 {
+                        triggered = true;
+                    }
+                } else {
+                    below = 0;
+                }
+            }
+            if triggered {
+                fired.push(rep);
+            }
+        }
+        println!("{profile}: kill rule (group-ops ratio < 1.0 on 3 consecutive sizes) fired on replicates {fired:?}");
+        kill.insert(profile.to_string(), serde_json::json!({ "fired_replicates": fired }));
+    }
+    let analysis = serde_json::json!({
+        "schema": "exp-amo-l4/analysis/v1",
+        "source_commit": git_head(),
+        "records_dir": dir.display().to_string(),
+        "note": "group-ops ratio is the only both-sided class: the repo rho reference exposes group-op counters only; L4 field mul+sq is one-sided and rho field work is null (declared gap, no cross-class conversion). Slopes are three-point log-log OLS per replicate, descriptive only.",
+        "cells": cells,
+        "slopes": serde_json::Value::Object(slope_summary),
+        "kill_rule": serde_json::Value::Object(kill),
+    });
+    let out_path = dir.join("analysis.json");
+    write_json(&out_path, &analysis)?;
+    println!("analysis written to {}", out_path.display());
+    Ok(())
+}
+
 fn main() {
     let args = Args::parse();
     let result = match args.command {
         Command::ToyParity { out, degree, budget_ms } => run_toy_parity(&out, degree, budget_ms),
         Command::Ladder { out } => run_ladder(&out),
         Command::Replay { dir } => run_replay(&dir),
+        Command::Analyse { dir } => run_analyse(&dir),
         Command::All { out } => {
             run_toy_parity(&out, 24, 60000).and_then(|()| run_ladder(&out))
         }
