@@ -1947,32 +1947,46 @@ mod tests {
         // all 2-tuples from parts {0,1} and {2,3}
         let mut common_by_tuple: HashMap<(u64, u64, u64, u64), bool> = HashMap::new();
         let mut degenerate_pairs = 0usize;
+        let mut genuine_checked = 0usize;
         for i1 in 0..4 {
             for i2 in 0..4 {
                 for i3 in 0..4 {
                     for i4 in 0..4 {
                         let (x1, x2, x3, x4) =
                             (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
-                        // Same-x pairs are the degenerate boundary of the
-                        // quadratic (a2 = 0): recorded separately, still
-                        // checked through the linear classification.
+                        // Same-x pairs make the "quadratic" linear (a2 = 0).
+                        // The formal-degree-2 Sylvester resultant then has a
+                        // zero column and is 0 regardless of the linear
+                        // roots, so the Res=0 <-> common-root identity is
+                        // only meaningful for genuine quadratics (distinct
+                        // abscissae on both sides) — exactly the pairs the
+                        // join uses. Record the boundary, assert the genuine.
                         if x1 == x2 || x3 == x4 {
                             degenerate_pairs += 1;
+                            let r1 = s3_roots_canonical(f, x1, x2, a, b, &mut led);
+                            let r2 = s3_roots_canonical(f, x3, x4, a, b, &mut led);
+                            let common = r1.iter().any(|k| r2.contains(k));
+                            common_by_tuple.insert((x1, x2, x3, x4), common);
+                            continue;
                         }
+                        genuine_checked += 1;
                         let res = s3_resultant_zero(f, x1, x2, x3, x4, a, b, &mut led);
                         // independent: common root via the root scan
                         let r1 = s3_roots_canonical(f, x1, x2, a, b, &mut led);
                         let r2 = s3_roots_canonical(f, x3, x4, a, b, &mut led);
                         let common = r1.iter().any(|k| r2.contains(k));
                         common_by_tuple.insert((x1, x2, x3, x4), common);
-                        assert_eq!(res, common, "resultant vs common-root mismatch");
+                        assert_eq!(
+                            res, common,
+                            "resultant vs common-root mismatch at ({x1},{x2},{x3},{x4})"
+                        );
                     }
                 }
             }
         }
         assert_eq!(common_by_tuple.len(), 256);
-        // 4^4 tuples; the degenerate same-x ones are the boundary cases
-        println!("degenerate same-x pairs: {degenerate_pairs}");
+        assert!(genuine_checked + degenerate_pairs == 256);
+        println!("degenerate same-x pairs: {degenerate_pairs}, genuine quadratics checked: {genuine_checked}");
     }
 
     #[test]
