@@ -58,6 +58,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Count active Ulmer centers on ternary candidate lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-center-count)
+
 - [x] Bound and construct rank from prescribed Ulmer seed splits (Cloud, started 2026-12-13, branch lane/elliptic-surface-prescribed-splits) — PR #8064
 
 - [x] Measure rank gained by pooling opposite Ulmer markings (Cloud, started 2026-12-13, branch lane/elliptic-surface-paired-seed-rank) — PR #8062
