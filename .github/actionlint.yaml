@@ -7,3 +7,7 @@ self-hosted-runner:
     - crypto-eks-highmem
     - crypto-eks-xmem
     - crypto-eks-xmem1t
+    # Owner's local workstation runner (repo-scoped to crypto, 1 CPU / 8G cap,
+    # actions-runner-crypto.service; see PR #8320 and the 2026-12-14 session
+    # log): keeps high-churn CI running while hosted admission is frozen.
+    - wrx90

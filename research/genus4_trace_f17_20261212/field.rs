@@ -1,0 +1,144 @@
+//! Elements are packed in the power basis, constant coefficient first.
+//! Ordinary polynomial multiplication, independent of the original log tables.
+use std::ops::{Add, Mul, Neg, Sub};
+pub const P: u32 = 17;
+pub const SIZE: u32 = P * P * P * P;
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Field<const D: usize>(pub u32);
+pub type K = Field<4>;
+pub const Z: K = Field(0);
+pub const O: K = Field(1);
+pub fn f(n: u32) -> K {
+    Field(n % P)
+}
+impl<const D: usize> Field<D> {
+    pub fn all() -> impl Iterator<Item = Self> {
+        (0..P.pow(D as u32)).map(Self)
+    }
+    pub fn pow(self, mut n: u32) -> Self {
+        let (mut x, mut r) = (self, Self(1));
+        while n > 0 {
+            if n & 1 == 1 {
+                r = r * x
+            }
+            x = x * x;
+            n >>= 1
+        }
+        r
+    }
+    pub fn sq(self) -> Self {
+        self * self
+    }
+}
+impl K {
+    pub fn inv(self) -> Self {
+        assert_ne!(self, Z);
+        self.pow(SIZE - 2)
+    }
+    pub fn sigma(self) -> Self {
+        self.pow(P)
+    }
+    pub fn base(self) -> u32 {
+        assert!(self.0 < P);
+        self.0
+    }
+}
+impl<const D: usize> Add for Field<D> {
+    type Output = Self;
+    fn add(self, r: Self) -> Self {
+        let (mut c, mut b) = (0, 1);
+        for _ in 0..D {
+            c += ((self.0 / b % P + r.0 / b % P) % P) * b;
+            b *= P
+        }
+        Self(c)
+    }
+}
+impl<const D: usize> Sub for Field<D> {
+    type Output = Self;
+    fn sub(self, r: Self) -> Self {
+        let (mut c, mut b) = (0, 1);
+        for _ in 0..D {
+            c += ((self.0 / b % P + P - r.0 / b % P) % P) * b;
+            b *= P
+        }
+        Self(c)
+    }
+}
+impl<const D: usize> Neg for Field<D> {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self(0) - self
+    }
+}
+impl<const D: usize> Mul for Field<D> {
+    type Output = Self;
+    fn mul(self, r: Self) -> Self {
+        let modulus = match D {
+            1 => [0, 0, 0, 0],
+            2 => [-3, 0, 0, 0],
+            3 => [3, 1, 0, 0],
+            4 => [1, 0, 0, 3],
+            _ => unreachable!(),
+        };
+        let mut c = [0i32; 7];
+        let mut a = self.0;
+        for i in 0..D {
+            let mut b = r.0;
+            for j in 0..D {
+                c[i + j] += ((a % P) * (b % P)) as i32;
+                b /= P
+            }
+            a /= P
+        }
+        for i in (D..2 * D - 1).rev() {
+            for j in 0..D {
+                c[i - D + j] -= c[i] * modulus[j]
+            }
+        }
+        Self(
+            c[..D]
+                .iter()
+                .rev()
+                .fold(0, |v, &x| v * P + x.rem_euclid(P as i32) as u32),
+        )
+    }
+}
+
+// In a finite ring, a unit with order size-1 exhausts the nonzero elements.
+pub fn generator<const D: usize>() -> Field<D> {
+    let n = P.pow(D as u32) - 1;
+    let mut m = n;
+    let mut factors = vec![];
+    for i in 2..=n {
+        if m == 1 {
+            break;
+        }
+        if m.is_multiple_of(i) {
+            factors.push(i);
+            while m.is_multiple_of(i) {
+                m /= i
+            }
+        }
+    }
+    Field::<D>::all()
+        .skip(2)
+        .find(|&x| x.pow(n) == Field(1) && factors.iter().all(|r| x.pow(n / r) != Field(1)))
+        .unwrap()
+}
+
+// Count square roots directly. Two points at infinity for monic degree ten.
+pub fn count<const D: usize>(c: &[u32]) -> u32 {
+    assert_eq!((c.len(), c[10]), (11, 1));
+    generator::<D>();
+    let mut mult = vec![0; P.pow(D as u32) as usize];
+    for y in Field::<D>::all() {
+        mult[y.sq().0 as usize] += 1
+    }
+    2 + Field::<D>::all()
+        .map(|x| {
+            let value = c.iter().rev().fold(Field(0), |r, &a| r * x + Field(a));
+            mult[value.0 as usize]
+        })
+        .sum::<u32>()
+}

@@ -1,0 +1,16 @@
+[fixture] T101 validate=true log=37
+[fixture] T211 validate=true log=73
+[fixture] T1009 validate=true log=701
+[case] T101 rep0 anchored: status=complete attempts=1 parity=true recovered=Some(37) log=37 | standard: status=complete attempts=1 parity=true recovered=Some(37)
+[controls] T101 all_pass=true
+[case] T101 rep1 anchored: status=complete attempts=1 parity=true recovered=Some(37) log=37 | standard: status=complete attempts=3 parity=true recovered=Some(37)
+[case] T101 rep2 anchored: status=complete attempts=2 parity=true recovered=Some(37) log=37 | standard: status=complete attempts=1 parity=true recovered=Some(37)
+[case] T211 rep0 anchored: status=complete attempts=3 parity=true recovered=Some(73) log=73 | standard: status=complete attempts=1 parity=true recovered=Some(73)
+[controls] T211 all_pass=true
+[case] T211 rep1 anchored: status=complete attempts=1 parity=true recovered=Some(73) log=73 | standard: status=complete attempts=1 parity=true recovered=Some(73)
+[case] T211 rep2 anchored: status=complete attempts=1 parity=true recovered=Some(73) log=73 | standard: status=complete attempts=1 parity=true recovered=Some(73)
+[case] T1009 rep0 anchored: status=complete attempts=1 parity=true recovered=Some(701) log=701 | standard: status=complete attempts=1 parity=true recovered=Some(701)
+[controls] T1009 all_pass=true
+[case] T1009 rep1 anchored: status=complete attempts=1 parity=true recovered=Some(701) log=701 | standard: status=complete attempts=1 parity=true recovered=Some(701)
+[case] T1009 rep2 anchored: status=complete attempts=1 parity=true recovered=Some(701) log=701 | standard: status=complete attempts=1 parity=true recovered=Some(701)
+[done] streams=29 controls_all_pass=true
