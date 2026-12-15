@@ -1,0 +1,55 @@
+{
+  "schema": "crypto.run-manifest/precall-v1",
+  "study_id": "prime_field_pkm_tower_m3_n21_20261214",
+  "written": "before stage 1 and stage 2; not to be replaced (post-call facts go to manifest.postcall.json)",
+  "written_at_utc": "2026-12-14T22:24Z",
+  "base": {
+    "origin_main": "674767f815dd5de5638e99614d7360d0a233712c",
+    "branch": "opencode/pkm-tower-m3-n21-20261214"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+  },
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "logical_cpus": "",
+    "cpus_allowed_for_run": "4-31,36-63 (experiments-compute.slice via exp compute)",
+    "memory_available_gb_at_protocol": 29,
+    "shared_with": "another session's pkm_tower_pilot job (pkm-n21-de-r5.scope) and other sessions' builds"
+  },
+  "inputs": {
+    "p": 786433,
+    "m": 3,
+    "t": 7,
+    "N": 21,
+    "arm": "symmetric",
+    "random_targets": 2,
+    "seed_manifest": "SEED_MANIFEST.json",
+    "seed_manifest_sha256": "05907935932b3862afdd1e9e37b962ec891ef259717a2e4f6e21e0d5f5717707",
+    "protocol_sha256": "e3a5e025b5e760b92ab56a7642cde14f1de5dda09e77a461a7546bd78d14a367"
+  },
+  "sources_sha256": {
+    "examples/pkm_symmetric_tower.rs": "eaca1d1cd2ac943e4cf166d475cc0e160cb411e262f601137b6d5cb195967a7d",
+    "src/cryptanalysis/f4_fp.rs": "5016891ea772b62b43f67c7b85c6b9bd1877261fdda6daf88553dcd49f4e4fe5",
+    "Cargo.lock": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "Cargo.toml": "6983a81bbd7220b5cac6300f7c6ee05dc3b5c710eea71ad1e3304eb4c8a4cb92"
+  },
+  "limits": {
+    "stage1": {
+      "budget_s_per_target": 1800,
+      "timeout_s": 5400
+    },
+    "stage2": {
+      "budget_s_per_target": 7200,
+      "timeout_s": 16200
+    },
+    "memory_address_space_kib": 22000000,
+    "threads": 4,
+    "launcher": "exp compute"
+  },
+  "commands": {
+    "stage1": "RAYON_NUM_THREADS=4 timeout 5400 target/release/examples/pkm_symmetric_tower --p 786433 --m 3 --t-min 5 --t-max-m3 5 --random 2 --budget 1800 --arms symmetric",
+    "stage2": "RAYON_NUM_THREADS=4 timeout 16200 target/release/examples/pkm_symmetric_tower --p 786433 --m 3 --t-min 7 --t-max-m3 7 --random 2 --budget 7200 --arms symmetric"
+  }
+}

@@ -1383,7 +1383,7 @@ mod calc {
         let mut fraction_upper_95 = None;
         let mut ci = None;
         if let Some(f) = fraction {
-            if !f.is_finite() || f < 0.0 || f > 1.0 + 1e-12 {
+            if !f.is_finite() || !(0.0..=1.0 + 1e-12).contains(&f) {
                 return Err(AppError::input(
                     "E_BAD_FRACTION",
                     format!("fraction must be in [0,1], got {f}"),
