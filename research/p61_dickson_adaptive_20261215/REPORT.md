@@ -45,7 +45,7 @@ Use potential zero after success. Otherwise use
 $$G_b=1,\qquad G_d=1+(1-a_d)G_{d+1}\quad(0\le d<b).$$
 On the next page we show that the drops $y_d=G_d-G_{d+1}$ are nonnegative and nonincreasing. Thus $G_d-G_{d+k}\le k y_d$. At $d<b$ the expected decrease is at most
 $$hG_d+(q_i-h)y_d\le q_i\{a_dG_d+(1-a_d)y_d\}=q_i.$$
-At $d=b$ the decrease is at most $h\le q_i$. This step handles every size of menu, even when the observer can revise all assignments. [pcc:unverified]
+At $d=b$ the decrease is at most $h\le q_i$. This step handles every size of menu, even when the observer can revise all earlier row selections. Endpoint assignments remain fixed for each past draw. [pcc:unverified]
 
 ## Why single rank increments suffice
 
@@ -146,13 +146,13 @@ This is an asymptotic argument. The finite P-61 prices on page 6 remain the rele
 
 ### Why more than one alternative is delicate
 
-A separate abstract example shows why the rank-drop proof cannot simply be applied to all alternatives simultaneously. Here the menu is built from one uniform triple $X_i$ per step. It does **not** require all options at that step to evaluate to the same curve point. It is a mathematical stress test for the proof. [pcc:unverified]
+A separate abstract example shows why the rank-drop proof cannot simply be applied to all alternatives simultaneously. Here the menu is built from one independent uniform triple $X_i$ per step. It does **not** require all options at that step to evaluate to the same curve point. It is a mathematical stress test for the proof. [pcc:unverified]
 
 Start with $X_1$. At later positions the rows are $X_i-X_{i-1}+u_i$ where $u_i$ is a signed unit. Every offset has even norm at most four. Use $u_i=e_1$ at positions two through four. Then for each $j=1,\ldots,b-1$ offer a choice of $e_1$ or $e_{j+1}$, followed by a position using $-e_1$. The choices at the first position of each pair may be revised later. [pcc:unverified]
 
 After $s$ pairs the sum through that prefix, choosing the second option for the index set $J$, is
 $$X_{4+2s}+(3-|J|)e_1+\sum_{j\in J} e_{j+1}.$$
-For three switches this gives a zero sum with probability $\binom s3/A$. These sufficient events use independent final triples, so the probability of no such event through $s$ is at most $\exp(-\binom{s+1}4/A)$. A constant multiple of $b^{3/4}$ pairs already gives a probability bounded away from zero for large $b$. [pcc:unverified]
+For a fixed three-element set $J$ the probability of a zero sum is $1/A$. Distinct sets require distinct final triples. Thus the probability that some such $J$ gives a zero sum is $\binom s3/A$. These sufficient events use independent final triples, so the probability of no such event through $s$ is at most $\exp(-\binom{s+1}4/A)$. A constant multiple of $b^{3/4}$ pairs already gives a probability bounded away from zero for large $b$. [pcc:unverified]
 
 To compare like budgets in this abstract example, take $D=A$, height one and $f=2$. Each triple labels one outcome. In the previous union bound replace the height bound $n$ by one, so $\mu=2n$ for $n$ draws. The immediate-commitment bound stays below $1/3$ at this scale, while the two-choice event can exceed it. On the actual alphabet, the alternatives here differ by distinct axes and cannot be freely assigned to the same point. Whether endpoint consistency restores the stronger exponent for such choices remains open. [pcc:unverified]
 
