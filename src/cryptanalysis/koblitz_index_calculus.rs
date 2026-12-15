@@ -6639,6 +6639,34 @@ impl PairSumTable {
         let present_mask = (1u64 << filter_bits) - 1;
         let geom = FilterGeom::new(layout, present_mask, FILTER_EXTRA);
         let filter_words = (1usize << filter_bits) / 64;
+        // **A Top-layout filter is partition-disjoint.**  The word index
+        // is the hash's top `filter_bits − 6` bits and the partition the
+        // hash's top `part_bits` of them, so once
+        // `filter_bits − 6 ≥ part_bits` partition `p` owns the
+        // contiguous run `[p << (filter_bits − 6 − part_bits),
+        // (p + 1) << (filter_bits − 6 − part_bits))` of the filter and
+        // the runs' regions are disjoint.  One shared buffer, each run
+        // filling only its own region, then needs no per-run copy and no
+        // OR merge — the merge was seven sequential passes over the whole
+        // filter, every word read and written once more.  The Low layout
+        // (word from the hash's low bits, so a partition's bits land
+        // anywhere) and a filter narrower than the partition index keep
+        // the per-run copies and the merge.
+        let word_index_bits = filter_bits.saturating_sub(6);
+        let region_words = if word_index_bits >= part_bits {
+            1usize << (word_index_bits - part_bits)
+        } else {
+            0
+        };
+        let disjoint = layout == FilterLayout::Top && region_words > 0;
+        let mut shared_filter: Vec<u64> = if disjoint {
+            let mut v = vec![0u64; filter_words];
+            advise_huge_pages(&v);
+            v
+        } else {
+            Vec::new()
+        };
+        let shared_ptr = shared_filter.as_mut_ptr();
         let per_part = buckets / parts;
         // Capacity, not length: skewed partitions can grow their streams.
         // This bounds the extra filter copies; it is not an RSS limit for
@@ -6674,12 +6702,29 @@ impl PairSumTable {
             sorted_hash.as_mut_ptr() as usize,
             sorted_id.as_mut_ptr() as usize,
         );
-        let filters: Vec<Vec<u64>> = bucket_start[..buckets]
+        let filters: Vec<Option<Vec<u64>>> = bucket_start[..buckets]
             .par_chunks_mut(per_part * parts_per_run)
             .enumerate()
             .map(|(run, run_starts)| {
-                let mut present = vec![0u64; filter_words];
-                advise_huge_pages(&present);
+                let mut own: Option<Vec<u64>> = None;
+                let pf: *mut u64 = if disjoint {
+                    // SAFETY: the buffer is `filter_words` long, the runs
+                    // are enumerated below `parts_per_run` chunks, and a
+                    // run's partitions `p` own only the filter words
+                    // `[p * region_words, (p + 1) * region_words)` — so
+                    // this run stays inside
+                    // `[run * parts_per_run * region_words,
+                    // (run + 1) * parts_per_run * region_words)`, within
+                    // the buffer, and disjoint from every other run's
+                    // region.  The buffer outlives the `collect()`.
+                    unsafe { shared_ptr.add(run * parts_per_run * region_words) }
+                } else {
+                    let mut v = vec![0u64; filter_words];
+                    advise_huge_pages(&v);
+                    let ptr = v.as_mut_ptr();
+                    own = Some(v);
+                    ptr
+                };
                 for (k, starts) in run_starts.chunks_mut(per_part).enumerate() {
                     let p = run * parts_per_run + k;
                     let first = p * per_part;
@@ -6703,7 +6748,9 @@ impl PairSumTable {
                             let vs = &hs[p];
                             for (i, &v) in vs.iter().enumerate() {
                                 if let Some(&ahead) = vs.get(i + FILL_AHEAD) {
-                                    prefetch(&present[geom.word((ahead & PACK_KEEP) | top)]);
+                                    // SAFETY: within the run's region, as
+                                    // above; a prefetch faults nothing.
+                                    prefetch(unsafe { pf.add(geom.word((ahead & PACK_KEEP) | top)) });
                                 }
                                 let h = (v & PACK_KEEP) | top;
                                 let w = Self::tagged_rest_from_hash(h, unpack_orbit(v));
@@ -6712,7 +6759,9 @@ impl PairSumTable {
                                 unsafe { *(rp as *mut u32).add(at[b]) = w };
                                 at[b] += 1;
                                 let (word, bits) = geom.slot(h);
-                                present[word] |= bits;
+                                // SAFETY: `word` is this partition's, so
+                                // within the run's region, as above.
+                                unsafe { *pf.add(word) |= bits };
                             }
                         }
                         continue;
@@ -6721,7 +6770,9 @@ impl PairSumTable {
                         let (hs, ws, ids) = (&hs[p], &ws[p], &ids[p]);
                         for (i, (&h, &w)) in hs.iter().zip(ws).enumerate() {
                             if let Some(&ahead) = hs.get(i + FILL_AHEAD) {
-                                prefetch(&present[geom.word(ahead)]);
+                                // SAFETY: within the run's region, as
+                                // above; a prefetch faults nothing.
+                                prefetch(unsafe { pf.add(geom.word(ahead)) });
                             }
                             let b = (h >> bucket_shift) as usize - first;
                             // SAFETY: partition `p` owns
@@ -6738,24 +6789,33 @@ impl PairSumTable {
                             }
                             at[b] += 1;
                             let (word, bits) = geom.slot(h);
-                            present[word] |= bits;
+                            // SAFETY: `word` is this partition's, so
+                            // within the run's region, as above.
+                            unsafe { *pf.add(word) |= bits };
                         }
                     }
                 }
-                present
+                own
             })
             .collect();
         bucket_start[buckets] = total as u32;
         build_probe::lap(build_probe::SORT_FILL, &mut probe);
-        let present = filters
-            .into_iter()
-            .reduce(|mut all, run| {
-                for (a, r) in all.iter_mut().zip(&run) {
-                    *a |= r;
-                }
-                all
-            })
-            .unwrap_or_else(|| vec![0u64; filter_words]);
+        let present = if disjoint {
+            // The runs filled disjoint regions of one buffer; there is
+            // nothing to merge.
+            shared_filter
+        } else {
+            filters
+                .into_iter()
+                .flatten()
+                .reduce(|mut all, run| {
+                    for (a, r) in all.iter_mut().zip(&run) {
+                        *a |= r;
+                    }
+                    all
+                })
+                .unwrap_or_else(|| vec![0u64; filter_words])
+        };
         build_probe::lap(build_probe::FILTER_MERGE, &mut probe);
         // Two pairs of one bucket with one hash: one canonical key twice.
         // The hash of key 0 (the point at infinity) is not a sum of two
