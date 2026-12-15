@@ -2,6 +2,10 @@
 # 8G cap): hosted admission is frozen org-wide by the billing failure and
 # admission delay is the documented bottleneck (.github/CI_LATENCY_ANALYSIS.md).
 # Check names and concurrency are unchanged; see PR #8320.
+# 2026-12-15 (PR #8356): scope/fmt/clippy timeouts raised for the local
+# wrx90 runner — its materialize and compile steps inflate under the box's
+# research load (fmt hit its 5-minute cap mid-materialize at load ~50).
+# Hosted runs finish far below the new caps, so they are unaffected.
 name: Rust lint
 
 # Lint for the Rust crates maintained in place: the root `crypto` crate
@@ -44,7 +48,7 @@ jobs:
   scope:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: wrx90
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -109,7 +113,7 @@ jobs:
     name: rustfmt (changed files)
     if: always() && !cancelled() && !github.event.pull_request.draft && github.event_name == 'pull_request' && (needs.scope.result != 'success' || needs.scope.outputs.rust_fmt != 'false')
     runs-on: wrx90
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Require successful scope classification
         if: needs.scope.result != 'success'
@@ -200,7 +204,7 @@ jobs:
     needs: scope
     name: clippy (${{ matrix.crate }})
     runs-on: wrx90
-    timeout-minutes: 15
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
