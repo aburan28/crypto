@@ -1,3 +1,7 @@
+# 2026-12-14: jobs run on the owner's local wrx90 runner (self-hosted, 1 CPU /
+# 8G cap): hosted admission is frozen org-wide by the billing failure and
+# admission delay is the documented bottleneck (.github/CI_LATENCY_ANALYSIS.md).
+# Check names and concurrency are unchanged; see PR #8320.
 name: Rust lint
 
 # Lint for the Rust crates maintained in place: the root `crypto` crate
@@ -39,7 +43,7 @@ env:
 jobs:
   scope:
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 5
     permissions:
       contents: read
@@ -104,7 +108,7 @@ jobs:
     needs: scope
     name: rustfmt (changed files)
     if: always() && !cancelled() && !github.event.pull_request.draft && github.event_name == 'pull_request' && (needs.scope.result != 'success' || needs.scope.outputs.rust_fmt != 'false')
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 5
     steps:
       - name: Require successful scope classification
@@ -195,7 +199,7 @@ jobs:
     if: always() && !cancelled() && !github.event.pull_request.draft
     needs: scope
     name: clippy (${{ matrix.crate }})
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 15
     strategy:
       fail-fast: false

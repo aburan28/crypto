@@ -1,0 +1,201 @@
+name: H122 cubic Frobenius simplex custody
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_GATE_SHA256: 92333601076e002a999d3f911e2ccdc625598ea936810916d14b3652955a5492
+  CUSTODY_PROTOCOL: H122-CUBIC-FROBENIUS-SIMPLEX-CUSTODY-REPAIR-002
+  CUSTODY_PROTOCOL_SHA256: 8f3b27ae9edc500334b25952fc04d17b8be1d39ed976aa62f99b4b720bc6b460
+  STUDY: research/h116_truncated_fiber_traces_20261118
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h122-cubic-frobenius-simplex.yml
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_PANEL.json
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SEEDS.json
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_LEAN.txt
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex.rs
+            /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_mutate.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H122CubicFrobeniusSimplex.lean
+            /src/hash/sha256.rs
+      - name: Verify frozen source gate
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          gate="$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json"
+          printf '%s  %s\n' "$SOURCE_GATE_SHA256" "$gate" | sha256sum -c -
+          jq -e '
+            .schema == "isogeny-labs/h122-cubic-frobenius-simplex-source-gate/v1"
+            and .source_commit == "68192a89a4"
+            and .rustc == "1.100.0 (0ef1bc386 2026-11-09)"
+            and (.files | length) == 8
+            and .self_tests == {producer:"PASS",verifier:"PASS",mutator:"PASS"}
+            and .lean.jobs == 3093
+            and .lean.audited_theorem_declarations == 6
+            and .lean.failing == 0
+            and .lean.trusted_native_decide == 0
+            and .outcome_inspected == false' "$gate" >/dev/null
+          jq -r '.files[] | [.sha256,.path] | @tsv' "$gate" |
+            while IFS=$'\t' read -r expected relative; do
+              printf '%s  %s/%s\n' "$expected" "$STUDY" "$relative" | sha256sum -c -
+              [[ "$(git hash-object "$STUDY/$relative")" == "$(jq -r --arg p "$relative" '.files[] | select(.path==$p) | .git_blob' "$gate")" ]]
+            done
+          printf '%s  %s\n' \
+            2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf \
+            src/hash/sha256.rs | sha256sum -c -
+          [[ "$(git hash-object src/hash/sha256.rs)" == \
+            9566e3de448e21ff98811cfc4c6992ff3448962e ]]
+          printf '%s  %s\n' "$CUSTODY_PROTOCOL_SHA256" \
+            "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md" | sha256sum -c -
+          grep -Fqx "Custody protocol ID: \`$CUSTODY_PROTOCOL\`" \
+            "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md"
+
+  build:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_PANEL.json
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SEEDS.json
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_LEAN.txt
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex.rs
+            /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_mutate.rs
+            /src/hash/sha256.rs
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Build and self-test frozen programs
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h122-build"
+          mkdir -p "$build"
+          printf '%s  %s\n' \
+            2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf \
+            src/hash/sha256.rs | sha256sum -c -
+          rustc +1.100.0 --edition=2021 -O -D warnings "$STUDY/h122_cubic_frobenius_simplex.rs" -o "$build/producer"
+          rustc +1.100.0 --edition=2021 -O -D warnings "$STUDY/h122_cubic_frobenius_simplex_verify.rs" -o "$build/verifier"
+          rustc +1.100.0 --edition=2021 -O -D warnings "$STUDY/h122_cubic_frobenius_simplex_mutate.rs" -o "$build/mutator"
+          "$build/producer" --self-test > "$build/producer-self-test.txt"
+          "$build/verifier" --self-test > "$build/verifier-self-test.txt"
+          "$build/mutator" --self-test > "$build/mutator-self-test.txt"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_PROTOCOL.md" "$build/protocol.md"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_PANEL.json" "$build/panel.json"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_SEEDS.json" "$build/seeds.json"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json" "$build/source-gate.json"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_LEAN.txt" "$build/lean-audit.txt"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md" "$build/custody-repair-protocol.md"
+          jq -n --arg workflow_revision "$GITHUB_SHA" --arg gate "$SOURCE_GATE_SHA256" \
+            --arg custody_protocol "$CUSTODY_PROTOCOL" \
+            --arg custody_protocol_sha256 "$CUSTODY_PROTOCOL_SHA256" \
+            '{schema:"isogeny-labs/h122-cubic-frobenius-simplex-build/v1",
+              workflow_revision:$workflow_revision,source_gate_sha256:$gate,
+              custody_protocol:$custody_protocol,
+              custody_protocol_sha256:$custody_protocol_sha256,
+              rust_toolchain:"1.100.0",aws_credentials_present:false,
+              scientific_run_executed:false}' > "$build/build-info.json"
+          (cd "$build" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' |
+            sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h122-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h122-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h122-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h122-build
+      - name: Execute replays, independent verification, and rebound mutations
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h122-build"
+          evidence="$RUNNER_TEMP/h122-evidence"
+          mkdir -p "$evidence/run-1" "$evidence/run-2" "$evidence/mutations"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/producer" "$build/verifier" "$build/mutator"
+          /usr/bin/time -v -o "$evidence/producer-1.time" "$build/producer" "$evidence/run-1" \
+            > "$evidence/producer-1.stdout" 2> "$evidence/producer-1.stderr"
+          /usr/bin/time -v -o "$evidence/producer-2.time" "$build/producer" "$evidence/run-2" \
+            > "$evidence/producer-2.stdout" 2> "$evidence/producer-2.stderr"
+          cmp "$evidence/run-1/result.json" "$evidence/run-2/result.json"
+          cmp "$evidence/run-1/ledger.tsv" "$evidence/run-2/ledger.tsv"
+          cmp "$evidence/run-1/seed-streams.tsv" "$evidence/run-2/seed-streams.tsv"
+          /usr/bin/time -v -o "$evidence/verifier-1.time" "$build/verifier" "$evidence/run-1" \
+            > "$evidence/verifier-1.stdout" 2> "$evidence/verifier-1.stderr"
+          /usr/bin/time -v -o "$evidence/verifier-2.time" "$build/verifier" "$evidence/run-2" \
+            > "$evidence/verifier-2.stdout" 2> "$evidence/verifier-2.stderr"
+          cmp "$evidence/verifier-1.stdout" "$evidence/verifier-2.stdout"
+          cmp "$evidence/verifier-1.stderr" "$evidence/verifier-2.stderr"
+          for kind in selected determinant bit pair seed; do
+            mutation="$evidence/mutations/$kind"
+            "$build/mutator" "$evidence/run-1" "$kind" "$mutation" \
+              > "$evidence/mutation-$kind-producer.stdout" \
+              2> "$evidence/mutation-$kind-producer.stderr"
+            set +e
+            "$build/verifier" "$mutation" > "$evidence/mutation-$kind-verifier.stdout" \
+              2> "$evidence/mutation-$kind-verifier.stderr"
+            status=$?
+            set -e
+            printf '%s\n' "$status" > "$evidence/mutation-$kind-verifier.exit"
+            [[ "$status" -ne 0 ]]
+          done
+          install -m644 "$build/protocol.md" "$evidence/protocol.md"
+          install -m644 "$build/panel.json" "$evidence/panel.json"
+          install -m644 "$build/seeds.json" "$evidence/seeds.json"
+          install -m644 "$build/source-gate.json" "$evidence/source-gate.json"
+          install -m644 "$build/lean-audit.txt" "$evidence/lean-audit.txt"
+          install -m644 "$build/custody-repair-protocol.md" "$evidence/custody-repair-protocol.md"
+          jq -n --arg run_id "$GITHUB_RUN_ID" --argjson run_attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg workflow_revision "$GITHUB_SHA" --arg source_gate "$SOURCE_GATE_SHA256" \
+            --arg custody_protocol "$CUSTODY_PROTOCOL" \
+            --arg custody_protocol_sha256 "$CUSTODY_PROTOCOL_SHA256" \
+            '{schema:"isogeny-labs/h122-cubic-frobenius-simplex-custody/v1",
+              run_id:$run_id,run_attempt:$run_attempt,workflow_revision:$workflow_revision,
+              source_gate_sha256:$source_gate,producer_executions:2,verifier_executions:2,
+              custody_protocol:$custody_protocol,
+              custody_protocol_sha256:$custody_protocol_sha256,
+              replay_equal:true,required_mutations:["selected","determinant","bit","pair","seed"],
+              all_mutations_refused:true,aws_credentials_present:false}' > "$evidence/custody.json"
+          (cd "$evidence" && find . -type f ! -name SHA256SUMS -printf '%P\0' |
+            sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h122-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h122-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

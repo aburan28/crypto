@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#334155"/></marker></defs>
+<rect width="1400" height="850" fill="#f8fafc"/>
+<text x="700.0" y="42" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="25" font-weight="bold" fill="#0f172a">New prime-field ECDLP leads: Amadori-esque and adjacent mechanisms (2026-12-14)</text>
+<text x="700.0" y="68" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#475569">Lead assessment and frozen experiment designs — no measurements, speedups or PCC claims; every box is an unverified proposal [pcc:unverified]. Prior-art atlas snapshot 7c4f0fd480.</text>
+<rect x="250" y="92" width="900" height="92" rx="10" fill="#e0e7ff" stroke="#3730a3" stroke-width="2"/>
+<text x="700.0" y="116" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="15" font-weight="bold" fill="#111827">Baseline: Amadori–Pintore–Sala (APS) one-relation random labeled factor base</text>
+<text x="262" y="137" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#1f2937">R_i = [u_i]P + [v_i]Q with known labels; solve S_m(x_1,...,x_m)=0 over membership sets V_i;</text>
+<text x="262" y="153" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#1f2937">a signed zero sum gives A P + B Q = O and d = -A/B mod r (APS 2017/609, FFA 2018).</text>
+<text x="262" y="169" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#1f2937">Existing repository studies cover m=3 line/cubic divisor, Split4/Expanded4, label laws, replay and complete-cost protocol.</text>
+<text x="70" y="232" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="bold" fill="#1e3a8a">Amadori-esque deltas</text>
+<text x="750" y="232" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="bold" fill="#7c2d12">Adjacent prime-field mechanisms, prior-art boundary</text>
+<rect x="40" y="250" width="650" height="135" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="365.0" y="274" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">L2  Riemann–Roch divisor APS (priority 1)</text>
+<text x="52" y="295" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">f = A(x)+B(x)y in L(mO): norm N_f(X)=A(X)^2-B(X)^2 f_E(X), degree m, m-1 parameters.</text>
+<text x="52" y="311" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Require N_f | F_V: m=4 parabola divisor H=(aX^2+sX+t)^2-(X^3+aX+b), 3 vars; m=5 degree-5.</text>
+<text x="52" y="327" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Delta: general L(mO) divisor membership beyond m=3 line; recover APS m^m/m! partition loss.</text>
+<text x="52" y="343" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Prediction: exact m=4 root parity with Split4/Expanded4 on 3 toy cells; charged cost &lt;=1.05x everywhere and</text>
+<text x="52" y="359" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">&lt;0.90x somewhere.</text>
+<text x="52" y="375" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">First test: Rust m=4 divisor/remainder roots on p~101,211,1009, 3 seeds, charged ledger.</text>
+<rect x="40" y="401" width="650" height="119" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="365.0" y="425" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">L4  APS m=4 split-S3 pair-root hash join (priority 2)</text>
+<text x="52" y="446" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">S4 = Res_Y(S3(x1,x2,Y), S3(x3,x4,Y)); hash quadratic Y-roots of S3 for V1xV2 and V3xV4.</text>
+<text x="52" y="462" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Pair tables ~ (s/4)^2 = Theta(p^{1/2}/16), expected exponent 0.5 (rho), no F4.</text>
+<text x="52" y="478" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Delta: executable non-F4 pair-root join with full charged ledger on 16/20/24-bit ladder.</text>
+<text x="52" y="494" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Prediction: exact Split4/oracle roots; cold cost slope &gt;=0.50 and not below matched rho.</text>
+<text x="52" y="510" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">First test: Rust join over Fp/Fp2, 16/20/24-bit ladder, Split4 + enumeration + rho controls.</text>
+<rect x="40" y="536" width="650" height="135" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="365.0" y="560" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">L3  Additive-closure labeled factor base (priority 3)</text>
+<text x="52" y="581" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Close known-labeled points A under addition: F = A union (A+A) union (A+A+A); labels remain exact sums.</text>
+<text x="52" y="597" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Build exact alias row space of construction identities; quotient and count non-alias B!=0 rows.</text>
+<text x="52" y="613" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Delta: no atlas/APS test of additive closure with alias-rank quotient (existing labels only walk).</text>
+<text x="52" y="629" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Prediction: raw zero sums rise, non-alias informative yield ratio &lt;=1.05x random control (alias-only</text>
+<text x="52" y="645" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">expected).</text>
+<text x="52" y="661" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">First test: p~101,211,1009, m=3, exact triple census, alias rank over Zr, 30 random bases/size.</text>
+<rect x="40" y="687" width="650" height="119" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="365.0" y="711" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">L1  Anchored-target APS (priority 4)</text>
+<text x="52" y="732" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Fix one summand to Q (or [k]P): solve S_m(X1..X_{m-1}, x(Q))=0 in m-1 partitions.</text>
+<text x="52" y="748" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Relation gives A P + (B+1) Q = O; recover d = -A/(B+1) when B+1 != 0.</text>
+<text x="52" y="764" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Delta: variable reduction not tested in APS; factor-base size rises s^{m-1}~p; m=3 is 2-var quadratic.</text>
+<text x="52" y="780" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Prediction: complete cost Omega(p^{1/2}) &gt;= matched rho and worse than APS m=3 on ladder cells.</text>
+<text x="52" y="796" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">First test: extend native APS builder anchored m=3 on toy fixtures and 16/20/24-bit ladder.</text>
+<rect x="750" y="250" width="610" height="151" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
+<text x="1055.0" y="274" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">L5  Deterministic affine-interval coverage audit</text>
+<text x="762" y="295" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Isolate ingredient (i) of Liu–Zhang–Ren ePrint 2026/3020: small affine-interval factor base with</text>
+<text x="762" y="311" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">2m-fold sumset covering E(F_p); Saroha 2026/3145 parameter fix.</text>
+<text x="762" y="327" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Delta: no atlas lead names this construction; lane8/9b only cite papers; independent of OpenAI</text>
+<text x="762" y="343" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">theorem.</text>
+<text x="762" y="359" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Prediction: toy coverage holds, but practical 8-24-bit interval size exceeds contraction/rho budget.</text>
+<text x="762" y="375" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">First test: source-gated Rust exact coverage checker for r~2^12,2^16,2^20 and Saroha parameter</text>
+<text x="762" y="391" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">check.</text>
+<rect x="750" y="417" width="610" height="151" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+<text x="1055.0" y="441" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">L6  Explicit-index Boolean tensor network for APS</text>
+<text x="762" y="462" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Replace hashed factor-base membership in Bochum BTN encoding with m binary index variables selecting</text>
+<text x="762" y="478" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">explicit labeled V_i entries (mux/table lookup) + Boolean addition circuit.</text>
+<text x="762" y="494" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Delta: new explicit-index representation regime under hashed-BTN lead reopen condition.</text>
+<text x="762" y="510" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Prediction: Omega(m s log s) selector edges &gt; matched hashed encoding; no D.1 admission below</text>
+<text x="762" y="526" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">astronomical b.</text>
+<text x="762" y="542" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">First test: desk graph edge/degree count m=3,4 b=16,24,32 vs hashed-audit pins; stop early if not</text>
+<text x="762" y="558" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">compact.</text>
+<rect x="750" y="584" width="610" height="135" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+<text x="1055.0" y="608" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#111827">Cross-cutting prior-art boundary</text>
+<text x="762" y="629" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Already covered in this repository&#x27;s APS studies: E1-E5 label/encodings/covers, line divisor, trace</text>
+<text x="762" y="645" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">reuse, unequal profiles, quartic Split4/Expanded4, replay/measurement, complete-cost protocol.</text>
+<text x="762" y="661" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Closed/exhausted atlas rows: low-degree algebraic membership, representation subset-sum, random</text>
+<text x="762" y="677" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">coincidence harvest, isogeny transport, Xedni/surfaces, hashed BTN (except new representation L6).</text>
+<text x="762" y="693" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">Frozen experiment designs only: no canonical graph/leaderboard change, no experiment run; all</text>
+<text x="762" y="709" font-family="Helvetica,Arial,sans-serif" font-size="10.7" fill="#1f2937">statements [pcc:unverified].</text>
+</svg>

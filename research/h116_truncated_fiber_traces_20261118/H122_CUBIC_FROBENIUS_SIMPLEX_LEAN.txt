@@ -1,0 +1,19 @@
+H122 cubic Frobenius-simplex Lean receipt
+
+toolchain=Lean 4.34.1
+mathlib=d13f23b723b8a846827a245b89c10fc7d3f11612
+target=H122CubicFrobeniusSimplex
+build=completed successfully (3093 jobs)
+audit=audited 6 theorem declarations; 0 failing; 0 trusted native_decide
+
+Audited declarations:
+- H122CubicFrobeniusSimplex.affineTriangleDet.eq_1 []
+- H122CubicFrobeniusSimplex.affineTriangleDet_cyclic [propext]
+- H122CubicFrobeniusSimplex.affineTriangleDet_negY [propext, Quot.sound]
+- H122CubicFrobeniusSimplex.traceFiber_to_traceZero [propext, Classical.choice, Quot.sound]
+- H122CubicFrobeniusSimplex.traceThree.eq_1 []
+- H122CubicFrobeniusSimplex.traceZero_to_traceFiber [propext]
+
+The explicit equivalence `traceFiberEquivTraceZero` is a definition assembled
+from the two audited directional theorems. No `sorry`, user axiom, or
+`native_decide` is admitted by the scoped proof auditor.
