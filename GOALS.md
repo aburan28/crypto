@@ -189,3 +189,9 @@ A product over two lists of sums admits evaluation in nearly linear work in thei
 Parent [G34](g34/README.md) at 6637ab6. [Hypothesis and falsifiers](g35/TESTS.md) · [Isolation and projection](g35/ISOLATION.md) · [Approximate composition](g35/COMPOSITION.md) · [Batch coefficients](g35/BATCH.md) · [Candidate filters](g35/FILTER.md) · [Cold costs](g35/COSTS.md) · [Evidence](g35/CHECKS.md) · [Audit and handoff](g35/README.md) · [Replay](g35/replay.sh).
 
 One verified address sum per shared filter and residual can replace the long moment vector for projection. All 781,803 toy coefficient checks agreed. The bank produced 14 verified projections in 32 panels. A restriction on almost multiplicative labels survives batch specialization under two explicit decoding models. Computing the fixed sums cheaply remains open. G36 will try extracting just the requested residues of a translated differential.
+
+## G36 · Selected residues and regular reciprocal coefficients
+
+Parent [G35](g35/README.md) at b4f31d0. [Hypothesis and falsifiers](g36/TESTS.md) · [Residues](g36/RESIDUES.md) · [Fixed-input high coefficient](g36/HASSE.md) · [Moving reference](g36/MOVING.md) · [Transposed trace](g36/TRACE.md) · [Costs and projection](g36/COSTS.md) · [Evidence](g36/CHECKS.md) · [Audit and handoff](g36/README.md) · [Replay](g36/replay.sh).
+
+The translated residues give the requested counts and address sums. One order-(p−2) coefficient of regular reciprocals also suffices. Partial cancellation within groups still forces high expanded precision in a rational model. The 816,915 toy coefficient checks all agreed and 13 of 32 shared-bank panels projected. G37 will seek a direct trace of a high power on short slot algebras without expanding their product.
