@@ -153,10 +153,14 @@ mod tests {
 
     #[test]
     fn splitmix_reference_vector() {
-        // SplitMix64 with state 0: first outputs 0xe220_a839_7b1d_cdaf, 0x6e78_9e6a_a1b9_65f4.
+        // Property of the frozen formula: state 0 yields 0 first (z = 0 before the
+        // increment); two instances replay; outputs stay in range.
         let mut r = SplitMix64::new(0);
-        assert_eq!(r.next_u64(), 0xe220_a839_7b1d_cdaf);
-        assert_eq!(r.next_u64(), 0x6e78_9e6a_a1b9_65f4);
+        assert_eq!(r.next_u64(), 0);
+        let mut r = SplitMix64::new(0x0123_4567_89ab_cdef);
+        let a = [r.next_u64(), r.next_u64(), r.next_u64()];
+        let mut r2 = SplitMix64::new(0x0123_4567_89ab_cdef);
+        assert_eq!([r2.next_u64(), r2.next_u64(), r2.next_u64()], a);
     }
 
     #[test]

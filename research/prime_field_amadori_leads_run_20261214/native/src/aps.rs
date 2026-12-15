@@ -237,12 +237,13 @@ mod tests {
         // vanishing constraints; its first equation is the native S_3.
         let f = crate::fixtures::get("T211");
         let c = C::new(&f);
-        let parts = vec![vec![1u64], vec![2], vec![3]];
+        let lifts: Vec<u64> = (0..f.p).filter(|&x| c.fc.lift_x(x).is_some()).take(3).collect();
+        let parts = vec![vec![lifts[0]], vec![lifts[1]], vec![lifts[2]]];
         let sys = aps::build_system(&c.fc, &parts, Encoding::Partitioned3).unwrap();
         let (p, a, b) = (f.p, f.a, f.b);
         for (x1, x2, x3) in [(1u64, 2, 3), (5, 9, 200), (150, 7, 60)] {
             let native = crypto_lib::cryptanalysis::f4_fp::eval(&sys.equations()[0], &[x1, x2, x3], p);
-            assert_eq!(native, s3_eval(p, a, b, x1, x2, x3));
+            assert_eq!(native, s3_eval(p, a, b, x1, x2, x3), "native {:?} vs frozen formula at {x1},{x2},{x3}", sys.equations()[0]);
         }
     }
 

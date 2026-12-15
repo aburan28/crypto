@@ -125,11 +125,11 @@ impl F {
     }
     pub fn mul(&self, a: u64, b: u64) -> u64 {
         ledger::bump(|o| o.f_mul += 1);
-        self.fp.reduce(a as u128 * b as u128)
+        // native Montgomery reduction: (a · bR) R^-1 = a b mod p
+        self.fp.reduce(a as u128 * self.fp.to_mont(b) as u128)
     }
     pub fn sq(&self, a: u64) -> u64 {
-        ledger::bump(|o| o.f_sq += 1);
-        self.fp.reduce(a as u128 * a as u128)
+        self.mul(a, a)
     }
     pub fn neg(&self, a: u64) -> u64 {
         if a == 0 {
