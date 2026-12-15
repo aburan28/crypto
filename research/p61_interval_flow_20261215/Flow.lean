@@ -405,26 +405,6 @@ def baseline : State → Chance
   | .rows m 0 => m.matrix
   | _ => ⟨1,by decide,by decide⟩
 
-theorem actual (a : Setup) (c : Price) (j : Nat) (s : State) :
-    Prefix a c j s (cut a c j s) := by
-  induction j generalizing s with
-  | zero => exact .empty s
-  | succ j ih =>
-    have hr : floorOK s (baseline s) := by
-      cases s with
-      | rows m k => cases k with
-        | zero => exact Rat.le_refl
-        | succ _ => trivial
-      | _ => trivial
-    have e : adjust a (cut a c j) s (baseline s) = next a (cut a c j) s := by
-      cases s with
-      | rows m k => cases k <;> rfl
-      | _ => rfl
-    have h := Prefix.step (a:=a) (c:=c) (j:=j) (f:=cut a c j)
-      (c.priceNN s) Rat.le_refl hr (fun t _ => ih t)
-    rw [e] at h
-    exact h
-
 /-- Expected call charge for each draw. Identity incurs no query. -/
 def calls (identity : Rat) (bits : Nat) (m : Model) :=
   (1 - identity - m.hit.val) + m.hit.val * (1 + (bits:Rat))
@@ -507,18 +487,20 @@ def queryPrice (idMiss : Chance) (bits : Nat) : Price where
     unfold calls
     grind
 
+theorem queryOnline (idMiss : Chance) (bits : Nat) :
+    (queryPrice idMiss bits).online = (fun m =>
+      ((m.rows:Rat) * ((1-idMiss.val)/m.hit.val + (bits:Rat))) / m.exit.val) := by
+  funext m
+  simp only [Price.online, Price.block, queryPrice, callsPerRow]
+  have z (v : Rat) : (0:Rat)/v = 0 := Rat.zero_mul _
+  rw [z, Rat.add_zero, Rat.add_zero]
+
 theorem queryMean (a : Setup) (idMiss : Chance) (bits : Nat) :
     Mean a (queryPrice idMiss bits)
       (mix a.models (fun m =>
         ((m.rows:Rat) * ((1-idMiss.val)/m.hit.val + (bits:Rat))) / m.exit.val)) := by
-  have e : (queryPrice idMiss bits).online = (fun m =>
-        ((m.rows:Rat) * ((1-idMiss.val)/m.hit.val + (bits:Rat))) / m.exit.val) := by
-    funext m
-    simp only [Price.online, Price.block, queryPrice, callsPerRow]
-    have z (v : Rat) : (0:Rat)/v = 0 := Rat.zero_mul _
-    rw [z, Rat.add_zero, Rat.add_zero]
   have h := exactMean a (queryPrice idMiss bits)
-  rw [e] at h
+  rw [queryOnline] at h
   have z : (queryPrice idMiss bits).test/a.accept.val = 0 := Rat.zero_mul _
   rwa [z, Rat.zero_add] at h
 
@@ -569,12 +551,12 @@ end Flow
 #print axioms Flow.exactMean
 #print axioms Flow.comparison
 #print axioms Flow.priced
-#print axioms Flow.actual
 #print axioms Flow.callsPerRow
 #print axioms Flow.p61Calls
 #print axioms Flow.mixture
 #print axioms Flow.cold
 #print axioms Flow.uniform
+#print axioms Flow.queryOnline
 #print axioms Flow.queryMean
 #print axioms Flow.p61
 #print axioms Flow.p61Law

@@ -1,4 +1,4 @@
-import Flow
+import Adaptive
 
 namespace Fixture
 open Flow
@@ -75,7 +75,25 @@ def sample (j : Nat) :=
   [1-live toy j .setup, cut toy clock j .setup, init, total-init, total,
     cut toy queries j .setup]
 
+/-- Start at the first matrix trial. At this cutoff a faster matrix can
+already reach another draw on a failed verification. -/
+theorem differentPrefixes :
+    Exact toy queries 3 (.rows A 0) (19/48) ∧
+    Exact toy queries 3 (.rows A 0) (19/24) ∧
+    AdaptiveMean toy queries (203/9) := by
+  have e := fixedExact toy queries 3 (.rows A 0)
+  have r : floorOK (.rows A 0) certain := A.matrix.le
+  have f := Exact.step (a:=toy) (c:=queries) (j:=2) (f:=cut toy queries 2)
+    r (fun t _ => fixedExact toy queries 2 t)
+  have h := adaptive toy queries (fun _ => rfl)
+  rw [show cut toy queries 3 (.rows A 0) = 19/48 by decide +kernel] at e
+  rw [show queries.immediate (.rows A 0) + adjust toy (cut toy queries 2)
+    (.rows A 0) certain = 19/24 by decide +kernel] at f
+  rw [show queries.reserve toy .setup = 203/9 by decide +kernel] at h
+  exact ⟨e,f,h⟩
+
 end Fixture
+#print axioms Fixture.differentPrefixes
 
 #print axioms Fixture.chargeNN
 #print axioms Fixture.disjoint
