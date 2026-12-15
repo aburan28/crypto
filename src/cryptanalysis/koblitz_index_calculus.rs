@@ -6666,7 +6666,7 @@ impl PairSumTable {
         } else {
             Vec::new()
         };
-        let shared_ptr = shared_filter.as_mut_ptr();
+        let shared_ptr = shared_filter.as_mut_ptr() as usize;
         let per_part = buckets / parts;
         // Capacity, not length: skewed partitions can grow their streams.
         // This bounds the extra filter copies; it is not an RSS limit for
@@ -6717,7 +6717,7 @@ impl PairSumTable {
                     // (run + 1) * parts_per_run * region_words)`, within
                     // the buffer, and disjoint from every other run's
                     // region.  The buffer outlives the `collect()`.
-                    unsafe { shared_ptr.add(run * parts_per_run * region_words) }
+                    unsafe { (shared_ptr as *mut u64).add(run * parts_per_run * region_words) }
                 } else {
                     let mut v = vec![0u64; filter_words];
                     advise_huge_pages(&v);
