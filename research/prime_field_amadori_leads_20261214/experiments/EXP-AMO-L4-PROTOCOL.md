@@ -148,3 +148,7 @@ ladder comparison, not a new summation construction. McGuire–Mueller direct
 evaluation and generic pair-table lower bounds remain context; no novelty
 absence or asymptotic advantage is claimed. All predictions, thresholds
 and accounting proposals are `[pcc:unverified]`.
+
+## Run record (2026-12-14)
+
+Stage 1 toy parity and stage 2 16/20/24-bit ladder executed locally in standalone Rust; toy parity 36/36 cases, ladder all 9/9 recoveries per arm, field mul+sq ratio >1x vs matched rho everywhere, one T16 group-op ratio 0.72x; native Split4/Expanded4 not run. Full source/raw records: [run_20261214/L4/RESULTS.md](run_20261214/L4/RESULTS.md) and [RUN_REPORT.md](run_20261214/RUN_REPORT.md). All results `[pcc:unverified]`.

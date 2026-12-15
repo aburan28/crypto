@@ -181,3 +181,7 @@ Atlas structured-base leads cover geometric/log-GAP bases and yield
 conservation; this protocol tests only the additive-closure/alias-quotient
 mechanism on `P_toy`. All predictions, thresholds and accounting proposals
 are `[pcc:unverified]`.
+
+## Run record (2026-12-14)
+
+Full toy census executed locally in standalone Rust; controls pass, T211/T1009 meet negative CI condition, T101 inconclusive. A post-first-run charging change and both ledgers are disclosed in [run_20261214/L3/RESULTS.md](run_20261214/L3/RESULTS.md); treat as exploratory. Consolidated: [RUN_REPORT.md](run_20261214/RUN_REPORT.md). All results `[pcc:unverified]`.

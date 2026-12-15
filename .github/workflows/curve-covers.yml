@@ -198,7 +198,7 @@ jobs:
             --registry docs/curves/registry.json \
             --cover-graph docs/curves/cover-links.yaml \
             --traits docs/curves/traits.json \
-            --expected-sha256 0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59 \
+            --expected-sha256 a52df477ad00f70859012f7e1144850bd34aa6611afaddeda57fd6d11374697c \
             --expected-bytes 501724 \
             --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
           cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
@@ -231,8 +231,8 @@ jobs:
           done
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f"
-          odd_corpus_bytes="26134882"
+          odd_corpus_sha256="585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08"
+          odd_corpus_bytes="26139014"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
           test "$actual_odd_sha256" = "$odd_corpus_sha256"
@@ -269,7 +269,7 @@ jobs:
             .corpus.bytes == $bytes
           ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
           cargo run --release --bin odd-transfer-catalog -- verify-source \
             --input docs/curves/odd-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -285,7 +285,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
       - name: Exhaust the larger quadratic-extension oracle on manual dispatch
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -456,6 +456,12 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json
             /research/hyperelliptic_cover_infrastructure_20261006/
