@@ -1,0 +1,10 @@
+\input{common}
+\startpage{E  /  20261127T2300Z}{Forty matched comparisons survived checks}
+The \src{run_first_E.sh}{E driver} completed seven phases on the original 120 rows. It ran no new solves. All 40 prior-minus-cubic product differences were positive with identical Jacobian walks. The two central heap peaks for each Jacobian arm were both 666 bytes.
+
+\input{panel}
+
+\sectionline{What would have invalidated a pair}
+
+Changing row zero's recovered value from 1 to 2 failed recovery. Changing row one's step count from 3 to 6 failed walk equality. The reader preserved the original file. See \src{analysis_e.rs}{reader}, \src{main.rs}{four seed constants} and \src{first-E-native/data/paired_map_deltas.csv}{all paired differences}. None of these checks prices complete machine work.
+\finishreport{first-E-native}{e30f6512a0d13075ef177c38693f34f7027d317e}
