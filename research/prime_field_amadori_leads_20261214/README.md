@@ -21,6 +21,9 @@ the repository that holds ECDLP lead assessments and APS experiments.
   `EXP-AMO-L2-PROTOCOL.md`, `EXP-AMO-L4-PROTOCOL.md`,
   `EXP-AMO-L3-PROTOCOL.md`, `EXP-AMO-L1-PROTOCOL.md`,
   `EXP-AMO-L5-PROTOCOL.md`, `EXP-AMO-L6-PROTOCOL.md`.
+- `experiments/run_20261214/` — executed L1–L4 Rust sources, raw records and
+  per-experiment results, cube-root chase audit/results, and consolidated
+  `RUN_REPORT.md` / `RUN_REPORT.pdf` / `RUN_VISUAL.svg` / `RUN_VISUAL.png`.
 - [SEED_MANIFEST.json](SEED_MANIFEST.json) and
   [SEED_MANIFEST.sha256](SEED_MANIFEST.sha256) — frozen
   `isogeny-labs/experiment-seeds/v1` seed contract for all future streams.
