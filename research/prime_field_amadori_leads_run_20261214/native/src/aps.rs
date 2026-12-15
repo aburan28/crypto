@@ -122,8 +122,10 @@ pub fn native_arm(
     aps::reset_core_work();
     ledger::set_phase(Phase::Solver);
     let start = std::time::Instant::now();
-    let (report, recovery) =
-        aps::find_relation(&c.fc, g, q, base, RelationSearch::System(encoding), 24, budget)?;
+    // exhaustive complete-set solve (not the first-informative stop of `find_relation`)
+    let system = aps::build_system(&c.fc, &base.parts, encoding)?;
+    let report = aps::solve_system(&system, c.p, 24, budget)?;
+    let recovery = aps::recover(&c.fc, g, q, base, &report.coordinate_sets)?;
     let core = aps::core_work();
     let ledger = crate::ledger::snapshot();
     let json_report = json!({

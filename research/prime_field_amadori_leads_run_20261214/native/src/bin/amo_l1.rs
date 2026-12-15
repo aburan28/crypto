@@ -142,19 +142,20 @@ fn anchored_oracle(c: &C, q: P, v1: &[LPoint], v2: &[LPoint]) -> (Vec<(u64, u64)
             let pts = [p1.pt, p2.pt];
             let mut any = false;
             let mut neg = false;
-            for s in sign_patterns(2) {
-                if oracle_zero(c, &pts, &s, Some(q)) {
+            // the anchor's sign is fixed, so both free signs range over {+-1}
+            for s in [(1i8, 1i8), (1, -1), (-1, 1), (-1, -1)] {
+                if oracle_zero(c, &[pts[0], pts[1]], &[s.0, s.1], Some(q)) {
                     any = true;
-                    let a = ((s[0] as i64 * p1.u as i64 + s[1] as i64 * p2.u as i64).rem_euclid(r as i64)) as u64;
-                    let b = ((s[0] as i64 * p1.v as i64 + s[1] as i64 * p2.v as i64).rem_euclid(r as i64)) as u64;
-                    let rec = json!({"x": [p1.x, p2.x], "signs": s, "A": a, "B": b, "B_plus_1": (b + 1) % r});
+                    let a = ((s.0 as i64 * p1.u as i64 + s.1 as i64 * p2.u as i64).rem_euclid(r as i64)) as u64;
+                    let b = ((s.0 as i64 * p1.v as i64 + s.1 as i64 * p2.v as i64).rem_euclid(r as i64)) as u64;
+                    let rec = json!({"x": [p1.x, p2.x], "signs": [s.0, s.1], "A": a, "B": b, "B_plus_1": (b + 1) % r});
                     if (b + 1) % r == 0 {
                         deg.push(rec);
                     } else {
                         inf.push(rec);
                     }
                 }
-                if oracle_zero(c, &pts, &s, Some(c.neg(q))) {
+                if oracle_zero(c, &[pts[0], pts[1]], &[s.0, s.1], Some(c.neg(q))) {
                     neg = true;
                 }
             }
@@ -215,52 +216,76 @@ fn xyj(p: &LPoint) -> Value {
 fn controls(c: &C, g: P, q: P, d_log: u64, v1: &[LPoint], v2: &[LPoint]) -> Value {
     let (r, f) = (c.r, F::new(c.p));
     let xq = c.xy(q).0;
+    // labeled plant point and its raw (unflipped) point
     let make = |u: u64, v: u64| {
-        let raw = c.fc.combine(g, q, u, v).unwrap();
+        let raw = c.fc.combine(g, q, u, v).unwrap_or_else(|| panic!("plant point at infinity: u={u} v={v} d={d_log} r={r}"));
         let (spt, flipped) = c.fc.canonical_sign(raw);
         let (x, y) = c.xy(spt);
-        LPoint {
-            pt: spt,
-            x,
-            y,
-            u: if flipped { (r - u) % r } else { u },
-            v: if flipped { (r - v) % r } else { v },
-        }
+        (
+            LPoint {
+                pt: spt,
+                x,
+                y,
+                u: if flipped { (r - u) % r } else { u },
+                v: if flipped { (r - v) % r } else { v },
+            },
+            raw,
+        )
     };
     // planted known zero-sum anchored tuple with B+1 != 0 (must recover)
-    let (lu, lv, lv2) = (5u64, 3u64, 7u64);
-    let u_inf = (r + r - lu - d_log * (lv + lv2 + 1) % r) % r;
-    let r1 = make(lu, lv);
-    let r_inf = make(u_inf, lv2);
-    // planted B+1 = 0 tuple (must be recorded uninformative)
+    let (lu, lv) = (5u64, 3u64);
+    let (r1, raw1) = make(lu, lv);
     let v_deg = (r - lv - 1) % r;
     let u_deg = (r - lu) % r;
-    let r_deg = make(u_deg, v_deg);
-    let mut a1 = v1.to_vec();
+    let (r_deg, raw_deg) = make(u_deg, v_deg);
+    // The plant point -Q - R1 is the same point for both plants; only its label differs
+    // (informative: second label part w with B+1 != 0; degenerate: (-u1, -v1-1) with B+1 = 0).
+    // Each plant is therefore run in its own control base.
+    let lv2 = 7;
+    let u_inf = (r + r - lu - d_log * (lv + lv2 + 1) % r) % r;
+    let (r_inf, raw_inf) = make(u_inf, lv2);
+    assert_eq!(raw_inf, raw_deg);
+    let px = [r1.x, r_inf.x];
+    let mut a1: Vec<LPoint> = v1.iter().filter(|p| !px.contains(&p.x)).cloned().collect();
     a1.push(r1.clone());
-    let mut a2 = v2.to_vec();
-    a2.push(r_inf.clone());
-    a2.push(r_deg.clone());
-    let sol = anchored_solve(c, g, q, xq, &a1, &a2);
-    let xi = a1.len() - 1;
-    let (x_inf, x_deg) = (a2.len() - 2, a2.len() - 1);
-    let planted = sol
-        .informative
-        .iter()
-        .find(|t| t["tuple"]["i"] == xi && t["tuple"]["j"] == x_inf)
-        .map(|t| t.clone());
-    let planted_deg = sol.degenerate.iter().find(|t| t["i"] == xi && t["j"] == x_deg).cloned();
+    let run_plant = |plant: &LPoint| -> (Anchored, usize, usize) {
+        let mut a2: Vec<LPoint> = v2.iter().filter(|p| !px.contains(&p.x)).cloned().collect();
+        a2.push(plant.clone());
+        let sol = anchored_solve(c, g, q, xq, &a1, &a2);
+        (sol, a1.len() - 1, a2.len() - 1)
+    };
+    let (sol_inf, xi, x_inf) = run_plant(&r_inf);
+    let planted = sol_inf.informative.iter().find(|t| t["tuple"]["i"] == xi && t["tuple"]["j"] == x_inf).cloned();
+    let (sol_deg, _, x_deg) = run_plant(&r_deg);
+    let planted_deg = sol_deg.degenerate.iter().find(|t| t["i"] == xi && t["j"] == x_deg).cloned();
     let planted_ok = planted
         .as_ref()
         .is_some_and(|t| t["dG_eq_Q"] == json!(true) && t["d"] == json!(d_log))
-        && oracle_zero(c, &[r1.pt, r_inf.pt], &[1, 1], Some(q));
+        && oracle_zero(c, &[raw1, raw_inf], &[1, 1], Some(q));
     let deg_ok = planted_deg.as_ref().is_some_and(|t| t["B_plus_1"] == json!(0))
-        && oracle_zero(c, &[r1.pt, r_deg.pt], &[1, 1], Some(q));
+        && oracle_zero(c, &[raw1, raw_deg], &[1, 1], Some(q));
     // no-relation control: a deterministic base with no anchored zero sum
     let (mut b1, mut b2, mut found) = (Vec::new(), Vec::new(), false);
-    for shift in 0..50u64 {
-        b1 = (1..=6u64).map(|i| make(i, 3 * i + 1 + shift)).collect::<Vec<_>>();
-        b2 = (1..=6u64).map(|i| make(i, 3 * i + 2 + shift)).collect::<Vec<_>>();
+    for shift in 0..400u64 {
+        let try_make = |u: u64, v: u64| -> Option<LPoint> {
+            let raw = c.fc.combine(g, q, u, v)?;
+            let (spt, flipped) = c.fc.canonical_sign(raw);
+            let (x, y) = c.xy(spt);
+            Some(LPoint {
+                pt: spt,
+                x,
+                y,
+                u: if flipped { (r - u) % r } else { u },
+                v: if flipped { (r - v) % r } else { v },
+            })
+        };
+        let _ = &make;
+        let (m1, m2): (Vec<_>, Vec<_>) = ((1..=6u64).map(|i| try_make((i * i + 13 * shift + 1) % r, (i * i * i + 29 * shift + 7) % r)).collect(), (1..=6u64).map(|i| try_make((i * i + 17 * shift + 3) % r, (i * i * i + 31 * shift + 11) % r)).collect());
+        if m1.iter().any(|p: &Option<LPoint>| p.is_none()) || m2.iter().any(|p: &Option<LPoint>| p.is_none()) {
+            continue;
+        }
+        b1 = m1.into_iter().map(|p| p.unwrap()).collect();
+        b2 = m2.into_iter().map(|p| p.unwrap()).collect();
         let mut clash = false;
         for p in &b1 {
             clash |= b2.iter().any(|e| e.x == p.x);
@@ -305,12 +330,12 @@ fn controls(c: &C, g: P, q: P, d_log: u64, v1: &[LPoint], v2: &[LPoint]) -> Valu
     });
     // sign / global-negation dedup
     let (_, o_inf, o_deg, _) = anchored_oracle(c, q, v1, v2);
-    let (si, sd) = (key_sig(&base_sol.informative, true), key_sig(&o_inf, false));
-    let (sdi, sdd) = (key_sig(&base_sol.degenerate, true), key_sig(&o_deg, false));
+    let (si, oi) = (key_sig(&base_sol.informative, true), key_sig(&o_inf, false));
+    let (sd, od) = (key_sig(&base_sol.degenerate, true), key_sig(&o_deg, false));
     let dedup = json!({
         "solver_informative": si.len(), "oracle_informative": o_inf.len(),
         "solver_degenerate": sd.len(), "oracle_degenerate": o_deg.len(),
-        "pass": si == sdi && sd == sdd
+        "pass": si == oi && sd == od
     });
     // independent affine replay of every accepted tuple and scalar
     let mut replayed = 0;
@@ -327,8 +352,8 @@ fn controls(c: &C, g: P, q: P, d_log: u64, v1: &[LPoint], v2: &[LPoint]) -> Valu
     let replay = json!({"tuples": replayed, "ok": ok, "pass": replayed == ok});
     let _ = f;
     json!({
-        "planted_known_zero_sum_tuple": {"planted": planted, "oracle_zero_sum": oracle_zero(c, &[r1.pt, r_inf.pt], &[1, 1], Some(q)), "pass": planted_ok},
-        "planted_B_plus_1_zero_tuple": {"planted": planted_deg, "pass": deg_ok},
+        "planted_known_zero_sum_tuple": {"planted": planted, "oracle_zero_sum": oracle_zero(c, &[raw1, raw_inf], &[1, 1], Some(q)), "pass": planted_ok},
+        "planted_B_plus_1_zero_tuple": {"planted": planted_deg, "oracle_zero_sum": oracle_zero(c, &[raw1, raw_deg], &[1, 1], Some(q)), "pass": deg_ok},
         "no_relation_control": no_relation,
         "label_permutation_control": permutation,
         "sign_global_negation_dedup_control": dedup,
@@ -628,7 +653,31 @@ fn main() {
             amo_native::json::write(&out.join(format!("L1/ladder-{fid}-rep{rep}.json")), ladder.last().unwrap()).unwrap();
         }
     }
+    // slope of ln(charged anchored cost) on ln(p) over the three rungs, per seed (OLS, 1 dof)
+    let mut fits = Vec::new();
+    for rep in 0..3u8 {
+        let rows: Vec<&Value> = ladder.iter().filter(|r| r["seed_id"] == rep).collect();
+        let xs: Vec<f64> = rows.iter().map(|r| fixtures::get(r["fixture_id"].as_str().unwrap()).p as f64).collect();
+        let ys: Vec<f64> = rows.iter().map(|r| r["anchored_m3"]["gae"].as_f64().unwrap()).collect();
+        let n = 3.0;
+        let (mx, my) = (xs.iter().sum::<f64>() / n, ys.iter().sum::<f64>() / n);
+        let sxx: f64 = xs.iter().map(|x| (x - mx) * (x - mx)).sum();
+        let sxy: f64 = xs.iter().zip(&ys).map(|(x, y)| (x - mx) * (y - my)).sum();
+        let b = sxy / sxx;
+        let a = my - b * mx;
+        let sse: f64 = xs.iter().zip(&ys).map(|(x, y)| (y - a - b * x).powi(2)).sum();
+        let (lx, ly): (Vec<f64>, Vec<f64>) = (xs.iter().map(|x| x.ln()).collect(), ys.iter().map(|y| y.ln()).collect());
+        let (mx, my) = (lx.iter().sum::<f64>() / n, ly.iter().sum::<f64>() / n);
+        let sxx: f64 = lx.iter().map(|x| (x - mx) * (x - mx)).sum();
+        let sxy: f64 = lx.iter().zip(&ly).map(|(x, y)| (x - mx) * (y - my)).sum();
+        let b = sxy / sxx;
+        let a = my - b * mx;
+        let sse: f64 = lx.iter().zip(&ly).map(|(x, y)| (y - a - b * x).powi(2)).sum();
+        let se = (sse / sxx).sqrt();
+        fits.push(json!({"seed_id": rep, "slope_log_p": b, "slope_se": se, "costs_gae": ys, "p": xs}));
+    }
     let mut doc = provenance(EXP, PROTOCOL);
+    doc.as_object_mut().unwrap().insert("slope_fits".into(), arr(fits));
     doc.as_object_mut().unwrap().insert("toy_stage".into(), arr(toy));
     doc.as_object_mut().unwrap().insert("controls".into(), Value::Object(ctl));
     doc.as_object_mut().unwrap().insert("ladder".into(), arr(ladder));

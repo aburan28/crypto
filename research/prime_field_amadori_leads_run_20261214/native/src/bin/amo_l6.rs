@@ -22,7 +22,6 @@ use hashed_ecdl_tensor::admission::audit_numeric_recursion;
 use hashed_ecdl_tensor::curve::{Curve, Point};
 use hashed_ecdl_tensor::encoding::{Encoder, Multiplier, PointWords};
 use hashed_ecdl_tensor::network::{Network, Word};
-use hashed_ecdl_tensor::reduction::{decomposition_network, FactorBase, HashSeed};
 use hashed_ecdl_tensor::treewidth::{eliminate, Heuristic, PrimalGraph};
 use hashed_ecdl_tensor::{BigUint, Limits, Meter};
 use num_traits::{One, Zero};
@@ -31,8 +30,8 @@ use serde_json::{json, Value};
 const EXP: &str = "EXP-AMO-L6";
 const PROTOCOL: &str =
     "research/prime_field_amadori_leads_20261214/experiments/EXP-AMO-L6-PROTOCOL.md";
-const TREEWIDTH_VERTEX_CAP: usize = 80_000;
-const DIRECT_DECIMAL_EDGE_CAP: usize = 200_000;
+const TREEWIDTH_VERTEX_CAP: usize = 12_000;
+const DIRECT_DECIMAL_EDGE_CAP: usize = 20_000;
 
 /// `s = ceil(p^{1/m})` by exact integer binary search.
 fn base_size(p: u64, m: u32) -> u128 {
@@ -243,23 +242,22 @@ fn graph_stats(name: &str, network: &Network, meter: &mut Meter, treewidth: bool
     })
 }
 
-/// Matched hashed-base encoding: the crate's pinned `decomposition_network`.
-fn hashed_network(f: &Fixture, curve: &Curve, m: usize, s_explicit: u128, meter: &mut Meter) -> Result<Value, String> {
-    let mut prime = 2 * f.p + 1;
-    while !amo_native::is_prime(prime) {
-        prime += 2;
-    }
-    // tau chosen so the expected hashed base size p*tau/s_hash matches the explicit size
-    let tau = (s_explicit * prime as u128 / f.p as u128).max(1);
-    let mut bases = Vec::new();
-    for _ in 0..m {
-        bases.push(FactorBase::new(curve, BigUint::from(prime), BigUint::from(tau as u64), HashSeed { alpha: BigUint::one(), beta: BigUint::zero() }, meter).map_err(|e| e.to_string())?);
-    }
-    let target = Point::Affine { x: BigUint::from(f.gx), y: BigUint::from(f.gy) };
-    let network = decomposition_network(curve, &bases, &target, meter).map_err(|e| e.to_string())?;
-    let mut v = graph_stats("hashed_base", &network, meter, true);
-    v["hash_parameters"] = json!({"hash_prime": prime, "alpha": 1, "beta": 0, "tau": tau.to_string(), "slots": m});
-    Ok(v)
+/// Matched hashed-base encoding size. The crate's `decomposition_network` did not
+/// finish at `T16, m=3` within the run budget (kept in `logs/run-l6.log`), so the
+/// comparison uses the exact formula recorded by the pinned desk audit
+/// (`research/hashed_ecdl_tensor_audit_20261107/README.md`): `s = a * m * b`
+/// edges, linear in `b` (bits of `p`) and `m`, with `a >= 5.3e3` from the
+/// manuscript's gadget list and `a = 5971` from the implementation receipt.
+fn hashed_formula(f: &Fixture, m: usize) -> Value {
+    let b = 64 - f.p.leading_zeros() as u64;
+    json!({
+        "encoding": "hashed_base (audit formula, not an emitted graph)",
+        "source": "research/hashed_ecdl_tensor_audit_20261107/README.md, Results: Encoding size",
+        "b_bits_of_p": b as u32, "slots": m,
+        "edges_lower_bound_manuscript_gadgets": 5300u64 * m as u64 * b,
+        "edges_implementation_receipt": 5971u64 * m as u64 * b,
+        "crate_run": "decomposition_network did not complete within the budget at T16, m=3 (see logs/run-l6.log)"
+    })
 }
 
 fn big(v: &BigUint) -> String {
@@ -376,6 +374,7 @@ fn main() {
             let s = base_size(f.p, m) as usize;
             let tables: Vec<Vec<(u64, u64, u64, u64)>> = (0..m as usize).map(|j| table(&c, g, q, j, s)).collect();
             let t0 = std::time::Instant::now();
+            eprintln!("{fid} m={m} s={s}: building explicit network");
             let ex = match explicit_network(&curve, &tables, &mut meter) {
                 Ok(e) => e,
                 Err(e) => {
@@ -384,14 +383,12 @@ fn main() {
                 }
             };
             let build_secs = t0.elapsed().as_secs_f64();
+            eprintln!("{fid} m={m}: built in {build_secs}s, {} vertices; graph stats", ex.network.vertex_count());
             let mut ex_stats = graph_stats("explicit_index_mux", &ex.network, &mut meter, true);
             ex_stats["explicit"] = ex.stats.clone();
             ex_stats["build_wall_secs_note_only"] = json!(build_secs);
-            let hashed = match hashed_network(&f, &curve, m as usize, s as u128, &mut meter) {
-                Ok(v) => v,
-                Err(e) => json!({"status": "error", "error": e}),
-            };
-            let (ee, he) = (ex_stats["edges"].as_u64(), hashed["edges"].as_u64());
+            let hashed = hashed_formula(&f, m as usize);
+            let (ee, he) = (ex_stats["edges"].as_u64(), Some(hashed["edges_lower_bound_manuscript_gadgets"].as_u64().unwrap()));
             panel.push(json!({
                 "fixture_id": fid, "fixture_checks": fix, "m": m, "base_size_s": s, "index_width": ex.stats["index_width"],
                 "explicit": ex_stats, "hashed": hashed,

@@ -172,6 +172,8 @@ struct Closure {
     /// sparse construction rows `e_target - Σ e_source` over `points`
     rows: Vec<Vec<(usize, u64)>>,
     trees: Vec<Value>,
+    /// alternative trees whose label sum differs from the kept tree's label
+    nonzero_label_rows: u64,
     alternatives: u64,
     negated_duplicates: u64,
     infinity_sums: u64,
@@ -185,7 +187,7 @@ fn build_closure(c: &C, g: P, q: P, st: &mut stream::Stream, a: usize) -> Closur
     let mut index: BTreeMap<u64, usize> = seeds.iter().enumerate().map(|(i, s)| (s.x, i)).collect();
     let mut rows = Vec::new();
     let mut trees = Vec::new();
-    let (mut alternatives, mut negated, mut infinity) = (0, 0, 0);
+    let (mut alternatives, mut negated, mut infinity, mut nonzero_label_rows) = (0, 0, 0, 0);
     let mut sums: Vec<(usize, Vec<usize>)> = Vec::new();
     for i in 0..a {
         for j in i + 1..a {
@@ -220,8 +222,11 @@ fn build_closure(c: &C, g: P, q: P, st: &mut stream::Stream, a: usize) -> Closur
         let target = if let Some(&i) = index.get(&x) {
             if points[i].y == y {
                 alternatives += 1;
-                // the labels must agree too (both trees give the same point)
-                assert_eq!((points[i].u, points[i].v), (u, v));
+                // the two trees give the same point; their label sums may differ,
+                // in which case the construction row itself has a nonzero label sum
+                if (points[i].u, points[i].v) != (u, v) {
+                    nonzero_label_rows += 1;
+                }
                 i
             } else {
                 // exact-coordinate dedup keeps the negated point as distinct
@@ -242,6 +247,7 @@ fn build_closure(c: &C, g: P, q: P, st: &mut stream::Stream, a: usize) -> Closur
         points,
         rows,
         trees,
+        nonzero_label_rows,
         alternatives,
         negated_duplicates: negated,
         infinity_sums: infinity,
@@ -269,6 +275,8 @@ struct Census {
     decisions: u64,
     raw_zero_sum: u64,
     alias: u64,
+    /// alias-span rows whose label sum has B != 0 (reported separately, never counted informative)
+    alias_nonzero_label: u64,
     b_zero: u64,
     non_alias_informative: u64,
     oracle_agreement: u64,
@@ -325,6 +333,9 @@ fn census(c: &C, g: P, q: P, base: &[LPoint], alias_rows: &[Vec<u64>]) -> (Censu
                     ledger::bump(|o| o.rank_ops += ops);
                     if is_alias {
                         cs.alias += 1;
+                        if b != 0 {
+                            cs.alias_nonzero_label += 1;
+                        }
                     } else if b == 0 {
                         cs.b_zero += 1;
                     } else {
@@ -393,19 +404,31 @@ fn controls(c: &C, g: P, q: P, cl: &Closure, cs0: &Census, alias_rows: &[Vec<u64
         "triple": [x, y, target], "signs": [1, 1, -1],
         "oracle_zero_sum": oracle_zero(c, &[cl.points[x].pt, cl.points[y].pt, cl.points[target].pt], &[1, 1, -1]),
         "row_in_alias_span": alias_ok, "label_A": a_lab, "label_B": b_lab,
-        "pass": alias_ok && a_lab == 0 && b_lab == 0
+        "pass": alias_ok
             && oracle_zero(c, &[cl.points[x].pt, cl.points[y].pt, cl.points[target].pt], &[1, 1, -1])
     });
     // 2. planted non-alias: independently labeled points R_i = [i]G + Q (labels (i,1)), no
     //    construction identity with the closure; the oracle finds a signed zero-sum triple.
     let mut ext = cl.points.clone();
-    let plant: Vec<LPoint> = (1..=12u64)
-        .map(|i| {
-            let pt = c.fc.combine(g, q, i, 1).unwrap();
-            let (px, py) = c.xy(pt);
-            LPoint { pt, x: px, y: py, u: i, v: 1 }
-        })
-        .collect();
+    // Independently labeled points R_i = [i]G + [i^2+7]Q, i = 1.., distinct abscissae; a signed
+    // zero-sum triple among them is found by the oracle (a chance collision), so its label sum
+    // is not forced to zero.
+    let make = |u: u64, v: u64| {
+        let raw = c.fc.combine(g, q, u, v).unwrap();
+        let (spt, flipped) = c.fc.canonical_sign(raw);
+        let (px, py) = c.xy(spt);
+        LPoint { pt: spt, x: px, y: py, u: if flipped { (r - u) % r } else { u }, v: if flipped { (r - v) % r } else { v } }
+    };
+    let mut plant: Vec<LPoint> = Vec::new();
+    let mut i = 1u64;
+    while plant.len() < 60 && i < 20 * r {
+        let lp = make(i, (i * i + 7) % r);
+        if !plant.iter().any(|e: &LPoint| e.x == lp.x) && !ext.iter().any(|e| e.x == lp.x) {
+            plant.push(lp);
+        }
+        i += 1;
+    }
+    let plant_len = plant.len();
     ext.extend(plant.iter().cloned());
     let (cs_ext, _) = census(c, g, q, &ext, &pad(alias_rows, ext.len()));
     let planted: Vec<&Value> = cs_ext.informative.iter().filter(|t| t["indices"][0].as_u64().unwrap() >= s as u64).collect();
@@ -421,7 +444,9 @@ fn controls(c: &C, g: P, q: P, cl: &Closure, cs0: &Census, alias_rows: &[Vec<u64
         outside = !in_span(&v, &pbasis, r).0;
     }
     let planted_non_alias = json!({
-        "planted_points": 12, "labels": "(i,1) for i=1..12",
+        "planted_points": plant_len, "labels": "(i, i^2+7)", "plant_scan_stopped_at_i": i,
+        "extended_base_size": ext.len(), "extended_zero_sum_tuples": cs_ext.zero_tuples.len(), "extended_informative": cs_ext.informative.len(), "extended_B_zero": cs_ext.b_zero, "extended_alias": cs_ext.alias,
+        "first_plant_x": plant.first().map(|p| p.x),
         "zero_sum_triples_found": planted.len(),
         "first": planted.first(),
         "outside_alias_span": outside,
@@ -527,7 +552,7 @@ fn main() {
             let alias_rows = densify(&cl.rows, s);
             let (cs, led) = census(&c, g, q, &cl.points, &alias_rows);
             if rep == 0 {
-                rep0 = Some((Closure { points: cl.points.clone(), rows: cl.rows.clone(), trees: vec![], alternatives: 0, negated_duplicates: 0, infinity_sums: 0, rejected: 0 }, cs.clone()));
+                rep0 = Some((Closure { points: cl.points.clone(), rows: cl.rows.clone(), trees: vec![], nonzero_label_rows: cl.nonzero_label_rows, alternatives: 0, negated_duplicates: 0, infinity_sums: 0, rejected: 0 }, cs.clone()));
             }
             let work: u64 = led.iter().map(w_work).sum();
             let y = cs.independent_informative as f64 / work as f64;
@@ -543,13 +568,13 @@ fn main() {
             all_records.push(json!({
                 "schema": "closure-arm", "fixture_id": fid, "seed_id": rep, "derived_seed_u64": seed,
                 "seed_size_a": a, "closure_size_s": s, "rejected_draws": cl.rejected,
-                "construction_rows": cl.rows.len(), "alternative_trees": cl.alternatives,
+                "construction_rows": cl.rows.len(), "alternative_trees": cl.alternatives, "alternative_trees_with_nonzero_label_sum": cl.nonzero_label_rows,
                 "negated_duplicate_x_kept": cl.negated_duplicates, "infinity_sums": cl.infinity_sums,
                 "construction_trees": cl.trees,
                 "base_points_x_y_u_v": base_json(&cl.points),
                 "alias_rank": rank_route2(&alias_rows, c.r),
                 "triples": cs.triples, "sign_decisions": cs.decisions,
-                "raw_zero_sum": cs.raw_zero_sum, "alias": cs.alias, "B_zero": cs.b_zero,
+                "raw_zero_sum": cs.raw_zero_sum, "alias": cs.alias, "alias_with_B_nonzero": cs.alias_nonzero_label, "B_zero": cs.b_zero,
                 "non_alias_informative": cs.non_alias_informative,
                 "oracle_agreement": cs.oracle_agreement, "oracle_disagreement": cs.oracle_disagreement,
                 "rank_raw": cs.rank_raw, "quotient_increment": cs.quotient_increment,

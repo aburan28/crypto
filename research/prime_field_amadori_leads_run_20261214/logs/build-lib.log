@@ -277,3 +277,148 @@ warning: `hashed-ecdl-tensor` (lib) generated 2 warnings
    Compiling streebog v0.10.2
    Compiling base64 v0.21.7
    Compiling crypto v0.1.0 (/home/adamburan/work/crypto-amadori-run-20261214)
+   Compiling amo-native v0.1.0 (/home/adamburan/work/crypto-amadori-run-20261214/research/prime_field_amadori_leads_run_20261214/native)
+error[E0433]: cannot find module or crate `crypto` in this scope
+ --> src/aps.rs:7:5
+  |
+7 | use crypto::cryptanalysis::aps_single_relation::{self as aps, Encoding, LabeledBase, LabeledPoint, RelationSearch};
+  |     ^^^^^^ use of unresolved module or unlinked crate `crypto`
+  |
+  = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+ --> src/aps.rs:8:5
+  |
+8 | use crypto::cryptanalysis::prime_fast::Pt;
+  |     ^^^^^^ use of unresolved module or unlinked crate `crypto`
+  |
+  = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+ --> src/curve.rs:7:5
+  |
+7 | use crypto::cryptanalysis::prime_fast::{FastCurve, Pt};
+  |     ^^^^^^ use of unresolved module or unlinked crate `crypto`
+  |
+  = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `sha2`
+  --> src/lib.rs:22:9
+   |
+22 |     use sha2::{Digest, Sha256};
+   |         ^^^^ use of unresolved module or unlinked crate `sha2`
+   |
+   = help: if you wanted to use a crate named `sha2`, use `cargo add sha2` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `sha2`
+  --> src/stream.rs:32:9
+   |
+32 |     use sha2::{Digest, Sha256};
+   |         ^^^^ use of unresolved module or unlinked crate `sha2`
+   |
+   = help: if you wanted to use a crate named `sha2`, use `cargo add sha2` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+  --> src/aps.rs:44:35
+   |
+44 |             let (adds, doubles) = crypto::cryptanalysis::prime_fast::combine_ops(u, v);
+   |                                   ^^^^^^ use of unresolved module or unlinked crate `crypto`
+   |
+   = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+  --> src/curve.rs:19:13
+   |
+19 |     pub fp: crypto::cryptanalysis::prime_fast::Fp64,
+   |             ^^^^^^ use of unresolved module or unlinked crate `crypto`
+   |
+   = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+  --> src/curve.rs:86:9
+   |
+86 |         crypto::cryptanalysis::prime_fast::inv_mod_u64(x, self.r)
+   |         ^^^^^^ use of unresolved module or unlinked crate `crypto`
+   |
+   = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+  --> src/curve.rs:98:13
+   |
+98 |     pub fp: crypto::cryptanalysis::prime_fast::Fp64,
+   |             ^^^^^^ use of unresolved module or unlinked crate `crypto`
+   |
+   = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+   --> src/curve.rs:105:17
+    |
+105 |             fp: crypto::cryptanalysis::prime_fast::Fp64::new(p),
+    |                 ^^^^^^ use of unresolved module or unlinked crate `crypto`
+    |
+    = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+  --> src/fixtures.rs:52:14
+   |
+52 |     let fp = crypto::cryptanalysis::prime_fast::Fp64::new(f.p);
+   |              ^^^^^^ use of unresolved module or unlinked crate `crypto`
+   |
+   = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `crypto` in this scope
+   --> src/lib.rs:102:34
+    |
+102 | pub fn smallest_non_residue(fp: &crypto::cryptanalysis::prime_fast::Fp64) -> u64 {
+    |                                  ^^^^^^ use of unresolved module or unlinked crate `crypto`
+    |
+    = help: if you wanted to use a crate named `crypto`, use `cargo add crypto` to add it to your `Cargo.toml`
+
+warning: unused import: `crate::sha256_hex`
+ --> src/stream.rs:9:5
+  |
+9 | use crate::sha256_hex;
+  |     ^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0369]: cannot add `&str` to `Result<std::string::String, serde_json::Error>`
+  --> src/json.rs:34:58
+   |
+34 |     std::fs::write(path, serde_json::to_string_pretty(v) + "\n")
+   |                          ------------------------------- ^ ---- &str
+   |                          |
+   |                          Result<std::string::String, serde_json::Error>
+   |
+note: `Result<std::string::String, serde_json::Error>` does not implement `Add<&str>`
+  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:558:0
+   |
+   = note: `Result<std::string::String, serde_json::Error>` is defined in another crate
+
+error[E0308]: mismatched types
+  --> src/lib.rs:59:9
+   |
+59 |     for &q in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+   |         ^^    ----------------------------------------------- this is an iterator with items of type `u64`
+   |         |
+   |         expected `u64`, found `&_`
+   |
+   = note:   expected type `u64`
+           found reference `&_`
+
+error[E0308]: mismatched types
+  --> src/lib.rs:85:17
+   |
+85 |     'outer: for &a in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+   |                 ^^    ----------------------------------------------- this is an iterator with items of type `u64`
+   |                 |
+   |                 expected `u64`, found `&_`
+   |
+   = note:   expected type `u64`
+           found reference `&_`
+
+Some errors have detailed explanations: E0308, E0369, E0432, E0433.
+For more information about an error, try `rustc --explain E0308`.
+warning: `amo-native` (lib) generated 1 warning
+error: could not compile `amo-native` (lib) due to 15 previous errors; 1 warning emitted
+warning: build failed, waiting for other jobs to finish...

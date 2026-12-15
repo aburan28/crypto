@@ -220,7 +220,7 @@ fn oracle(c: &C, parts: &[Vec<LPoint>]) -> (Vec<String>, Vec<Vec<u64>>, usize, u
                         if !oracle_zero(c, &pts, &s, None) {
                             continue;
                         }
-                        keys.push(format!("{:?}|{:?}", lp.iter().map(|p| p.x).collect::<Vec<_>>(), s));
+                        keys.push(format!("{:?}|{:?}", json!(lp.iter().map(|p| p.x).collect::<Vec<_>>()), json!(s)));
                         let mut xs = lp.iter().map(|p| p.x).collect::<Vec<_>>();
                         xs.sort();
                         sets.push(xs);
@@ -381,6 +381,12 @@ fn controls(c: &C, g: P, q: P) -> Value {
     let r2 = mk(11, 7);
     let r3 = mk(3, 13);
     let r4 = mk((c.r - 19) % c.r, (c.r - 22) % c.r);
+    // raw (unflipped) plant points for the oracle: R1 + R2 + R3 + R4 = O by construction
+    let raws: Vec<P> = [(5u64, 2u64), (11, 7), (3, 13), ((c.r - 19) % c.r, (c.r - 22) % c.r)]
+        .iter()
+        .map(|&(u, v)| c.fc.combine(g, q, u, v).unwrap())
+        .collect();
+    let planted_oracle = oracle_zero(c, &raws, &[1, 1, 1, 1], None);
     let planted = vec![vec![r1.clone()], vec![r2.clone()], vec![r3.clone()], vec![r4.clone()]];
     let jp = join(&mut rf, c, &planted);
     let (pz, pinf, pb0, _) = check_candidates(c, g, q, &planted, &jp);
@@ -402,7 +408,7 @@ fn controls(c: &C, g: P, q: P) -> Value {
             "pass": repeated_pairs == 0},
         "irreducible_quadratic_Fp2": {"found": irreducible.is_some(), "case": irreducible, "smallest_non_residue_nu": nu,
             "pass": irreducible.is_some_and(|v| v["tag_Fp2"] == json!(true) && v["keys"].as_array().unwrap().len() == 1)},
-        "common_root_planted_zero_sum_quadruple": {"oracle_zero_sum": oracle_zero(c, &[r1.pt, r2.pt, r3.pt, r4.pt], &[1, 1, 1, 1], None), "join_zero_tuples": pz.len(), "informative": pinf.len(), "B_zero": pb0.len(), "pass": oracle_zero(c, &[r1.pt, r2.pt, r3.pt, r4.pt], &[1, 1, 1, 1], None) && !pz.is_empty()},
+        "common_root_planted_zero_sum_quadruple": {"oracle_zero_sum": planted_oracle, "join_zero_tuples": pz.len(), "join_candidates": jp.candidates.len(), "tables": jp.table_entries, "zero_tuples": pz, "r_labels": [[r1.u, r1.v], [r2.u, r2.v], [r3.u, r3.v], [r4.u, r4.v]], "informative": pinf.len(), "B_zero": pb0.len(), "pass": planted_oracle && !pz.is_empty()},
         "near_miss_no_common_root": {"case": near, "pass": near.is_some()},
     })
 }
@@ -507,7 +513,8 @@ fn main() {
                 let mut attempts = Vec::new();
                 let mut recovered = None;
                 for a in 0..CAP {
-                    let mut st = stream::Stream::new(fid, rep, "base-selection", a);
+                    // the two profiles share the ordered draw at each attempt index (pairing rule)
+                    let mut st = stream::Stream::replay(fid, rep, "base-selection", a);
                     ledger::reset();
                     let (parts, rej, _) = draw_parts(&c, g, q, &mut st, &sizes);
                     let mut rf = RootFinder::new(c.p);
