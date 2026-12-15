@@ -31,7 +31,7 @@ use crypto_lib::cryptanalysis::hashed_ecdl::tensor::contraction::Counter;
 use crypto_lib::cryptanalysis::hashed_ecdl::tensor::curve::{Curve, Point};
 use crypto_lib::cryptanalysis::hashed_ecdl::tensor::encoding::Encoder;
 use crypto_lib::cryptanalysis::hashed_ecdl::tensor::width;
-use crypto_lib::cryptanalysis::hashed_ecdl::tensor::{BigInt, Limits, Meter};
+use crypto_lib::cryptanalysis::hashed_ecdl::tensor::{BigUint, Limits, Meter};
 use crypto_lib::cryptanalysis::ic_coordinate_degree::{
     degree_cas_systems, FIXTURE_A, FIXTURE_P, DEGREE_STUDY_PROTOCOL_SHA256,
 };
@@ -99,8 +99,14 @@ fn on_curve(x: u64, y: u64) -> bool {
 }
 
 fn point_add(p: Option<(u64, u64)>, q: Option<(u64, u64)>) -> Option<(u64, u64)> {
-    let (x1, y1) = p?;
-    let (x2, y2) = q?;
+    let (x1, y1) = match p {
+        Some(point) => point,
+        None => return q,
+    };
+    let (x2, y2) = match q {
+        Some(point) => point,
+        None => return p,
+    };
     if x1 == x2 && add(y1, y2) == 0 {
         return None;
     }
@@ -174,10 +180,10 @@ fn instances() -> Vec<Instance> {
             .collect();
         let fb: Vec<u64> = points.iter().map(|p| p.0).collect();
         assert!(fb.iter().all(|&x| on_curve(x, point_with_x(x).unwrap().1)));
-        let planted = points.iter().take(m).copied().fold(None, |acc, p| point_add(acc, Some(p)));
+        let planted_sum = points.iter().take(m).copied().fold(None, |acc, p| point_add(acc, Some(p)));
         let other = scalar_mult(100, (to_x(GENERATOR.0), GENERATOR.1)).expect("subgroup point");
         for planted in [true, false] {
-            let target = if planted { planted.expect("planted sum") } else { other };
+            let target = if planted { planted_sum.expect("planted sum") } else { other };
             assert!(on_curve(target.0, target.1));
             out.push(Instance {
                 id: if planted {
@@ -323,12 +329,12 @@ fn tensor_curve(meter: &mut Meter) -> Curve {
 }
 
 fn membership(encoder: &mut Encoder, x: &crypto_lib::cryptanalysis::hashed_ecdl::tensor::network::Word, fb: &[u64], meter: &Meter) -> crypto_lib::cryptanalysis::hashed_ecdl::tensor::Result<()> {
-    let p: BigInt = FIXTURE_P.into();
+    let p: BigUint = FIXTURE_P.into();
     let width = 10;
     let mut product = encoder
-        .modular_subtract(x, &Encoder::constant(width, &fb[0].into())?, meter)?;
+        .modular_subtract(x, &Encoder::constant(width, &fb[0].into())?, &p, meter)?;
     for &r in &fb[1..] {
-        let factor = encoder.modular_subtract(x, &Encoder::constant(width, &r.into())?, meter)?;
+        let factor = encoder.modular_subtract(x, &Encoder::constant(width, &r.into())?, &p, meter)?;
         product = encoder.modular_multiply(&product, &factor, &p, meter)?;
     }
     let zero = encoder.zero_test(&product, meter)?;
@@ -410,6 +416,9 @@ fn main() {
         selftest();
         return;
     }
+    if let Some(dir) = flag("--table") {
+        return table(&dir);
+    }
     let id = flag("--instance").expect("--instance");
     let method = flag("--method").expect("--method");
     let instance = all.iter().find(|i| i.id == id).expect("unknown instance");
@@ -455,7 +464,7 @@ fn main() {
             let (_, _, _, witnesses) = brute_force(instance);
             let verified = solutions
                 .iter()
-                .filter(|s| witnesses.iter().any(|w| w == s))
+                .filter(|s| witnesses.iter().any(|w| w.as_slice() == s.as_slice()))
                 .count();
             record["verdict"] = json!(match report.verdict {
                 Verdict::Solutions(_) => "solutions",
@@ -484,7 +493,7 @@ fn main() {
             let network = match network {
                 Ok(network) => network,
                 Err(error) => {
-                    record["error"] = format!("{error}");
+                    record["error"] = format!("{error}").into();
                     record["phase"] = "build".into();
                     println!("{record}");
                     return;
@@ -502,7 +511,7 @@ fn main() {
                     record["count"] = count.to_string().into();
                     record["count_ms"] = (count_start.elapsed().as_millis() as u64).into();
                 }
-                Err(error) => record["error"] = format!("{error}"),
+                Err(error) => record["error"] = format!("{error}").into(),
             }
             record["backend"] = format!("{:?}", counter.statistics.last_backend).into();
             record["meter_steps"] = meter.used.into();
@@ -512,17 +521,17 @@ fn main() {
             // One witness through the same counter, decoded to x-coordinates.
             let mut witness_meter = Meter::new(limits.clone());
             let mut witness_counter = Counter::default();
-            let interface = network.interface().to_vec();
+            // `witness` returns the least interface word: the marked x words.
             match witness_counter.witness(&network, &pins, &mut witness_meter) {
                 Ok(Some(assignment)) => {
                     let xs: Vec<u64> = (0..instance.m)
-                        .map(|i| word_value(&interface[i * 10..i * 10 + 10].iter().map(|&e| assignment[e]).collect::<Vec<_>>()))
+                        .map(|i| word_value(&assignment[i * 10..i * 10 + 10]))
                         .collect();
                     record["witness_x"] = json!(xs);
                     record["witness_verified"] = verify_tuple(instance, &xs).into();
                 }
                 Ok(None) => record["witness_x"] = Value::Null,
-                Err(error) => record["witness_error"] = format!("{error}"),
+                Err(error) => record["witness_error"] = format!("{error}").into(),
             }
         }
         "w1" | "w2" => {
@@ -534,7 +543,7 @@ fn main() {
             let network = match network {
                 Ok(network) => network,
                 Err(error) => {
-                    record["error"] = format!("{error}");
+                    record["error"] = format!("{error}").into();
                     record["phase"] = "build".into();
                     println!("{record}");
                     return;
@@ -559,11 +568,11 @@ fn main() {
                             record["count"] = count.to_string().into();
                             record["count_ms"] = (count_start.elapsed().as_millis() as u64).into();
                         }
-                        Err(error) => record["error"] = format!("{error}"),
+                        Err(error) => record["error"] = format!("{error}").into(),
                     }
                 }
                 Err(error) => {
-                    record["plan_error"] = format!("{error}");
+                    record["plan_error"] = format!("{error}").into();
                 }
             }
             record["policy_rank"] = rank.into();
@@ -573,6 +582,93 @@ fn main() {
     }
     record["total_ms"] = (started.elapsed().as_millis() as u64).into();
     println!("{record}");
+}
+
+/// Markdown table of one `runs/` directory (the report's table), from the raw
+/// JSON records only. Missing, empty or failed records are printed as such.
+fn table(dir: &str) {
+    // A record that exists but holds no JSON line is a run that produced no
+    // output before its limit; it is kept distinct from a run that was not made.
+    let present = |name: &str| -> bool { std::path::Path::new(dir).join(format!("{name}.json")).exists() };
+    let load = |name: &str| -> Option<Value> {
+        std::fs::read_to_string(std::path::Path::new(dir).join(format!("{name}.json")))
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+    };
+    let missing = |name: &str| -> String {
+        if present(name) { "no output before the 1200 s limit".into() } else { "not run".into() }
+    };
+    let n = |v: &Value, key: &str| -> String {
+        match v.get(key) {
+            Some(Value::Number(number)) => number.to_string(),
+            Some(Value::String(text)) => text.clone(),
+            _ => "-".into(),
+        }
+    };
+    println!("| instance | m | FB | reference (system / verified / signed) | Gröbner `f4_fp`: solutions, agree, F_p multiplies, degree, wall ms | tensor `t1` (same equations): count, agree, assignments, meter steps, wall ms | tensor `t2` (group law, signs): count, agree, assignments, meter steps, wall ms | exact elimination `w1` / `w2` |");
+    println!("|:--|--:|--:|:--|:--|:--|:--|:--|");
+    for instance in instances() {
+        let id = instance.id;
+        let brute = load(&format!("{id}.brute"));
+        let gb = load(&format!("{id}.gb"));
+        let t1 = load(&format!("{id}.t1"));
+        let t2 = load(&format!("{id}.t2"));
+        let reference = brute
+            .as_ref()
+            .map(|b| format!("{} / {} / {}", n(b, "system_solutions"), n(b, "verified_tuples"), n(b, "signed_tuples")))
+            .unwrap_or_else(|| missing(&format!("{id}.brute")));
+        let agree = |v: &Option<Value>, key: &str, expected: &Option<Value>, expected_key: &str| -> String {
+            match (v, expected) {
+                (Some(v), Some(e)) if !v.get("error").is_some() && v.get(key).is_some() && e.get(expected_key).is_some() => {
+                    if n(v, key) == n(e, expected_key) { "yes".into() } else { "NO".into() }
+                }
+                _ => "-".into(),
+            }
+        };
+        let cell = |v: &Option<Value>, key: &str| -> String {
+            v.as_ref().map(|v| n(v, key)).unwrap_or_else(|| "missing".into())
+        };
+        let status = |name: &str| -> String {
+            let v = load(name);
+            match &v {
+                None => missing(name),
+                Some(v) => match (v.get("error"), v.get("plan_error")) {
+                    (Some(e), _) | (_, Some(e)) => e.as_str().unwrap_or("").to_string(),
+                    _ => format!("rank {} with {} cut bits", n(v, "plan_rank"), n(v, "plan_slices")),
+                },
+            }
+        };
+        let gb_cell = match &gb {
+            Some(g) => format!("{}, {}, {}, {}, {}", n(g, "system_solutions"), agree(&gb, "system_solutions", &brute, "system_solutions"), n(g, "field_ops"), n(g, "solving_degree"), n(g, "total_ms")),
+            None => missing(&format!("{id}.gb")),
+        };
+        let t1_cell = match &t1 {
+            Some(t) => format!("{}, {}, {}, {}, {}", n(t, "count"), agree(&t1, "count", &brute, "system_solutions"), n(t, "functional_assignments"), n(t, "meter_steps"), n(t, "count_ms")),
+            None => missing(&format!("{id}.t1")),
+        };
+        let t2_cell = match &t2 {
+            Some(t) => format!("{}, {}, {}, {}, {}", n(t, "count"), agree(&t2, "count", &brute, "signed_tuples"), n(t, "functional_assignments"), n(t, "meter_steps"), n(t, "count_ms")),
+            None => missing(&format!("{id}.t2")),
+        };
+        let w = |method: &str| -> String {
+            format!(
+                "{}; rank 20: {}",
+                status(&format!("{id}.{method}")),
+                status(&format!("{id}.{method}r20"))
+            )
+        };
+        println!(
+            "| `{id}` | {} | {} | {} | {} | {} | {} | {} / {} |",
+            instance.m,
+            instance.fb.len(),
+            reference,
+            gb_cell,
+            t1_cell,
+            t2_cell,
+            if instance.m == 2 { w("w1") } else { "not encoded (no S_4 gadget)".into() },
+            w("w2")
+        );
+    }
 }
 
 fn verify_tuple(instance: &Instance, xs: &[u64]) -> bool {
@@ -597,7 +693,7 @@ fn normalize(polys: &[Poly]) -> Vec<Poly> {
     let mut out: Vec<Poly> = polys
         .iter()
         .map(|p| {
-            let mut p: Poly = p.iter().copied().filter(|(_, c)| *c != 0).collect();
+            let mut p: Poly = p.iter().filter(|(_, c)| *c != 0).cloned().collect();
             p.sort();
             // leading coefficient 1
             let lead = p.last().expect("nonempty").1;
