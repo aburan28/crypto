@@ -6660,7 +6660,7 @@ impl PairSumTable {
         };
         let disjoint = layout == FilterLayout::Top && region_words > 0;
         let mut shared_filter: Vec<u64> = if disjoint {
-            let mut v = vec![0u64; filter_words];
+            let v = vec![0u64; filter_words];
             advise_huge_pages(&v);
             v
         } else {
