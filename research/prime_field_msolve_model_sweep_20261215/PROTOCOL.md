@@ -6,7 +6,7 @@ outcomes recorded under it are the session's own and unverified
 
 ## Question
 
-PR #8314 solved the nine coordinate-model systems of
+PR #8314 ran the nine coordinate-model systems of
 `examples/gb_cas_export.rs` over `F_1019` with a two-element factor base and
 read a largest msolve degree step of 5 or 6 for eight models and 16 for
 `quotient-w-raw-norm`. Does any model keep a lower solving degree than the
@@ -91,7 +91,7 @@ of solutions or unit ideal.
   of the input or of this protocol's construction and investigated before
   any reading of degrees.
 
-Wall time is a practicality note on a shared, unisolated host. No speed-up,
+Wall time is a practicality note on a shared, unisolated host. No speed-up [pcc:unverified],
 no cost ranking of models and no ECDLP statement is made.
 
 ## Seeds
