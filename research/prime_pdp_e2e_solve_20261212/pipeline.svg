@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    End-to-end prime-field PDP solve from the full-rank relation source
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-246 / PR #7896 · toy tier · exact verification · [pcc:unverified] · lane: #7876 → #7887 → #7889 → here
+  </text>
+
+  <rect x="30" y="85" width="540" height="215" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="300" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">PIPELINE (p=4093, n=3967, b=30, m=4)</text>
+  <text x="46" y="133" font-size="11.5" fill="#333">1. construction: split-state table — 1680 adds</text>
+  <text x="46" y="153" font-size="11.5" fill="#333">2. relation collection: [k]g for k=1..200 → 200/200 rows,</text>
+  <text x="46" y="170" font-size="11.5" fill="#333">   2711 adds + 2511 lookups; rank 30/30 at first try</text>
+  <text x="46" y="190" font-size="11.5" fill="#333">3. linear algebra: Gauss-Jordan over F_n for 30 factor-base logs;</text>
+  <text x="46" y="207" font-size="11.5" fill="#333">   consistency checked against every row; ~186k field ops (derived)</text>
+  <text x="46" y="227" font-size="11.5" fill="#333">4. descent: 3766 held-out targets decomposed, scalars summed from</text>
+  <text x="46" y="244" font-size="11.5" fill="#333">   solved logs, each checked [t]g == target and t == k mod n</text>
+  <text x="46" y="264" font-size="11.5" fill="#333">5. matched rho: deterministic walk on the same subgroup + targets</text>
+  <text x="46" y="284" font-size="11" fill="#666">held-out = complement of the relation set; every scalar verified</text>
+
+  <rect x="610" y="85" width="540" height="215" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="880" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">LEDGER (group additions)</text>
+  <text x="626" y="133" font-size="11.5" fill="#333">construction 1680 + collection 2711 + descent 51669</text>
+  <text x="626" y="153" font-size="13" font-weight="bold" fill="#196f3d">e2e total 56060  vs  rho 400325  →  ratio 0.140 (7.1x lower)</text>
+  <text x="626" y="176" font-size="11.5" fill="#333">3766/3766 held-out scalars recovered and verified, both arms 100%</text>
+  <text x="626" y="196" font-size="11.5" fill="#333">cold single target: rho ~106 adds; e2e one-time ~4391 → warm-only</text>
+  <text x="626" y="219" font-size="11.5" fill="#333">rho facts: degenerate collisions need charged retries; retries from</text>
+  <text x="626" y="236" font-size="11.5" fill="#333">[j]g+T can ride the failed trajectory — read the identity hit instead:</text>
+  <text x="626" y="253" font-size="11.5" fill="#333">O = [a]g + [b]T ⟹ t = −a·b⁻¹ mod n (fixed 31 targets, tested)</text>
+  <text x="626" y="276" font-size="11" fill="#666">class: engineering — same verified answers, lower warm total cost</text>
+
+  <rect x="180" y="335" width="820" height="130" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="590" y="359" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">WHAT STAYS OPEN</text>
+  <text x="196" y="383" font-size="11.5" fill="#333">cold single-target comparison favors rho at this size; the e2e arm amortizes over the holdout</text>
+  <text x="196" y="403" font-size="11.5" fill="#333">the single-target PDP cost question (the original lane question) is untouched by this result</text>
+  <text x="196" y="423" font-size="11.5" fill="#333">no rho-exponent or deployed-curve claim: n=3967 toy tier, rho is the lab's exact walk, not tuned</text>
+  <text x="196" y="443" font-size="11.5" fill="#333">17/17 tests; deterministic runs (sha256 64161562…); linear algebra derived and labeled</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json · REPORT.md sections above · KB receipt in REPORT.md of PR #7889
+  </text>
+</svg>

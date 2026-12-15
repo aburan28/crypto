@@ -1,0 +1,119 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{graphicx,booktabs,hyperref,xcolor,array,enumitem,amsmath}
+\hypersetup{colorlinks=true,urlcolor=blue!55!black,linkcolor=blue!55!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\pcctag}{\textcolor{gray}{[pcc:unverified]}}
+\begin{document}
+\begin{center}
+{\LARGE H124 cyclic cubic Miller-cover Prym experiment}\par
+\vspace{3pt}
+{\small Protocol H124-CYCLIC-CUBIC-MILLER-PRYM-001 · source revision
+\texttt{2d1214ce5a7c} · 13 December 2026}
+\end{center}
+
+\section*{Result at the measured scope}
+The coordinate-only experiment evaluated all 606 nonidentity targets on five
+frozen prime-order toy curves. Two producer/verifier/scorer passes were
+byte-identical, the independent verifier passed both times, and all six
+corruptions were refused. The frozen symmetric-rule family selected the
+constant-one rule and matched $204/606$. Both negative controls matched the
+same $204/606$ class-one baseline. All 4,096 family-wise shuffles met or
+exceeded the observed maximum, giving plus-one $p=4097/4097=1$. The planted
+control matched $606/606$. No replacement rule was fitted. \pcctag
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{figure.png}
+\end{center}
+
+The feature was constant within each curve: $(0,2)$ on the $p=103$ and
+$p=127$ curves, and $(0,0)$ on the other three. It distinguished $0/303$
+target-negation pairs. The exact arithmetic explanation below shows why this
+residue feature is necessarily target-independent on any admitted fixed
+curve. This conclusion is about the preregistered feature, not cyclic covers
+or Pryms in general. \pcctag
+
+\section*{Object, normalization, and proof boundary}
+For $Q\ne O$ on $E/\mathbf F_p$, the experiment uses
+\[
+ f_{3,Q}=\frac{\ell_{Q,Q}\ell_{2Q,Q}}{v_{2Q}v_{3Q}},\qquad
+ \operatorname{div}(f_{3,Q})=3[Q]-[3Q]-2[O],
+\]
+and the three Kummer twists $z^3=c f_{3,Q}$. Only $3Q$ and $O$ ramify;
+tame Riemann--Hurwitz gives genus three and Prym dimension two. The raw affine
+presentation has cancellations. The native implementations therefore use the
+frozen leading unit at $Q$ and derivative limits at $2Q,-2Q,-3Q$ rather than
+substituting into $0/0$.
+
+Every target satisfied
+\[
+ \sum_c \#C_{Q,c}(\mathbf F_p)=3\#E(\mathbf F_p),\qquad
+ \sum_c \tau_c=0,
+\]
+and actual scale-2/scale-3 model changes produced the predicted twist
+permutations while preserving the elementary symmetric feature.
+
+Each twist has two rational one-point ramified fibers, while every unramified
+rational fiber contributes zero or three points. Thus
+$\#C_{Q,c}(\mathbf F_p)\equiv2\pmod3$, every $\tau_c$ has residue
+$\#E(\mathbf F_p)-2$, and in $\mathbf F_3$ the frozen elementary symmetric
+feature is forced to
+\[
+ (e_2,e_3)=\bigl(3a^2,a^3\bigr)=(0,a),\qquad
+ a=\#E(\mathbf F_p)-2.
+\]
+It cannot distinguish targets on a fixed curve.
+
+Lean 4.34.1 checked twelve declarations against mathlib
+\texttt{d13f23b...}, with no \texttt{sorryAx}. They prove conditional trace
+extraction, twist symmetry, the mod-three count/trace consequences, the
+resulting feature collapse, and base-three reconstruction/descent. The
+geometric fiber decomposition is a premise: Lean does not formalize Kummer
+normalization, Riemann--Hurwitz, Prym existence, the fiber census, or a digit
+identity.
+
+\section*{Toy-oracle accounting}
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Counter & Total & Mean/target \\
+\midrule
+field add/sub & 626,706 & 1,034.168 \\
+field multiply & 1,589,539 & 2,623.002 \\
+field inversions & 81,367 & 134.269 \\
+exponentiation multiplies & 959,773 & 1,583.784 \\
+base points visited & 76,524 & 126.277 \\
+cube-table probes & 227,754 & 375.832 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Producer wall time was 27.758 ms; independent verification 526.193 ms; scorer
+plus 4,096 shuffles 154.262 ms. Peak child RSS was 8,704 KiB. These are
+component timings on a toy exhaustive oracle, not a matched ECDLP benchmark.
+The Pila fixed-presentation result remains a conditional modeled boundary;
+uniform moving-family construction and a generic digit identity were not
+established.
+
+\section*{Custody and limitations}
+The four compact scientific streams have SHA-256 prefixes
+\texttt{122cfe74} (features), \texttt{1c0322e9} (labels),
+\texttt{05af8028} (costs), and \texttt{481086db} (result); per-run manifests
+pass. The entry point's top-level \texttt{ALL\_SHA256SUMS} mistakenly included
+itself while empty, so only its self-entry fails after population. The final
+defective file is preserved; no scientific stream was changed and no run was
+repeated. A compact self-excluding evidence manifest passes.
+
+\section*{Primary sources}
+\begin{enumerate}[leftmargin=18pt]
+\item V. Miller, \emph{Short Programs for Functions on Curves} (1986),
+\url{https://crypto.stanford.edu/miller/miller.pdf}.
+\item R. Nakano, \emph{Cyclic Triple Covers of Elliptic Curves and a Hermitian
+Modular Fourfold I: The Prym Map}, arXiv:2612.10122v2,
+\url{https://arxiv.org/abs/2612.10122}.
+\item J. Pila, \emph{Frobenius maps of abelian varieties and finding roots of
+unity in finite fields}, DOI
+\url{https://doi.org/10.1090/S0025-5718-1990-1035941-X}.
+\end{enumerate}
+\end{document}

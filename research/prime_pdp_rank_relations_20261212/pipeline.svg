@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    PDP rank-preserving relation generation: the full-rank gap, explained and closed
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-223 / PR #7889 · toy tier · exact group law · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="540" height="210" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="300" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">WHY THE OLD RANK PANEL FAILED</text>
+  <text x="46" y="133" font-size="11.5" fill="#333">rows come only from decomposable subgroup targets;</text>
+  <text x="46" y="150" font-size="11.5" fill="#333">small batch curves: subgroup order 13 or 29</text>
+  <text x="46" y="170" font-size="11.5" fill="#333">p=251, b=16: 12 decomposable targets vs 16 columns</text>
+  <text x="46" y="187" font-size="11.5" fill="#333">  → full rank impossible before elimination (rows &lt; cols)</text>
+  <text x="46" y="207" font-size="11.5" fill="#333">p=101: 12 targets, 8 columns, rank 7/8; p=1019: 28 targets,</text>
+  <text x="46" y="224" font-size="11.5" fill="#333">  22 columns, rank 19/22 → enough rows, dependent exponent vectors</text>
+  <text x="46" y="247" font-size="11.5" fill="#333">verdict: subgroup-size bottleneck, not a table defect</text>
+  <text x="46" y="270" font-size="11" fill="#666">measured with the split table of PR #7887, m=4, explicit boxes</text>
+
+  <rect x="610" y="85" width="540" height="210" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="880" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">MAIN FIXTURE: FULL RANK</text>
+  <text x="626" y="133" font-size="11.5" fill="#333">p=4093 prime order n=3967: the whole group is the prime subgroup,</text>
+  <text x="626" y="150" font-size="11.5" fill="#333">so every decomposable point is a row and the dlog is free: [k]g → k</text>
+  <text x="626" y="170" font-size="11.5" fill="#333">b=30, m=4: found 3966/3966 subgroup targets (100%),</text>
+  <text x="626" y="187" font-size="11.5" fill="#333">every witness re-checked by exact group law</text>
+  <text x="626" y="207" font-size="12.5" font-weight="bold" fill="#196f3d">relation matrix rank 30/30 over the factor-base columns</text>
+  <text x="626" y="230" font-size="11.5" fill="#333">counted cost: construction 1680 adds; queries 50614 adds + 46648 lookups</text>
+  <text x="626" y="247" font-size="11.5" fill="#333">elimination ~3.7M field ops (derived, labeled)</text>
+  <text x="626" y="270" font-size="11" fill="#666">m=3 and m=5 also full rank; m=4 is the balanced choice (see table)</text>
+
+  <rect x="180" y="330" width="820" height="140" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="590" y="354" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">M VARIANTS (p=4093, b=30)</text>
+  <text x="196" y="378" font-size="11.5" fill="#333">m=3: found 2570/3966, rank 30/30 — but 790128 query adds: one-deep right half,</text>
+  <text x="196" y="395" font-size="11.5" fill="#333">     missed targets scan the whole table (16x the m=4 query cost)</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">m=4: found 3966/3966, rank 30/30 — construction 1680, query 50614 adds (chosen)</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">m=5: found 3966/3966, rank 30/30 — construction 13800: 3-deep right half saturates</text>
+  <text x="196" y="455" font-size="11.5" fill="#333">class: engineering — same verified answers, the missing rank leg now measured</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json (deterministic, sha256 9362b1bc…) · prior art: PR #7887, PR #7876, KB receipt in REPORT.md
+  </text>
+</svg>
