@@ -2037,6 +2037,29 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Assemble the two frozen run specs for the current best prime-field ECDLP lead (the PKM / radical-symmetric divisor tower solving-degree question) into one dispatch-ready card — (a) the lead-1 F4 profiling run: for a single PKM `m=3`, `fp20` toy-rung solve, read the exact F4 terminating solving degree against the `lfd-summation-systems` LFD bound and compare its op-count to a GBLA/M4GB reference on the byte-identical Macaulay matrix (`profile`/`perf` for %-peak); (b) the host-blocked D(8,3) / corrected sparse-PKM relation-finder panel: cell 1 of `RES-parallel-lead-chase-20261204` (`workspace:docs/notes/parallel-lead-chase-20261204/HOST_DISPATCH_HANDOFF.md`) plus the Panel A protocol and `gamma < 3.5` ADVANCE / `gamma >= 3.5` KILL gate of `research/prime_leads_chase_20261113/CONTINUATION_PROTOCOL.md`, so a host-capable session can dispatch either without re-deriving parameters (claude, started 2026-12-10, branch aburan28/laughing-carson-2blaef, new dir `research/prime_field_best_lead_runspecs_20261210/`). Owner request ("pull the exact run spec for the profiling step and the host-blocked D(8,3) spec, open it as a task"). Spec-assembly only; no experiment run (both are host-/profiling-tool-blocked), so execution stays a tracked follow-up; the D(8,3) cell is a degree diagnostic, not a rho-beating arm (optimistic E≈0.43 withdrawn under the whole-solve charge). Authorized scope: public/toy synthetic targets only. (done 2026-12-10: card `research/prime_field_best_lead_runspecs_20261210/README.md`, PR #7688; the two runs themselves remain a host-/profiling-tool-blocked follow-up — Spec A local F4 profiling, Spec B Panel A + D(8,3) cell 1.) [pcc:unverified]
 
+- [x] Assess the November 2026 OpenAI tensor-geometry results (Euclidean
+  geometry in the asymptotic spectrum of tensors; `omega_MM = 9/4` over every
+  field; arithmetic tensor geometry and the claimed ERH and abc/joint-radical
+  consequences) against primary sources rather than secondary summaries, and
+  map what each would and would not change for this lab's index-calculus and
+  ECDLP program: which of our conditional results are ERH/GRH-conditional and
+  would unconditionalise, whether `omega` touches our sparse linear algebra at
+  all, and whether the approximation-resistant lower-bound machinery transfers
+  to any ECDLP cost model. Deliverable is a source-linked assessment with an
+  explicit claim-by-claim verification status and a ranked consequence list; no
+  result is asserted beyond what a fetched primary source states, and the
+  repository's own conditional-result inventory is measured, not recalled
+  (Claude Code, started 2026-12-14, branch claude/great-mccarthy-4c4637),
+  PR #8142, done 2026-12-14: `omega <= 9/4` is independently reproved (T-A)
+  and changes no cost here (sparse relation solve; galactic algorithm);
+  `omega = 9/4` exactly is not established (restricted circuit model);
+  families 382-384 are real but three days old and unreviewed, and only
+  `Vojta -> abc` is a stated dependency; ERH for Dedekind zeta would touch
+  only class-group tooling, mapped as a contingency with nothing re-tagged.
+  `CORPUS_FAMILY_107` re-tagged Galactic/IndependentlyReproved, deliberately
+  not Published (that would move `best_established`); owner decision recorded.
+  [pcc:unverified]
+
 ## Blocked / questions for the owner
 - PKM tower cell `m = 3`, `N = 21` (symmetric tower, `p = 786433`): the run of PR #8313 needs more address space than the shared local host could give (it stopped above a 22,000,000 KiB cap); the registered discriminator between `D = 6` and `D = 7` is still unmeasured. Next step: `bash research/prime_field_pkm_tower_m3_n21_20261214/run.sh stage2` alone on a host with at least 32 GB for the process, cap stated before the run [pcc:unverified]
 
