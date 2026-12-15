@@ -1,0 +1,8 @@
+# G17 · Test criteria
+
+Parent [G16](../g16/PROOF.md) at 0307463. Test whether simultaneous constraints give additional probability savings after eliminating one slot. The critical unsigned patterns have ten rows, five classes per slot, three distinct tags and three nonzero tag totals. The objective is to settle the whole class and derive a quantitative extension. A calculation for a single template is insufficient.
+
+* Classify the paired patterns over the field of the group. Test for a mixed equation after contraction, for a forced collision within a slot, and for remaining exceptions. Check rank and support with an independent enumeration or invariant. A valid omitted exception falsifies any universal classification.
+* A pivot controlled by a free variable in another slot requires an overlap of two independently sampled lists after an affine change. Bound the maximum over shifts without treating the shifts as independent. Audit the bound on actual fixed point codes and examine shared seeds as an assumption violation. Look for repeated savings and check their dependence.
+* Exercise a ten-row positive control, neutral tags, varying fields, unequal fibers and point-only selection. Hold out fresh full-code affine seed triples on the existing p=3329 fixture using RNG seed 1703329, with t=ceil(3r^(1/3)). Record work and selected-pool effects. Keep planted controls separate.
+* Compare costs against [the prior architecture](../g16/COSTS.md), including empty or failed searches, output multiplicity and rank. State any remaining asymptotic gap. No toy result by itself establishes an asymptotic bound.
