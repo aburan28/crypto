@@ -183,3 +183,9 @@ In the growing G32 regime, even one projected combination needs N/poly(b) distin
 Parent [G33](g33/README.md) at 9458673. [Hypothesis and falsifiers](g34/TESTS.md) · [Input family](g34/FAMILY.md) · [Exact product](g34/PRODUCT.md) · [Translation rank](g34/RANK.md) · [Sharp zeros](g34/ZEROS.md) · [Address moments](g34/MOMENTS.md) · [Cold costs](g34/COSTS.md) · [Checks](g34/CHECKS.md) · [Audit and handoff](g34/README.md) · [Replay](g34/replay.sh).
 
 A product over two lists of sums admits evaluation in nearly linear work in their combined lengths. This leaves square-root-scale lists for the full word. For reusable separated translation values, dimension times extension degree is at least r^(1/8)/poly(b) on the specified large-order families even with only the actual opposite shifts. Short polynomials that vary with the residual can escape on all but a dispensable fraction of rows. G35 will seek a cheap computation of the address power sums needed to construct them.
+
+## G35 · Shared first-slot masks and selected address sums
+
+Parent [G34](g34/README.md) at 6637ab6. [Hypothesis and falsifiers](g35/TESTS.md) · [Isolation and projection](g35/ISOLATION.md) · [Approximate composition](g35/COMPOSITION.md) · [Batch coefficients](g35/BATCH.md) · [Candidate filters](g35/FILTER.md) · [Cold costs](g35/COSTS.md) · [Evidence](g35/CHECKS.md) · [Audit and handoff](g35/README.md) · [Replay](g35/replay.sh).
+
+One verified address sum per shared filter and residual can replace the long moment vector for projection. All 781,803 toy coefficient checks agreed. The bank produced 14 verified projections in 32 panels. A restriction on almost multiplicative labels survives batch specialization under two explicit decoding models. Computing the fixed sums cheaply remains open. G36 will try extracting just the requested residues of a translated differential.
