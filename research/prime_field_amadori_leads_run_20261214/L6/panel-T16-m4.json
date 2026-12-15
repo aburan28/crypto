@@ -1,0 +1,118 @@
+{
+  "base_size_s": 16,
+  "comparison": {
+    "explicit_edges": 65521,
+    "explicit_exceeds_hashed": false,
+    "explicit_over_hashed_edges": 0.19316332547169812,
+    "hashed_edges": 339200,
+    "selector_lower_bound_m_s_log2_s": 256
+  },
+  "explicit": {
+    "build_wall_secs_note_only": 0.126190635,
+    "d1_admission": {
+      "a": 0,
+      "above_leaf": true,
+      "degree_hypothesis": true,
+      "delta": "40334",
+      "lambda": 17,
+      "leaf_size": "32760",
+      "length_guard": true,
+      "live_host_representable": true,
+      "packing_guard": true,
+      "scale_guard": false,
+      "size_after_subdivision": "131042",
+      "source_numeric_active": false,
+      "u": 0,
+      "variance_guard": true
+    },
+    "direct_summation": {
+      "decimal": "not rendered",
+      "decimal_digits_approx": 19724,
+      "form": "2^edges"
+    },
+    "edges": 65521,
+    "encoding": "explicit_index_mux",
+    "explicit": {
+      "base_size_s": 16,
+      "free_bits_that_are_choices": 19,
+      "free_bits_total": 147,
+      "index_bits": 16,
+      "index_width": 4,
+      "label_output_bits": "not emitted (optional in the protocol); labels are read from the selected table entry by the harness",
+      "mux_edges_before_lowering": 10368,
+      "mux_vertices": 3456,
+      "padded_size": 16,
+      "sign_bits": 3,
+      "slot_layout": [
+        {
+          "index_bits": 4,
+          "mux_leaves": 16,
+          "sign_bit": false,
+          "slot": 0
+        },
+        {
+          "index_bits": 4,
+          "mux_leaves": 32,
+          "sign_bit": true,
+          "slot": 1
+        },
+        {
+          "index_bits": 4,
+          "mux_leaves": 32,
+          "sign_bit": true,
+          "slot": 2
+        },
+        {
+          "index_bits": 4,
+          "mux_leaves": 32,
+          "sign_bit": true,
+          "slot": 3
+        }
+      ],
+      "slots": 4,
+      "table_constants_including_negated_and_padding": 112
+    },
+    "input_bit_count": 147,
+    "interface_edges": 132,
+    "max_degree": 260,
+    "treewidth": {
+      "computed": false,
+      "reason": "vertex cap"
+    },
+    "vertices": 28126
+  },
+  "fixture_checks": {
+    "G": [
+      1,
+      15165
+    ],
+    "G_order_r": true,
+    "Q_public": null,
+    "a": 1,
+    "b": 16,
+    "count_E_Fp_by_scan": 65003,
+    "count_is_r": true,
+    "fixture": "T16",
+    "hasse_interval": [
+      64842,
+      65866
+    ],
+    "p": 65353,
+    "p_prime": true,
+    "r": 65003,
+    "r_prime": true,
+    "slug": "icv1-fp16-t351-d433f24e"
+  },
+  "fixture_id": "T16",
+  "hashed": {
+    "b_bits_of_p": 16,
+    "crate_run": "decomposition_network did not complete within the budget at T16, m=3 (see logs/run-l6.log)",
+    "edges_implementation_receipt": 382144,
+    "edges_lower_bound_manuscript_gadgets": 339200,
+    "encoding": "hashed_base (audit formula, not an emitted graph)",
+    "slots": 4,
+    "source": "research/hashed_ecdl_tensor_audit_20261107/README.md, Results: Encoding size"
+  },
+  "index_width": 4,
+  "m": 4
+}
