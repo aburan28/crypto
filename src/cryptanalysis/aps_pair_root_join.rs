@@ -1444,6 +1444,9 @@ pub struct ToyParityReport {
     pub expanded4_verified_matches_oracle: bool,
     pub expanded4_verified_tuples: Vec<[usize; 4]>,
     pub resultant_control_passed: bool,
+    /// Same-x cross pairs (degree-dropped S3 "quadratics") excluded from the
+    /// resultant identity and recorded as the boundary, per the unit control.
+    pub resultant_degenerate_pairs: usize,
     pub controls: StructuralControls,
     pub costs: ToyArmCosts,
     pub verdict: String,
@@ -1534,7 +1537,13 @@ pub fn toy_parity_case(
     let split4_report = native_arm_sets(&curve, &parts_x, aps::Encoding::Split4, degree, budget)?;
     let mut split4_verified: HashSet<[usize; 4]> = HashSet::new();
     for set in &split4_report.coordinate_sets {
-        if let Some(o) = verify_set(&curve, &base, set, r, &mut split4_led) {
+        if let Some(mut o) = verify_set(&curve, &base, set, r, &mut split4_led) {
+            // Canonicalise before the set comparison: the solver's variable
+            // order is a permutation of the part order, while the oracle
+            // enumerates sorted transversal tuples (parts are contiguous
+            // ascending ranges). The zero-sum check itself is order-free
+            // (group addition commutes), so sorting loses no information.
+            o.idx.sort();
             split4_verified.insert(o.idx);
         }
     }
@@ -1548,7 +1557,9 @@ pub fn toy_parity_case(
         native_arm_sets(&curve, &parts_x, aps::Encoding::Expanded4, degree, budget)?;
     let mut expanded4_verified: HashSet<[usize; 4]> = HashSet::new();
     for set in &expanded4_report.coordinate_sets {
-        if let Some(o) = verify_set(&curve, &base, set, r, &mut expanded4_led) {
+        if let Some(mut o) = verify_set(&curve, &base, set, r, &mut expanded4_led) {
+            // See the Split4 arm: canonical sort before set comparison.
+            o.idx.sort();
             expanded4_verified.insert(o.idx);
         }
     }
@@ -1560,12 +1571,25 @@ pub fn toy_parity_case(
     let a_can = f.from_mont(curve.a);
     let b_can = f.from_mont(curve.b);
     let mut resultant_ok = true;
+    let mut resultant_degenerate_pairs = 0usize;
     for i1 in 0..4 {
         for i2 in 0..4 {
             for i3 in 0..4 {
                 for i4 in 0..4 {
                     let (x1, x2, x3, x4) =
                         (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
+                    // Same-x pairs make the "quadratic" linear (a2 = 0): the
+                    // formal-degree-2 Sylvester resultant then has a zero column
+                    // and vanishes regardless of the linear roots, so the
+                    // Res=0 <-> common-root identity is only meaningful for
+                    // genuine quadratics (distinct abscissae on both sides) --
+                    // exactly the pairs the join uses. Record the boundary,
+                    // assert the genuine (same scoping as the unit control
+                    // resultant_identity_on_toy_tuples).
+                    if x1 == x2 || x3 == x4 {
+                        resultant_degenerate_pairs += 1;
+                        continue;
+                    }
                     let res = s3_resultant_zero(f, x1, x2, x3, x4, a_can, b_can, led);
                     // common root key of the two quadratics?
                     let r1 = s3_roots_canonical(f, x1, x2, a_can, b_can, led);
@@ -1660,6 +1684,7 @@ pub fn toy_parity_case(
         expanded4_verified_matches_oracle,
         expanded4_verified_tuples: expanded4_verified_vec,
         resultant_control_passed: resultant_ok,
+        resultant_degenerate_pairs,
         controls,
         costs: ToyArmCosts {
             join: join_led,
