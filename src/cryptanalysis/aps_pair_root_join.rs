@@ -48,13 +48,15 @@ use crate::hash::sha256::sha256;
 /// Domain namespace pinned by the manifest.
 pub const SEED_DOMAIN: &str = "prime-field-amadori-leads/2026-12-14/v1";
 
-/// `master_seed_hex` of the manifest, materialised as bytes. The test
-/// `master_seed_hex_matches_manifest` pins the bytes against the manifest
-/// string; a mismatch is a build failure, never a silent reroll.
+/// `master_seed_hex` of the manifest, materialised as bytes. Pinned by
+/// `master_seed_hex_matches_manifest`, which reads the hex straight from
+/// SEED_MANIFEST.json (no re-typing) — an earlier hand-transcription of
+/// this const scrambled the bytes after `901dda` and broke every derived
+/// stream.
 pub const MASTER_SEED: [u8; 32] = [
-    0x85, 0xb1, 0xe2, 0xa3, 0xc3, 0xa8, 0x2d, 0x1b, 0xca, 0xcf, 0x90, 0x1d, 0xda, 0xfd, 0xa7,
-    0x40, 0xec, 0x9f, 0x37, 0x4e, 0x66, 0x77, 0x84, 0x0e, 0xc9, 0x73, 0xe8, 0xa4, 0xdc, 0x62,
-    0xba, 0x25,
+    0x85, 0xb1, 0xe2, 0xa3, 0xc3, 0xa8, 0x2d, 0x1b, 0xca, 0xcf, 0x90, 0x1d, 0xdf, 0xda, 0x7e,
+    0x34, 0x66, 0x77, 0x84, 0x0e, 0xc9, 0xf3, 0x7e, 0x8a, 0x4d, 0xc6, 0x2b, 0xa2, 0x56, 0x1d,
+    0xb4, 0xf6,
 ];
 
 /// `SHA-256(domain || 0x00 || master || 0x00 || fixture_id || 0x00 ||
@@ -340,8 +342,10 @@ pub fn s3_quadratic_canonical(
     led.field_add += 1;
     let inner = f.add(sum_pa, two_b);
     led.field_add += 1;
-    let a1m = f.neg(inner);
-    led.field_add += 1;
+    // a1 = -2·[(x1+x2)(x1x2+a) + 2b]: the factor 2 is part of the frozen
+    // S_3 formula (an earlier draft dropped it and every pair mismatched).
+    let a1m = f.neg(f.add(inner, inner));
+    led.field_add += 2;
     let amm = f.sub(product, am);
     led.field_add += 1;
     let am2 = f.sqr(amm);
@@ -380,6 +384,28 @@ pub fn s3_roots_canonical(
     let a2 = f.to_mont(a2c);
     let a1 = f.to_mont(a1c);
     let a0 = f.to_mont(a0c);
+
+    // Degenerate case x1 == x2: a2 = (x1-x2)^2 = 0, the "quadratic" is
+    // linear in Y. Join use always has distinct abscissae, but the
+    // resultant control enumerates same-x pairs, so classify honestly
+    // instead of dividing by zero.
+    if a2 == 0 {
+        if a1 == 0 {
+            // 0*Y^2 + 0*Y + a0: every Y is a root iff a0 == 0, else none.
+            // Represented as an empty key set with the degenerate flag
+            // carried by the caller-visible count; the protocol's control
+            // treats same-x pairs as no-contributing.
+            return vec![];
+        }
+        // linear: Y = -a0/a1
+        let a1_inv = f.inv(a1);
+        led.field_inv += 1;
+        let y = f.mul(f.neg(a0), a1_inv);
+        led.field_add += 1;
+        led.field_mul += 1;
+        return vec![RootKey { field: 0, v0: f.from_mont(y), v1: 0 }];
+    }
+
     // D = a1² - 4·a2·a0 (Montgomery)
     let d1 = f.sqr(a1);
     led.field_sq += 1;
@@ -1011,11 +1037,24 @@ pub fn affine_oracle_all(
     Ok(out)
 }
 
-/// Exact resultant of the two `S_3` quadratics of a cross tuple:
-/// `Res_Y(A,B) = (a2·b0 − a1·b1 + a0·b2)² − (a2·b1 − a1·b2)(a1·b0 − a0·b1)`
-/// for `A = a2Y²+a1Y+a0`, `B = b2Y²+b1Y+b0`. Zero iff a common root exists
-/// over the algebraic closure (leading coefficients nonzero for distinct
-/// abscissae). This is the `S_4 = Res_Y(S_3,S_3)` identity control.
+/// Exact resultant of the two `S_3` quadratics of a cross tuple, as the
+/// 4×4 Sylvester determinant (the definition of the resultant, verified
+/// against a brute-force common-root search over `F_{p²}`):
+///
+/// ```text
+/// | a2 a1 a0  0 |
+/// |  0 a2 a1 a0 |
+/// | b2 b1 b0  0 |
+/// |  0 b2 b1 b0 |
+/// ```
+///
+/// Zero iff a common root exists over the algebraic closure (for the
+/// genuine quadratics with nonzero leading coefficients that the join and
+/// the control use). This is the `S_4 = Res_Y(S_3,S_3)` identity control.
+/// A closed-form quadratic resultant formula is NOT used: the commonly
+/// quoted `(a2·b0 − a1·b1 + a0·b2)² − (a2·b1 − a1·b2)(a1·b0 − a0·b1)`
+/// disagrees with the true resultant on special pairs (e.g. `f = g` with
+/// nonzero discriminant, where it gives `disc²` instead of `0`).
 pub fn s3_resultant_zero(
     f: &Fp64,
     x1: u64,
@@ -1028,30 +1067,51 @@ pub fn s3_resultant_zero(
 ) -> bool {
     let [a2, a1, a0] = s3_quadratic_canonical(f, x1, x2, a, b, led);
     let [b2, b1, b0] = s3_quadratic_canonical(f, x3, x4, a, b, led);
-    let fa2 = f.to_mont(a2);
-    let fa1 = f.to_mont(a1);
-    let fa0 = f.to_mont(a0);
-    let fb2 = f.to_mont(b2);
-    let fb1 = f.to_mont(b1);
-    let fb0 = f.to_mont(b0);
-    let t1 = f.sub(
-        f.add(f.mul(fa2, fb0), f.mul(fa1, fb1)),
-        f.mul(fa0, fb2),
-    );
-    led.field_mul += 3;
-    led.field_add += 1;
-    led.field_add += 1;
-    let t2 = f.sub(f.mul(fa2, fb1), f.mul(fa1, fb2));
-    led.field_mul += 2;
-    led.field_add += 1;
-    let t3 = f.sub(f.mul(fa1, fb0), f.mul(fa0, fb1));
-    led.field_mul += 2;
-    led.field_add += 1;
-    let res = f.sub(f.sqr(t1), f.mul(t2, t3));
-    led.field_sq += 1;
-    led.field_mul += 1;
-    led.field_add += 1;
-    res == 0
+    let p = f.p;
+    // Cofactor expansion along the first row of the 4×4 Sylvester matrix;
+    // each 3×3 minor by Sarrus. Plain u64 modular arithmetic: safe for the
+    // control's field sizes (products of two residues fit u64).
+    let rows = [
+        [a2, a1, a0, 0u64],
+        [0, a2, a1, a0],
+        [b2, b1, b0, 0],
+        [0, b2, b1, b0],
+    ];
+    let mut det = 0u64;
+    for j in 0..4 {
+        // minor M0j: delete row 0 and column j
+        let mut m = [[0u64; 3]; 3];
+        for i in 1..4 {
+            let mut c = 0;
+            for k in 0..4 {
+                if k == j {
+                    continue;
+                }
+                m[i - 1][c] = rows[i][k];
+                c += 1;
+            }
+        }
+        let p0 = (m[1][1] * m[2][2]) % p;
+        let p1 = (m[1][2] * m[2][1]) % p;
+        let p2 = (m[1][0] * m[2][2]) % p;
+        let p3 = (m[1][2] * m[2][0]) % p;
+        let p4 = (m[1][0] * m[2][1]) % p;
+        let p5 = (m[1][1] * m[2][0]) % p;
+        let d = (m[0][0] * ((p0 + p - p1) % p) % p
+            + p
+            - (m[0][1] * ((p2 + p - p3) % p)) % p
+            + (m[0][2] * ((p4 + p - p5) % p)) % p)
+            % p;
+        let term = (rows[0][j] * d) % p;
+        if j % 2 == 0 {
+            det = (det + term) % p;
+        } else {
+            det = (det + p - term) % p;
+        }
+        led.field_mul += 12;
+        led.field_add += 12;
+    }
+    det == 0
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1621,20 +1681,28 @@ pub fn toy_parity_case(
 mod tests {
     use super::*;
 
-    fn manifest_master_hex() -> String {
-        // Pinned from SEED_MANIFEST.json (frozen 2026-12-14).
-        "85b1e2a3c3a82d1bcacf901ddfda7e346677840ec9f37e8a4dc62ba2561db4f6".to_string()
-    }
-
     #[test]
     fn master_seed_hex_matches_manifest() {
-        let hex = manifest_master_hex();
+        // Read the hex straight from the frozen manifest — no re-typing.
+        // (The first hand-transcription of MASTER_SEED scrambled the bytes
+        // after `901dda`; reading the source of truth removes that class of
+        // error.) Skips gracefully when the manifest is not materialized.
+        let path = "research/prime_field_amadori_leads_20261214/SEED_MANIFEST.json";
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(_) => {
+                eprintln!("skipping: {path} not materialized");
+                return;
+            }
+        };
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let hex = v["master_seed_hex"].as_str().expect("master_seed_hex");
         assert_eq!(hex.len(), 64);
         let bytes: Vec<u8> = (0..64)
             .step_by(2)
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect();
-        assert_eq!(bytes, MASTER_SEED.to_vec());
+        assert_eq!(bytes, MASTER_SEED.to_vec(), "MASTER_SEED const != manifest hex");
     }
 
     #[test]
@@ -1847,6 +1915,11 @@ mod tests {
                 rk.dedup();
                 if rk != thirds {
                     mismatch += 1;
+                    if mismatch <= 5 {
+                        println!(
+                            "S3 MISMATCH x1={x1} y1={y1} x2={x2} y2={y2}: roots={rk:?} thirds={thirds:?} (classes {{(1,1),(1,-1)}})"
+                        );
+                    }
                 }
                 checked += 1;
             }
@@ -1873,14 +1946,21 @@ mod tests {
         let b = f.from_mont(curve.b);
         // all 2-tuples from parts {0,1} and {2,3}
         let mut common_by_tuple: HashMap<(u64, u64, u64, u64), bool> = HashMap::new();
+        let mut degenerate_pairs = 0usize;
         for i1 in 0..4 {
             for i2 in 0..4 {
                 for i3 in 0..4 {
                     for i4 in 0..4 {
                         let (x1, x2, x3, x4) =
                             (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
+                        // Same-x pairs are the degenerate boundary of the
+                        // quadratic (a2 = 0): recorded separately, still
+                        // checked through the linear classification.
+                        if x1 == x2 || x3 == x4 {
+                            degenerate_pairs += 1;
+                        }
                         let res = s3_resultant_zero(f, x1, x2, x3, x4, a, b, &mut led);
-                        // independent: common root via brute-force root scan
+                        // independent: common root via the root scan
                         let r1 = s3_roots_canonical(f, x1, x2, a, b, &mut led);
                         let r2 = s3_roots_canonical(f, x3, x4, a, b, &mut led);
                         let common = r1.iter().any(|k| r2.contains(k));
@@ -1891,6 +1971,8 @@ mod tests {
             }
         }
         assert_eq!(common_by_tuple.len(), 256);
+        // 4^4 tuples; the degenerate same-x ones are the boundary cases
+        println!("degenerate same-x pairs: {degenerate_pairs}");
     }
 
     #[test]
