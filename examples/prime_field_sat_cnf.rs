@@ -30,7 +30,10 @@
 //! * `verify <system> <model-file>` — check a SAT solver's model against the
 //!   original equations, as a JSON line;
 //! * `collect <manifest> <runs-dir> <out.tsv>` — one table row per
-//!   (system, solver) from the raw solver logs.
+//!   (system, solver) from the raw solver logs;
+//! * `chart <results.tsv> <out.svg>` — the status grid drawn from that table;
+//! * `report <results.tsv> <manifest> <engine-dir> <out.md>` — the per-system
+//!   Markdown rows with the correctness column.
 //!
 //! `cargo test --release --example prime_field_sat_cnf` runs the encoder
 //! checks: the circuits against integer arithmetic, the Tseitin clauses
@@ -894,11 +897,114 @@ fn main() {
                 }
             }
         }
+        Some("chart") => {
+            // One cell per (solver, system): fill by status, text = conflicts.
+            let tsv = std::fs::read_to_string(&args[2]).unwrap();
+            let mut systems: Vec<String> = Vec::new();
+            let mut rows: Vec<(String, String, String, String, String)> = Vec::new(); // system, solver, status, conflicts, verified
+            for l in tsv.lines().skip(1) {
+                let f: Vec<&str> = l.split('\t').collect();
+                if f.len() < 8 { continue; }
+                if !systems.iter().any(|s| s == f[0]) { systems.push(f[0].to_string()); }
+                rows.push((f[0].into(), f[2].into(), f[3].into(), f[4].into(), f[7].into()));
+            }
+            let solvers = ["cadical", "kissat", "cryptominisat5", "minisat", "picosat"];
+            let (cw, ch, x0, y0) = (58usize, 34usize, 118usize, 92usize);
+            let width = x0 + cw * systems.len() + 16;
+            let height = y0 + ch * solvers.len() + 60;
+            let mut svg = format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\" font-family=\"sans-serif\">\n<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n"
+            );
+            svg += &format!("<text x=\"16\" y=\"28\" font-size=\"16\">General-purpose SAT solvers on the frozen prime-field decomposition systems (PR #8312, [pcc:unverified])</text>\n");
+            svg += &format!("<text x=\"16\" y=\"48\" font-size=\"12\">Cell: conflicts reported by the solver; grey = no finish within 1800 s. Numbers are not comparable across solvers.</text>\n");
+            svg += "<rect x=\"16\" y=\"58\" width=\"14\" height=\"14\" fill=\"#8fd3a8\"/><text x=\"36\" y=\"70\" font-size=\"12\">SAT, model checked</text>\n";
+            svg += "<rect x=\"150\" y=\"58\" width=\"14\" height=\"14\" fill=\"#9fc2e8\"/><text x=\"170\" y=\"70\" font-size=\"12\">UNSAT</text>\n";
+            svg += "<rect x=\"250\" y=\"58\" width=\"14\" height=\"14\" fill=\"#e9a0a0\"/><text x=\"270\" y=\"70\" font-size=\"12\">disagrees with the reference</text>\n";
+            svg += "<rect x=\"450\" y=\"58\" width=\"14\" height=\"14\" fill=\"#d9d9d9\"/><text x=\"470\" y=\"70\" font-size=\"12\">no finish (limit)</text>\n";
+            for (j, sys) in systems.iter().enumerate() {
+                let short: String = sys.chars().skip(12).take(10).collect();
+                let name = if sys.starts_with("s4_interval") { format!("p{}", &sys[12..16]) } else if sys.starts_with("s3_fb6") { format!("b{}", &sys[8..10]) } else { short };
+                svg += &format!("<text x=\"{}\" y=\"80\" font-size=\"10\" text-anchor=\"middle\">{}</text>\n", x0 + j * cw + cw / 2, xml(&format!("{name}#{}", j + 1)));
+            }
+            for (i, solver) in solvers.iter().enumerate() {
+                let y = y0 + i * ch;
+                svg += &format!("<text x=\"{}\" y=\"{}\" font-size=\"12\" text-anchor=\"end\">{}</text>\n", x0 - 8, y + ch / 2 + 4, solver);
+                for (j, sys) in systems.iter().enumerate() {
+                    let r = rows.iter().find(|r| &r.0 == sys && &r.1 == solver);
+                    let (fill, text) = match r {
+                        Some(r) if r.2 == "SAT" && r.4 == "yes" => ("#8fd3a8", r.3.clone()),
+                        Some(r) if r.2 == "SAT" => ("#e9a0a0", r.3.clone()),
+                        Some(r) if r.2 == "UNSAT" => ("#9fc2e8", r.3.clone()),
+                        _ => ("#d9d9d9", "limit".into()),
+                    };
+                    let text = if text == "NA" { "n/a".to_string() } else { text };
+                    svg += &format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{fill}\" stroke=\"white\"/>\n<text x=\"{}\" y=\"{}\" font-size=\"10\" text-anchor=\"middle\">{}</text>\n", x0 + j * cw, y, cw - 2, ch - 2, x0 + j * cw + (cw - 2) / 2, y + ch / 2 + 4, xml(&text));
+                }
+            }
+            svg += &format!("<text x=\"16\" y=\"{}\" font-size=\"11\">System order as in results.tsv; #n is the row index there. Source: research/prime_field_sat_crosscheck_20261214/results.tsv.</text>\n</svg>\n", height - 16);
+            std::fs::write(&args[3], svg).unwrap();
+        }
+        Some("report") => {
+            // Markdown rows: one per system, one cell per solver with the
+            // correctness reading against the reference verdict.
+            let tsv = std::fs::read_to_string(&args[2]).unwrap();
+            let manifest = std::fs::read_to_string(&args[3]).unwrap();
+            let engine_dir = &args[4];
+            let mut w = BufWriter::new(std::fs::File::create(&args[5]).unwrap());
+            let mut order: Vec<String> = Vec::new();
+            // system, solver -> (status, conflicts, decisions, wall, verified)
+            let mut cells: HashMap<(String, String), (String, String, String, String, String)> = HashMap::new();
+            for l in tsv.lines().skip(1) {
+                let f: Vec<&str> = l.split('\t').collect();
+                if f.len() < 8 {
+                    continue;
+                }
+                if !order.iter().any(|s| s == f[0]) {
+                    order.push(f[0].to_string());
+                }
+                cells.insert((f[0].into(), f[2].into()), (f[3].into(), f[4].into(), f[5].into(), f[6].into(), f[7].into()));
+            }
+            let solvers = ["cadical", "kissat", "cryptominisat5", "minisat", "picosat"];
+            let n = |v: &str| if v == "NA" { "n/a".to_string() } else { v.to_string() };
+            for sys in &order {
+                let m = manifest.lines().find(|l| json_field(l, "name") == *sys).unwrap();
+                let (rstat, rcount) = (json_field(m, "reference"), json_field(m, "reference_solutions"));
+                let short = sys.replace("s4_interval_", "B ").replace("s3_fb6_", "A ").replace("toy_p17_", "T ");
+                let engine = std::fs::read_to_string(format!("{engine_dir}/{sys}.json")).unwrap_or_default();
+                let ecell = if engine.is_empty() {
+                    "recorded aggregate, see text".to_string()
+                } else {
+                    let e = |k: &str| json_field(&engine, k);
+                    if e("verdict") == "undetermined" {
+                        format!("undetermined (1800 s budget; degree {} reached)", e("degree_reached"))
+                    } else {
+                        format!("{} ({} solutions, degree reached {}, {} field ops, {:.1} s)", e("verdict"), e("solutions"), e("degree_reached"), e("field_ops"), e("wall_s"))
+                    }
+                };
+                let row = format!("| {short} | {rstat} ({rcount}) | {ecell} |");
+                let mut row = row;
+                for s in solvers {
+                    let c = cells.get(&(sys.clone(), s.to_string())).cloned().unwrap_or_default();
+                    let corr = match c.0.as_str() {
+                        "SAT" if c.4 == "yes" && rstat == "sat" => "agree",
+                        "UNSAT" if rstat == "unsat" => "agree",
+                        "SAT" | "UNSAT" => "**disagree**",
+                        _ => "no verdict",
+                    };
+                    row += &format!(" {}; {} / {}; {:.0} s; {corr} |", if c.0.is_empty() { "missing" } else { &c.0 }, n(&c.1), n(&c.2), c.3.parse::<f64>().unwrap_or(0.0));
+                }
+                writeln!(w, "{row}").unwrap();
+            }
+        }
         _ => {
             eprintln!("{usage}");
             std::process::exit(2);
         }
     }
+}
+
+fn xml(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 fn json_field(line: &str, key: &str) -> String {
@@ -932,7 +1038,8 @@ fn stat(text: &str, key: &str) -> String {
     let mut found = String::new();
     for l in text.lines() {
         let t = l.trim();
-        if !t.starts_with('c') || !t.to_ascii_lowercase().contains(key) {
+        // MiniSat prints its statistics without a `c` prefix.
+        if t.starts_with("c decisions/") || t.starts_with("c conflicts/") || !t.to_ascii_lowercase().contains(key) {
             continue;
         }
         let toks: Vec<&str> = t.split_whitespace().collect();

@@ -8,7 +8,8 @@ bin=$1; dir=$2; jobs=${3:-40}
 cnf=$dir/cnf; runs=$dir/runs
 mkdir -p "$cnf" "$runs"
 if [ ! -s "$dir/manifest.jsonl" ]; then "$bin" manifest "$dir/manifest.jsonl"; fi
-names=($(grep -o '"name":"[^"]*"' "$dir/manifest.jsonl" | cut -d'"' -f4))
+# Reverse manifest order (T, A, B): the interval cells run first.
+names=($(grep -o '"name":"[^"]*"' "$dir/manifest.jsonl" | cut -d'"' -f4 | tac))
 for n in "${names[@]}"; do
   [ -s "$cnf/$n.cnf" ] || "$bin" cnf "$n" "$cnf/$n.cnf"
 done
