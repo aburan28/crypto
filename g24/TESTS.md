@@ -1,0 +1,9 @@
+# G24 · Test criteria
+
+Parent [G23](../g23/README.md) at aa3c3d5. Measure the fewest rows of a dependence with nonzero tag projection after the entire list and all rows have been observed. Aim for a support lower bound that permits arbitrary reuse of columns and buckets, and a positive example below the previous single-graph exponent.
+
+* Check the minimality, cofactor and augmented-rank arguments in the actual prime field. Count many possible supports and separate neutral from useful dependencies. Test the direction counts by exhaustive enumeration on small orders. Separate independent target sampling from fixed exceptional targets.
+* For uniform injections aim for linear support at order S, with no independent-row assumption. Price support discovery separately. For the prescribed affine law test a lower bound that still works if several selected points in a bucket have strongly correlated acceptance.
+* Test a special prescribed code ordering with integer lattice structure at order S. Require a complete proof of short generators, projection of steps, boundaries, simultaneous differences, interpolation and tag compatibility. Failure of any of these conditions invalidates the associated conclusion. Price the code on a curve with no free index oracle.
+* For m=3, compare a public compressed code with a fixed arithmetic ordering, an inverse-paired ordering and a fixed shuffle. Use the first primes at or above 1103 and 1453 with the least positive constant term giving a nonsingular curve y²=x³+7x+c of prime order different from p and p+1. Use seeds 2400000+p and at least twelve builds, retaining all misses. Measure rank and rigorous support intervals. Check both two-tag and three-tag cases. Include smaller exhaustive cases with exact minima.
+* Check cold work, seed and output volume. No timing or novelty claim follows from a finite panel. Separate a short proof of existence from a short certificate or an efficient algorithm for obtaining it.
