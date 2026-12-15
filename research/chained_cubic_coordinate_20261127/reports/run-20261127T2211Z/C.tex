@@ -1,0 +1,12 @@
+\input{common}
+\startpage{C  /  20261127T2211Z}{Direct cubic fibres on eleven inputs}
+The \src{run_first_C.sh}{C driver} completed seven phases. It checked every target coordinate including the identity, both ramified fibres and 121 prior divisor classes. All 120 cold solves recovered and verified the source scalar.
+
+\input{panel}
+
+\sectionline{Workload and controls}
+
+Each of ten nonzero targets used four \src{main.rs}{fixed master seeds} on three arms. The \src{first-C-native/data/cold_operation_controls.csv}{raw rows} include effective seeds and restart streams. The same folded eight-adding Floyd method ran on both groups. Inputs to the map were coordinates. Only the harness used the scalar oracle.
+
+The generic test rejected the Frobenius substitution and the constant-term mutations of $N$ and $R$. Source operation counts omit full machine costs.
+\finishreport{first-C-native}{91db340ea313aaefe12e9c39a458a7b81929eeb7}
