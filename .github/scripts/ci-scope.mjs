@@ -174,6 +174,10 @@ export function cargoSourceFiles(cwd, tracked = trackedFiles(cwd), manifestPath 
 // sparse-checkout is already enabled and keeps existing patterns, so ensure
 // it before every add.
 function sparseCheckoutAdd(cwd, files) {
+  // A job killed mid-operation (timeout, cancel, restart) leaves a stale
+  // .git/info/sparse-checkout.lock that fails every later sparse command.
+  // On a one-job-at-a-time runner a lock present at entry is always stale.
+  try { rmSync(path.join(cwd, '.git', 'info', 'sparse-checkout.lock'), { force: true }); } catch { /* none */ }
   let enabled = '';
   try { enabled = git(['config', '--get', 'core.sparseCheckout'], cwd).trim(); } catch { /* unset */ }
   if (enabled !== 'true') git(['sparse-checkout', 'init', '--no-cone'], cwd);
