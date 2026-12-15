@@ -25,3 +25,21 @@
 | P-61 inputs | FiberBound.p61 with the pinned [counts](../p61_excluded_fibers_20261215/fibers.csv) | Mean cap in #8407 |
 
 These steps reuse the arithmetic aggregation directly. The new geometric proof does not require the earlier hypothesis about degrees on normalized covers. It uses a different factorization argument. [pcc:unverified]
+
+## Checked statements and external steps
+
+| Report statement | Formal component and remaining scope |
+|---|---|
+| The two outputs on the affine chart | [chord, norm, pair](Quadratic.lean#L12) use the two cubic equations in a commutative ring. The chord interpretation uses the group law outside Lean. |
+| No zero fiber of the quadratic | [diagonal, regular, axis, axisRegular](Quadratic.lean#L31) check the normalized coefficient triple over a field with four nonzero and simple roots. Passage to projective representatives uses homogeneity. |
+| Coprime scaled cubics | [distinct](Quadratic.lean#L64) recovers the reciprocal label from the two equalities of monic coefficients with both curve coefficients nonzero. Odd order, irreducibility and the local sign flip are written arguments. |
+| Degree formulas | [multiples, step, degrees](Orders.lean#L7) solve the two natural recurrences. The factorization of the multiplication and resultant forms, their primitivity and the determinant row counts are proved on paper. |
+| Local order estimate | [Data](Orders.lean#L37) stores the surviving pairs at infinity, two disjoint classes of ties at zero and selected sampled pairs. Its roots field bounds the sum of the listed orders by the final parameter degree. This uses the geometric factorization from the report. It does not assume the final corrected inequality. |
+| Accounting and sum | [orderBudget, degreeTotal, estimate, gridBound](Orders.lean#L59) charge the lists and combine the doubled inequalities via the imported grid identities. The half-list and its sign counts are inputs. |
+| Family mean | [fourteen, plain, family](Ceiling.lean#L52) cover the unrestricted tuple list of length h to the fourteenth. They require the order records, the parameter multiplicity bound on total occurrences and h to the seventh at most p minus one. |
+| Tighter mean for P-61 | [p61Mean, rounding](Ceiling.lean#L90) specialize to the exact five imported totals, both parameter preimages and the integer comparison needed by #8407. The rounding test concerns the allowance alone. No population of size p minus one was enumerated. |
+| Controls | [mixed, distinct, controls](Ceiling.lean#L9) are capacity examples. The [Rust checks](controls.rs#L137) independently compute the first surviving coefficient and multiplicities. These geometric controls include roots outside the rational sample. |
+
+The [assembly probe](Probe.lean), [named axiom reports](axioms.log) and [module audit](audit.log) use Lean 4.35.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc. The audit includes generated equations. No native decisions or user axioms enter the checked declarations. The [offline script](replay.sh) also asks the checker to accept the mixed bound after deleting the corrective term. The test requires a type mismatch. [pcc:unverified]
+
+The result concerns the collision hypothesis. The earlier coverage and query estimates are unchanged. The visual in #8402 already uses the same final allowance. No curve timing, benchmark or performance chart changes. [pcc:unverified]
