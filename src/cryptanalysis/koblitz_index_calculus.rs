@@ -6708,16 +6708,14 @@ impl PairSumTable {
             .map(|(run, run_starts)| {
                 let mut own: Option<Vec<u64>> = None;
                 let pf: *mut u64 = if disjoint {
-                    // SAFETY: the buffer is `filter_words` long, the runs
-                    // are enumerated below `parts_per_run` chunks, and a
-                    // run's partitions `p` own only the filter words
-                    // `[p * region_words, (p + 1) * region_words)` — so
-                    // this run stays inside
-                    // `[run * parts_per_run * region_words,
-                    // (run + 1) * parts_per_run * region_words)`, within
-                    // the buffer, and disjoint from every other run's
-                    // region.  The buffer outlives the `collect()`.
-                    unsafe { (shared_ptr as *mut u64).add(run * parts_per_run * region_words) }
+                    // SAFETY: the buffer is `filter_words` long and
+                    // `geom.slot`/`geom.word` index it absolutely, so a
+                    // run's writes land where its partitions' words are:
+                    // `[p * region_words, (p + 1) * region_words)` for
+                    // each of its partitions `p` — within the buffer and
+                    // disjoint from every other run's region.  The buffer
+                    // outlives the `collect()`.
+                    shared_ptr as *mut u64
                 } else {
                     let mut v = vec![0u64; filter_words];
                     advise_huge_pages(&v);
