@@ -142,6 +142,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   assumption before checkpoint, image, Kubernetes, producer, verifier,
   controls, mutations, counters or per-curve outcomes; no rerun or refit.
   [pcc:unverified]
+- [x] Record H127 result-custody PR #8365's exact merge, main-branch evidence
+  replay, private-ledger standing, autonomy episode and lessons outcome
+  (Codex automation, started 2026-12-15, branch
+  `codex/h127-postmerge-custody-20261215`, PR #8384; result head
+  `14bf5b547ef41eadabd8c49745a5b812d94c8a11` merged as
+  `f33d7a3cd75092860be2538de07aa7e6f38a74a2`; merged manifests replayed;
+  private ledger revision 1 remains `blocked`; autonomy
+  `E-37d2311867ed`; lessons outcome `O-67c5b3d3c24d`). [pcc:unverified]
 - [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
   report the candidate and both frozen scaling controls without replacement
