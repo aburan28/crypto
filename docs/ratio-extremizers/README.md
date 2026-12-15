@@ -1,0 +1,263 @@
+# Attainment and rapid finite approximation for ratio matrices
+
+Let C be the supremum of the complex ratio-matrix norm from
+[#8242](https://github.com/isogeny-labs/crypto/pull/8242)
+over finite supports with unit amplitudes in counting ℓ².
+Let C_n restrict the supremum to at most n points. We prove:
+
+* **Attainment.** There is a maximizing configuration on a
+  finite or countable complex support.
+* **Approximation.** For all sufficiently large n,
+
+      0 ≤ C−C_n ≪ exp(−(log n)(log log n)/50).                 (1)
+
+  In particular the error is smaller than every fixed inverse
+  power asymptotically. The implicit constant and onset are
+  not evaluated.
+* **Rigidity.** Every nonnegative maximizer, together with
+  inversion-symmetric nonnegative maximizing singular vectors,
+  is supported in a finitely generated subfield of the complex
+  numbers. Repeated rational operations starting with a bounded
+  number of large coordinates capture all but a doubly
+  exponentially small ℓ² tail after j rounds.
+
+The proof gives quantitative bounds for near maximizers too.
+By [#8244](https://github.com/isogeny-labs/crypto/pull/8244)
+C₅=1/√2. We do not prove C=C₅ or that a maximizing support
+can be taken finite.
+
+## 1. The four slots
+
+Consider tuples
+
+    (x,y,r,t),    x≠y off 0,1,    r=y/x,    t=(1−y)/(1−x).
+
+Any two slots determine the other two. In particular
+x=(1−t)/(r−t) and y=rx. All completions use rational field
+operations. Let Φ(u,v,a,b) be the sum of u(x)v(y)a(r)b(t)
+over these tuples. Cauchy on any complementary pairing
+bounds the absolute sum by the product of the four ℓ² norms.
+All functions used below are nonnegative with counting norms.
+One may work on the full complex domain since ℓ² vectors have
+at most countable support.
+
+For fixed c the ratio matrix D has entries c(x)c(y) in
+positions (r,t), zero elsewhere. Its Hilbert–Schmidt norm is
+at most ‖c‖₂². Taking absolute values dominates the norm
+for arbitrary complex amplitudes. With ‖c‖₂=1, the norm is
+the maximum of Φ(c,c,a,b) over unit a,b. For positive norm
+one can take nonnegative a,b invariant under inversion:
+compactness gives a singular pair, positivity permits absolute
+values, and adding its simultaneous inverse and normalizing
+preserves the singular equations. The zero case is immediate.
+Finite truncation by continuity shows the supremum is still
+C if countable supports are allowed.
+
+## 2. Approximate stationarity
+
+Let the four unit factors be u₁,u₂,u₃,u₄=c,c,a,b in that
+order, with a,b inversion invariant. Write g_i for the
+contraction in slot i, summing the product of the other
+three factors at fixed slot value. If Φ≥C−η then
+
+    ‖g_i−C u_i‖₂ ≤ √(2Cη)   for each i.                        (2)
+
+Indeed ‖g_i‖₂≤C for the last two slots by the definition of
+C. For the first two slots the kernel
+
+    K(x,y)=a(y/x)b((1−y)/(1−x))   for valid x≠y, zero otherwise
+
+is symmetric by inversion and nonnegative. Its operator norm
+is at most C, because the absolute value of every unit
+quadratic form is bounded by the form at the entrywise
+modulus. Thus ‖g_i‖₂≤C also here. Expand the square and use
+⟨g_i,u_i⟩=Φ. We only use stationarity with the symmetry
+imposed, without assuming independent optimization of two
+different field vectors.
+
+For η=0, any three positive slots of a valid tuple force
+the fourth to be positive. More generally the sum of squares
+of the missing contractions in any slot is at most 2Cη.
+For example a single completion with product P of the other
+three entries but absent fourth entry forces η≥P²/(2C).
+
+## 3. A gain for a flat test
+
+If one slot is the indicator of n values divided by √n and
+the other three have ℓ² norm at most one, then
+
+    Φ ≪ n^(−1/40).                                             (3)
+
+Here is the incidence input and its transfer. Four finite
+sets of sizes at most M contain O(M^(15/8)) tuples.
+For the prime-field version with M≤p^(3/5) this is the
+common-endpoint argument of [#8238 §1](https://github.com/isogeny-labs/crypto/pull/8238),
+using the Cartesian incidence theorem of
+[Stevens and de Zeeuw, Theorem 4](https://arxiv.org/abs/1609.06284).
+For E tuples there are at least E²/M ordered pairs sharing
+x. Each produces a distinct incidence of (1/r,1/t') with
+the line y X+(1−y') Y=1, using the first tuple's r and the
+second's t'. The grid has sides ≤M and there are ≤M² lines.
+Padding to these sizes gives O(M^(11/4)) incidences.
+
+For the complex version, record the finitely many distinct
+slot values, the equations giving every realized tuple, and
+nonvanishing of all differences of distinct values and of
+the factors excluding 0,1. These data specialize to arbitrarily
+large prime fields by the finite-pattern argument of #8242 §2.
+In detail, invert the product of the required nonzero factors
+with an auxiliary variable. A complex solution implies an
+algebraic solution by the Nullstellensatz. Write all coordinates
+in a number field generated by an algebraic integer. Its minimal
+polynomial has roots modulo arbitrarily large primes by the
+prime divisors of polynomial values argument in #8242. Exclude
+denominators and evaluate at such roots. Additional tuples
+only increase the upper bound available this way. We can
+therefore impose M≤p^(3/5) for each specialization.
+
+To pass to weights, truncate the other slots to finite supports,
+sort by decreasing value, and block ranks 2^j through 2^(j+1)−1.
+Each block of nominal size N has entries ≤1/√N. Keep the
+indicator as one block of size n. Write M for the largest of
+the four sizes and J for M divided by the smallest. The
+normalized contribution is at most J^(−1/2) by counting the
+two smallest slots, and ≪M^(−1/8) J^(3/2) by incidence.
+Interpolating with weights 4/5 and 1/5 gives
+≪n^(−1/40) J^(−1/10). When 2^k≤J<2^(k+1) each of the other
+three sizes lies within a factor 2^(k+1) of n, giving
+O((k+1)³) choices. Summing and taking limits proves (3).
+
+## 4. Two small inputs and rapid decay
+
+Let T(m) be the largest ℓ² tail norm after keeping the m
+largest entries of each of the four unit factors separately.
+Then for absolute constants A,B and integers m≥1,
+
+    T(4m²) ≤ A m^(−1/20) T(m)² + B√η.                          (4)
+
+Fix the output slot. Form a set of at most 3m² output
+values by completing pairs from the heads of any two of
+the three input slots. Outside this set every contributing
+tuple uses at least two tail inputs. On any n remaining
+outputs, test g_i against the normalized indicator. By
+positivity, sum over the three choices of two tail inputs,
+keeping the third unrestricted. Applying (3) to each gives
+an upper bound ≪n^(−1/40) T(m)². Thus the nth largest
+remaining contraction is ≪n^(−1/2−1/40) T(m)². Discarding
+another m² outputs leaves ℓ² norm ≪m^(−1/20) T(m)² by
+summing the squares. Equation (2) and C≥1/√2 prove (4),
+since the best 4m²-term approximation is at least this good.
+
+For clarity, the consequence of (4) for all sufficiently
+large n is
+
+    T(n) ≪ exp(−(log n)(log log n)/100) + √η.                  (5)
+
+All logarithms are natural. Start at an absolute m₀ large
+enough that A m₀^(−1/20)≤1/4 and put m_{j+1}=4m_j².
+Define t₀=1, t_{j+1}=A m_j^(−1/20) t_j². The maps on
+[0,1] are 1/2-Lipschitz, so T(m_j)≤t_j+2B√η by induction.
+Writing b=log(4m₀) gives log m_j=2^j b−log 4 and
+
+    −log t_j = (j/40) 2^j b + O(2^j).
+
+For m_j≤n<m_{j+1}, monotonicity and 1/100<1/(80 log 2)
+give (5). In particular all four factors of an exact
+maximizer are in every ℓ^s for s>0.
+
+## 5. Attainment and finite approximation
+
+Take a maximizing sequence of finite configurations, choosing
+nonnegative amplitudes and the symmetric singular pairs of §1.
+Order the points by amplitude and pad with distinct zero-weight
+points if necessary. Extract a diagonal subsequence on which
+every amplitude converges and each finite prefix has constant
+row and column equality patterns eventually. By (5) with
+η tending to zero the limiting amplitudes have norm one and
+convergence holds in ℓ².
+
+The nested patterns have a simultaneous complex realization.
+Use countably many variables for points and for inverses of
+the nonzero expressions, specifying all required equalities
+and inequalities, including distinctness and avoidance of
+0,1. Every finite subsystem has a solution, so the generated
+ideal in the rational polynomial ring is proper: an expression
+for 1 would involve only finitely many equations. Taking a
+maximal ideal above it gives a countable characteristic-zero
+field. Embed it in the complex numbers by first embedding a
+transcendence basis and then extending algebraically. This
+realizes every specified coordinate relation.
+
+On each fixed prefix the norm is continuous in the amplitudes
+because only finitely many entries occur and the ratio patterns
+agree. Deleting an ℓ² tail of norm t changes the operator norm
+by at most 2t by telescoping the field slots. Hence the
+realized countable configuration attains C.
+
+For the stronger approximation estimate choose this maximizer
+and its kernel K. Let c=h+r where h keeps n largest entries,
+t=‖r‖₂. By Kc=Cc,
+
+    ⟨h,Kh⟩ = C(1−2t²)+⟨r,Kr⟩ ≥ C(1−2t²).
+
+Divide by 1−t² to test the normalized head. Thus
+
+    0 ≤ C−C_n ≤ C t²/(1−t²)
+
+for t<1, giving (1) by (5). For fixed n the supremum C_n
+is a maximum: there are only finitely many ratio equality
+patterns, and for each realized one the unit amplitude sphere
+is compact. Realizability can be decided by polynomial ideal
+membership as in §3. For a realized pattern the maximum
+can be specified by real polynomial inequalities in the
+amplitudes and the two unit tests. This gives a finite
+optimization at each n. The asymptotic error in (1) does
+not provide a numerical stopping index for a given tolerance.
+
+## 6. Fields, support and connectedness
+
+For an exact maximizer keep finite heads so that each tail
+norm is ≤1/(6√2), possible at a uniform size by (5).
+Enlarge the four sets at each round by including all valid
+completions from any two slots in the preceding sets. If the
+largest tail norm outside the current sets is u, outside
+the next sets the three-input argument of §4 with the plain
+ℓ² bound gives
+
+    u_next ≤ (3/C)u² ≤ 3√2 u².
+
+Thus after j rounds the largest tail norm is at most
+2^(−2^j)/(3√2). Every nonzero entry is eventually included.
+All its indices therefore belong to the field generated
+over the rationals by the initial heads. In particular an
+extremizer cannot require infinitely many independent field
+generators. This conclusion concerns the locations, not the
+values of the amplitudes.
+
+There is a further restriction if C>1/√2. On the positive
+field support join x,y when K(x,y)>0. Each connected component
+carries an eigenvector of eigenvalue C by (2). But the
+Hilbert–Schmidt norm squared of K is at most one, since
+(r,t) determines the ordered pair. Hence two components are
+impossible. A bipartition would also give eigenvalue −C
+by changing signs on one side, again impossible. Thus the
+active graph is connected and contains an odd cycle. Likewise
+the top singular space of D is simple by the same squared-norm
+bound and the positive singular vectors can involve only one
+connected component of its bipartite incidence graph.
+
+Neither the completion sets nor the generated field are
+known to stabilize at a finite set of locations. The argument
+does not exclude a countably infinite maximizing support.
+
+## Native checks
+
+Run `sh replay.sh` with C++17 and UBSan. The [source](check.cpp)
+enumerates all admissible tuples in five prime fields, checks
+all six two-slot injections, and computes contractions directly.
+It checks stationarity on opposite points, the head quadratic
+identity with its residual term on general inputs, and the
+two-tail majorization outside the completion sets. The
+[output](check.txt) covers 600 tail checks. These test the
+algebraic steps independently of the complex incidence
+estimate and compactness proof.
