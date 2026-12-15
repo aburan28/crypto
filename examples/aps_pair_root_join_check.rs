@@ -105,7 +105,7 @@ fn run_toy_parity(out: &PathBuf, degree: u32, budget_ms: u64) -> Result<(), Stri
                 all_pass = false;
             }
 
-            // ── L2: whole-V parity against the all-subsets oracle ──
+            // ── L2 whole-V parity + the protocol's cost prediction ──
             let l2 = rr::l2_parity_case(
                 &fx,
                 replicate,
@@ -127,6 +127,47 @@ fn run_toy_parity(out: &PathBuf, degree: u32, budget_ms: u64) -> Result<(), Stri
             if l2.verdict != "PARITY" {
                 all_pass = false;
             }
+
+            // charged cost per arm (field ops + group ops + solver counters)
+            let c_l2 = l2.costs.l2_full.total_field_ops()
+                + l2.costs.l2_full.total_group_ops()
+                + l2.costs.f4_full.field_multiplications;
+            let c_split4 = report.costs.split4.total_field_ops()
+                + report.costs.split4.total_group_ops()
+                + report.costs.split4_f4_field_mults;
+            let c_expanded4 = report.costs.expanded4.total_field_ops()
+                + report.costs.expanded4.total_group_ops()
+                + report.costs.expanded4_f4_field_mults;
+            let best_native = c_split4.min(c_expanded4);
+            let ratio = if best_native > 0 {
+                c_l2 as f64 / best_native as f64
+            } else {
+                f64::NAN
+            };
+            let cost_rec = serde_json::json!({
+                "schema": "exp-amo-l2/cost/v1",
+                "fixture_id": fx.id,
+                "seed_id": replicate,
+                "c_l2": c_l2,
+                "c_split4": c_split4,
+                "c_expanded4": c_expanded4,
+                "best_native": best_native,
+                "ratio_l2_over_best_native": ratio,
+                "l2_f4_field_mults": l2.costs.f4_full.field_multiplications,
+                "l2_f4_solving_degree": l2.costs.f4_full.solving_degree,
+                "l2_f4_runs": l2.costs.f4_full.f4_runs,
+                "split4_f4_field_mults": report.costs.split4_f4_field_mults,
+                "split4_solving_degree": report.costs.split4_solving_degree,
+                "expanded4_f4_field_mults": report.costs.expanded4_f4_field_mults,
+                "expanded4_solving_degree": report.costs.expanded4_solving_degree,
+                "note": "charged primitives: ledger field+group ops plus F4 row-reduction field multiplications; base generation shared and not double-charged",
+            });
+            let path = out.join(format!("l2_cost_{}_rep{}.json", fx.id, replicate));
+            write_json(&path, &cost_rec)?;
+            println!(
+                "L2 {} rep{} cost: C_L2={} C_Split4={} C_Expanded4={} best={} ratio={:.3} (prediction: <=1.05 every cell, <0.90 one cell)",
+                fx.id, replicate, c_l2, c_split4, c_expanded4, best_native, ratio,
+            );
 
             // ── L2 per-part vs Split4/Expanded4 per-part sets ──
             let (_decoded, per_part, stats, _solve_led) =

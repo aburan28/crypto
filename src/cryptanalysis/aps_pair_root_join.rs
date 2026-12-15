@@ -37,7 +37,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::cryptanalysis::aps_single_relation as aps;
-use crate::cryptanalysis::prime_fast::{rho_parallel, FastCurve, Fp64, Pt, RhoConfig};
+use crate::cryptanalysis::prime_fast::{inv_mod_u64, rho_parallel, FastCurve, Fp64, Pt, RhoConfig};
 use crate::cryptanalysis::residual_walk::is_prime_u64;
 use crate::hash::sha256::sha256;
 
@@ -90,9 +90,15 @@ impl SplitMix64 {
         Self { state: seed }
     }
 
+    /// Manifest convention (SEED_MANIFEST.json `prng.mixing`): the mixing is
+    /// applied to the PRE-increment state —
+    /// `z = state; state = state.wrapping_add(INC); mix(z)`. This is the
+    /// variant #8319 implemented (its deviation note D4) and the one the
+    /// frozen streams use; the textbook post-increment SplitMix64 would
+    /// produce different draws.
     pub fn next_u64(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.state;
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^ (z >> 31)
@@ -142,6 +148,7 @@ pub struct Ledger {
     pub base_reject_pair: u64,
     pub base_reject_x: u64,
     pub base_reject_infinity: u64,
+    pub base_reject_uniform_stream: u64,
     pub table_inserts: u64,
     pub join_probes: u64,
     pub candidate_tuples: u64,
@@ -540,16 +547,19 @@ impl<'a> GroupCtx<'a> {
         Some(Pt { x: x3, y: y3 })
     }
 
-    /// Counted double-and-add scalar multiplication.
+    /// Counted double-and-add scalar multiplication (right-to-left).
+    /// The doubling chain is skipped past the last set bit, so every charged
+    /// group operation is one the result needs.
     pub fn mul(&mut self, p: Pt, k: u64) -> Option<Pt> {
         let mut acc: Option<Pt> = None;
         let mut base = Some(p);
-        let mut started = false;
-        for bit in (0..64).rev() {
-            if (k >> bit) & 1 == 1 {
+        let mut k = k;
+        while k > 0 {
+            if k & 1 == 1 {
                 acc = self.add(acc, base);
-                started = true;
-            } else if started {
+            }
+            k >>= 1;
+            if k > 0 {
                 base = self.double(base);
             }
         }
@@ -592,10 +602,30 @@ pub struct BasePoint {
     pub v: u64,
 }
 
+/// Manifest `uniform_below_n` with counted cutoff rejections:
+/// draw a u64; reject the top residue classes; return the residue.
+fn below_counted(rng: &mut SplitMix64, bound: u64, led: &mut Ledger) -> u64 {
+    assert!(bound > 0);
+    if bound == 1 {
+        return 0;
+    }
+    let b = bound as u128;
+    let cutoff = (1u128 << 64) - ((1u128 << 64) % b);
+    loop {
+        let v = rng.next_u64() as u128;
+        if v >= cutoff {
+            led.base_reject_uniform_stream += 1;
+            continue;
+        }
+        return (v % b) as u64;
+    }
+}
+
 /// Draw `s` labeled points by the frozen protocol: uniform `(u,v) ∈ Z_r ×
 /// Z_r` without replacement via rejection sampling; `R = [u]G + [v]Q`;
 /// resample when the point is at infinity or its x-coordinate duplicates an
-/// earlier point. Every draw and rejection is charged and counted.
+/// earlier point. `base_draws` counts label-pair draws (the convention of
+/// the #8319 run record); every rejection class is counted separately.
 pub fn draw_base(
     curve: &FastCurve,
     g: Pt,
@@ -624,8 +654,8 @@ pub fn draw_base(
         if guard > max_guard {
             return Err("base draw did not terminate within the guard".into());
         }
-        let u = rng.next_below(r);
-        let v = rng.next_below(r);
+        let u = below_counted(&mut rng, r, ctx.led);
+        let v = below_counted(&mut rng, r, ctx.led);
         ctx.led.base_draws += 1;
         if !used_pairs.insert((u, v)) {
             ctx.led.base_reject_pair += 1;
@@ -786,12 +816,13 @@ pub fn join_and_verify(
                     let b_lab = label_sum(base, &idx, &signs, 1, r);
                     let mut informative = false;
                     if b_lab != 0 {
-                        let sf = curve.scalar_field();
-                        let nb = sf.neg(b_lab);
-                        let dinv = sf.inv(nb);
+                        // d = -A/B in plain residues (same convention as the
+                        // rho collision recovery): one inversion, one mulmod.
+                        let nb = (r - b_lab) % r;
+                        let dinv = inv_mod_u64(nb, r);
                         ctx.led.field_inv += 1;
-                        let d = sf.mul(a_lab, dinv);
-                        ctx.led.field_mul += 2;
+                        let d = ((a_lab as u128 * dinv as u128) % r as u128) as u64;
+                        ctx.led.field_mul += 1;
                         let chk = ctx.mul(g, d);
                         ctx.led.final_checks += 1;
                         informative = chk == Some(q);
@@ -1300,6 +1331,8 @@ pub fn matched_rho(curve: &FastCurve, g: Pt, q: Pt, seed: u64) -> Result<RhoRefe
 // ─────────────────────────────────────────────────────────────────────────
 
 /// Per-arm ledger snapshot (setup charged once to the shared base draw).
+/// Solver counters are carried separately because they live in the F4
+/// reports, not in the arm ledgers.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ToyArmCosts {
     pub join: Ledger,
@@ -1307,6 +1340,15 @@ pub struct ToyArmCosts {
     pub expanded4: Ledger,
     pub oracle: Ledger,
     pub base_setup: Ledger,
+    /// F4 row-reduction field multiplications of the Split4 arm (0 when the
+    /// arm did not run F4).
+    pub split4_f4_field_mults: u64,
+    /// F4 row-reduction field multiplications of the Expanded4 arm.
+    pub expanded4_f4_field_mults: u64,
+    pub split4_solver_calls: usize,
+    pub expanded4_solver_calls: usize,
+    pub split4_solving_degree: u32,
+    pub expanded4_solving_degree: u32,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -1560,6 +1602,12 @@ pub fn toy_parity_case(
             expanded4: expanded4_led,
             oracle: oracle_led,
             base_setup: led.clone(),
+            split4_f4_field_mults: split4_report.f4_field_multiplications,
+            expanded4_f4_field_mults: expanded4_report.f4_field_multiplications,
+            split4_solver_calls: split4_report.solver_calls,
+            expanded4_solver_calls: expanded4_report.solver_calls,
+            split4_solving_degree: split4_report.solving_degree,
+            expanded4_solving_degree: expanded4_report.solving_degree,
         },
         verdict,
     })
@@ -1591,17 +1639,106 @@ mod tests {
 
     #[test]
     fn split_mix_64_known_values() {
-        // Reference SplitMix64 sequence from state 0.
+        // Manifest convention: mixing applied to the PRE-increment state.
+        // Seed 0: first output mixes z = 0, so it is 0; the second mixes the
+        // increment itself. Recompute both independently from the manifest
+        // constants.
         let mut rng = SplitMix64::new(0);
         let v0 = rng.next_u64();
-        assert_eq!(v0, 0xe220a8397b1dcbafu64.wrapping_add(0));
-        // state after one step: 0x9E3779B97F4A7C15
-        // z = state; mix; output. Recompute independently:
-        let mut z = 0x9E37_79B9_7F4A_7C15u64;
+        assert_eq!(v0, 0u64, "seed 0 first output mixes z=0");
+        let inc = 0x9E37_79B9_7F4A_7C15u64;
+        let mut z = inc;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        let expect = z ^ (z >> 31);
-        assert_eq!(v0, expect);
+        let expect1 = z ^ (z >> 31);
+        assert_eq!(rng.next_u64(), expect1);
+        // third output mixes 2*INC
+        let mut z = inc.wrapping_mul(2);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        assert_eq!(rng.next_u64(), z ^ (z >> 31));
+    }
+
+    #[test]
+    fn child_stream_pins_cross_implementation() {
+        // Derived seeds pinned from #8319's committed stage1 record
+        // (research/prime_field_amadori_leads_20261214/experiments/
+        // run_20261214/L4/results/stage1_toy.json): the SHA-256 domain
+        // separation and the stream identity must agree exactly.
+        assert_eq!(
+            child_stream_seed("T101", 0, "base-selection", 0),
+            13089462025665241738
+        );
+        assert_eq!(
+            child_stream_seed("T101", 1, "base-selection", 0),
+            12177538825415724738
+        );
+        assert_eq!(
+            child_stream_seed("T101", 2, "base-selection", 0),
+            7542329708342055106
+        );
+    }
+
+    #[test]
+    fn base_draw_matches_amadori_exp_8319_record() {
+        // Cross-implementation check: the frozen base draws must reproduce
+        // #8319's committed stage1 base points (same streams, same group
+        // law, same rejection convention) on every toy cell.
+        let path = "research/prime_field_amadori_leads_20261214/experiments/run_20261214/L4/results/stage1_toy.json";
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(_) => {
+                eprintln!("skipping cross-check: {path} not materialized");
+                return;
+            }
+        };
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let mut checked = 0usize;
+        for fixture in v["fixtures"].as_array().unwrap() {
+            let id = fixture["id"].as_str().unwrap();
+            let fx = toy_fixtures().into_iter().find(|f| f.id == id).expect("toy fixture");
+            let mut led = Ledger::default();
+            let curve = validate_fixture(&fx, true, &mut led).unwrap();
+            let g = curve.point(fx.g.0, fx.g.1);
+            let q = curve.point(fx.q.0, fx.q.1);
+            for seedrec in fixture["seeds"].as_array().unwrap() {
+                let rep = seedrec["replicate"].as_u64().unwrap() as u8;
+                let base = draw_base(&curve, g, q, 16, id, rep, 0, &mut led).unwrap();
+                let main = seedrec["cases"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|c| c["case"].as_str() == Some("main"))
+                    .expect("main case");
+                let their = main["base_points"].as_array().unwrap();
+                assert_eq!(base.len(), their.len(), "{id} rep{rep} length");
+                for (mine, theirs) in base.iter().zip(their) {
+                    assert_eq!(mine.x, theirs["x"].as_u64().unwrap(), "{id} rep{rep} x");
+                    assert_eq!(mine.y, theirs["y"].as_u64().unwrap(), "{id} rep{rep} y");
+                    assert_eq!(mine.u, theirs["u"].as_u64().unwrap(), "{id} rep{rep} u");
+                    assert_eq!(mine.v, theirs["v"].as_u64().unwrap(), "{id} rep{rep} v");
+                }
+                // draw/rejection convention agreement
+                assert_eq!(
+                    led.base_draws as usize,
+                    seedrec["base_draws"].as_u64().unwrap() as usize,
+                    "{id} rep{rep} base_draws"
+                );
+                assert_eq!(
+                    led.base_reject_x,
+                    seedrec["base_rejects_duplicate_x"].as_u64().unwrap(),
+                    "{id} rep{rep} x rejects"
+                );
+                assert_eq!(
+                    led.base_reject_infinity,
+                    seedrec["base_rejects_infinity"].as_u64().unwrap(),
+                    "{id} rep{rep} infinity rejects"
+                );
+                led = Ledger::default();
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 9, "cross-checked cells");
     }
 
     #[test]
@@ -1789,8 +1926,9 @@ mod tests {
             // with 16 points the expected relation count is 8·256/r ≥ 2
             assert!(summary.informative > 0, "{}: no informative relation", fx.id);
             let o = outcomes.iter().find(|o| o.informative).unwrap();
-            let sf = curve.scalar_field();
-            let d = sf.mul(o.a_label, sf.inv(sf.neg(o.b_label)));
+            let nb = (fx.r - o.b_label) % fx.r;
+            let dinv = inv_mod_u64(nb, fx.r);
+            let d = ((o.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
             let mut ctx = GroupCtx { f, a: curve.a, led: &mut led };
             assert_eq!(ctx.mul(g, d), Some(q), "{}: recovery failed", fx.id);
         }

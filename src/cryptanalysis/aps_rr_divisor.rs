@@ -58,7 +58,7 @@ use crate::cryptanalysis::aps_pair_root_join::{
     BasePoint, Fixture, GroupCtx, Ledger, draw_base, label_sum, validate_fixture,
 };
 use crate::cryptanalysis::f4_fp::{self, F4Options, Ordering, Poly, Verdict};
-use crate::cryptanalysis::prime_fast::{FastCurve, Pt};
+use crate::cryptanalysis::prime_fast::{FastCurve, Pt, inv_mod_u64};
 
 // ─────────────────────────────────────────────────────────────────────────
 // System construction
@@ -341,12 +341,13 @@ pub fn decode_root(
     let mut informative = false;
     let mut d = 0u64;
     if b_lab != 0 {
-        let sf = curve.scalar_field();
-        let nb = sf.neg(b_lab);
-        let dinv = sf.inv(nb);
+        // d = -A/B in plain residues (same convention as the rho collision
+        // recovery): one inversion, one mulmod.
+        let nb = (r - b_lab) % r;
+        let dinv = inv_mod_u64(nb, r);
         ctx.led.field_inv += 1;
-        d = sf.mul(a_lab, dinv);
-        ctx.led.field_mul += 2;
+        d = ((a_lab as u128 * dinv as u128) % r as u128) as u64;
+        ctx.led.field_mul += 1;
         let chk = ctx.mul(g, d);
         ctx.led.final_checks += 1;
         informative = chk == Some(q);
