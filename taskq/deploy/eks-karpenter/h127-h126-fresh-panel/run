@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'usage: run SOURCE_REVISION BUILD_INFO_SHA256' >&2; exit 2; }
+revision=$1 expected_build=$2
+[[ "$revision" =~ ^[a-f0-9]{40}$ && "$expected_build" =~ ^[a-f0-9]{64}$ ]]
+bundle=${H127_BUNDLE_DIR:-/opt/isolab/h127-h126-fresh-panel}
+output=${H127_OUTPUT_DIR:-${ISOLAB_OUTPUT_DIR:?}}
+results_uri=${ISOLAB_RESULTS_URI:?}
+[[ "$results_uri" == s3://isolab-results-104186811093-us-east-2/runs/* ]]
+[[ -d "$bundle" && ! -e "$output" ]]
+mkdir -p "$output"
+child=''
+finish(){ local status=$?; trap - EXIT; set +e; admitted=false; [[ -f "$output/primary/summary.json" ]] && admitted=$(jq -r '.all_curves_admitted==true' "$output/primary/summary.json" 2>/dev/null); jq -n --argjson status "$status" --arg revision "$revision" --argjson admitted "$admitted" '{schema:"h127.h126-fresh-panel-job-exit/v1",exit_status:$status,source_revision:$revision,scientific_run_completed:($status==0),all_curves_admitted:$admitted}' > "$output/job-exit.json" || status=92; (cd "$output" && : > SHA256SUMS && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS) || status=92; aws s3 cp "$output/" "$results_uri" --recursive --only-show-errors || exit 91; exit "$status"; }
+trap finish EXIT
+stop_child(){ local status=$1 pid=${child:-}; trap '' TERM INT; [[ -n "$pid" ]] && { kill -KILL -- "-$pid" "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }; exit "$status"; }
+trap 'stop_child 143' TERM
+trap 'stop_child 130' INT
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+[[ $(sha256sum "$bundle/build-info.json"|cut -d' ' -f1) == "$expected_build" ]]
+jq -e --arg revision "$revision" '.schema=="h127.h126-fresh-panel-build/v1" and .source_revision==$revision and .scientific_run_executed==false' "$bundle/build-info.json" >/dev/null
+for binary in selector producer verifier mutator; do [[ $(sha256sum "$bundle/bin/$binary"|cut -d' ' -f1) == "$(jq -er --arg binary "$binary" '.binary_sha256[$binary]' "$bundle/build-info.json")" ]]; done
+cp "$bundle/build-info.json" "$bundle/PROTOCOL.md" "$bundle/SEEDS.json" "$bundle/H127_FRESH_PANEL.json" "$bundle/source.sha256" "$output/"
+[[ -f "$bundle/runtime-packages.txt" ]] && cp "$bundle/runtime-packages.txt" "$output/"
+started=$(date -u +%FT%TZ); start_ns=$(date +%s%N)
+setsid "$bundle/bin/producer" "$bundle/H127_FRESH_PANEL.json" "$output/primary" > "$output/producer.stdout" 2> "$output/producer.stderr" & child=$!; wait "$child"; child=''
+"$bundle/bin/verifier" "$bundle/H127_FRESH_PANEL.json" "$output/primary" > "$output/verifier.stdout" 2> "$output/verifier.stderr"
+"$bundle/bin/producer" "$bundle/H127_FRESH_PANEL.json" "$output/replay" > "$output/replay.stdout" 2> "$output/replay.stderr"
+"$bundle/bin/verifier" "$bundle/H127_FRESH_PANEL.json" "$output/replay" > "$output/replay-verifier.stdout" 2> "$output/replay-verifier.stderr"
+for file in phases.tsv costs.tsv summary.json; do cmp "$output/primary/$file" "$output/replay/$file"; done
+mkdir -p "$output/mutations"; : > "$output/mutations/rejections.tsv"
+for mode in phase special coordinate curve cost; do mutated="$output/mutations/$mode"; "$bundle/bin/mutator" output "$output/primary" "$mutated" "$mode"; if "$bundle/bin/verifier" "$bundle/H127_FRESH_PANEL.json" "$mutated" > "$output/mutations/$mode.stdout" 2> "$output/mutations/$mode.stderr"; then echo "mutation accepted: $mode" >&2; exit 2; fi; printf '%s\trejected\n' "$mode" >> "$output/mutations/rejections.tsv"; done
+"$bundle/bin/mutator" panel "$bundle/H127_FRESH_PANEL.json" "$output/mutations/panel.json"
+if "$bundle/bin/verifier" "$output/mutations/panel.json" "$output/primary" > "$output/mutations/panel.stdout" 2> "$output/mutations/panel.stderr"; then echo 'mutation accepted: panel' >&2; exit 2; fi
+printf 'panel\trejected\n' >> "$output/mutations/rejections.tsv"
+[[ $(wc -l < "$output/mutations/rejections.tsv") == 6 ]]
+finished=$(date -u +%FT%TZ); end_ns=$(date +%s%N)
+jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finished" --arg summary "$(sha256sum "$output/primary/summary.json"|cut -d' ' -f1)" --arg phases "$(sha256sum "$output/primary/phases.tsv"|cut -d' ' -f1)" --arg costs "$(sha256sum "$output/primary/costs.tsv"|cut -d' ' -f1)" --argjson elapsed "$((end_ns-start_ns))" --slurpfile metrics "$output/primary/summary.json" '{schema:"h127.h126-fresh-panel-run/v1",source_revision:$revision,started_at:$started,finished_at:$finished,elapsed_ns:$elapsed,summary_sha256:$summary,phases_sha256:$phases,costs_sha256:$costs,producer_replay_byte_identical:true,independent_verifier_passed:true,mutation_rejections:6,metrics:$metrics[0],timing_scope:"functional EKS Spot diagnostic only; no performance claim"}' > "$output/run.json"
+
