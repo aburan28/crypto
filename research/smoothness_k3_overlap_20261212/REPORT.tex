@@ -1,0 +1,97 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4: rounding three cover inequalities together}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/7d1a6af0b482271f1c8e823d09601dfea86857c5/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_joint_20261212/#1}{#2}}
+\begin{document}
+\titleline{DICTIONARY SIZE}{How rounding improves the lower bound}
+\textbf{The minimum lies between 28 and 34.} Rounding related inequalities together raises the \prior{README.md}{previous lower bound} by one. The \old{records/witness}{existing signed dictionary} supplies the upper bound. The exact global minimum is open. \tagged
+
+\begin{center}
+\begin{tikzpicture}[x=.195in,y=.425in,font=\small\sffamily]
+\foreach \p in {15,20,25,30,35,37}{
+\draw[black!12] (\p,-.38)--(\p,3.3);
+\node[below,text=ink] at (\p,-.40) {\p};}
+\foreach \y/\a/\b/\caption in {3/15/37/Initial,2/25/34/Forced pairs,1/27/34/Mixed count,0/28/34/Rounded triples}{
+\node[anchor=east,text=ink] at (13.8,\y) {\caption};
+\draw[sea!70,line width=3pt] (\a,\y)--(\b,\y);
+\fill[sea] (\a,\y) circle (3pt);
+\fill[amber] (\b,\y) circle (3pt);
+\node[above,text=sea] at (\a,\y) {\a};
+\node[above,text=amber] at (\b,\y) {\b};}
+\node[text=ink] at (26,-1.20) {Paid classes up to sign};
+\end{tikzpicture}
+
+{\small \source{smoothness_k3_top_20261212/README.md}{Initial interval}
+\quad \old{README.md}{Forced pairs}
+\quad \prior{records/cases.tsv}{Mixed count}
+\quad \file{records/cases.tsv}{Rounded triples} \quad \tagged}
+\end{center}
+
+\head{What the dictionary must do}
+Keep the 272 signed factors and 5,504 genuine triple classes through height 14. A new height-16 triple class supplies both signs on every fibre. Genuine pair additions are excluded. Words use at most two letters, including repetitions, and attain the original minimum lift height. \tagged
+
+The \source{smoothness_k3_top_20261212/check.rs}{full enumeration} retains 2,728 minimizing labels, including ties, for 4,274 signed targets in 2,137 negation orbits on 39 finite fibres. No residual target is fixed by negation. The \source{smoothness_k3_pairfree_20261212/README.md}{earlier reader} treats fixed points and infinity separately. The 49,350 nonimages are outside the domain. Parameters 748, 1299, 3645 and 7888 are singular. \tagged
+
+\head{Six exact conditional minima}
+For \file{records/cores}{six fixed subsets} of 25 classes, the exact conditional minimum is 34. Each trial extension by eight classes missed two orbits. The \file{records/repair-cases.tsv}{conditional certificates} exclude every alternative extension of size eight or less. One more class completes each example. The \file{signed.sh}{polynomial replay} checks all signed targets and every deletion. Any smaller dictionary must omit a member of each subset. \tagged
+
+Across resolved fixtures the sum for separate dictionaries is 41 to 47, including \source{smoothness_k3_eight_min_20261212/README.md}{13 on fixture 8} and zero on fixtures 5 and 7. Fixtures 1, 2, 3 and 6 remain open. This finite result gives no general smoothness or speed claim. \tagged
+
+\newpage
+\titleline{INTEGER CERTIFICATE}{How the verifier excludes 27 classes}
+\head{From words to inequalities}
+For each residual orbit retain the inclusion-minimal sets of paid classes in its words. There are 386,926 singletons and 356,240 two-class supports. Retain every singleton and one endpoint of each joint support in a list, removing duplicates. Any dictionary realizing any word in the orbit must meet that list. Several choices of list for one orbit are valid simultaneously. \tagged
+
+Rows 277 and 934 share exactly 176 joint choices and have no singleton. Condition on one such pair $F$ and count it as a single block for incidence, costing two classes. Every other class is its own block. For any three lists, let $h_b$ count how many the block $b$ meets, once per list. If $z_b$ denotes selection, \tagged
+\[
+\sum_b h_bz_b\ge3\quad\Longrightarrow\quad
+\sum_b\lceil h_b/2\rceil z_b\ge2 .
+\]
+The left side of the second inequality is an integer at least $3/2$. A block meeting all lists pays twice. For example, with lists $\{a,b,d\},\{b,c,d\},\{a,c,d\}$ the new inequality is $z_a+z_b+z_c+2z_d\ge2$. \tagged
+
+\head{What every branch certifies}
+Let $B$ be the 796 classes occurring in the 12 mixed rows of the \prior{subsets.rs}{earlier exact enumeration}. Every feasible dictionary selects exactly four or at least five. Only 124 classes occur in a successful quartet. This excludes 46 forced pairs in the equality case. Further branches fix individual classes present or absent outside $B$. \tagged
+
+Give each ordinary or rounded inequality a positive integer weight. Add the count on $B$ with coefficient $c$, signed for equality and nonnegative otherwise. Let $R$ be the weighted right side after subtracting charges of $F$ and the required classes. Let $M$ bound the adjusted load on every eligible undecided class. With $s$ additional classes fixed present, each \file{records/cases.tsv}{chosen leaf} satisfies \tagged
+\[
+R>(25-s)M.
+\]
+This rules out a dictionary of size at most 27. The \file{disjunction.rs}{checker} requires both children of every split. It also reruns the same weights with the raw half-sums in place of rounded triples. \tagged
+
+\begin{center}
+\small\sffamily
+\begin{tabular}{lrrr}
+\toprule
+Mixed count & Eligible pairs & Leaves & Positive without rounding\\
+\midrule
+Exactly four & 130 & 196 & 0\\
+At least five & 176 & 212 & 0\\
+\bottomrule
+\end{tabular}\quad\tagged
+\end{center}
+
+\file{generate.rs}{Discovery} used 3,030 numerical LP runs. The \file{records/verify.txt}{integer replay} checked 70,464,981 support incidences across 292 certificates. The smallest surplus was 1,698. The \file{replay.sh}{replay script} requires no numerical solver. \tagged
+\end{document}

@@ -61,7 +61,10 @@ only about the named generated subgroup, not the ambient curve order.
 The repository-tracked corpus is
 `docs/curves/binary-subgroup-transfer-certificates.json`: 501,724 bytes,
 SHA-256
-`0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59`.
+`a52df477ad00f70859012f7e1144850bd34aa6611afaddeda57fd6d11374697c`.
+Its 2026-12-13 shared-input custody refresh changes exactly the registry and
+cover-graph digests from the preceding `58296230` corpus; the full records
+array, statuses, checks, producer and source manifest are unchanged.
 It records producer revision
 `5829623030e4b1a71b870b4cff25f99e846e2a37`, length-framed source digest
 `a4a171e550b1d8a38e2bf26ae8dcb5cfdb979b9198377bbacde6961f29e34821`,
@@ -78,13 +81,13 @@ each declared annihilator is the exact subgroup order. [pcc:unverified]
 The Rust 1.98 canonical replay is retained in the 1,681-byte
 [`binary-transfer-catalog-canonical-replay-58296230.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json)
 at SHA-256
-`ad51e78b22066075b431c3b9b5ccb87e76042e1bce653f6e3de7df4a180cd3f4`.
+`e83849b1a428ef53669e13ce155a048474acecd461df48014376571998804e6c`.
 It reports `verified_complete`, exact canonical bytes, all 178 maps and 149
 named generators replayed, and zero failed records. The deterministic
 repository-mode source receipt is the 4,959-byte
 [`binary-transfer-catalog-source-replay-58296230.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json)
 at SHA-256
-`67c2b164751f9c1ec275fe8b1cdc3393ff358b99d634ce8b8050de64428309ac`.
+`5a05f1b70241f8d4021c6b9b7eb5f381058b98c89e6c4e0eb3711640fe522884`.
 It binds all 21 reviewed paths to the producer Git tree and recomputes the
 recorded source digest with every check true.
 
@@ -117,9 +120,11 @@ at SHA-256
 `3790efc742fffc99566854af4b49364d3904cf4724877eee0431f3932751bfca`
 and
 `56bcab651eda89745f1ae24f8523d22565398cb0898da8a0102089b85959046c`.
-Canonical comparison after deleting only the top-level `producer` value
-verified that the current corpus is identical to `216248ad`; the retained
-comparison from `216248ad` to `73314225` has the same result. Thus
+Canonical comparison after deleting each top-level `producer` value and each
+corpus's `inputs.registry.sha256` and `inputs.cover_graph.sha256` custody
+digests verified that the current corpus is identical to `216248ad`. The
+retained comparison from `216248ad` to `73314225` needs only the top-level
+`producer` deletion and has the same result. Thus
 `58296230 -> 216248ad -> 73314225` is a source-custody chain with identical
 maps, bindings, witnesses, and dispositions, not an inventory or status
 expansion. [pcc:unverified]
@@ -169,9 +174,9 @@ its corpus/canonical/source hashes were respectively
 and
 `44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
 The current registry and cover-graph hashes are
-`d8a449f88032529bf852b24920ed105398f8eb274c1aca0b0436a45fed89abe9`
+`4d05f2a381fac7f4e9a79ab2f42257410af0e4c62414498c973f9a381ab5c2f9`
 and
-`dd75c0377a06a7b4244bd9f472bd7472b4dc1c8cd5e361bd8eaaf7d1c1939949`;
+`60dd4652a7b280130c820f70468041f148baf94d2d308616efc626d8946fa001`;
 these metadata inputs distinguish that package-head predecessor from the
 later source-custody successors. [pcc:unverified]
 
