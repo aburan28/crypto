@@ -138,3 +138,7 @@ Only the membership/solver presentation changes; mean decomposition supply
 and yield conservation remain. No asymptotic, sub-rho, security or
 novelty-absence claim is made here; all numbers and predictions are
 `[pcc:unverified]`.
+
+## Run record (2026-12-14)
+
+Toy exact membership parity executed locally in standalone Rust; 9/9 cells exact against exhaustive affine oracle incl. cross-part, controls pass. Enumeration membership check only (not F4/Split4/Expanded4 cost comparison); duplicate-x vertical boundary caveat recorded. Full source/raw records: [run_20261214/L2/RESULTS.md](run_20261214/L2/RESULTS.md) and [RUN_REPORT.md](run_20261214/RUN_REPORT.md). All results `[pcc:unverified]`.
