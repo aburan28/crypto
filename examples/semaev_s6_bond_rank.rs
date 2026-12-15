@@ -220,7 +220,12 @@ fn build_by_sylvester(curve: &Curve, m: usize, z: u64) -> MPoly {
 }
 
 /// Rank of the unfolding of `poly` with the axes in `left` against the rest.
-fn unfolding_rank(curve: &Curve, poly: &MPoly, m: usize, left_mask: usize) -> (usize, usize, usize) {
+fn unfolding_rank(
+    curve: &Curve,
+    poly: &MPoly,
+    m: usize,
+    left_mask: usize,
+) -> (usize, usize, usize) {
     let side = poly.deg + 1;
     let dims = vec![side; m];
     let left_axes: Vec<usize> = (0..m).filter(|i| left_mask >> i & 1 == 1).collect();
@@ -273,90 +278,91 @@ fn main() {
     let mut all_sym: Vec<(u64, u64, u64, u64)> = Vec::new();
     let mut all_val: Vec<(u64, u64, u64, u64)> = Vec::new();
     for &p in &ps {
-    let curve = Curve::new(p, 1, 1);
-    let f = curve.f;
+        let curve = Curve::new(p, 1, 1);
+        let f = curve.f;
 
-    // ---- validation: the determinant path must reproduce the dense tensor ----
-    let mut rng = SplitMix64(stream_seed("target"));
-    let mut validated: Vec<(u64, u64, u64)> = Vec::new();
-    for m in [3usize, 4] {
-        let mut z = rng.below(p);
-        while f.pow(
-            f.add(f.add(f.mul(f.mul(z, z), z), f.mul(curve.a, z)), curve.b),
-            (p - 1) / 2,
-        ) != 1
-        {
-            z = rng.below(p);
-        }
-        let dense = curve.summation_poly(m, z);
-        let by_det = build_by_sylvester(&curve, m, z);
-        let mut mismatches = 0usize;
-        let side = dense.deg + 1;
-        let mut exp = vec![0usize; m];
-        for idx in 0..side.pow(m as u32) {
-            let mut rem = idx;
-            for k in (0..m).rev() {
-                exp[k] = rem % side;
-                rem /= side;
+        // ---- validation: the determinant path must reproduce the dense tensor ----
+        let mut rng = SplitMix64(stream_seed("target"));
+        for m in [3usize, 4] {
+            let mut z = rng.below(p);
+            while f.pow(
+                f.add(f.add(f.mul(f.mul(z, z), z), f.mul(curve.a, z)), curve.b),
+                (p - 1) / 2,
+            ) != 1
+            {
+                z = rng.below(p);
             }
-            if dense.coeff(&exp) != by_det.coeff(&exp) {
-                mismatches += 1;
-            }
-        }
-        println!(
-            "validation m={m} p={p} z={z}: coefficient mismatches {mismatches} of {}",
-            side.pow(m as u32)
-        );
-        all_val.push((p, m as u64, z, mismatches as u64));
-        assert_eq!(mismatches, 0, "determinant path disagrees with the dense builder");
-    }
-
-    // ---- S6: the decisive rank ---------------------------------------------
-    let mut zs_used = 0usize;
-    let mut seen = std::collections::BTreeSet::new();
-    while zs_used < zs {
-        let z = rng.below(p);
-        let rhs = f.add(f.add(f.mul(f.mul(z, z), z), f.mul(curve.a, z)), curve.b);
-        if rhs == 0 || !seen.insert(z) || f.pow(rhs, (p - 1) / 2) != 1 {
-            continue;
-        }
-        zs_used += 1;
-        let t0 = Instant::now();
-        let s6 = build_by_sylvester(&curve, 5, z);
-        let build = t0.elapsed();
-        // symmetry control: S_{m+1} is symmetric in its summands
-        let mut sym_ok = 0usize;
-        let mut sym_bad = 0usize;
-        {
-            let mut r = SplitMix64(stream_seed(&format!("symmetry/z{z}")));
-            for _ in 0..8 {
-                let xs: Vec<u64> = (0..5).map(|_| r.below(p)).collect();
-                let v = s6.eval(&xs);
-                let mut perm = xs.clone();
-                perm.swap(0, 4);
-                perm.swap(1, 3);
-                if s6.eval(&perm) == v {
-                    sym_ok += 1;
-                } else {
-                    sym_bad += 1;
+            let dense = curve.summation_poly(m, z);
+            let by_det = build_by_sylvester(&curve, m, z);
+            let mut mismatches = 0usize;
+            let side = dense.deg + 1;
+            let mut exp = vec![0usize; m];
+            for idx in 0..side.pow(m as u32) {
+                let mut rem = idx;
+                for k in (0..m).rev() {
+                    exp[k] = rem % side;
+                    rem /= side;
+                }
+                if dense.coeff(&exp) != by_det.coeff(&exp) {
+                    mismatches += 1;
                 }
             }
-        }
-        println!("S6 p={p} z={z}: symmetry control {sym_ok} ok, {sym_bad} bad");
-        all_sym.push((p, z, sym_ok as u64, sym_bad as u64));
-        for mask in [3usize, 1] {
-            // 2|3 (bits 0,1) and 1|4 (bit 0)
-            let t1 = Instant::now();
-            let (rank, full, cells) = unfolding_rank(&curve, &s6, 5, mask);
-            let rank_time = t1.elapsed();
-            all_rows.push((p, z, mask as u64, rank, full));
             println!(
-                "S6 p={p} z={z} mask={mask} rank={rank}/{full} ({} cells) build={:?} rank={:?}",
-                cells, build, rank_time
+                "validation m={m} p={p} z={z}: coefficient mismatches {mismatches} of {}",
+                side.pow(m as u32)
+            );
+            all_val.push((p, m as u64, z, mismatches as u64));
+            assert_eq!(
+                mismatches, 0,
+                "determinant path disagrees with the dense builder"
             );
         }
-    }
 
+        // ---- S6: the decisive rank ---------------------------------------------
+        let mut zs_used = 0usize;
+        let mut seen = std::collections::BTreeSet::new();
+        while zs_used < zs {
+            let z = rng.below(p);
+            let rhs = f.add(f.add(f.mul(f.mul(z, z), z), f.mul(curve.a, z)), curve.b);
+            if rhs == 0 || !seen.insert(z) || f.pow(rhs, (p - 1) / 2) != 1 {
+                continue;
+            }
+            zs_used += 1;
+            let t0 = Instant::now();
+            let s6 = build_by_sylvester(&curve, 5, z);
+            let build = t0.elapsed();
+            // symmetry control: S_{m+1} is symmetric in its summands
+            let mut sym_ok = 0usize;
+            let mut sym_bad = 0usize;
+            {
+                let mut r = SplitMix64(stream_seed(&format!("symmetry/z{z}")));
+                for _ in 0..8 {
+                    let xs: Vec<u64> = (0..5).map(|_| r.below(p)).collect();
+                    let v = s6.eval(&xs);
+                    let mut perm = xs.clone();
+                    perm.swap(0, 4);
+                    perm.swap(1, 3);
+                    if s6.eval(&perm) == v {
+                        sym_ok += 1;
+                    } else {
+                        sym_bad += 1;
+                    }
+                }
+            }
+            println!("S6 p={p} z={z}: symmetry control {sym_ok} ok, {sym_bad} bad");
+            all_sym.push((p, z, sym_ok as u64, sym_bad as u64));
+            for mask in [3usize, 1] {
+                // 2|3 (bits 0,1) and 1|4 (bit 0)
+                let t1 = Instant::now();
+                let (rank, full, cells) = unfolding_rank(&curve, &s6, 5, mask);
+                let rank_time = t1.elapsed();
+                all_rows.push((p, z, mask as u64, rank, full));
+                println!(
+                    "S6 p={p} z={z} mask={mask} rank={rank}/{full} ({} cells) build={:?} rank={:?}",
+                    cells, build, rank_time
+                );
+            }
+        }
     }
     // ---- receipt -----------------------------------------------------------
     let mut json = String::from("{\n");
@@ -378,7 +384,9 @@ fn main() {
         if i > 0 {
             json.push(',');
         }
-        json.push_str(&format!("{{\"p\":{p},\"z\":{z},\"ok\":{ok},\"bad\":{bad}}}"));
+        json.push_str(&format!(
+            "{{\"p\":{p},\"z\":{z},\"ok\":{ok},\"bad\":{bad}}}"
+        ));
     }
     json.push_str("],\n  \"rows\": [\n");
     for (i, r) in all_rows.iter().enumerate() {

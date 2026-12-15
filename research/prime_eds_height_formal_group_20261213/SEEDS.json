@@ -1,0 +1,32 @@
+{"experiment-seeds/v1": {
+  "study_id": "crypto-prime-eds-height-formal-group-20261213",
+  "created": "2026-12-14T02:40:00Z",
+  "prng": {"name": "splitmix64", "version": "1", "note": "state += 0x9E3779B97F4A7C15; z = state; z=(z^(z>>30))*0xBF58476D1CE4E5B9; z=(z^(z>>27))*0x94D049BB133111EB; out=z^(z>>31); arithmetic wrapping u64"},
+  "kdf": "SHA-256",
+  "root_preimage_utf8": "isogeny-labs/crypto/prime-eds-height-formal-group/2026-12-13/v1",
+  "root": "e2468e52c2e061c99290769db7627af46c5f4c2dd7a3c3f7cead94525fe031c0",
+  "stream_rule": "stream_key(name) = SHA256(utf8(name) || utf8(lowercase hex root)); the splitmix64 state for a (prime p, lift L) cell is the first 8 bytes of stream_key, big-endian, XOR (p * 0x9E3779B97F4A7C15 wrapping) XOR (L * 0xD1B54A32D192ED03 wrapping), L = 0 naive lift, 1 shifted lift",
+  "streams": {
+    "curve": "no randomness: a=3, b = smallest b>=1 with #E(F_p) prime and != p",
+    "generator": "no randomness: first x>=1 (ascending) whose rhs is a nonzero QR, y = sqrt_mod(rhs) as returned by the documented Tonelli-Shanks/p=3 mod 4 routine (not re-reduced)",
+    "pairs_random": "62eebffcff3cc4a4e054ded171f03cc95a2a7652760edcadeb5645150a9722a2",
+    "p2_points": "7872eb5f039b606baaa8f0c7f5c5f5b918cb485e3e4c73a3bd38b8d80471cbe9",
+    "check_points": "7d9a9d881b5fd3e37d21adbe1a2ac17b77a9f636a557239e0ed7ac21ee84cc88",
+    "s3_null_permutations": "04a7125d15c8f39f61a0878b5cc8829209a83a3607fe8311b72b3c74232c88dd"
+  },
+  "stream_use": {
+    "pairs_random": "random scalar pairs (s,t) in [1,N-1]^2 with s != +-t, drawn by rejection from next_u64 % (N-1) + 1",
+    "p2_points": "sampled scalars s for the direct (non-table) P2' re-derivation, s = next_u64 % (N-1) + 1",
+    "check_points": "sampled scalars for the independent direct-Hensel torsion-lift cross-check against the table lift",
+    "s3_null_permutations": "Fisher-Yates shuffles of the S_3 indicator, 200 per (p, lift) cell, i from len-1 down to 1, j = next_u64 % (i+1)"
+  },
+  "sharing": "all arms (naive lift, shifted lift) share the same curve, generator and ordered point list; the permutation, pair and check streams differ per lift only through the L term of the stream rule (independent). Repeating the identical manifest is a repeatability check, not an independent sample.",
+  "instances_A": {
+    "primes": [101, 199, 307, 503, 709, 1009, 1279, 1601, 2003, 3001],
+    "a": 3, "b": "smallest b with prime order != p (derived)",
+    "predicted_orders_from_prototype_log": {"101":107,"199":173,"307":337,"503":499,"709":659,"1009":1021,"1279":1291,"1601":1637,"2003":2017,"3001":2939},
+    "K": 7, "lifts": ["naive (a,b)", "shifted (a+p, b+3p)"], "fixture": "public-synthetic"
+  },
+  "instances_B": {"primes": [503, 1009, 2003, 4001], "a": 3, "b": "smallest b as above", "K": 3, "lifts": ["naive", "shifted"], "S3_base_size": "floor(p^0.35) rounded down to even, at least 12 (first points in x order, both signs)", "L6_base_size": "floor(sqrt(p)) rounded down to even, at least 20 points (both signs)", "fixture": "public-synthetic"},
+  "held_out": {"reserved": true, "derived_only_after_freeze": true, "note": "random pairs, check points and permutations are derived from the streams above only at run time"}
+}}
