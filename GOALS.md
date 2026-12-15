@@ -177,3 +177,9 @@ Generating validation points on a prescribed sum slice permits a joint partner s
 Parent [G32](g32/README.md) at 2629ab9. [Hypothesis and falsifiers](g33/TESTS.md) · [Full-population support](g33/SUPPORT.md) · [Adaptive tests](g33/ADAPTIVE.md) · [Reusable scores](g33/SCORES.md) · [Independent tables](g33/GRAPH.md) · [Construction and costs](g33/COSTS.md) · [Checks](g33/CHECKS.md) · [Audit and handoff](g33/README.md) · [Replay](g33/replay.sh).
 
 In the growing G32 regime, even one projected combination needs N/poly(b) distinct endpoint occurrences with high probability. Under the specified degree and side-information bounds the query count at d live slots is rN/N^d up to polynomial factors. Independent-table communication has a separate barrier. The unrestricted time question stays open. G34 will investigate implicit high-degree intersection tests on translated partial sums, where exact zeros may evade both degree and score-mass restrictions.
+
+## G34 · High-degree products and translated zero tests
+
+Parent [G33](g33/README.md) at 9458673. [Hypothesis and falsifiers](g34/TESTS.md) · [Input family](g34/FAMILY.md) · [Exact product](g34/PRODUCT.md) · [Translation rank](g34/RANK.md) · [Sharp zeros](g34/ZEROS.md) · [Address moments](g34/MOMENTS.md) · [Cold costs](g34/COSTS.md) · [Checks](g34/CHECKS.md) · [Audit and handoff](g34/README.md) · [Replay](g34/replay.sh).
+
+A product over two lists of sums admits evaluation in nearly linear work in their combined lengths. This leaves square-root-scale lists for the full word. Reusable separated translation values require a positive power of r in dimension on the specified families even with only the actual opposite shifts. Short polynomials that vary with the residual can escape on all but a dispensable fraction of rows. G35 will seek a cheap computation of the address power sums needed to construct them.
