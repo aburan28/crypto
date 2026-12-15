@@ -1,0 +1,85 @@
+{
+  "schema": "prime.sixterm-sparse-jet.protocol/v1",
+  "frozen_at_utc": "2026-12-10T22:00:00Z",
+  "base_commit": "63205e7527647259667b50959fd282c559264e49",
+  "status": "prospective-outcome-free",
+  "pcc": "unverified",
+  "query": {
+    "arity": 6,
+    "jet_dimension": 7,
+    "target_row": "J(-R)",
+    "coefficient_weight": 6,
+    "require_nonzero_coefficients": true,
+    "require_distinct_points": true,
+    "reject_target_negative_in_base": true
+  },
+  "encodings": [
+    "support-mask",
+    "ordered-selectors"
+  ],
+  "rewrites": {
+    "mux": ["balanced", "linear"],
+    "sum": ["balanced", "left-fold"],
+    "arithmetic": ["inline", "ssa"],
+    "cardinality": ["sequential-counter", "totalizer"],
+    "backends": ["qfff-gb", "qfff-split", "qfbv-mersenne-cadical"]
+  },
+  "toy_curves": [
+    {"p": 31, "a": 28, "b": 9, "base_size": 8},
+    {"p": 127, "a": 124, "b": 40, "base_size": 10}
+  ],
+  "prime31": {
+    "p": 2147483647,
+    "a": 847514846,
+    "b": 2087444724,
+    "order": 2147446831,
+    "generator": {"x": 625037715, "y": 2100627251},
+    "base_recipe": "first-31-increasing-x-canonical-nonzero-y",
+    "negative_target_scalar_fixture_only": 20261210,
+    "development_sizes": [8, 12, 16, 20],
+    "heldout_sizes": [24, 31],
+    "positive_supports": {
+      "8": [0, 1, 2, 4, 5, 7],
+      "12": [0, 2, 4, 6, 9, 11],
+      "16": [1, 3, 6, 8, 12, 15],
+      "20": [2, 5, 8, 11, 15, 19],
+      "24": [1, 5, 9, 13, 18, 23],
+      "31": [2, 7, 12, 17, 23, 30]
+    }
+  },
+  "mutations": [
+    "final-jet-coefficient-5-to-4",
+    "target-sign",
+    "omit-jet-column",
+    "allow-zero-selected-coefficient",
+    "at-most-six",
+    "repeated-ordered-selector",
+    "swap-one-mux-leaf",
+    "block-coefficients-not-support"
+  ],
+  "limits": {
+    "threads": 1,
+    "development_wall_seconds": 120,
+    "heldout_wall_seconds": 300,
+    "virtual_memory_gib": 4,
+    "retries": 0
+  },
+  "solver": {
+    "name": "cvc5",
+    "version": "1.4.2",
+    "git": "282d5e0",
+    "sha256": "754bc9abb49bcd2ae095bf07a9ba2f68759bf0f232e71f601ac642f802a59fc8"
+  },
+  "advance": {
+    "complete_heldout_sizes": [24, 31],
+    "maximum_theil_sen_solver_slope": 3.0,
+    "maximum_theil_sen_charged_slope": 3.0,
+    "minimum_completed_sizes": 4,
+    "require_final_unsat": true,
+    "require_zero_forbidden_counters": true
+  },
+  "custody": {
+    "artifact_store": "git",
+    "s3_used": false
+  }
+}
