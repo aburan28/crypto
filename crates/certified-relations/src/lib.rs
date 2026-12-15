@@ -15,6 +15,8 @@ pub mod cheap;
 mod dag;
 pub mod projection;
 pub mod quotient;
+#[cfg(feature = "quotient-discriminator")]
+pub mod quotient_discriminator;
 pub mod replay;
 pub mod workload;
 pub mod relation_labels;

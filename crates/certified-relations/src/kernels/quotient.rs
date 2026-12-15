@@ -398,6 +398,8 @@ impl MonomialFrontier {
     }
 }
 fn change_order_grid(h: &Row, rules: &[Option<Row>], t: usize, p: u64) -> Result<Vec<Row>, String> {
+    #[cfg(feature = "quotient-discriminator")]
+    let mut diagnostic = crate::quotient_discriminator::State::new();
     let n = rules.len();
     let d = degree(&h.poly);
     let mut hd = vec![0; d + 1];
@@ -434,7 +436,11 @@ fn change_order_grid(h: &Row, rules: &[Option<Row>], t: usize, p: u64) -> Result
                     v = qmul(&v, &coords[i], &hd, p);
                 }
             }
-            if let Some(coeffs) = dependence(&v, &columns, p) {
+            #[cfg(feature = "quotient-discriminator")]
+            let coefficients = diagnostic.query(&v, &columns, p, mul, inv, dependence);
+            #[cfg(not(feature = "quotient-discriminator"))]
+            let coefficients = dependence(&v, &columns, p);
+            if let Some(coeffs) = coefficients {
                 let mut f = BTreeMap::from([(m.clone(), 1)]);
                 for (b, c) in standards.iter().zip(coeffs) {
                     if c != 0 {
@@ -481,6 +487,8 @@ fn change_order_frontier(
     t: usize,
     p: u64,
 ) -> Result<Vec<Row>, String> {
+    #[cfg(feature = "quotient-discriminator")]
+    let mut diagnostic = crate::quotient_discriminator::State::new();
     let n = rules.len();
     let d = degree(&h.poly);
     let mut hd = vec![0; d + 1];
@@ -518,7 +526,11 @@ fn change_order_frontier(
                 v = qmul(&v, &coords[i], &hd, p);
             }
         }
-        if let Some(coeffs) = dependence(&v, &columns, p) {
+        #[cfg(feature = "quotient-discriminator")]
+        let coefficients = diagnostic.query(&v, &columns, p, mul, inv, dependence);
+        #[cfg(not(feature = "quotient-discriminator"))]
+        let coefficients = dependence(&v, &columns, p);
+        if let Some(coeffs) = coefficients {
             let mut f = BTreeMap::from([(m.clone(), 1)]);
             for (b, c) in standards.iter().zip(coeffs) {
                 if c != 0 {
