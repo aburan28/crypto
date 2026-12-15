@@ -1891,6 +1891,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Complete the next curve-transfer infrastructure slice: catalog-general norm replay, independent divisor-map oracle, odd two-infinity support, cryptanalysis mirror, standalone packaging, and CI evidence (Codex, started 2026-11-18; binary exact-registry replay merged 2026-12-08 in PR #7267 despite its draft/`do-not-merge` state; direct-prime shared adapter plus exact request/v3 named-subgroup replay merged early in PR #7293 before its artifact and root-Clippy gates completed; exact-source evidence repair is in follow-up PR #7711 on branch `codex/direct-prime-evidence-refresh-20261210`; tracking-only PR #7270 was likewise auto-merged before implementation; historical documentation-only tracking PR #7241 merged before implementation push; tracking PR #4683 merged; implementation continuation PR #4697; cryptanalysis continuation PR #1770; per-job artifact-hydration PR #4705)
 
+- [x] Record the bounded genus-3 rational-transfer implementation and genus-2 two-infinity evidence-closure successors as WS2-D23/WS2-D24 in the non-authoritative ECDLP audit plan, with exact validator inventory and unsupported boundaries (Codex, started and completed 2026-12-15, branch `codex/curve-transfer-successor-plan-20261213`, PR #8336)
+
 - [x] Formalize or refute the ready yield/rank frontier obligations: population contract, solver visibility, and kernel-mode scope (Codex, completed 2026-11-18, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704; follows merged #4685)
 
 - [x] Split the index-calculus yield/rank frontier into attackable obligations and evidence-linked targets (Codex, completed 2026-11-18, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4685)

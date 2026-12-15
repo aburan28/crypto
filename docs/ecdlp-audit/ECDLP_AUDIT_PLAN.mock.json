@@ -1,7 +1,7 @@
 {
   "schema_version": "ecdlp-audit-plan/v1",
   "record_state": "mock_non_authoritative",
-  "plan_uid": "urn:ecdlp-audit-plan:1:sha256:981a5f046295a3f4d86be36b382eac699bea4914ca53e3eac721f1db5167b757",
+  "plan_uid": "urn:ecdlp-audit-plan:1:sha256:f54db88f28a5d189994f96d75c3039d7978a4fe5a4ea6d959b8ceb5a345f1055",
   "title": "Comprehensive elliptic-curve private-key recovery audit",
   "as_of": "2026-12-11",
   "authoritative": false,
@@ -458,6 +458,32 @@
           "status": "partial",
           "acceptance_gate_ids": [
             "WS2-G5",
+            "WS2-G6"
+          ]
+        },
+        {
+          "id": "WS2-D23",
+          "kind": "implementation",
+          "description": "Future bounded typed-transfer implementation for prime_rational_quadratic_pullback_genus3_v1. The frozen independent fixture is the exact live model EC1P3Cfphe20cb33f3186 with model SHA-256 0388b21e05d1f549724ddbaa09467e992d75c51e9ce10f1afca24b685d2b2b97: E/F5 is y^2=x^3+1, gamma=1, and H is v^2=u^7+3u^5+u^4+3u^3+u. Pullback must include the finite-infinity correction -[(0,0)-infinity], and deck action must include -deg(U)[(0,0)-infinity]. The production-independent oracle must freeze all 240 Jacobian classes, 57,600 ordered sums, 13,824,000 associativity triples, all divisor pushforwards/deck images/compositions, all six target fibers, and mutation controls. Arbitrary closed-point pushforward, both compositions, and exact registry-bound odd-prime subgroup replay are bounded to proved direct-prime inputs with p<=257; larger admitted geometry retains construction, Jacobian arithmetic, pullback, and deck support while returning structured unsupported_transfer_prime_range for the bounded transfer obligations. Extension fields, normalized targets, HC1/CV1 promotion, catalog-wide preservation, cryptanalysis-mirror parity, packaging, a solver, scaling, and computational advantage remain open.",
+          "path": null,
+          "artifact_sha256": null,
+          "status": "not_attempted",
+          "acceptance_gate_ids": [
+            "WS2-G3",
+            "WS2-G4",
+            "WS2-G6"
+          ]
+        },
+        {
+          "id": "WS2-D24",
+          "kind": "certificate_corpus",
+          "description": "Future two-infinity evidence and catalog closure for the already implemented genus-two split monic sextic arithmetic and transfer maps over proved odd prime fields and exact recorded-basis GF(p^2). This deliverable does not reimplement canonical (u,v,n_plus) validity, equality, negation, addition, scalar multiplication, arbitrary pushforward, pullback, deck action, or the two composition identities. It must instead add a final-revision hosted receipt for the full 2,082,249-pair GF(49) oracle, one implementation-separated generic shifted-family fixture, modern hyperelliptic-infrastructure records linking EC1/ICV1, field, source curve, Jacobian, maps and both compositions, arbitrary-source-class composition receipts, regenerated capability assessments, current crypto-to-cryptanalysis custody, and corrections to stale WS2-D10/WS2-G4 execution wording. Higher even genus, nonsplit or nonsquare-leading infinity, extension degree above two, normalized GF(p^2) targets, catalog-wide preservation, nonexistence, a solver, key recovery, and computational advantage remain unsupported or open.",
+          "path": null,
+          "artifact_sha256": null,
+          "status": "not_attempted",
+          "acceptance_gate_ids": [
+            "WS2-G3",
+            "WS2-G4",
             "WS2-G6"
           ]
         }
