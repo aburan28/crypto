@@ -1,7 +1,7 @@
 name: artifact-autofix
 
-# Runs the artifact tool from the trusted base commit. The PR checkout supplies
-# data bytes only; no workflow or script from it is executed with S3 secrets.
+# Runs the artifact tool from the immutable workflow revision. The PR checkout
+# supplies data bytes only; no script from it is executed with S3 secrets.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
@@ -30,7 +30,7 @@ jobs:
       - name: Checkout trusted artifact tool and policy
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.workflow_sha }}
           path: trusted
           persist-credentials: false
           sparse-checkout: |
