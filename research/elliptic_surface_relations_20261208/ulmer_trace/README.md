@@ -103,6 +103,9 @@ cmp "$build_dir/center_count.out" center_count.expected
 cmp "$build_dir/embedding_center_count.out" embedding_center_count.expected
 "$build_dir/cofactor_pencil" embedding-center-holdout < embedding_panel.tsv > "$build_dir/embedding_center_holdout.out"
 cmp "$build_dir/embedding_center_holdout.out" embedding_center_holdout.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror exceptional_quotient.cpp -o "$build_dir/exceptional_quotient"
+"$build_dir/exceptional_quotient" > "$build_dir/exceptional_quotient.out"
+cmp "$build_dir/exceptional_quotient.out" exceptional_quotient.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -683,3 +686,21 @@ uses the next input at the same depth and on the same fiber, wrapping
 at the end. Interior excludes the leading and terminal positions.
 The vertical group overlaps the other groups. No new random draws
 are used. The holdout scan can take several minutes.
+
+The exceptional_quotient program enumerates every prime between
+5 and 2,000 and every smooth square parameter t with zero quotient
+j-invariant. It checks all external centers of every rational cyclic
+projection line with the original inverse and the quotient count.
+For every rational curve point it compares incidence with the
+exceptional lines to tripling the point. When the group has a
+nontrivial part of order coprime to six, the control takes the first
+nonzero point after killing the two- and three-primary parts. It
+checks the vertical, the tangent and the secant through its double.
+
+Each row gives prime, parameter, group order, rational exceptional
+lines, rational points killed by three, largest divisor of the group
+order coprime to six, control lines and total admissions on those
+controls. The last row totals the primes, fibers, exceptional lines,
+external points on those lines, rational points killed by three,
+fibers with a control, control lines, external points on the controls
+and admitted control centers. All exceptional admissions must vanish.

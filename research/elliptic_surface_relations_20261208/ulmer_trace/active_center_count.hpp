@@ -76,6 +76,28 @@ public:
                   << ' ' << total_ << ' ' << minimum_ << ' ' << maximum_;
     }
 
+    int verify_line(const Line& line, U& external) {
+        const auto& f = curve_.f;
+        std::set<Line> admitted;
+        const int hits = count(line,&admitted);
+        const int pivot = line[0] ? 0 : (line[1] ? 1 : 2);
+        const int i = (pivot+1)%3, j = (pivot+2)%3;
+        assert(line[pivot] == 1);
+        for (int t = 0; t <= f.p; ++t) {
+            Projective coords{};
+            coords[i] = f.of(t == f.p ? 1 : t);
+            coords[j] = f.of(t == f.p ? 0 : 1);
+            coords[pivot] = f.of(f.m(-1LL*line[i]*coords[i][0]-1LL*line[j]*coords[j][0]));
+            const Line center = rational_projective(f,coords);
+            if (plane_cubic(curve_,center) == 0) continue;
+            ++external;
+            const bool found = invert_active_center(curve_,center).has_value();
+            assert(found == (admitted.erase(center) == 1));
+        }
+        assert(admitted.empty());
+        return hits;
+    }
+
     static void exhaustive(Curve curve, const Point& G, int r, int order) {
         curve.f.use_tower_arithmetic();
         const auto& f = curve.f;
@@ -91,25 +113,7 @@ public:
             point = curve.add(point,G);
         }
         U external = 0;
-        for (const auto& line : lines) {
-            std::set<Line> admitted;
-            counter.count(line,&admitted);
-            const int pivot = line[0] ? 0 : (line[1] ? 1 : 2);
-            const int i = (pivot+1)%3, j = (pivot+2)%3;
-            assert(line[pivot] == 1);
-            for (int t = 0; t <= f.p; ++t) {
-                Projective coords{};
-                coords[i] = f.of(t == f.p ? 1 : t);
-                coords[j] = f.of(t == f.p ? 0 : 1);
-                coords[pivot] = f.of(f.m(-1LL*line[i]*coords[i][0]-1LL*line[j]*coords[j][0]));
-                const Line center = rational_projective(f,coords);
-                if (plane_cubic(curve,center) == 0) continue;
-                ++external;
-                const bool found = invert_active_center(curve,center).has_value();
-                assert(found == (admitted.erase(center) == 1));
-            }
-            assert(admitted.empty());
-        }
+        for (const auto& line : lines) counter.verify_line(line,external);
         std::cout << f.p << ' ' << curve.a4[0] << ' ' << r;
         counter.report();
         std::cout << ' ' << external << '\n';

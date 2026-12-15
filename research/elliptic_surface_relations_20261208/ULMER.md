@@ -3071,3 +3071,115 @@ positions. The exhaustive implementation takes
 order $p$ work per line. These results give no
 end-to-end improvement over the square-root
 baseline.
+
+### The exceptional projections cut out three-torsion
+
+The preceding count bound and the fresh-bit estimate
+extend to $j(E')=0$ whenever the input subgroup
+has order coprime to six. The only projections
+without simple branching correspond to lines
+through flexes of the original cubic. Their rational
+centers never pass the active inverse.
+
+Keep $p>3$, $a=1+t$ and $t=u^2\ne0,1$.
+Suppose $a^2+12t=0$. Then
+$t=-7\pm4\sqrt3=-(2\mp\sqrt3)^2$.
+In particular 3 and $-1$ are squares, so
+$p\equiv1\bmod12$ and the cube roots of unity
+are rational.
+
+#### The three projection vertices
+
+Put $\Delta=a^2-4t=4a^2/3$ and $M=W/Z$.
+On the dual cubic with coordinates $[2t:-V:M]$,
+translation of the quotient by $B_0$ sends
+$(Z,W)$ to $(\Delta/Z,-\Delta W/Z^2)$.
+Translating the resulting abscissa by $-2a/3$
+gives the linear change of projective coordinates
+$$
+[D:U:J]=[Z:\Delta-2aZ/3:-\Delta M],
+\qquad J^2D=U^3+qD^3,\quad q=8a^3/27.
+$$
+The expressions are given on the chart with
+first chord coefficient $2t$ and extend linearly
+since $Z=V+a$. Choose $c^2=-3q$ over the algebraic
+closure. The identity
+$$
+(J+cD)^3-(J-cD)^3=6cU^3
+$$
+puts the cubic in diagonal coordinates.
+
+In diagonal coordinates over the algebraic closure
+rescale to $X^3+Y^3+Z^3=0$. The nine flexes have a
+zero coordinate, by the Hessian criterion. A point
+with three nonzero coordinates lies on at most one
+flex tangent for each choice of zero coordinate.
+For example, tangency at a flex with $Z=0$
+requires the first two coordinates of the point
+to have opposite cubes. All three pairwise
+conditions cannot hold in odd characteristic.
+A point with just one zero coordinate lies on
+at most one flex tangent. Each coordinate vertex
+lies on three. Riemann–Hurwitz requires three
+totally ramified points for a degree-three
+projection with no simple branch. Thus only the
+vertices can occur. Projection from each vertex
+forgets one cube coordinate and is cyclic.
+
+Inverting the coordinate changes gives the
+following original-plane lines in coefficient
+order $(1,x,y)$.
+$$
+[2t:a:0],\qquad [2t:-a:m],\quad m^2=-2a.
+$$
+Indeed the first vertex has $D=J=0$. The other
+two have $U=0$, hence $Z=2a$ and $J=\pm cD$.
+The first deck transformation multiplies $U$
+by a rational cube root of unity. For either
+other vertex to be rational, $m$ and hence $c$
+must also be rational. Every rational cyclic
+projection here therefore has a rational deck
+group. Frobenius on an unramified rational fiber
+is either trivial or a three-cycle. A ramified
+fiber consists of a triple point. Neither type
+contains the quadratic pair required for activity.
+
+#### Intersection with the original curve
+
+Write $z=x/a$. The first line is the vertical
+$x=a/6$. Substitution of either other line in
+$E$ gives $72z^3+108z^2+6z+1=0$. The
+three-division polynomial factors as
+$$
+\frac{144}{a^4}(3x^4+4ax^3+6tx^2-t^2)
+=(6z-1)(72z^3+108z^2+6z+1).
+$$
+The vertical cuts out the identity and the
+two points over $a/6$. The other lines cut
+out the six remaining points of exact order
+three, one sign on each line. Hence these
+three lines partition $E[3]$ over the algebraic
+closure. No line cut out by a subgroup of order
+coprime to six is exceptional. Its projection
+has a simple branch and the earlier two-cover
+proof applies without change.
+
+#### Bounded exceptional-family check
+
+The deterministic census over 301 primes from
+5 through 2,000 finds 140 such fibers and
+276 rational exceptional lines. The quotient
+count and the original inverse agree on all
+264,960 external centers on those lines, with
+zero admissions. Incidence agrees with tripling
+on every rational point, including 408 rational
+points killed by three across the fibers.
+
+The 114 fibers with a nontrivial group component
+of order coprime to six supply 342 regular control
+lines. The two procedures agree on all 357,400
+external points there and admit 89,879. Every
+regular control satisfies the count bound. The
+exceptional zero counts therefore distinguish
+only the small torsion configuration in this
+family.

@@ -60,7 +60,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Classify exceptional quotient projections on Ulmer subgroup lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-exceptional-quotient) — PR #8333
+- [x] Classify exceptional quotient projections on Ulmer subgroup lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-exceptional-quotient) — PR #8333
 
 - [x] Count active Ulmer centers on ternary candidate lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-center-count) — PR #8332
 
