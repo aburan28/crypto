@@ -1,0 +1,94 @@
+{
+  "base_size_s": 1626,
+  "comparison": {
+    "explicit_edges": 2064745,
+    "explicit_exceeds_hashed": true,
+    "explicit_over_hashed_edges": 4.058068003144654,
+    "hashed_edges": 508800,
+    "selector_lower_bound_m_s_log2_s": 53658
+  },
+  "explicit": {
+    "build_wall_secs_note_only": 2.621750666,
+    "d1_admission": {
+      "a": 0,
+      "above_leaf": true,
+      "degree_hypothesis": true,
+      "delta": "900134",
+      "lambda": 22,
+      "leaf_size": "1032372",
+      "length_guard": true,
+      "live_host_representable": true,
+      "packing_guard": true,
+      "scale_guard": false,
+      "size_after_subdivision": "4129490",
+      "source_numeric_active": false,
+      "u": 0,
+      "variance_guard": true
+    },
+    "direct_summation": {
+      "decimal": "not rendered",
+      "decimal_digits_approx": 621551,
+      "form": "2^edges"
+    },
+    "edges": 2064745,
+    "encoding": "explicit_index_mux",
+    "explicit": {
+      "base_size_s": 1626,
+      "free_bits_that_are_choices": 35,
+      "free_bits_total": 227,
+      "index_bits": 33,
+      "index_width": 11,
+      "label_output_bits": "not emitted (optional in the protocol); labels are read from the selected table entry by the harness",
+      "mux_edges_before_lowering": 1965504,
+      "mux_vertices": 655168,
+      "padded_size": 2048,
+      "sign_bits": 2,
+      "slot_layout": [
+        {
+          "index_bits": 11,
+          "mux_leaves": 2048,
+          "sign_bit": false,
+          "slot": 0
+        },
+        {
+          "index_bits": 11,
+          "mux_leaves": 4096,
+          "sign_bit": true,
+          "slot": 1
+        },
+        {
+          "index_bits": 11,
+          "mux_leaves": 4096,
+          "sign_bit": true,
+          "slot": 2
+        }
+      ],
+      "slots": 3,
+      "table_constants_including_negated_and_padding": 10240
+    },
+    "input_bit_count": 227,
+    "interface_edges": 195,
+    "max_degree": 260,
+    "treewidth": {
+      "computed": false,
+      "reason": "vertex cap"
+    },
+    "vertices": 1331151
+  },
+  "fixture_checks": {
+    "fixture": "P32a",
+    "note": "order/point-count scan skipped at 32 bits; p, r primality and Hasse interval checked"
+  },
+  "fixture_id": "P32a",
+  "hashed": {
+    "b_bits_of_p": 32,
+    "crate_run": "decomposition_network did not complete within the budget at T16, m=3 (see logs/run-l6.log)",
+    "edges_implementation_receipt": 573216,
+    "edges_lower_bound_manuscript_gadgets": 508800,
+    "encoding": "hashed_base (audit formula, not an emitted graph)",
+    "slots": 3,
+    "source": "research/hashed_ecdl_tensor_audit_20261107/README.md, Results: Encoding size"
+  },
+  "index_width": 11,
+  "m": 3
+}
