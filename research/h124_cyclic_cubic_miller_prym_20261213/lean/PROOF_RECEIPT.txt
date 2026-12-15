@@ -1,0 +1,38 @@
+H124 conditional arithmetic proof receipt
+date: 2026-12-13 UTC
+toolchain: Lean 4.34.1 (commit 5045d0056413266e57c625dcd7c365b10e377c52)
+mathlib: d13f23b723b8a846827a245b89c10fc7d3f11612
+source_sha256: bc87fa057b3ea05607d3e29803fd99df8294949808c937b6141fc8499e2ac3fc
+command: direct lean with LEAN_PATH bound to cached packages at the exact pinned mathlib revision
+exit: 0
+declarations: 12
+sorryAx: absent
+trusted native decision: absent
+axioms observed: propext; Quot.sound; Classical.choice only for finite-case ZMod 3 proof
+
+Formalized scope:
+- conditional complementary trace extraction and count conversion;
+- cyclic invariance of e2 and e3 and the twist-trace sum identity;
+- conditional two-branch cover-count and Prym-trace residues modulo three;
+- collapse of the frozen symmetric residues to (0,a) in ZMod 3;
+- base-three reconstruction, digit bound, strict descent and recovery.
+
+Not formalized:
+- the Miller divisor or Kummer normalization;
+- the two-rational-branch geometric fiber decomposition;
+- Riemann--Hurwitz, Prym existence or point counting;
+- any scalar-digit identity.
+
+Printed axiom audit:
+'H124CyclicCubicMillerPrym.complementaryTrace_of_add' depends on axioms: [propext]
+'H124CyclicCubicMillerPrym.prymTrace_eq_curveCount_sub_coverCount' depends on axioms: [propext]
+'H124CyclicCubicMillerPrym.e2_rotate' depends on axioms: [propext]
+'H124CyclicCubicMillerPrym.e3_rotate' depends on axioms: [propext]
+'H124CyclicCubicMillerPrym.twistTrace_sum_zero' depends on axioms: [propext]
+'H124CyclicCubicMillerPrym.coverCount_mod_three' depends on axioms: [propext, Quot.sound]
+'H124CyclicCubicMillerPrym.prymTrace_mod_three' depends on axioms: [propext, Quot.sound]
+'H124CyclicCubicMillerPrym.symmetricResidues_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'H124CyclicCubicMillerPrym.radixThree_reconstruct' depends on axioms: [propext, Quot.sound]
+'H124CyclicCubicMillerPrym.radixThree_digit_lt' depends on axioms: [propext, Quot.sound]
+'H124CyclicCubicMillerPrym.radixThree_strict_descent' depends on axioms: [propext, Quot.sound]
+'H124CyclicCubicMillerPrym.recover_of_correct_digit' depends on axioms: [propext, Quot.sound]

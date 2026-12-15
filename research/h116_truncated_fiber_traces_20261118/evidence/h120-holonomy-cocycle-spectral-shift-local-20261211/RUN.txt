@@ -1,0 +1,45 @@
+H120 local execution receipt
+date: 2026-12-11 UTC
+repository: isogeny-labs/crypto
+branch: research/h120-holonomy-cocycle-complexity-20261211
+scientific source gate: 78f376fe16
+verifier arm-field custody: 2756b768f1
+protocol: H120-HOLONOMY-COCYCLE-SPECTRAL-SHIFT-OOS-001
+rustc: 1.100.0 (/workspace/.local/rust-1.100.0/bin/rustc)
+compiler flags: --edition=2021 -O -D warnings
+
+The source-gated producer was executed twice with the frozen seed manifest.
+Both result/ledger/seed-stream triples were byte-identical:
+
+  result  7381dc94a10e9b97b894f6bac65aec547419a734c3be18c041271935821c53a8
+  ledger  6748cba0f95dee9f883493d337832ba825962e02952896eda46bedfa5fd5ae67
+  streams 99c2fb87f1073712cb367990c775d6896a67921ca980611841fa096d202f9ec2
+
+Before any metric was inspected, the first verifier attempt refused those
+unread bytes with `H120 displayed sequence mismatch`. Its arm-field reader
+searched forward from `slug` although `arm` precedes `slug`, crossing the
+control/stress object boundary. Only that verifier lookup and source-gate
+custody prose/hash changed at commit 2756b768f1. Producer, panel, seeds,
+candidate, statistics, controls and output bytes did not change.
+
+The corrected independently structured verifier ran once against each
+preserved producer triple. Both passes reported:
+
+  h120 independent verifier: pass rows=8022 sequences=16 repeated_add_steps=2101916 result_sha256=7381dc94a10e9b97b894f6bac65aec547419a734c3be18c041271935821c53a8
+
+Qualified commands (paths abbreviated to the experiment directory):
+
+  h120_holonomy_cocycle_spectral_shift run SEEDS result.json ledger.tsv streams.tsv
+  h120_holonomy_cocycle_spectral_shift_verify verify SEEDS result.json ledger.tsv streams.tsv
+  h120_holonomy_cocycle_spectral_shift_mutate mutate result.json ledger.tsv streams.tsv mutation-dir
+
+Five re-bound semantic corruptions were rejected:
+
+  selected: H120 reconstructed row mismatch
+  index: H120 projected row mismatch
+  generator: H120 displayed sequence mismatch
+  recurrence: H120 displayed sequence mismatch
+  seed: H120 result metric mismatch
+
+This is local producer/replay evidence, not an independent hosted execution or
+a signed PCC verification.
