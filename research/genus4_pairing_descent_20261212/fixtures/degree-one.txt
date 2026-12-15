@@ -1,0 +1,22 @@
+pairs=8192 equivariant=1024 perfect=512
+image all symmetric skew alternating
+1 1 1 1 1
+2 9 3 3 0
+4 14 8 8 3
+8 40 12 4 0
+16 128 24 8 4
+32 64 16 8 0
+64 256 64 32 8
+256 512 0 0 0
+symmetric=128 skew=64 alternating=16 (overlapping tests)
+phi=[10, 67, 01, a0, 42] inverse=[10, b6, 01, a0, 42]
+[0, 3, 1, 0, 2]
+[0, 1, 0, 0, 0]
+[1, 2, 0, 2, 0]
+[0, 2, 0, 0, 2]
+[0, 0, 0, 2, 0]
+fixed 0000 -> 0000 code 00 -> 00
+fixed 8888 -> 0011 code 20 -> 02
+fixed aaaa -> 008c code 80 -> 42
+fixed 2222 -> 0085 code a0 -> 40
+coordinate records=512 edges=1280+1280+1280 lift pairings=65536 transported rows=256

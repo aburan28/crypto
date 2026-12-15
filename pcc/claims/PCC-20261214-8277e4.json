@@ -1,0 +1,49 @@
+{
+ "claim_type": "data",
+ "created_at": "2026-12-14T19:04:27Z",
+ "id": "PCC-20261214-8277e4",
+ "kind": "measurement",
+ "producer": {
+  "commit": "e8516249a1eb3a6cbc291a10f6fbc8fe1f13a353",
+  "model": "Cyber-Frost-35B-NVFP4",
+  "session": "ses_d8a490448ffevdHolSB5OhbTJb"
+ },
+ "proofs": [
+  {
+   "kind": "replay",
+   "path": "research/prime31_aps_parallel_20261125/pcc-replay-certificate.json",
+   "sha256": "2a12abd5de6bebd8a9bc03ea81485a1bdd50668cd9c05fad591c4b341f3a030f"
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/prime31_aps_parallel_20261125/V2_ANALYSIS_20261214.json",
+    "sha256": "db8916975dfc43738b2e6abad3ecb97e7c9a47d04511df646afdbc49158cdd8e"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/prime31_aps_parallel_20261125/V2_SAGE_VERIFY_20261214.txt",
+    "sha256": "0308fc65092807479c70b40f3e3b204caedaeb1a6109cb1b7218606a0ade5de7"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/prime31_aps_parallel_20261125/eval_point_check.py",
+    "sha256": "1f3dfc2cc91c300f38cab1c81322fd8f0183c6974e5f78c58e033caa861f282b"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/prime31_aps_parallel_20261125/V2_ISOLATION_20261214.jsonl",
+    "sha256": "4b291b58276a32586965de031a011841a91fb3c37e3fc516a950bbd77b1cc50c"
+   }
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "",
+ "statement": "Equal-core comparison on the registered 48-target prime31 V2 held-out panel (p=2147483647, n=2147446831, generator (625037715,2100627251)): four physical cores per process, 2 GiB address-space ceiling, 30 s watchdog, same-host isolated admission; five independent replicate streams per target, 720 calls. Queued APS verified 237/240 recovered scalars (3 exhausted: cases 19 rep0, 38 rep2, 46 rep4), folded shared-DP rho 240/240, unfolded rho 240/240. Total cold wall 1.436 s (APS) vs 1.155 s (folded) vs 0.754 s (unfolded); total child CPU 1.569 s vs 1.533 s vs 1.026 s; per-call median wall 3.85 ms vs 2.86 ms vs 2.78 ms. No crossover on this panel; APS recorded as a loss per the protocol decision rule; the frozen paired rho/APS statistic is withheld for missing success parity. Independent replays (analyzer, Sage, coordinate-only eval_point) passed on all 720 calls."
+}

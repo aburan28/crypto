@@ -41,6 +41,38 @@ The two files use different `cell_id` conventions. Select `B4_Sym_RR_HornerQuad`
 
 All listed depth-3 records have `returncode = 0`. Every listed depth-4 record has `timed_out = true`, so its `empty` verdict leaves satisfiability unresolved. The main records include `alpha` and `gb_only`. The follow-up omits both fields. The [main command](https://github.com/isogeny-labs/workspace/blob/adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519/docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/run_uncollapsed_rr_norm_msolve.py#L1235-L1238) and [time limit](https://github.com/isogeny-labs/workspace/blob/adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519/docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/run_uncollapsed_rr_norm_msolve.py#L1412-L1415) specify two workers and 75 seconds. The [follow-up invocation](https://github.com/isogeny-labs/workspace/blob/adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519/docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/run_uncollapsed_rr_followup.py#L310-L319) specifies four workers and 150 seconds. These settings describe the source. The labels alone cannot establish identical targets, complete output sets or equal execution conditions.
 
+### Reproduce the label map
+
+Run this in a Bash subshell from an `isogeny-labs/workspace` clone containing the pinned commit. Git reads the two JSON blobs directly. The checkout stays unchanged. The check requires jq and uses the original array offsets before filtering.
+
+```bash
+(
+  set -eo pipefail
+  base=adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519:docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/data
+  {
+    git show "$base/uncollapsed_rr_norm_msolve_20261205.json" || exit 1
+    printf '\n'
+    git show "$base/uncollapsed_rr_norm_followup_20261205.json" || exit 1
+  } | jq -ser '
+    def arm($name):
+      .records | to_entries | map(select(.value.arm == $name)
+        | {idx:.key, label:(.value | [.p,.m,.t,.kind]),
+           result:(.value | [.verdict,.timed_out,.returncode])})
+      | if length == (map(.label) | unique | length) then .
+        else error("duplicate label") end;
+    (.[0] | arm("B4_Sym_RR_HornerQuad")) as $h
+    | (.[1] | arm("B4q_Sym_RR_QuotDiv")) as $q
+    | [$h[] as $a | $q[] as $b | select($a.label == $b.label)
+       | if $a.result == $b.result then [$a.idx,$b.idx] + $a.label + $a.result
+         else error("different outcomes") end]
+    | if length == 8 then .[] | @tsv else error("expected eight pairs") end'
+)
+```
+
+Each line gives the two indices, `p`, `m`, `t`, `kind`, verdict, timeout flag and return code. Compare the lines with the table above. The four timeout pairs have return code `-9` and verdict `empty`.
+
+The [selector](https://github.com/isogeny-labs/workspace/blob/adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519/docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/run_uncollapsed_rr_norm_msolve.py#L1285-L1319) chooses both fixtures deterministically for fixed curve, `m` and `t`. The [main call](https://github.com/isogeny-labs/workspace/blob/adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519/docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/run_uncollapsed_rr_norm_msolve.py#L1345-L1353) and [follow-up call](https://github.com/isogeny-labs/workspace/blob/adb8637f74ec8bf5f8ec8ef3b21eeff43fb51519/docs/notes/overlooked-prime-ic-campaign-20261202/uncollapsed_rr_norm_20261205/run_uncollapsed_rr_followup.py#L310-L319) use that selector. Here `generic` names a fixture. Counting those rows cannot establish a success rate for independent uniform draws.
+
 ## Formal-bound review
 
 There is stronger formal-check evidence than the later axiom printout alone. Upstream CI run 41396680438 is tied to source commit `d1deb5abe008e981206ed58cbd83012b6afc3740`. Its retrieved job log records a successful build, the standard axiom list, and acceptance by Nanoda and Lean in the comparator check. The exported v1 theorem directly invokes the fixed-arity proposition reviewed here. The configured comparator covers that one exported theorem. [CI run](https://github.com/kaarelkaarelson/fast-ecdlp/actions/runs/41396680438) · [Exported theorem](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/lean/Solution.lean#L19-L22) · [Comparator configuration](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/lean/comparator.json)
