@@ -84,8 +84,8 @@ impl State {
         inv: Inverse,
         dense: impl FnOnce(&[u64], &[Vec<u64>], u64) -> Option<Vec<u64>>,
     ) -> Option<Vec<u64>> {
-    #[cfg(feature = "phase-ledger")]
-    let _phase = crate::phase_ledger::enter("linear_dependence_query");
+        #[cfg(feature = "phase-ledger")]
+        let _phase = crate::phase_ledger::enter("linear_dependence_query");
         // Feature enabled outside collect remains the unchanged dense algorithm.
         if !self.recording {
             return dense(v, columns, p);

@@ -8,12 +8,24 @@ pub mod phase_ledger;
 #[cfg(feature = "phase-ledger")]
 pub mod phase_work {
     use std::cell::Cell;
-    thread_local!{static COUNTS:Cell<[u64;4]>=const{Cell::new([0;4])};}
-    pub fn reset(){assert!(!super::phase_ledger::is_collecting());COUNTS.with(|c|c.set([0;4]));}
-    pub fn read()->[u64;4]{COUNTS.with(Cell::get)}
-    pub(crate) fn charge(slot:usize){COUNTS.with(|c|{
-        let mut a=c.get();a[slot]=a[slot].checked_add(1).unwrap_or_else(||{super::phase_ledger::invalidate("counter_overflow");u64::MAX});c.set(a);
-    });}
+    thread_local! {static COUNTS:Cell<[u64;4]>=const{Cell::new([0;4])};}
+    pub fn reset() {
+        assert!(!super::phase_ledger::is_collecting());
+        COUNTS.with(|c| c.set([0; 4]));
+    }
+    pub fn read() -> [u64; 4] {
+        COUNTS.with(Cell::get)
+    }
+    pub(crate) fn charge(slot: usize) {
+        COUNTS.with(|c| {
+            let mut a = c.get();
+            a[slot] = a[slot].checked_add(1).unwrap_or_else(|| {
+                super::phase_ledger::invalidate("counter_overflow");
+                u64::MAX
+            });
+            c.set(a);
+        });
+    }
 }
 use serde::{Deserialize, Serialize};
 use std::{

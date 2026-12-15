@@ -167,8 +167,8 @@ struct Chain {
 }
 impl Chain {
     fn push(&mut self, row: Row) -> Result<Row, String> {
-    #[cfg(feature = "phase-ledger")]
-    let _phase = crate::phase_ledger::enter("definition_local_identity");
+        #[cfg(feature = "phase-ledger")]
+        let _phase = crate::phase_ledger::enter("definition_local_identity");
         let (work, _) = row_shape(&row, &self.generators, self.n, self.p)
             .ok_or("compact: invalid local identity shape/reference/budget")?;
         if self.definitions.len() >= self.definition_cap
