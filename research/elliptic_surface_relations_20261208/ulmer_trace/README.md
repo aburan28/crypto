@@ -114,6 +114,8 @@ cmp "$build_dir/embedding_joint_centers.out" embedding_joint_centers.expected
 cmp "$build_dir/joint_section.out" joint_section.expected
 "$build_dir/cofactor_pencil" embedding-joint-section < embedding_panel.tsv > "$build_dir/embedding_joint_section.out"
 cmp "$build_dir/embedding_joint_section.out" embedding_joint_section.expected
+"$build_dir/cofactor_pencil" embedding-intervals < embedding_panel.tsv > "$build_dir/embedding_intervals.out"
+cmp "$build_dir/embedding_intervals.out" embedding_intervals.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -765,3 +767,37 @@ scan and synthetic labels remain in the harness for comparison.
 The construction itself requires a supplied pair of lines, the
 field bases, and a subgroup generator of order at least 17.
 See the joint section calculation in ../ULMER.md.
+
+The embedding-intervals replay takes both signs of the first
+balanced ternary digit of the centered residue of k minus one
+at the two largest lengths L satisfying 3^L <= r. The group
+point P is indexed by k divided by three modulo r. No inputs
+are discarded within these complete blocks. Within each of the
+three consecutive second-digit intervals, offsets divisible by
+three starting at zero are held out. No random streams are used.
+
+Rows begin with a kind, prime, parameter, subgroup order, length
+and leading sign. For each group the 27 T rows give three counts
+followed by three training frequencies and three held-out
+frequencies. All triples use digit order minus one, zero, one.
+The S row gives the interval width, best in-sample score on
+all labels, largest-count score on held-out labels, fitted-table
+score on held-out labels, and the thirteen joint-section work
+columns described above. This mode uses the interpolated
+centers and their forward checks without the reference scan.
+
+Scores use sixths of a hit. For each tuple take the maximum
+combined frequency times six for the optimistic score. For the
+held-out scores, split six votes equally among the highest
+counts or highest training frequencies and take the dot product
+with the held-out frequencies. An unseen tuple splits three ways.
+The in-sample denominator is 18 times the interval width per
+group, and the held-out denominator is six times the width.
+
+Aggregate the scores as percentages by length with
+
+```sh
+awk '$1=="S" {w[$5]+=$7; a[$5]+=$8; b[$5]+=$9; c[$5]+=$10}
+ END {for (i in w) print i,100*a[i]/(18*w[i]),100*b[i]/(6*w[i]),100*c[i]/(6*w[i])}' \
+ embedding_intervals.expected | sort -n
+```

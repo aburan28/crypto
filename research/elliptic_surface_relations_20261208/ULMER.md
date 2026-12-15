@@ -3454,3 +3454,207 @@ statistics unchanged. Both factor choices were provided.
 There is no new independent rank certificate, costed search
 over useful choices, or end-to-end comparison with a
 generic square-root method.
+
+### What the joint counts can tell us about early digits
+
+Consider the same prime-field Legendre fibers, $p>3$ and
+$t=u^2\ne0,1$. Let $H=\langle G\rangle$ have prime order
+$r>3$ and bounded index $h$ in $E(\mathbb F_p)$, with
+$r\nmid h$. Write $P_k=[k/3]G$, using division modulo $r$.
+Give the observer the length and a fixed nonempty prefix of
+the balanced ternary expansion of the centered residue of $k-1$.
+For each possible next digit, return the joint marking count
+for the prefix and its proposed extension, as above.
+Call this vector $C(k)\in\{0,1,2\}^3$. Extend the count
+to all nonzero $k$ using the same fixed prefix points even
+where the prefix is wrong. Set $C(0)$ arbitrarily.
+
+Suppose the three next-digit intervals are complete, each
+of width $w$. For uniform inputs in their union, any rule
+whose only remaining input is $C(k)$ has success probability
+$$
+\frac13+O\!\left(\frac{\sqrt p\log r}{w}\right).
+$$
+The constant is uniform in the prefix, fiber and choice of
+the decision table, with the number of observables fixed.
+In particular the advantage tends to zero when
+$w/(\sqrt p\log r)$ tends to infinity. This is an asymptotic
+restriction. The implicit constant need not be small on the
+finite examples below.
+
+#### Incidence curves for the moments
+
+For a fixed prefix and candidate, the lines as functions of
+$P$ join $-P$ to $V-P$ for a constant $V\in H$.
+Here $V$ is the factor after undoing the cofactor. Choosing
+its partner gives the same line, since the third point is
+$2P-V$. Use the tangent when $V=O$. These maps have bounded
+degree even when the integer representing the prefix is large.
+
+Count active markings $A$ over $\mathbb F_{p^4}$ satisfying
+the two line conditions. Use restriction of scalars to the
+prime field. In a field basis the automorphism $\sigma$
+of the quartic algebra is a **linear** coordinate map. Impose
+$\sigma^2 A=A+T$ and put $X=-A-P$. In the translated quotient
+use $Q=I(X)-B_0$ and $R=\sigma Q$. Require $Q\ne R$ and
+the two collinearities of the residual intersection argument,
+one for $Q,R$ and one for $-Q-J,-R-J$ with $J=2I(P)$.
+All equations and open conditions have bounded degree in a
+fixed number of coordinates. This construction uses the linear
+automorphism of the quartic algebra, so the degree does not
+grow like the degree of a Frobenius morphism.
+
+For rational $P\in H$ other than $O$, the number of rational
+points of this incidence fiber is four times the joint count.
+The two conjugate orders and the two lifts of the first point
+account for the factor four. Geometrically the quartic algebra
+splits into four slots permuted cyclically by $\sigma$. The
+active equation determines the last two slots from the first
+two. The first two map to $Q,R$ with at most four choices of
+lifts. Away from the diagonal the two residual correspondences
+have at most six ordered intersections as above.
+
+This finiteness holds over a nonempty open subset of the
+parameter curve $E$. Indeed, away from boundedly many $P$
+the forced triples contain no three-torsion point, no two
+points differ by $T$, and $3J\ne O$. For the two points
+$-P,V-P$ the difference is the constant $V\ne T$, and the
+other differences involve $[3]P$. These exclusions ensure
+outer projections and the same monodromy argument as for the
+subgroup lines. For the exceptional parameters we may simply
+remove their contributions using the bounded subgroup counts.
+
+Every bounded function of $C$ is a linear combination of
+monomials with each exponent at most two, by interpolation
+at $0,1,2$ separately. Coefficients are bounded uniformly for
+functions in $[0,1]$. Each nonconstant moment is a rational
+point count divided by a power of four, using the fiber
+product of at most six copies of these incidence curves over
+the same parameter $P$. Repetitions of markings are allowed
+in this product. By bounded degree and dimension, Bézout
+bounds the number and degrees of components and the degrees
+of their maps to $E$. After reducing and normalizing the
+curves, the genera and the number of omitted or identified
+points are bounded as well, for example by projection to
+plane curves of bounded degree. Components permuted
+nontrivially by Frobenius contribute rational points only at
+their intersections, another bounded error.
+
+#### Character sums and intervals
+
+For any nontrivial character of $H$ and any such normalized
+component $\phi:Y\to E$ defined over the prime field, expand
+the character extended by zero off $H$ as the average of
+its $h$ character extensions to $E(\mathbb F_p)$. Each
+extension has order divisible by $r$. The Lang isogeny
+$\mathrm{Fr}-1$ gives the associated unramified rank-one
+character sheaf on $E$, using the character or its inverse
+according to the Frobenius convention. Its geometric order
+equals the order of the character because this isogeny has
+geometrically connected source and deck group $E(\mathbb F_p)$.
+
+For sufficiently large $r$, the pullback to $Y$ remains
+geometrically nontrivial. Otherwise $\phi$ would lift over
+the algebraic closure to the cyclic cover obtained by
+quotienting the Lang isogeny by the character kernel. Its
+degree, at least $r$, would divide the bounded degree of
+$\phi$. The Weil bound for an unramified nontrivial finite
+character on a smooth projective curve now bounds the
+complete sum by $(2g_Y-2)\sqrt p$ in absolute value.
+Equivalently, the degree-zero and degree-two cohomology
+vanish, the first has dimension $2g_Y-2$ by the unramified
+Euler characteristic formula, and its eigenvalues have
+weight one by the Riemann hypothesis for curves applied to
+the finite étale cover. Restoring the bounded exceptional
+sets costs $O(1)$.
+
+Thus for any table $D:\{0,1,2\}^3\to[0,1]$, each nonzero
+discrete Fourier coefficient of $D(C(k))$, in unnormalized
+sum convention, is $O(\sqrt p)$. Indeed $k\mapsto P_k$
+identifies the cyclic parameter group with $H$. The constant
+monomial has zero complete nontrivial sum. For a consecutive
+interval $I$ modulo $r$, the geometric-series bound on its
+Fourier coefficients gives total absolute mass $O(r\log r)$.
+Fourier inversion gives
+$$
+\sum_{k\in I}D(C(k))=
+\frac{|I|}{r}\sum_{k\bmod r}D(C(k))+O(\sqrt p\log r).
+$$
+Apply this to the three probabilities of choosing each digit
+on its own interval. Their pointwise sum is one, yielding
+the stated success bound. This also bounds an optimally
+chosen table on the full intervals. It does not cover
+arbitrary coordinates of recovered witnesses, an unbounded
+number of queries, or short suffix intervals.
+
+#### Adaptive count-only queries
+
+The constants give a further restriction on a narrow
+decision-tree model. At each node choose any two fixed
+subgroup factors $V_1,V_2$ as above and receive just their
+joint count at the hidden $P_k$. The choices may depend on
+previous counts, the public curve, prefix and length. The
+tree has no other access to $P_k$. With $q$ queries, the
+absolute advantage over one third is bounded by
+$
+O\!\left(C^q\sqrt p\log r/w\right)
+$
+for an absolute $C>1$ with the cofactor bound fixed.
+
+To see the dependence on depth, fix a leaf. Its path fixes
+the factors in all queries. Use the degree-two indicator
+for each specified answer on $\{0,1,2\}$. The product
+expansion has total absolute coefficient sum at most a
+constant to the power $q$ and uses at most $2q$ incidence
+copies per term. Each copy needs a constant number of
+affine charts, variables and bounded-degree equations.
+One can partition into disjoint charts and encode a
+nonvanishing condition by adjoining its inverse. The
+number of chart choices and the total degree bound from
+Bézout are both at most exponential in $q$. The genus and
+singularity bounds from plane projection are quadratic
+in degree, hence still at most exponential. The union of
+excluded parameter sets has size $O(q)$, and all subgroup
+counts on that set are bounded by two per query.
+The Lang-cover argument applies when $r$ exceeds the
+projection degrees. Otherwise increasing $C$ makes the
+claimed bound trivial since $w\le r$. Sum the path bounds
+over at most $3^q$ leaves, absorbing this factor into $C$.
+Randomized trees follow by conditioning on their coins.
+
+For $w\ge p^{1/2+\epsilon}$ with fixed $\epsilon>0$,
+constant advantage in this model therefore requires
+$\Omega_\epsilon(\log p)$ queries. This leaves logarithmic
+depth possible. The result gives no square-root lower bound
+and does not restrict a selector that examines the returned
+markings or chooses factors directly from target coordinates.
+
+#### Complete second-digit controls
+
+Use the eight matched fibers, both leading signs and the
+two largest lengths $L$ with $3^L\le r$. At each sign and
+length take every scalar with that leading digit and length,
+including anchors. Each next-digit interval has width
+$w=3^{L-2}$. Hold out offsets divisible by three within
+each interval. For each of the 27 tuples, learn the most
+frequent label on the remaining inputs of that fiber, length
+and sign. Ties split credit equally, including unseen tuples.
+The optimistic column uses **all** labels for both fitting
+and scoring. The other two columns use the held-out inputs.
+
+| Width | All inputs | Held out | Optimistic | Largest count | Trained table |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 81 | 3,888 | 1,296 | 43.13% | 35.78% | 34.39% |
+| 243 | 11,664 | 3,888 | 38.97% | 32.63% | 32.94% |
+
+For width 243 the fitted rule beats one third on four of
+eight fibers after pooling the signs. The prespecified
+consistency test fails. Width 81 favored largest count on
+seven fibers with one tie, which did not persist at the
+larger width. These are exact descriptive scores on
+deterministic blocks. The runs checked 15,552 first lines,
+46,656 sections and 11,515 marking representatives with
+both forward splits. The construction of all three choices
+uses the supplied leading sign, while the synthetic labels
+are used to define and score the blocks. No target-rank
+gain follows from these results.

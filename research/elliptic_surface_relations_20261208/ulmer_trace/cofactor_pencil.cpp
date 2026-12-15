@@ -1543,12 +1543,97 @@ public:
                   << ' ' << blind_numerator << '\n';
     }
 
-    static void verify_joint(const Curve& curve, const Point& P, int u, int h,
+    // Complete second-digit blocks. The classifier only sees the
+    // three ordered pair counts, the leading sign, length and fiber.
+    static void interval_counts(Curve curve, const Point& G, int u, int r, int h) {
+        curve.f.use_tower_arithmetic();
+        const auto quotient = quotient_model(curve);
+        const Point image = quotient_image(curve,G);
+        const Point generator = curve.mul(G,h);
+        const int inverse_h = inverse(h,r), third = inverse(3,r);
+        int largest = 0, span = 1;
+        while (span <= r/3) {
+            span *= 3;
+            ++largest;
+        }
+        assert(largest >= 4);
+        using Triple = std::array<int,3>;
+        const auto credit = [](const Triple& choices, const Triple& held) {
+            const int best = *std::max_element(choices.begin(),choices.end());
+            const int unit = 6/std::count(choices.begin(),choices.end(),best);
+            int score = 0;
+            for (int i = 0; i < 3; ++i)
+                if (choices[i] == best) score += unit*held[i];
+            return score;
+        };
+        for (int length : {largest-1,largest}) for (int sign : {-1,1}) {
+            const int width = span/(length == largest ? 9 : 27);
+            const int start = 1+sign*3*width-(3*width-1)/2;
+            const Point prefix = sign > 0 ? generator : curve.neg(generator);
+            std::array<Triple,27> train{}, held{};
+            InterpolationWork work;
+            for (int j = 0; j < 3; ++j) {
+                const int digit = j-1;
+                for (int q = 0; q < width; ++q) {
+                    const int k = mod(start+j*width+q,r);
+                    const auto digits = prefix_digits(k,r);
+                    assert(k && int(digits.size()) == length && digits.back() == sign);
+                    assert(digits[length-2] == digit);
+                    const Point P = curve.mul(G,mod(1LL*k*third,r));
+                    const Point J = quotient_image(curve,curve.add(P,P));
+                    const Line first = forced_line(curve,P,prefix,inverse_h);
+                    const JointInterpolation section(curve,quotient,image,J,first,work);
+                    int code = 0;
+                    for (int d = -1; d <= 1; ++d) {
+                        const Point candidate = curve.mul(generator,mod(3*sign+d,r));
+                        const Line second = forced_line(curve,P,candidate,inverse_h);
+                        const int pairs = verify_joint(curve,P,u,h,section,first,second,
+                            std::nullopt,&prefix,&candidate);
+                        assert(pairs <= 2);
+                        code = 3*code+pairs;
+                    }
+                    ++(q%3 ? train : held)[code][j];
+                }
+            }
+            const auto row = [&](char kind) {
+                std::cout << kind << ' ' << curve.f.p << ' ' << curve.a4[0] << ' '
+                          << r << ' ' << length << ' ' << sign;
+            };
+            int optimistic = 0, naive = 0, fitted = 0;
+            Triple total_train{}, total_held{};
+            for (int i = 0; i < 27; ++i) {
+                const Triple tuple{i/9,i/3%3,i%3};
+                Triple all{};
+                row('T');
+                for (const auto& block : {tuple,train[i],held[i]})
+                    for (int value : block) std::cout << ' ' << value;
+                std::cout << '\n';
+                for (int j = 0; j < 3; ++j) {
+                    total_train[j] += train[i][j];
+                    total_held[j] += held[i][j];
+                    all[j] = train[i][j]+held[i][j];
+                }
+                optimistic += credit(all,all);
+                naive += credit(tuple,held[i]);
+                fitted += credit(train[i],held[i]);
+            }
+            for (int j = 0; j < 3; ++j)
+                assert(total_train[j] == 2*width/3 && total_held[j] == width/3);
+            assert(work.maps == U(3*width) && work.sections == U(9*width));
+            row('S');
+            std::cout << ' ' << width << ' ' << optimistic << ' ' << naive << ' ' << fitted;
+            work.report();
+            std::cout << '\n';
+        }
+    }
+
+    static int verify_joint(const Curve& curve, const Point& P, int u, int h,
             const JointInterpolation& section, const Line& first, const Line& second,
-            int expected, const Point* prefix = nullptr, const Point* next = nullptr) {
+            std::optional<int> expected, const Point* prefix = nullptr, const Point* next = nullptr) {
         const auto& f = curve.f;
         const auto centers = section.centers(second);
-        if (int(centers.size()) != expected) throw std::logic_error("joint count mismatch");
+        if (expected && int(centers.size()) != *expected)
+            throw std::logic_error("joint count mismatch");
         const Point T{f.of(0),f.of(0),false};
         const auto check = [&](const Line& center, const Line& line, const Point* factor) {
             assert(incident(f,center,line));
@@ -1569,6 +1654,7 @@ public:
             check(pencil_center(f,X,curve.add(X,T)),first,prefix);
             check(pencil_center(f,other,curve.add(other,T)),second,next);
         }
+        return int(centers.size());
     }
 
     static void joint_control(Curve curve, const Point& G, const Point& T,
@@ -3412,6 +3498,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     const bool support = argc == 2 && std::string(argv[1]) == "seed-support";
+    const bool intervals = argc == 2 && std::string(argv[1]) == "embedding-intervals";
     const bool small_section = argc == 2 && std::string(argv[1]) == "joint-section";
     const bool matched_section = argc == 2 && std::string(argv[1]) == "embedding-joint-section";
     const bool joint_control = small_section || (argc == 2 && std::string(argv[1]) == "joint-centers");
@@ -3428,7 +3515,7 @@ int main(int argc, char** argv) {
     const bool paired = argc == 2 && std::string(argv[1]) == "embedding-paired-rank";
     const bool seed_cost = paired || active_center || quotient_center || fixed_center || fixed_quotient
         || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
-    const bool embedding_recursive = count_digits || prescribed || embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
+    const bool embedding_recursive = intervals || count_digits || prescribed || embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
         || (argc == 2 && std::string(argv[1]) == "embedding-recursive");
     const bool recursive = embedding_recursive || recentered_audit || bank_closure || bank_growth
         || (argc == 2 && std::string(argv[1]) == "recursive");
@@ -3437,7 +3524,7 @@ int main(int argc, char** argv) {
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
     if (argc != 1 && !joint_control && !count_control && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|center-count|embedding-center-count|embedding-center-holdout|joint-centers|embedding-joint-centers|joint-section|embedding-joint-section|kummer-lifts]\n";
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|center-count|embedding-center-count|embedding-center-holdout|joint-centers|embedding-joint-centers|joint-section|embedding-joint-section|embedding-intervals|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -3474,6 +3561,10 @@ int main(int argc, char** argv) {
             assert(power == 1 && actual_degree == degree && h == 8);
             assert((arm == 0 && degree == 4) || (arm == 1 && degree >= 64));
             std::mt19937_64 paired_marking(20261208+pair);
+            if (intervals) {
+                SeedCostReplay::interval_counts(curve,G,u,r,h);
+                continue;
+            }
             if (count_digits) {
                 SeedCostReplay::center_counts(curve,G,u,r,h,holdout,joint_digits,matched_section);
                 continue;
