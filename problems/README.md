@@ -11,6 +11,7 @@ Keep resolved and superseded records in the index.
 
 | Problem | Status | What it blocks | What would unblock it |
 | --- | --- | --- | --- |
+| [Decomposition engine at the 2/5 balance: m=4 oracle is 3SUM-Indexing's open adaptive region](decomposition-engine-3sum-indexing-window.md) | open | pinned fast-decomposition-engine goal, rounds 1-3; round 3 verified the conditional map and closed PR #7867 Lead D | a sumset-membership structure at (S = r^(2/5), T = polylog) refuting ST = Ω~(n²) on sumset inputs, or an adaptive T ≥ n^c lower bound at S = O(n) |
 | [H115 r=5 random-line control cardinality](h115-r5-random-line-control-cardinality.md) | open; frozen run censored | complete H115 candidate/control panel, decoder, mutations and any scientific conclusion | separately frozen feasible control law with per-row preflight; complete independent verification and replay |
 | [P-192 carrier-to-walk evidence gap](p192-carrier-claim-evidence.md) | open | cheap canonicalization, quotient-walk and CM interpretation | independent evidence for the missing implications and applicable complete cost boundary; local prototype remains unqualified |
 | [Historical IC leaderboard tolerances](ic-leaderboard-historical-tolerances.md) | open | full unmodified leaderboard regeneration observed during PR5070 | reconciled exact historical headlines under the current tolerance contract, independent evidence and unchanged generator |

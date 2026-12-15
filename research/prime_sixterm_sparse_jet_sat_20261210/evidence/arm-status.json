@@ -1,0 +1,22 @@
+{
+  "schema": "prime.sixterm-sparse-jet-arm-status/v1",
+  "corpus_size": 12,
+  "advanced_arms": 0,
+  "heldout_opened": false,
+  "arms": [
+    {"encoding":"support-mask","sum":"balanced","backend":"qfff-gb","status":"reject-supercubic-complete","stop_size":20,"evidence":"development/mask-balanced-gb.json"},
+    {"encoding":"support-mask","sum":"left-fold","backend":"qfff-gb","status":"reject-supercubic-complete","stop_size":20,"evidence":"development/mask-left-gb.json"},
+    {"encoding":"support-mask","sum":"balanced","backend":"qfff-split","status":"reject-timeout","stop_size":20,"evidence":"development/mask-balanced-split.json"},
+    {"encoding":"support-mask","sum":"left-fold","backend":"qfff-split","status":"reject-timeout","stop_size":20,"evidence":"development/mask-left-split.json"},
+    {"encoding":"ordered-selectors","sum":"balanced","backend":"qfff-gb","status":"reject-timeout","stop_size":12,"evidence":"development/ordered-balanced-gb-b12-positive.json"},
+    {"encoding":"ordered-selectors","sum":"left-fold","backend":"qfff-gb","status":"reject-timeout","stop_size":12,"evidence":"development/ordered-left-gb-b12-positive.json"},
+    {"encoding":"ordered-selectors","sum":"balanced","backend":"qfff-split","status":"reject-tiny-timeout","stop_size":8,"evidence":"controls/f31-two-output-ordered-balanced-split.json"},
+    {"encoding":"ordered-selectors","sum":"left-fold","backend":"qfff-split","status":"reject-tiny-timeout","stop_size":8,"evidence":"controls/f31-two-output-ordered-left-split.json"},
+    {"encoding":"support-mask","sum":"balanced","backend":"qfbv-mersenne-cadical","status":"reject-timeout","stop_size":8,"evidence":"controls/prime31-b8-positive-mask-balanced-qfbv.json"},
+    {"encoding":"support-mask","sum":"left-fold","backend":"qfbv-mersenne-cadical","status":"reject-timeout","stop_size":8,"evidence":"controls/prime31-b8-positive-mask-left-qfbv.json"},
+    {"encoding":"ordered-selectors","sum":"balanced","backend":"qfbv-mersenne-cadical","status":"reject-timeout","stop_size":8,"evidence":"controls/prime31-b8-positive-ordered-balanced-qfbv.json"},
+    {"encoding":"ordered-selectors","sum":"left-fold","backend":"qfbv-mersenne-cadical","status":"reject-timeout","stop_size":8,"evidence":"controls/prime31-b8-positive-ordered-left-qfbv.json"}
+  ],
+  "verdict": "KILL_SIXTERM_SPARSE_JET_LOCATOR",
+  "pcc": "unverified"
+}
