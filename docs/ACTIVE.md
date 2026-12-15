@@ -60,6 +60,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Strengthen the P-61 Dickson seven-sum coverage proof and count distinct relation rows after cancellation (Codex, completed 2026-12-15, branch research/p61-coverage-degree-20261215, PR #8355, follow-up to #5289). The exact seven-sum query and cold solve remain open. [pcc:unverified]
+- [x] Restore the CM19 cubic transfer reports and reconcile queue #3904 (Codex, started 2026-12-15, branch lane/chained-cubic-report-20261215, PR #8348)
 - [x] Execute all six frozen Amadori-style lead protocols L1–L6 (`research/prime_field_amadori_leads_20261214/experiments/`) exactly as written at their toy sizes and record prediction vs outcome per lead in `research/prime_field_amadori_leads_run_20261214/REPORT.md` (OpenCode, started 2026-12-14, completed 2026-12-15, branch `opencode/amadori-six-leads-run-20261214`, PR #8328; L1 and L4 confirm, L3 weakens, L6 mixed, L2 not established (instrument defect), L5 not runnable (source gate); all toy-scale [pcc:unverified])
 - [x] Relocate prime-field certificate replay studies (#133-#187) from `isogeny-labs/isogeny-labs` website repo into `research/prime_field_certificate_replay_20261211/` (OpenCode, started and completed 2026-12-14, branch opencode/relocate-cert-replay-20261214; 63 files preserved verbatim as historical Python/C evidence) [pcc:unverified]
 - [x] Guard artifact control files against symbolic links before push side effects (Codex, started and completed 2026-12-13, branch codex/crypto-artifact-symlink-guard-20261213, PR #8057)
@@ -367,6 +368,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Check minimum factor counts across the rational K3 bases (Codex, started 2026-12-11, branch codex/k3-all-fibres-20261211, PR #7842)
 
 - [x] Prime-order recovery controls and source-pinned auxiliary RR5 payload (Codex, started 2026-12-11, branch lane/smooth-p-plus-one-recovery-20261211, PR #7840). Software component qualified; full-cost solver comparison remains open.
+- [x] Count all parities of ordinary two-prime genus-three sign orbits (Codex, started 2026-12-11, branch lane/quartic-parity, PR #7854)
 - [x] Count the full two-prime Weil region and dyadic blocks (Codex, started 2026-12-11, branch lane/quartic-weil-body, PR #7853)
 - [x] Certify minimum heights and covering on all eight K3 fibres (Codex, started 2026-12-11, branch codex/k3-covering-heights-20261211, PR #7838)
 - [x] Certify the eight K3 height profiles and two-factor criterion (Codex, started 2026-12-11, branch codex/k3-height-panel-20261211, PR #7832)
