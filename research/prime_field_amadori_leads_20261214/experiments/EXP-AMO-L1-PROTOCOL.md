@@ -139,3 +139,7 @@ limits and the APS/PKM algebraic-oracle atlas boundary remain context. This
 protocol tests only the anchored mechanism and this factor-base sizing; no
 assertion about all `m` or multi-anchor variants, no exponent or security
 claim. All predictions and thresholds are `[pcc:unverified]`.
+
+## Run record (2026-12-14)
+
+Stage 1 toy parity executed locally in standalone Rust; parity 0 failures across 9 anchored + 9 standard cases, all 5 controls pass, planted `B+1=0` retained. Ladder/rho and stage2 not run. Full source, raw JSON and caveats: [run_20261214/L1/RESULTS.md](run_20261214/L1/RESULTS.md) and [RUN_REPORT.md](run_20261214/RUN_REPORT.md). All results `[pcc:unverified]`.
