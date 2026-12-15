@@ -123,14 +123,24 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Replace the accepted positive-recovery theorem's abstract per-row `run`/`point` success and infinity-bit premises with the checked physically loaded accepted-point query execution theorem; expose all concrete memory, encoding, representation, payload, and schedule hypotheses, preserve the existing recovery conclusion, and do not claim unconditional subexponential ECDLP (Codex, started and completed 2026-12-13, branch `codex/loaded-positive-recovery-20261213`, PR #8113; focused build 9,804 jobs, tracked-inventory proof gate `PASS 3157 thm 0 trusted`) [pcc:unverified]
 - [x] PCC validation and verification across the lab repositories (crypto, cryptanalysis, crypto-autoresearcher): run the pcc-gate steps locally on fresh main clones and report canary, ledger, verify-all, standings, keyring and signing state — done 2026-12-12, PR #8033: canary 70/70 and chain intact in crypto and cryptanalysis, no signed verdict in any ledger, 78 pin-mismatched claims, crypto-autoresearcher blocked on vault ciphertext (Claude Code, started 2026-12-12, branch claude/pcc-lab-verification-20261212, docs/audits/pcc-lab-verification-20261212.md); all numbers [pcc:unverified]
 - [x] Record and verify the post-merge autonomy episode and lessons outcome for accepted positive-recovery PR #7821, including the full proof gate, low-disk recovery, current-main parity merge, hosted checks, and exact merged-head evidence (Codex, started and completed 2026-12-13, branch `codex/accepted-positive-recovery-custody-20261213`, PR #8110; episode `E-efe5080eb585`, outcome `O-958db1653fe5`; both ledgers verify with zero errors against current main) [pcc:unverified]
-- [ ] Derive and test an isomorphism-compatible chiral observable for the
+- [x] Derive and test an isomorphism-compatible chiral observable for the
   target-tethered cyclic-cubic Miller covers, with its twist-relabeling and
   target-negation action fixed before labels; require a fresh coordinate-only
   structural panel, controls, exact cost accounting, independent verification
   and a scoped Lean proof (Codex, started 2026-12-13, branch
   `research/h126-chiral-cubic-twist-20261213`, gateway PR #8096 merged;
   continued 2026-12-15 on branch
-  `research/h127-h126-normalization-panel-20261215`, draft PR #8331).
+  `research/h127-h126-normalization-panel-20261215`, merged PR #8331; the sole
+  H127 workflow stopped before scientific execution as recorded in PR #8365).
+  [pcc:unverified]
+- [x] Record the sole H127 H126 fresh-panel workflow's exact pre-execution
+  OIDC failure, retained artifact custody, zero scientific outcomes and
+  private-ledger disposition without rerun or refit (Codex automation,
+  started 2026-12-15, branch
+  `research/h127-h126-custody-result-20261215`, PR #8365). Run
+  `49493453989` retained an exact build and OIDC receipt but failed AWS role
+  assumption before checkpoint, image, Kubernetes, producer, verifier,
+  controls, mutations, counters or per-curve outcomes; no rerun or refit.
   [pcc:unverified]
 - [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
