@@ -3658,3 +3658,94 @@ both forward splits. The construction of all three choices
 uses the supplied leading sign, while the synthetic labels
 are used to define and score the blocks. No target-rank
 gain follows from these results.
+
+### Prescribing the trace and a single split
+
+The section parameter $U$ has a direct interpretation. For
+an active marking put $X=-A-P$ as before. Since $B_0$ has
+order two,
+$$
+B=-I(X)-I(\pi X)=I(A+\pi A)+2I(P).
+$$
+Hence $U=B-J=I(A+\pi A)$ is rational and the dual isogeny
+satisfies $\widehat I(U)=2(A+\pi A)=\operatorname{Tr} A$.
+Although $A+\pi A$ is generally defined over the quadratic
+extension, Frobenius translates it by $T$.
+
+On the matched fibers $\#E(\mathbb F_p)=8r$ with $r$ odd
+prime. Take $h=8$. Fix a coefficient $c$ and request
+$[h]\operatorname{Tr} A=[ch]P$. Division by two on
+$\langle P\rangle$ makes the candidates exactly
+$$
+U=[c/2]I(P)+U_0,
+$$
+where $U_0$ runs over the nonimage points of the rational
+cofactor subgroup on $E'$. Indeed the dual is injective
+on the order-$r$ subgroup, and $[h]$ kills the cofactor.
+The order-$r$ component is always in the isogeny image,
+and the full rational image has index two. There are
+therefore four possible offsets. To get them, find a
+rational point of $E'$ with nonsquare abscissa and multiply
+by $r$. This preserves nonimage status. Add the four
+rational two-torsion points, all in the image since the
+nonzero abscissae are $(u\pm1)^2$ and the point $(0,0)$
+also lifts.
+
+The first split uses the projected unit $[h]G$ and its
+partner in the target $[3h]P$. For each offset compute
+$B=U+J$ and undo translation by $B_0$. Intersect the
+resulting chord with the prescribed line and try the active
+inverse. A successful lift is checked against the trace,
+the Ulmer parametrization and the entire first split.
+Use the opposite marking sign to generate an unprescribed
+second split if possible. No earlier scalar digits are
+supplied. The first split can be formed by subtraction and
+stays in the bank even when all inversions fail.
+
+#### Rank on the matched inputs
+
+Use the same 1,018 non-anchor inputs as the paired replay.
+Compare $c=3$ for the target trace, $c=0$ for zero projected
+trace and $c=-4$ to hold $B=U_0$ fixed as $P$ varies.
+Pool the unit seed and all successful opposite splits at
+each input, with the earlier signed completion policy.
+For each of eight controls, retain the unit and replace
+each opposite split by a uniform subgroup factor and the
+complement in the same target. Grade single seeds by the
+exact support test and pools by signed elimination.
+
+| $c$ | Active lifts | Opposite splits | Inputs with a split | Any single | Pool | Pool only |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 2,062 | 1,018 | 698 | 154 | 213 | 59 |
+| 0 | 2,055 | 1,010 | 697 | 167 | 216 | 49 |
+| −4 | 2,020 | 1,025 | 688 | 162 | 223 | 61 |
+
+The direct unit alone gave target rank on 126 inputs.
+The last column above excludes success by *any* individual
+seed. Its matched replacement counts were
+
+| $c$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Fibers above control mean |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 56 | 72 | 52 | 57 | 56 | 58 | 75 | 54 | 3 |
+| 0 | 69 | 49 | 68 | 66 | 54 | 57 | 56 | 46 | 1 |
+| −4 | 50 | 53 | 62 | 58 | 72 | 65 | 60 | 72 | 3 |
+
+The target-trace arm missed both registered criteria.
+Pooling can add rank, but the observed gains also occur
+with ordinary point splits. Trace conditioning here supplies
+a way to choose rows without evidence of a surface-specific
+rank advantage.
+
+#### Work boundary
+
+Setup tested 47 abscissae and requested 21 square roots
+across the eight fibers, plus one cofactor projection by
+$r$ and the torsion shifts per fiber. Each arm used 4,072
+inverse attempts. Every lift led to two forward projections.
+The three arms and eight replacements per arm made 27,486
+pool calls in total. Separately, the test harness enumerated
+10,266,472 first-line rational quotient candidates to check
+each positive and negative admission. The reference scan,
+full subgroup table and scalar labels serve the controls
+and grading. The experiment does not time field setup,
+rank completion or fallback against a generic method.

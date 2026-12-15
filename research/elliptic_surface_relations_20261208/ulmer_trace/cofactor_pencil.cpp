@@ -1543,6 +1543,169 @@ public:
                   << ' ' << blind_numerator << '\n';
     }
 
+    // Projected trace c[h]P and a first split at the unit.
+    // Only the opposite pencil supplies previously unspecified factors.
+    static void trace_split(Curve curve, const Point& G, const Point& T, int u, int r, int h) {
+        curve.f.use_tower_arithmetic();
+        const auto& f = curve.f;
+        const auto quotient = quotient_model(curve);
+        assert(h == 8 && r%2);
+        const auto [radius,spread] = anchor_bounds(r);
+        const auto known = support_anchors(r,radius,spread);
+        const SeedSupport support(r,known,spread);
+        const Point generator = curve.mul(G,h);
+        Anchors anchors;
+        std::vector<Point> points(r);
+        std::map<Point,int> index;
+        for (int i = 0; i < r; ++i) {
+            if (i) points[i] = curve.add(points[i-1],generator);
+            assert(index.emplace(points[i],i).second);
+            if (known.count(i)) anchors.emplace(points[i],i);
+        }
+        const PointBankClosure bank(curve,anchors,generator,points[spread],r,false);
+
+        // One nonimage cofactor point and all four rational two-torsion
+        // shifts exhaust the nonimage half of the order-eight cofactor.
+        Work setup;
+        int probes = 0;
+        Point base;
+        for (int x = 1; x < f.p; ++x) {
+            ++probes;
+            if (f.pow(f.of(x),(f.p-1)/2) != f.of(-1)) continue;
+            const int rhs = f.pm(x,f.m(f.pm(x,x+quotient.a2[0])+quotient.a4[0]));
+            const auto y = prime_root(f,rhs,setup);
+            if (!y) continue;
+            base = quotient.mul({f.of(x),f.of(*y),false},r);
+            break;
+        }
+        std::set<Point> offsets{base};
+        for (int x : {0,f.pm(u+1,u+1),f.pm(u-1,u-1)}) {
+            const Point torsion{f.of(x),f.of(0),false};
+            assert(quotient.on(torsion));
+            offsets.insert(quotient.add(base,torsion));
+        }
+        assert(offsets.size() == 4);
+        for (const auto& offset : offsets) {
+            assert(!offset.infinity && quotient.mul(offset,h).infinity);
+            assert(f.pow(offset.x,(f.p-1)/2) == f.of(-1));
+        }
+
+        struct Arm {
+            U attempts = 0, lifts = 0, splits = 0, seeded = 0;
+            PairCounts actual;
+            std::array<PairCounts,8> controls{};
+        };
+        std::array<Arm,3> arms{};
+        const std::array<int,3> coefficients{3,0,-4};
+        std::mt19937_64 rng(20261215+65536ULL*f.p+curve.a4[0]);
+        std::uniform_int_distribution<int> draw(0,r-1);
+        const int inverse_h = inverse(h,r), half = inverse(2,r);
+        ActiveCenterCount scan(curve,h*r);
+        U targets = 0, direct = 0;
+        Point P;
+        for (int scalar = 1; scalar < r; ++scalar) {
+            P = curve.add(P,G);
+            if (!bank.selected(scalar) || anchors.count(points[scalar])) continue;
+            ++targets;
+            const int k = mod(3LL*scalar,r);
+            const Point target = curve.mul(P,3*h), S = curve.neg(P);
+            const Seed unit{Point{},generator,curve.add(target,curve.neg(generator))};
+            const Line first = forced_line(curve,P,generator,inverse_h);
+            const Point image = quotient_image(curve,P), J = quotient.add(image,image);
+            // Reference only. The conjugate sum cancels both copies
+            // of B_0. Never use the scan to select an offset or seed.
+            std::vector<Point> reference;
+            scan.count(first,nullptr,&reference);
+            std::set<Point> thirds;
+            for (const auto& point : reference) {
+                const Point third = quotient.neg(quotient.add(point,quotient.fr(point)));
+                if (!thirds.insert(third).second)
+                    throw std::logic_error("repeated first-line third point");
+            }
+            const bool baseline = support.accepts(k,1);
+            direct += baseline;
+            const auto grade = [&](const std::vector<Seed>& seeds, PairCounts& tally) {
+                bool single = false;
+                for (const auto& seed : seeds) {
+                    assert(curve.add(seed[1],seed[2]) == target);
+                    single |= support.accepts(k,index.at(seed[1]));
+                }
+                const auto result = complete_pool(bank,seeds,k);
+                assert(!result || *result == k);
+                assert(!single || result);
+                assert(seeds.size() != 1 || result.has_value() == baseline);
+                tally.single_union += single;
+                tally.pooled += result.has_value();
+            };
+            for (int i = 0; i < 3; ++i) {
+                const int c = coefficients[i];
+                auto& arm = arms[i];
+                const Point shift = quotient.mul(image,mod(1LL*c*half,r));
+                std::vector<Seed> seeds{unit};
+                for (const auto& offset : offsets) {
+                    ++arm.attempts;
+                    const Point U0 = quotient.add(offset,shift);
+                    const Point B = quotient.add(U0,J);
+                    assert(c != -4 || B == offset);
+                    // Undo B_0 in the plane embedding and intersect its
+                    // chord with the prescribed first line.
+                    const Point D = quotient.add(B,T);
+                    assert(!D.infinity && D.x != F{});
+                    const Projective chord{f.of(2*curve.a4[0]),f.sub(curve.a2,D.x),
+                                           f.mul(D.y,f.inv(D.x))};
+                    const Projective line{f.of(first[0]),f.of(first[1]),f.of(first[2])};
+                    const Line center = rational_projective(f,cross(f,line,chord));
+                    const auto X = invert_active_center(curve,center);
+                    if (X.has_value() != (thirds.count(B) == 1))
+                        throw std::logic_error("trace-conditioned incidence disagrees");
+                    if (!X) continue;
+                    ++arm.lifts;
+                    const Point A = curve.neg(curve.add(*X,P));
+                    assert(curve.fr(curve.fr(A)) == curve.add(A,T));
+                    assert(quotient_image(curve,curve.add(A,curve.fr(A))) == U0);
+                    assert(curve.mul(trace(curve,A),h) == curve.mul(P,h*mod(c,r)));
+                    const F z = f.mul(A.x,f.inv(f.of(u)));
+                    const int d = f.p*f.p+1;
+                    assert(f.pow(z,d) == f.of(1));
+                    const Point mark = ulmer(f,u,d,z);
+                    assert(mark == A || curve.neg(mark) == A);
+                    const auto check = split_seed(curve,center,P,S,h).value();
+                    assert(check[1] == generator || check[2] == generator);
+                    assert(curve.add(check[1],check[2]) == target);
+                    const Point other = curve.add(A,S);
+                    const Line second = pencil_center(f,other,curve.add(other,T));
+                    if (auto seed = split_seed(curve,second,P,S,h)) {
+                        ++arm.splits;
+                        seeds.push_back(*seed);
+                    }
+                }
+                arm.seeded += seeds.size() > 1;
+                grade(seeds,arm.actual);
+                for (auto& control : arm.controls) {
+                    std::vector<Seed> random{unit};
+                    for (std::size_t j = 1; j < seeds.size(); ++j) {
+                        const Point factor = points[draw(rng)];
+                        random.push_back({Point{},factor,curve.add(target,curve.neg(factor))});
+                    }
+                    grade(random,control);
+                }
+            }
+        }
+        for (int i = 0; i < 3; ++i) {
+            const auto& arm = arms[i];
+            std::cout << f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << coefficients[i]
+                      << ' ' << probes << ' ' << setup.square_roots << ' ' << targets
+                      << ' ' << direct << ' ' << arm.attempts << ' ' << arm.lifts
+                      << ' ' << arm.splits << ' ' << arm.seeded;
+            const auto report = [](const PairCounts& item) {
+                std::cout << ' ' << item.single_union << ' ' << item.pooled;
+            };
+            report(arm.actual);
+            for (const auto& control : arm.controls) report(control);
+            std::cout << '\n';
+        }
+    }
+
     // Complete second-digit blocks. The classifier only sees the
     // three ordered pair counts, the leading sign, length and fiber.
     static void interval_counts(Curve curve, const Point& G, int u, int r, int h) {
@@ -3498,6 +3661,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     const bool support = argc == 2 && std::string(argv[1]) == "seed-support";
+    const bool trace_split = argc == 2 && std::string(argv[1]) == "embedding-trace-split";
     const bool intervals = argc == 2 && std::string(argv[1]) == "embedding-intervals";
     const bool small_section = argc == 2 && std::string(argv[1]) == "joint-section";
     const bool matched_section = argc == 2 && std::string(argv[1]) == "embedding-joint-section";
@@ -3515,7 +3679,7 @@ int main(int argc, char** argv) {
     const bool paired = argc == 2 && std::string(argv[1]) == "embedding-paired-rank";
     const bool seed_cost = paired || active_center || quotient_center || fixed_center || fixed_quotient
         || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
-    const bool embedding_recursive = intervals || count_digits || prescribed || embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
+    const bool embedding_recursive = trace_split || intervals || count_digits || prescribed || embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
         || (argc == 2 && std::string(argv[1]) == "embedding-recursive");
     const bool recursive = embedding_recursive || recentered_audit || bank_closure || bank_growth
         || (argc == 2 && std::string(argv[1]) == "recursive");
@@ -3524,7 +3688,7 @@ int main(int argc, char** argv) {
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
     if (argc != 1 && !joint_control && !count_control && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|center-count|embedding-center-count|embedding-center-holdout|joint-centers|embedding-joint-centers|joint-section|embedding-joint-section|embedding-intervals|kummer-lifts]\n";
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|center-count|embedding-center-count|embedding-center-holdout|joint-centers|embedding-joint-centers|joint-section|embedding-joint-section|embedding-intervals|embedding-trace-split|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -3561,6 +3725,10 @@ int main(int argc, char** argv) {
             assert(power == 1 && actual_degree == degree && h == 8);
             assert((arm == 0 && degree == 4) || (arm == 1 && degree >= 64));
             std::mt19937_64 paired_marking(20261208+pair);
+            if (trace_split) {
+                SeedCostReplay::trace_split(curve,G,T,u,r,h);
+                continue;
+            }
             if (intervals) {
                 SeedCostReplay::interval_counts(curve,G,u,r,h);
                 continue;

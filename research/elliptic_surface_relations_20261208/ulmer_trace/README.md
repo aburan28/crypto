@@ -116,6 +116,8 @@ cmp "$build_dir/joint_section.out" joint_section.expected
 cmp "$build_dir/embedding_joint_section.out" embedding_joint_section.expected
 "$build_dir/cofactor_pencil" embedding-intervals < embedding_panel.tsv > "$build_dir/embedding_intervals.out"
 cmp "$build_dir/embedding_intervals.out" embedding_intervals.expected
+"$build_dir/cofactor_pencil" embedding-trace-split < embedding_panel.tsv > "$build_dir/embedding_trace_split.out"
+cmp "$build_dir/embedding_trace_split.out" embedding_trace_split.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -800,4 +802,46 @@ Aggregate the scores as percentages by length with
 awk '$1=="S" {w[$5]+=$7; a[$5]+=$8; b[$5]+=$9; c[$5]+=$10}
  END {for (i in w) print i,100*a[i]/(18*w[i]),100*b[i]/(6*w[i]),100*c[i]/(6*w[i])}' \
  embedding_intervals.expected | sort -n
+```
+
+The embedding-trace-split mode uses the paired-rank targets and
+the direct unit seed. Each row gives
+
+- prime, parameter, subgroup order and projected trace coefficient,
+- abscissae tested and square roots requested for offset setup,
+  repeated on all three rows for a fiber,
+- inputs and targets with rank from the unit seed alone,
+- total offset attempts, active lifts, opposite splits and inputs
+  with at least one opposite split,
+- targets with rank from any single seed and from the whole pool,
+  then the same two counts for each of eight replacement samples.
+
+All three arms keep the first seed. The controls replace every
+opposite split by a uniform first point and its complement with
+replacement. Draws use one mt19937_64 stream per fiber seeded by
+20261215 + 65536*p + t. Visit the selected input scalars in
+increasing order, coefficients 3, 0 and -4 in that order, then
+replicates and successful opposite splits. Each input has one
+actual and eight replacement pool calls per coefficient.
+The full first-line quotient scan is a separate check on every
+admission. It runs once per input for all three coefficients.
+The trace construction uses no prefix digits.
+
+To sum the pooled-only counts and count fibers above the mean
+of the eight matched controls, run
+
+```sh
+awk '{
+  s=0
+  for(i=16;i<=30;i+=2){s+=$i-$(i-1); a[$4,i]+=$i-$(i-1)}
+  a[$4,14]+=$14-$13
+  wins[$4]+=(8*($14-$13)>s)
+}
+END {
+  for(c in wins){
+    printf "%d %d",c,wins[c]
+    for(i=14;i<=30;i+=2)printf " %d",a[c,i]
+    print ""
+  }
+}' embedding_trace_split.expected | sort -n
 ```
