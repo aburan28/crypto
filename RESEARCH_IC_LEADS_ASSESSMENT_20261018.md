@@ -84,8 +84,22 @@ Companion notes this one builds on: `RESEARCH_IC_LEADS_AND_CONNECTIONS_20261010.
    `m = 3`. T05 (closure as a production engine), T07, T08 are the parts.
 4. **Fix the `S₄` root solve and re-run B2** (T04).
 5. **Prime fields: stop**, apart from invariant-presentation engineering. The
-   falsifier (an `S₅` small-root method at `δ ≈ 1/5` against a reach of `1/80`)
-   is sharp.
+   falsifier (an `S₅` small-root method at `δ ≈ 1/5` against a lattice reach of
+   `δ ≈ 1/313` at feasible dimension) is sharp.
+   *Correction, 2026-12-13.* As written on 2026-10-18 this item gave the reach
+   as `1/80`. That is the asymptotic Jochemsz–May limit at infinite lattice
+   dimension, which the lab's own record calls "an asymptotic formula [that]
+   was never measured"; at dimensions that can actually be reduced (about
+   `5·10³` or less) the `m = 4` determinant bound is `δ ≈ 1/313` (symmetric
+   lattice, level 2, dimension 4845), a shortfall of about **63×**, not 16×
+   (`research/prime_s5_small_root_leads_20261028/README.md` §0 item 1 and the
+   §3 table, `[derived]`; at `m = 3` the feasible bound is `δ ≈ 1/35.5` at
+   dimension 969). The correction makes this kill *stronger*, not weaker: the
+   figure the verdict quoted was 3.9× more favourable to the method than the
+   record supports. The scope of what it kills is a separate question — it is
+   the `S₅` small-root **lattice route** that is closed here, and whether
+   "prime fields: stop" still holds as a programme decision is the owner's
+   call, not this correction's (see workspace#736 `ADVOCATE.md` row 11).
 
 The one place an exponent story could still live is a chain-free formulation at
 `m ≥ 5` on binary curves (floor ≈ `2^48–50`, oracle budget ≈ `2^15` group
@@ -146,7 +160,7 @@ updated in this table as commits land.
 | T13 | divergence report of the 154 shared solver files against `cryptanalysis/suite` | `docs/ic/STACK_DIVERGENCE_20261018.md` | landed (1d3d03988): 154 shared names (52 identical, 29 identical up to import edits, 49 crypto-ahead, 21 both-changed, 3 suite-ahead, all non-IC), 106 crypto-only, 23 suite-only; ports recommended in order: `f4_gf2` (T14, ≈2,000 lines, suite-measured ≈10× on the PDP stage), `semaev_decomp/linearised_m4` (≈1,450 lines, 36× instructions on one cell), the GPU echelon path (needs a GPU). Note: the suite develops on `claude/cryptanalysis-repo-setup-p59kek`, not `main` |
 | T14 | port the suite's `f4_gf2` rank-indexed kernel with a same-binary comparison | `src/cryptanalysis/f4_gf2.rs` | landed (`5a0db28a4`, engineering, kernel level): Koblitz m = 3, n = 15, ell = 5 (30 variables), degree 4, 20 draws, equal decisions (all undecided), median ms per draw: crate full readback 199.5, crate solver path (the engine's call) 396.7, port F5 on 35.6, port F5 off 40.1 (5.6-6.0x over full, 10.4-11.2x over the solver path, four runs); median word XORs 155.0 M / 64.3 M / 57.5 M / 68.7 M, so the gain is build and readback, not elimination; agreement with `matrix_f4_f2` on 160 Koblitz comparisons (37 refuted, 73 forced, 50 undecided) plus random dense systems at degrees 3 and 4; default `SolverEngine` unchanged; `docs/ic/perf/F4_GF2_PORT_COMPARISON_20261018.md`, leaderboard section `f4_gf2_port_component`; no end-to-end S, no rho claim |
 | T15 | closure-degree predictor experiment from the committed draws | `ml-cryptanalysis/experiments/closure-degree-predictor/` | landed as `aburan28/ml-cryptanalysis#30`: only `ℓ` and `m·ℓ` are sufficient (148 draws, 37 cells, p = 1/666); the two rules are separated only by the cell m = 4, ℓ = 6 (2–5 unsatisfiable draws suffice); null result |
-| T16 | autoresearcher ledger corrections (artefact rejections, `s4_expr` propagation, corpus contradictions) | needs `/coordinate`; not delegated here | pending |
+| T16 | autoresearcher ledger corrections (artefact rejections, `s4_expr` propagation, corpus contradictions) | needs `/coordinate`; not delegated here | pending, **blocked upstream** (checked 2026-12-13): `ledger.json` in `isogeny-labs/crypto-autoresearcher` reads as VLT1 vault ciphertext through the GitHub contents API (4,855 bytes; no key in an agent session), and this row's own gate names `/coordinate` as the approver, so no agent session can apply the relabel. The three parts are specified as a Coordinator-ready request in `research/ledger_t16_relabel_request_20261213/README.md`. This repository's own records were audited in the same pass and need no change: §1 above already reads these rows as "never measured as stated", `research/ic_leads_review_20261018/README.md` §2.3 already reads H-GFPN-9a29be as "Open, not dead" and groups the others under "Negatives whose ground was process or infrastructure, not measurement", `docs/ic/factor-base-encyclopedia/README.md` A3 already records that H-STR-002's 0.011 ratio disappeared, and `pcc/ledger.jsonl` carries none of the five rows |
 | T17 | external Gröbner baselines (msolve, M4RI) wired as optional arms | `performance/`, `groebner_compare/` | pending; neither binary is installed here |
 | T18 | wire `f4_gf2` as `SolverEngine::RankIndexed` and A/B it on the relation search; controlled A/B of the default engine's 24-variable build switch | `src/cryptanalysis/koblitz_groebner.rs`, `f4_gf2.rs` | pending |
 | T19 | lift the equivariant F4 field cap (`d <= 40`) with `WideGf2x3` so the character blocks reach the (4,6), ℓ ≥ 7 and n = 131 cells; add the hyperoctahedral flips | `src/cryptanalysis/equivariant_f4.rs`, `wide_gf2m.rs` | pending |

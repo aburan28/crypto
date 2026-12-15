@@ -774,3 +774,64 @@ sets, two independent verifier passes and rejection of all three frozen
 mutations.  The named reciprocal fixed-subgroup rule is therefore
 `CALIBRATED_NONEXACT` on this panel; no replacement rule, scalar decoder or
 ECDLP claim is inferred. [pcc:unverified]
+
+The frozen [rational-subgroup return-cohomology OOS
+experiment](CHIRAL_FROBENIUS_RETURN_COHOMOLOGY_OOS_EXPERIMENT.md) then tests
+the basis-independent Kummer class of the return displacement rather than an
+arbitrary lift label. All 11,152 coordinate target/level cells on four
+different-`j`, odd-prime-order OOS curves have one rational division point and
+zero canonical class; the two singleton-output parity maps each match exactly
+5,576/11,152. An exhaustive 15,840-cell even-order control contains 9,326
+zero and 6,514 nonzero classes, both independent verifier executions pass, and
+all three mutations are rejected. Two integrated Lean theorems prove the
+all-level mechanism: a coprime scalar certificate constructs a rational
+division point, and every return displacement is then a Frobenius
+coboundary. The next distinct lead is relative holonomy on a non-rational
+Frobenius orbit or simultaneous extension-field orbit, where rational
+division does not annihilate the relative class. [pcc:unverified]
+
+The frozen [H117 quadratic trace-fiber relative-holonomy
+experiment](CHIRAL_FROBENIUS_QUADRATIC_TRACE_HOLONOMY_OOS_EXPERIMENT.md)
+then constructs that non-rational successor explicitly over `F_(p^2)`. Its
+coefficient-major section chooses a non-rational point on 1,384/1,394 targets,
+but the frozen x-character of `F(P)-P` matches scalar parity exactly
+697/1,394; all 4,096 shuffle replicates meet the zero observed statistic and
+the rescaled, cyclic-placebo and rational-section controls also score exact
+half. The complete holonomy spectrum is target-independent on every curve.
+The ledger has zero exceptions to `s(-Q)=-s(Q)`, so holonomy negates while its
+x-character stays fixed and the paired odd-order scalars have opposite parity.
+Six audited Lean theorems formalize the trace-fiber/anti-fixed equivalence,
+holonomy negation and the conditional parity obstruction. This closes the
+frozen negation-invariant x-character, not signed relative holonomy; the next
+distinct test must retain the erased sign or break selector equivariance.
+[pcc:unverified]
+
+The fresh [H118 oriented signed-holonomy
+experiment](CHIRAL_FROBENIUS_ORIENTED_SIGNED_HOLONOMY_OOS_EXPERIMENT.md)
+retains that erased sign on four `p=3 mod 4` curves. Its non-rational selector
+and coefficient character satisfy `s(-Q)=-s(Q)` and
+`b(-Q)=1-b(Q)` on all 621 target pairs, with zero alternate-basis correction
+mismatches. The better global polarity scores 622/1,242, the minimum possible
+for an anti-invariant binary candidate on 621 pairs; all 4,096 pair-preserving
+null statistics meet or exceed it (`p=1`). Closed x and rational controls are
+621/1,242, the pair placebo is 640/1,242 and planted scoring is 1,242/1,242.
+One audited Lean theorem formalizes the conditional odd-orbit pair bridge.
+This removes H117's forced one-correct-per-pair obstruction but supplies no
+coordinate-derived global orientation; a distinct successor must freeze such
+a reference or a multi-target relative phase on a new panel.
+[pcc:unverified]
+
+The fresh [H119 smooth holonomy-index transfer
+experiment](CHIRAL_FROBENIUS_SMOOTH_HOLONOMY_INDEX_TRANSFER_EXPERIMENT.md)
+retains the complete index in canonically generated smooth anti-fixed groups.
+After public calibration-pair phasing, index LSB scores 1,294/2,508 with paired
+null `p=1082/4097`, centered index scores 1,250/2,508 with
+`p=3849/4097`, and their frozen Holm family rule is false. The exact affine
+model recovers 2/2,508 point-checked held-out scalars. All selector/index/bit
+pair laws, basis reconstructions and complete spectra pass; two independent
+verifiers reconstruct all 2,516 nonzero targets and four semantic mutations
+are rejected. Three audited Lean theorems formalize both index-bit complement
+laws and show that a coprime periodic affine transfer has zero slope. A
+distinct successor should test a preregistered multi-target cocycle or finite
+difference on a fresh train/validation split rather than fit another pointwise
+bit to these labels. [pcc:unverified]

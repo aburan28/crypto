@@ -1,0 +1,67 @@
+H118 local producer-evidence receipt
+====================================
+
+Protocol: H118-ORIENTED-SIGNED-RELATIVE-HOLONOMY-OOS-001
+Branch: research/h118-oriented-signed-holonomy-oos-20261211
+Registration commit: 74e0ffcf27
+Protocol/seed commit: 8ed98b20db
+Pre-source protocol erratum commit: ae4e60217c
+Source-gate commit: 87e7fb49c7
+Execution environment: local Linux 6.18.64 x86_64 producer workspace
+Rust: rustc 1.100.0 (0ef1bc386 2026-11-09)
+Lean: v4.34.1, pinned by lean/lean-toolchain
+
+The source-gate commit was pushed and its remote head checked before either
+producer entry point ran. Representative commands, each producer/verifier run
+executed twice where stated:
+
+  rustc --edition=2021 -O -D warnings h118_oriented_signed_holonomy.rs \
+    -o /tmp/h118-producer
+  rustc --edition=2021 -O -D warnings \
+    h118_oriented_signed_holonomy_verify.rs -o /tmp/h118-verifier
+  /tmp/h118-producer run H118_ORIENTED_SIGNED_HOLONOMY_SEEDS.json \
+    result.json ledger.tsv seed-streams.tsv
+  cmp result-1.json result-2.json
+  cmp ledger-1.tsv ledger-2.tsv
+  cmp seed-streams-1.tsv seed-streams-2.tsv
+  /tmp/h118-verifier verify H118_ORIENTED_SIGNED_HOLONOMY_SEEDS.json \
+    result.json ledger.tsv seed-streams.tsv
+
+Both independently structured verifier processes rebuilt all 1,242 targets:
+
+  h118 oriented signed-holonomy verifier: pass targets=1242 \
+    repeated_add_steps=425538 \
+    result_sha256=5f362e93c0bcd926ad65ca5bdbb71bc01c2a3926123201a0589508df4db0192d
+
+A post-result Rust fixture builder independently enumerated the first target's
+248 non-rational fiber points and established:
+
+  recorded minimum = [0,48,218,0]
+  next tuple        = [0,175,218,0]
+  candidate bit     = 1 -> 0
+
+The raw changed ledgers were first rejected by the outer ledger-hash guard;
+that common refusal is retained in mutation-outer-hash.stderr. Rebinding only
+the corresponding copied result's ledger digest let each mutation reach the
+intended semantic check. The frozen verifier then rejected:
+
+  selected tuple mismatch
+  candidate bit mismatch
+  complete-fiber digest mismatch
+
+Formal checks:
+
+  lake build H118OrientedHolonomy
+  lake env lean --run tools/lean/AuditAxioms.lean -- H118OrientedHolonomy
+
+The build completed 3,165 jobs. The exact declaration audit covered one H118
+theorem with zero failing declarations and zero uses of native_decide. See
+lean-audit.txt.
+
+Integrity checks:
+
+  sha256sum -c SHA256SUMS
+  xz -t ledger.tsv.xz seed-streams.tsv.xz
+
+The result is local producer evidence. It is not an independent hosted replay,
+signed PCC evidence, or an ECDLP algorithm result.

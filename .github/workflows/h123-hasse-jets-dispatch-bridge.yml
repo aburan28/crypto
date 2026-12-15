@@ -1,0 +1,156 @@
+name: H123 Hasse-jets one-shot dispatch bridge
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/h123-hasse-jets-dispatch-bridge.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/h123-hasse-jets-dispatch-bridge.yml'
+
+concurrency:
+  group: h123-hasse-jets-dispatch-bridge
+  cancel-in-progress: false
+
+jobs:
+  source-qualification:
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out proposed bridge
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: bridge
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h123-hasse-jets-dispatch-bridge.yml
+      - name: Check out merged downstream workflow
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          path: downstream
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h123-hasse-jets-github-custody.yml
+      - name: Qualify transport only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bridge=bridge/.github/workflows/h123-hasse-jets-dispatch-bridge.yml
+          downstream=downstream/.github/workflows/h123-hasse-jets-github-custody.yml
+          grep -Fq "push:" "$bridge"
+          grep -Fq "branches: [main]" "$bridge"
+          grep -Fq "actions: write" "$bridge"
+          grep -Fq "h123-hasse-jets-github-custody.yml/dispatches" "$bridge"
+          grep -Fq "first_dispatch_admitted" "$downstream"\n          grep -Fq "earliest_dispatch_id" "$downstream"
+          grep -Fq "scientific_retries:0" "$downstream"
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/h123-hasse-jets-github-custody.yml/runs"
+          gh api --method GET "$endpoint" -f event=workflow_dispatch -F per_page=100             > "$RUNNER_TEMP/h123-downstream-before.json"
+          jq -e '.total_count==0 and (.workflow_runs|length)==0'             "$RUNNER_TEMP/h123-downstream-before.json" >/dev/null
+
+  dispatch:
+    if: github.event_name == 'push'
+    permissions:
+      actions: write
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Initialize always-retained bridge receipt
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/h123-dispatch-bridge"
+          mkdir -p "$receipt"
+          jq -n --arg revision "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID"             --argjson attempt "$GITHUB_RUN_ATTEMPT"             '{schema:"isogeny-labs/h123-hasse-jets-dispatch-bridge/v1",
+              bridge_revision:$revision,bridge_run_id:$run,
+              bridge_run_attempt:$attempt,bridge_event:"push",
+              bridge_admitted:false,downstream_dispatch_count_before:null,
+              downstream_run_id:null,dispatch_outcome:"not-completed"}'             > "$receipt/bridge.json"
+      - name: Check out the exact merged bridge
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h123-hasse-jets-dispatch-bridge.yml
+            /.github/workflows/h123-hasse-jets-github-custody.yml
+      - name: Admit first bridge push and emit one downstream dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/h123-dispatch-bridge"
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+
+          bridge_runs="$RUNNER_TEMP/h123-bridge-runs.json"
+          bridge_endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/h123-hasse-jets-dispatch-bridge.yml/runs"
+          for _ in $(seq 1 12); do
+            gh api --method GET "$bridge_endpoint" -f event=push -F per_page=100               > "$bridge_runs"
+            jq -e --argjson run "$GITHUB_RUN_ID"               'any(.workflow_runs[]; .id==$run)' "$bridge_runs" >/dev/null && break
+            sleep 5
+          done
+          jq -e --argjson run "$GITHUB_RUN_ID" --arg sha "$GITHUB_SHA"             '.total_count==1 and (.workflow_runs|length)==1
+              and .workflow_runs[0].id==$run
+              and .workflow_runs[0].run_attempt==1
+              and .workflow_runs[0].event=="push"
+              and .workflow_runs[0].head_branch=="main"
+              and .workflow_runs[0].head_sha==$sha' "$bridge_runs" >/dev/null
+
+          downstream_runs="$RUNNER_TEMP/h123-downstream-before.json"
+          downstream_endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/h123-hasse-jets-github-custody.yml/runs"
+          gh api --method GET "$downstream_endpoint" -f event=workflow_dispatch             -F per_page=100 > "$downstream_runs"
+          jq -e '.total_count==0 and (.workflow_runs|length)==0'             "$downstream_runs" >/dev/null
+
+          jq -n --arg revision "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID"             '{schema:"isogeny-labs/h123-hasse-jets-dispatch-bridge/v1",
+              bridge_revision:$revision,bridge_run_id:$run,
+              bridge_run_attempt:1,bridge_event:"push",bridge_admitted:true,
+              downstream_dispatch_count_before:0,downstream_run_id:null,
+              dispatch_outcome:"admitted-before-dispatch"}'             > "$receipt/bridge.json"
+
+          dispatch_endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/h123-hasse-jets-github-custody.yml/dispatches"
+          gh api --method POST "$dispatch_endpoint" -f ref=main
+          dispatched_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          downstream_after="$RUNNER_TEMP/h123-downstream-after.json"
+          downstream_run=0
+          for _ in $(seq 1 12); do
+            gh api --method GET "$downstream_endpoint" -f event=workflow_dispatch               -F per_page=100 > "$downstream_after"
+            downstream_run=$(jq -r --arg sha "$GITHUB_SHA"               '[.workflow_runs[] | select(.head_branch=="main" and .head_sha==$sha
+                and .event=="workflow_dispatch" and .run_attempt==1)] | .[0].id // 0'               "$downstream_after")
+            [[ "$downstream_run" -ne 0 ]] && break
+            sleep 5
+          done
+          jq -e --argjson run "$downstream_run" --arg sha "$GITHUB_SHA"             '.total_count==1 and (.workflow_runs|length)==1
+              and .workflow_runs[0].id==$run
+              and .workflow_runs[0].run_attempt==1
+              and .workflow_runs[0].event=="workflow_dispatch"
+              and .workflow_runs[0].head_branch=="main"
+              and .workflow_runs[0].head_sha==$sha' "$downstream_after" >/dev/null
+
+          jq -n --arg revision "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID"             --argjson downstream "$downstream_run" --arg dispatched "$dispatched_at"             '{schema:"isogeny-labs/h123-hasse-jets-dispatch-bridge/v1",
+              bridge_revision:$revision,bridge_run_id:$run,
+              bridge_run_attempt:1,bridge_event:"push",bridge_admitted:true,
+              downstream_dispatch_count_before:0,downstream_run_id:$downstream,
+              downstream_dispatched_at:$dispatched,
+              dispatch_outcome:"downstream-dispatch-indexed"}'             > "$receipt/bridge.json"
+          (cd "$receipt" && sha256sum bridge.json > SHA256SUMS)
+      - name: Retain bridge receipt after every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h123-dispatch-bridge-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h123-dispatch-bridge
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
