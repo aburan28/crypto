@@ -227,6 +227,9 @@ def read_manifest(d: Path) -> dict[str, dict]:
 
 
 def write_manifest(d: Path, files: dict[str, dict]) -> None:
+    p = d / MANIFEST
+    if p.is_symlink():
+        die(f"{p}: refusing symbolic link for artifact control file")
     # One entry per line, sorted: concurrent PRs adding files in one
     # directory merge cleanly, and a diff shows exactly which file changed.
     lines = [f'{{\n "schema": "{MANIFEST_SCHEMA}",\n "files": {{']
@@ -236,7 +239,7 @@ def write_manifest(d: Path, files: dict[str, dict]) -> None:
         entry = json.dumps({"sha256": e["sha256"], "bytes": e["bytes"]})
         lines.append(f"  {json.dumps(name)}: {entry}{comma}")
     lines.append(" }\n}\n")
-    (d / MANIFEST).write_text("\n".join(lines))
+    p.write_text("\n".join(lines))
 
 
 def gitignore_escape(name: str) -> str:
@@ -248,6 +251,8 @@ def gitignore_escape(name: str) -> str:
 
 def write_gitignore(d: Path, names: list[str]) -> None:
     p = d / ".gitignore"
+    if p.is_symlink():
+        die(f"{p}: refusing symbolic link for artifact control file")
     text = read_text_or_index(p) or ""
     if BEGIN in text:
         head, rest = text.split(BEGIN, 1)
@@ -255,6 +260,8 @@ def write_gitignore(d: Path, names: list[str]) -> None:
         text = head.rstrip("\n") + ("\n" if head.strip() else "") + tail.lstrip("\n")
     block = [BEGIN, "!.artifacts.json", *[gitignore_escape(n) for n in sorted(names)], END]
     text = (text.rstrip("\n") + "\n" if text.strip() else "") + "\n".join(block) + "\n"
+    if p.is_symlink():
+        die(f"{p}: refusing symbolic link for artifact control file")
     p.write_text(text)
 
 
@@ -699,6 +706,12 @@ def cmd_push(cfg: Config, args) -> int:
             print(f"{s:>14,}  {f}")
         print(f"\n{len(targets)} files, {sum(s for _, s in targets) / 1e6:,.1f} MB (dry run)", file=sys.stderr)
         return 0
+
+    for d in {(cfg.root / f).parent for f, _ in targets}:
+        for name in (MANIFEST, ".gitignore"):
+            p = d / name
+            if p.is_symlink():
+                die(f"{p}: refusing symbolic link for artifact control file")
 
     def one(item: tuple[str, int]) -> tuple[str, str, int, bool]:
         f, size = item
