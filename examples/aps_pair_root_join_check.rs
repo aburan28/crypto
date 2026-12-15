@@ -1,0 +1,603 @@
+//! EXP-AMO-L4 driver: APS `m=4` split-`S_3` pair-root hash join.
+//!
+//! Toy parity panel (`P_toy` × seeds 0,1,2) and the charged ladder panel
+//! (`P_ladder` × seeds 0,1,2 × balanced/unequal profiles) with the matched
+//! negation-folded rho reference. Every case writes one JSON record with the
+//! complete ledger; the protocol run record is appended separately.
+//!
+//! No PCC claim, leaderboard row or speed claim is produced here. All numbers
+//! are `[pcc:unverified]`.
+use std::{fs, path::PathBuf, time::Duration};
+
+use clap::{Parser, Subcommand};
+use crypto_lib::cryptanalysis::{
+    aps_pair_root_join as prj, aps_rr_divisor as rr,
+};
+use crypto_lib::cryptanalysis::aps_pair_root_join::{ladder_fixtures, toy_fixtures};
+use serde::Serialize;
+
+#[derive(Parser)]
+#[command(about = "EXP-AMO-L4 pair-root join: toy parity and charged ladder; no scaling claims")]
+struct Args {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Toy parity panel: join vs affine oracle vs Split4/Expanded4.
+    ToyParity {
+        /// Output directory for the per-case records.
+        #[arg(long)]
+        out: PathBuf,
+        /// F4 degree bound for the comparison arms.
+        #[arg(long, default_value_t = 24)]
+        degree: u32,
+        /// Per-arm solver budget in milliseconds.
+        #[arg(long, default_value_t = 60000)]
+        budget_ms: u64,
+    },
+    /// Charged ladder panel with matched rho.
+    Ladder {
+        /// Output directory for the per-case records.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Independent replay of ladder records against the evaluator custody.
+    Replay {
+        /// Directory containing ladder_*.json and ladder_*.evaluator.json.
+        #[arg(long)]
+        dir: PathBuf,
+    },
+    /// Comparison analysis of a ladder run: per-cell ratios vs matched rho
+    /// and log-log slopes vs p, per the frozen protocol's decision rules.
+    Analyse {
+        /// Directory containing ladder_*.json and rho_*.json records.
+        #[arg(long)]
+        dir: PathBuf,
+    },
+    /// Both panels.
+    All {
+        /// Output directory for the per-case records.
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+fn git_head() -> String {
+    std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .unwrap_or_else(|| "unknown".into())
+        .trim()
+        .to_string()
+}
+
+fn write_json(path: &PathBuf, value: &impl Serialize) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    fs::write(path, serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+
+fn run_toy_parity(out: &PathBuf, degree: u32, budget_ms: u64) -> Result<(), String> {
+    fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    let mut all_pass = true;
+    for fx in toy_fixtures() {
+        for replicate in 0u8..3 {
+            // ── L4: join vs oracle vs Split4/Expanded4 ──
+            let report = prj::toy_parity_case(
+                &fx,
+                replicate,
+                degree,
+                Duration::from_millis(budget_ms),
+                &mut prj::Ledger::default(),
+            )?;
+            let path = out.join(format!("toy_parity_{}_rep{}.json", fx.id, replicate));
+            write_json(&path, &report)?;
+            println!(
+                "L4 {} rep{}: verdict={} join==oracle={} split4_complete={} split4_verified==oracle={} expanded4_verified==oracle={} resultant={} planted={} near_miss={} (two_fp={}, irreducible={}, disc_zero={})",
+                fx.id,
+                replicate,
+                report.verdict,
+                report.join_matches_oracle,
+                report.split4_complete,
+                report.split4_verified_matches_oracle,
+                report.expanded4_verified_matches_oracle,
+                report.resultant_control_passed,
+                report.controls.planted_common_root_verified,
+                report.controls.near_miss_verified,
+                report.controls.pairs_two_fp_roots,
+                report.controls.pairs_irreducible,
+                report.controls.pairs_discriminant_zero,
+            );
+            if report.verdict != "PARITY" {
+                all_pass = false;
+            }
+
+            // ── L2 whole-V parity + the protocol's cost prediction ──
+            let l2 = rr::l2_parity_case(
+                &fx,
+                replicate,
+                degree,
+                Duration::from_millis(budget_ms),
+                &mut prj::Ledger::default(),
+            )?;
+            let path = out.join(format!("l2_full_{}_rep{}.json", fx.id, replicate));
+            write_json(&path, &l2)?;
+            println!(
+                "L2 {} rep{}: verdict={} verified_tuples={} oracle_patterns={} classes={:?}",
+                fx.id,
+                replicate,
+                l2.verdict,
+                l2.l2_full_verified_tuples,
+                l2.oracle_zero_sum_patterns,
+                l2.boundary_classes,
+            );
+            if l2.verdict != "PARITY" {
+                all_pass = false;
+            }
+
+            // charged cost per arm (field ops + group ops + solver counters)
+            let c_l2 = l2.costs.l2_full.total_field_ops()
+                + l2.costs.l2_full.total_group_ops()
+                + l2.costs.f4_full.field_multiplications;
+            let c_split4 = report.costs.split4.total_field_ops()
+                + report.costs.split4.total_group_ops()
+                + report.costs.split4_f4_field_mults;
+            let c_expanded4 = report.costs.expanded4.total_field_ops()
+                + report.costs.expanded4.total_group_ops()
+                + report.costs.expanded4_f4_field_mults;
+            let best_native = c_split4.min(c_expanded4);
+            let ratio = if best_native > 0 {
+                c_l2 as f64 / best_native as f64
+            } else {
+                f64::NAN
+            };
+            let cost_rec = serde_json::json!({
+                "schema": "exp-amo-l2/cost/v1",
+                "fixture_id": fx.id,
+                "seed_id": replicate,
+                "c_l2": c_l2,
+                "c_split4": c_split4,
+                "c_expanded4": c_expanded4,
+                "best_native": best_native,
+                "ratio_l2_over_best_native": ratio,
+                "l2_f4_field_mults": l2.costs.f4_full.field_multiplications,
+                "l2_f4_solving_degree": l2.costs.f4_full.solving_degree,
+                "l2_f4_runs": l2.costs.f4_full.f4_runs,
+                "split4_f4_field_mults": report.costs.split4_f4_field_mults,
+                "split4_solving_degree": report.costs.split4_solving_degree,
+                "expanded4_f4_field_mults": report.costs.expanded4_f4_field_mults,
+                "expanded4_solving_degree": report.costs.expanded4_solving_degree,
+                "note": "charged primitives: ledger field+group ops plus F4 row-reduction field multiplications; base generation shared and not double-charged",
+            });
+            let path = out.join(format!("l2_cost_{}_rep{}.json", fx.id, replicate));
+            write_json(&path, &cost_rec)?;
+            println!(
+                "L2 {} rep{} cost: C_L2={} C_Split4={} C_Expanded4={} best={} ratio={:.3} (prediction: <=1.05 every cell, <0.90 one cell)",
+                fx.id, replicate, c_l2, c_split4, c_expanded4, best_native, ratio,
+            );
+
+            // ── L2 per-part vs Split4/Expanded4 per-part sets ──
+            let (_decoded, per_part, stats, _solve_led) =
+                rr::l2_per_part_solve(
+                    &fx,
+                    replicate,
+                    degree,
+                    Duration::from_millis(budget_ms),
+                    &mut prj::Ledger::default(),
+                )?;
+            let split4_set: std::collections::HashSet<[usize; 4]> =
+                report.split4_verified_tuples.iter().copied().collect();
+            let expanded4_set: std::collections::HashSet<[usize; 4]> =
+                report.expanded4_verified_tuples.iter().copied().collect();
+            let per_part_matches_split4 = per_part == split4_set;
+            let per_part_matches_expanded4 = per_part == expanded4_set;
+            let pp = serde_json::json!({
+                "schema": "exp-amo-l2/per-part/v1",
+                "fixture_id": fx.id,
+                "seed_id": replicate,
+                "l2_per_part_tuples": per_part.len(),
+                "split4_tuples": split4_set.len(),
+                "expanded4_tuples": expanded4_set.len(),
+                "matches_split4": per_part_matches_split4,
+                "matches_expanded4": per_part_matches_expanded4,
+                "f4_stats": stats,
+            });
+            let path = out.join(format!("l2_per_part_{}_rep{}.json", fx.id, replicate));
+            write_json(&path, &pp)?;
+            println!(
+                "L2 {} rep{} per-part: tuples={} vs split4={} vs expanded4={} match_split4={} match_expanded4={}",
+                fx.id,
+                replicate,
+                per_part.len(),
+                split4_set.len(),
+                expanded4_set.len(),
+                per_part_matches_split4,
+                per_part_matches_expanded4,
+            );
+            if !per_part_matches_split4 || !per_part_matches_expanded4 {
+                all_pass = false;
+            }
+        }
+    }
+    if !all_pass {
+        return Err("toy parity mismatch; see records".into());
+    }
+    Ok(())
+}
+
+fn run_ladder(out: &PathBuf) -> Result<(), String> {
+    fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    let head = git_head();
+    for fx in ladder_fixtures() {
+        let curve = prj::validate_fixture(&fx, false, &mut prj::Ledger::default())?;
+        let g = curve.point(fx.g.0, fx.g.1);
+        for replicate in 0u8..3 {
+            // evaluator custody: d from the frozen target-selection stream
+            let d = prj::target_scalar(fx.id, replicate, fx.r);
+            let q = {
+                let mut led = prj::Ledger::default();
+                let mut ctx = prj::GroupCtx {
+                    f: &curve.f,
+                    a: curve.a,
+                    led: &mut led,
+                };
+                ctx.mul(g, d).ok_or("target construction failed")?
+            };
+            for &unequal in &[false, true] {
+                let profile = if unequal { "unequal" } else { "balanced" };
+                let mut led = prj::Ledger::default();
+                let record = prj::ladder_case(
+                    &curve, g, q, fx.id, replicate, unequal, &mut led,
+                )?;
+                let path =
+                    out.join(format!("ladder_{}_rep{}_{}.json", fx.id, replicate, profile));
+                write_json(&path, &record)?;
+                // evaluator manifest: the custody scalar, released with the record
+                let evaluator = serde_json::json!({
+                    "schema": "exp-amo-l4/evaluator-custody/v1",
+                    "fixture_id": fx.id,
+                    "seed_id": replicate,
+                    "profile": profile,
+                    "target_scalar": d,
+                    "source_commit": head,
+                });
+                let ep = out.join(format!(
+                    "ladder_{}_rep{}_{}.evaluator.json",
+                    fx.id, replicate, profile
+                ));
+                write_json(&ep, &evaluator)?;
+                println!(
+                    "{} rep{} {}: status={} attempts={} field_ops={} group_ops={} native_work={} wall_ms={}",
+                    fx.id,
+                    replicate,
+                    profile,
+                    record.status,
+                    record.attempts_used,
+                    led.total_field_ops(),
+                    led.total_group_ops(),
+                    led.native_work(),
+                    record.wall_ns / 1_000_000,
+                );
+            }
+            // matched rho on the identical public target
+            let rho_seed = prj::child_stream_seed(fx.id, replicate, "target-selection", 0);
+            match prj::matched_rho(&curve, g, q, rho_seed) {
+                Ok(rho) => {
+                    let path = out.join(format!("rho_{}_rep{}.json", fx.id, replicate));
+                    write_json(&path, &rho)?;
+                    println!(
+                        "{} rep{} rho: log={} total_steps={} table_adds={} table_doubles={} wall_s={:.3}",
+                        fx.id,
+                        replicate,
+                        rho.log,
+                        rho.total_steps,
+                        rho.table_adds,
+                        rho.table_doubles,
+                        rho.wall_secs,
+                    );
+                }
+                Err(e) => {
+                    println!("{} rep{} rho: FAILED ({e})", fx.id, replicate);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Independent replay: for every ladder record, recompute the scalar from
+/// the relation labels, check it against the evaluator custody, and verify
+/// the group identities [A]G + [B]Q = O and [d]G = Q from scratch. Writes
+/// one replay receipt beside the records.
+fn run_replay(dir: &PathBuf) -> Result<(), String> {
+    use crypto_lib::cryptanalysis::prime_fast::inv_mod_u64;
+    let fixtures = prj::ladder_fixtures();
+    let head = git_head();
+    let mut rec_paths: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| e.to_string())?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| {
+                    n.starts_with("ladder_") && n.ends_with(".json") && !n.ends_with(".evaluator.json")
+                })
+                .unwrap_or(false)
+        })
+        .collect();
+    rec_paths.sort();
+    if rec_paths.is_empty() {
+        return Err(format!("no ladder_*.json records found in {}", dir.display()));
+    }
+    let mut entries = Vec::new();
+    let mut all_passed = true;
+    for rp in &rec_paths {
+        let name = rp.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+        let text = fs::read_to_string(rp).map_err(|e| e.to_string())?;
+        let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let fixture_id = v["fixture_id"].as_str().ok_or("no fixture_id")?;
+        let seed_id = v["seed_id"].as_u64().unwrap_or(0) as u8;
+        let profile = v["profile"].as_str().unwrap_or("?").to_string();
+        let fx = fixtures
+            .iter()
+            .find(|f| f.id == fixture_id)
+            .ok_or_else(|| format!("unknown fixture {fixture_id}"))?;
+        let outcome = &v["outcome"];
+        let a_lab = outcome["a_label"].as_u64().ok_or("no a_label")?;
+        let b_lab = outcome["b_label"].as_u64().ok_or("no b_label")?;
+        let rec_scalar = outcome["recovered_scalar"].as_u64();
+        let rec_verified = outcome["verified_group_identity"].as_bool().unwrap_or(false);
+        let ep = {
+            let mut s = rp.clone();
+            let stem = s.file_stem().and_then(|x| x.to_str()).unwrap_or("x");
+            s.set_file_name(format!("{stem}.evaluator.json"));
+            s
+        };
+        let ev: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&ep).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        let d_eval = ev["target_scalar"].as_u64().ok_or("no target_scalar")?;
+        let r = fx.r;
+        // recompute d from the labels: d = A·(-B)^{-1} mod r
+        let nb = (r - b_lab % r) % r;
+        let d_rec = if nb == 0 {
+            None
+        } else {
+            let dinv = inv_mod_u64(nb, r);
+            Some(((a_lab as u128 * dinv as u128) % r as u128) as u64)
+        };
+        // curve arithmetic from the fixture alone
+        let mut led = prj::Ledger::default();
+        let curve = prj::validate_fixture(fx, false, &mut led)?;
+        let g = curve.point(fx.g.0, fx.g.1);
+        let mut ctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut led };
+        let q = ctx.mul(g, d_eval).ok_or("Q construction failed")?;
+        let d_matches_custody = d_rec == Some(d_eval);
+        let record_scalar_matches = rec_scalar == d_rec;
+        let zero_sum_identity = {
+            let ag = ctx.mul(g, a_lab).ok_or("[A]G failed")?;
+            let bq = ctx.mul(q, b_lab).ok_or("[B]Q failed")?;
+            ctx.add(Some(ag), Some(bq)).is_none() // None = point at infinity
+        };
+        let target_identity = ctx.mul(g, d_eval) == Some(q);
+        let passed = d_matches_custody
+            && record_scalar_matches
+            && zero_sum_identity
+            && target_identity
+            && rec_verified;
+        if !passed {
+            all_passed = false;
+        }
+        println!(
+            "replay {name}: d_rec={:?} d_custody={d_eval} custody_match={d_matches_custody} \
+             record_match={record_scalar_matches} zero_sum={zero_sum_identity} \
+             [d]G=Q={target_identity} record_verified={rec_verified} => {}",
+            d_rec,
+            if passed { "PASS" } else { "FAIL" },
+        );
+        entries.push(serde_json::json!({
+            "record": name,
+            "fixture_id": fixture_id,
+            "seed_id": seed_id,
+            "profile": profile,
+            "a_label": a_lab,
+            "b_label": b_lab,
+            "d_recomputed_from_labels": d_rec,
+            "d_evaluator_custody": d_eval,
+            "d_matches_custody": d_matches_custody,
+            "record_recovered_scalar_matches": record_scalar_matches,
+            "zero_sum_identity_ok": zero_sum_identity,
+            "target_identity_ok": target_identity,
+            "record_verified_group_identity": rec_verified,
+            "passed": passed,
+        }));
+    }
+    let receipt = serde_json::json!({
+        "schema": "exp-amo-l4/replay-receipt/v1",
+        "source_commit": head,
+        "records_dir": dir.display().to_string(),
+        "cases": entries.len(),
+        "all_passed": all_passed,
+        "entries": entries,
+    });
+    let out_path = dir.join("replay_receipt.json");
+    write_json(&out_path, &receipt)?;
+    println!("replay receipt: {} ({} cases, all_passed={all_passed})", out_path.display(), entries.len());
+    if !all_passed {
+        return Err("replay found mismatches; see receipt".into());
+    }
+    Ok(())
+}
+
+/// Comparison analysis under the frozen protocol's decision rules:
+/// per-class ratios vs matched rho (no cross-class conversion; the repo
+/// rho reference exposes group-op counters only, so the field class is
+/// one-sided and declared), and per-replicate log-log OLS slopes of cost
+/// vs p over the three rungs.
+fn run_analyse(dir: &PathBuf) -> Result<(), String> {
+    let fixtures = prj::ladder_fixtures();
+    let rungs: Vec<(&str, f64)> = fixtures
+        .iter()
+        .map(|f| (f.id, f.p as f64))
+        .collect();
+    let mut cells: Vec<serde_json::Value> = Vec::new();
+    for fx in &fixtures {
+        for rep in 0u8..3 {
+            for &unequal in &[false, true] {
+                let profile = if unequal { "unequal" } else { "balanced" };
+                let rp = dir.join(format!("ladder_{}_rep{}_{}.json", fx.id, rep, profile));
+                let text = fs::read_to_string(&rp).map_err(|e| format!("{}: {e}", rp.display()))?;
+                let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                let rho_path = dir.join(format!("rho_{}_rep{}.json", fx.id, rep));
+                let rho_text =
+                    fs::read_to_string(&rho_path).map_err(|e| format!("{}: {e}", rho_path.display()))?;
+                let rho: serde_json::Value = serde_json::from_str(&rho_text).map_err(|e| e.to_string())?;
+                let c = &v["counts"];
+                let l4_field_ms = c["field_mul"].as_u64().unwrap_or(0) + c["field_sq"].as_u64().unwrap_or(0);
+                let l4_group = c["group_add"].as_u64().unwrap_or(0) + c["group_double"].as_u64().unwrap_or(0);
+                let rho_group = rho["total_steps"].as_u64().unwrap_or(0)
+                    + rho["table_adds"].as_u64().unwrap_or(0)
+                    + rho["table_doubles"].as_u64().unwrap_or(0)
+                    + rho["initial_start_adds"].as_u64().unwrap_or(0)
+                    + rho["initial_start_doubles"].as_u64().unwrap_or(0)
+                    + rho["restart_adds"].as_u64().unwrap_or(0)
+                    + rho["restart_doubles"].as_u64().unwrap_or(0)
+                    + rho["escape_doubles"].as_u64().unwrap_or(0)
+                    + rho["collision_checks"].as_u64().unwrap_or(0);
+                let ratio_group = if rho_group > 0 { l4_group as f64 / rho_group as f64 } else { f64::NAN };
+                println!(
+                    "{} rep{} {}: status={} attempts={} L4_field_mul+sq={} L4_group={} rho_group={} group_ratio={:.3}",
+                    fx.id, rep, profile,
+                    v["status"].as_str().unwrap_or("?"),
+                    v["attempts_used"].as_u64().unwrap_or(0),
+                    l4_field_ms, l4_group, rho_group, ratio_group,
+                );
+                cells.push(serde_json::json!({
+                    "fixture_id": fx.id, "p": fx.p, "replicate": rep, "profile": profile,
+                    "status": v["status"], "attempts_used": v["attempts_used"],
+                    "l4_field_mul_sq": l4_field_ms, "l4_group_ops": l4_group,
+                    "rho_group_ops": rho_group, "rho_field_mul_sq": serde_json::Value::Null,
+                    "group_ops_ratio_l4_over_rho": ratio_group,
+                }));
+            }
+        }
+    }
+    // per-replicate OLS slopes across the rungs
+    let mut slope_summary = serde_json::Map::new();
+    for profile in ["balanced", "unequal"] {
+        let mut pm = serde_json::Map::new();
+        for metric in ["l4_field_mul_sq", "l4_group_ops", "rho_group_ops"] {
+            // collect (log p, log cost) per replicate across rungs
+            let mut per_rep: Vec<f64> = Vec::new();
+            for rep in 0u8..3 {
+                let mut xs = Vec::new();
+                let mut ys = Vec::new();
+                for (fid, p) in &rungs {
+                    let cell = cells
+                        .iter()
+                        .find(|c| {
+                            c["fixture_id"].as_str() == Some(fid)
+                                && c["replicate"].as_u64() == Some(rep as u64)
+                                && c["profile"].as_str() == Some(profile)
+                        })
+                        .ok_or("cell missing")?;
+                        let cost = cell[metric].as_f64().ok_or("cost missing")?;
+                    xs.push(p.ln());
+                    ys.push(cost.ln());
+                }
+                let n = xs.len() as f64;
+                let xbar = xs.iter().sum::<f64>() / n;
+                let ybar = ys.iter().sum::<f64>() / n;
+                let sxy: f64 = xs.iter().zip(ys.iter()).map(|(x, y)| (x - xbar) * (y - ybar)).sum();
+                let sxx: f64 = xs.iter().map(|x| (x - xbar) * (x - xbar)).sum();
+                let slope = sxy / sxx;
+                per_rep.push(slope);
+            }
+            let mean = per_rep.iter().sum::<f64>() / 3.0;
+            let var = per_rep.iter().map(|s| (s - mean) * (s - mean)).sum::<f64>() / 2.0;
+            let sd = var.sqrt();
+            println!(
+                "{profile} {metric}: per-rep slopes {} {mean:.3} sd {sd:.3}",
+                per_rep.iter().map(|s| format!("{s:.3}")).collect::<Vec<_>>().join(", ")
+            );
+            pm.insert(
+                metric.to_string(),
+                serde_json::json!({
+                    "per_replicate": per_rep, "mean": mean, "sample_sd": sd,
+                }),
+            );
+        }
+        slope_summary.insert(profile.to_string(), serde_json::Value::Object(pm));
+    }
+    // kill rule: group-ops ratio < 1.0 on three consecutive sizes, per
+    // (profile, replicate)
+    let mut kill = serde_json::Map::new();
+    for profile in ["balanced", "unequal"] {
+        let mut fired = Vec::new();
+        for rep in 0u8..3 {
+            let mut below = 0usize;
+            let mut triggered = false;
+            for (fid, _) in &rungs {
+                let cell = cells
+                    .iter()
+                    .find(|c| {
+                        c["fixture_id"].as_str().unwrap_or_default() == *fid
+                            && c["replicate"].as_u64() == Some(rep as u64)
+                            && c["profile"].as_str().unwrap_or_default() == profile
+                    })
+                    .unwrap();
+                let ratio = cell["group_ops_ratio_l4_over_rho"].as_f64().unwrap_or(f64::NAN);
+                if ratio < 1.0 {
+                    below += 1;
+                    if below >= 3 {
+                        triggered = true;
+                    }
+                } else {
+                    below = 0;
+                }
+            }
+            if triggered {
+                fired.push(rep);
+            }
+        }
+        println!("{profile}: kill rule (group-ops ratio < 1.0 on 3 consecutive sizes) fired on replicates {fired:?}");
+        kill.insert(profile.to_string(), serde_json::json!({ "fired_replicates": fired }));
+    }
+    let analysis = serde_json::json!({
+        "schema": "exp-amo-l4/analysis/v1",
+        "source_commit": git_head(),
+        "records_dir": dir.display().to_string(),
+        "note": "group-ops ratio is the only both-sided class: the repo rho reference exposes group-op counters only; L4 field mul+sq is one-sided and rho field work is null (declared gap, no cross-class conversion). Slopes are three-point log-log OLS per replicate, descriptive only.",
+        "cells": cells,
+        "slopes": serde_json::Value::Object(slope_summary),
+        "kill_rule": serde_json::Value::Object(kill),
+    });
+    let out_path = dir.join("analysis.json");
+    write_json(&out_path, &analysis)?;
+    println!("analysis written to {}", out_path.display());
+    Ok(())
+}
+
+fn main() {
+    let args = Args::parse();
+    let result = match args.command {
+        Command::ToyParity { out, degree, budget_ms } => run_toy_parity(&out, degree, budget_ms),
+        Command::Ladder { out } => run_ladder(&out),
+        Command::Replay { dir } => run_replay(&dir),
+        Command::Analyse { dir } => run_analyse(&dir),
+        Command::All { out } => {
+            run_toy_parity(&out, 24, 60000).and_then(|()| run_ladder(&out))
+        }
+    };
+    if let Err(e) = result {
+        eprintln!("error: {e}");
+        std::process::exit(1);
+    }
+}
