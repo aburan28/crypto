@@ -61,6 +61,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [x] Check the P-61 short-interval seven-sum theorem, empty queries and sparse dependencies after #8355 (Codex, completed 2026-12-15, PR #8357, branch research/p61-interval-m7-20261215). Cold P-61 comparison remains open. [pcc:unverified]
 - [x] Publish the local APS prime-field goals record (G1–G38, latest G38 shared joins and correlated closures) into this repo: 31 commits cherry-picked from `~/work/aps-prime-field-goals` onto main with messages preserved, goals tree byte-identical to the local repo; research Markdown/scripts plus one pcc-gate gate-job runner line while wrx90 is hung (OpenCode, started and completed 2026-12-14, branch research/aps-shared-joins-g38, PR #8343, merged 7e673fa88f; episode E-8bcc02a9cc88) [pcc:unverified]
+- [x] APS scale (owner request 2026-12-14, follow-up to #8319): extend the Amadori technique and price a usable-at-scale path — L2 Riemann–Roch divisor system solved with the native F4 and charged against Split4/Expanded4 (the protocol's cost prediction was not executed by #8319, whose L2 was enumeration-only), plus root-crate integration of the L2/L4 runners over prime_fast/f4_fp/rho_parallel with complete ledgers (OpenCode, started 2026-12-14, completed 2026-12-15, branch opencode/aps-scale-20261214, PR #8311; L2 parity 9/9 whole-V + 9/9 per-part but clean cost negative — 104–112x the better native arm, 99.8% F4 — lead stopped under the frozen kill rule; L4 toy 9/9 PARITY incl. native Split4/Expanded4 comparators (first native execution) + ladder 18/18 complete, group-ops ratio 1.35–117x vs matched rho (loses everywhere as predicted), independent replay 18/18 PASS; run records per §8 + scale synthesis in research/prime_field_amadori_leads_20261214/runs/native-20261215/; no PCC claim, all [pcc:unverified]) [pcc:unverified]- [x] Publish the local APS prime-field goals record (G1–G38, latest G38 shared joins and correlated closures) into this repo: 31 commits cherry-picked from `~/work/aps-prime-field-goals` onto main with messages preserved, goals tree byte-identical to the local repo; research Markdown/scripts plus one pcc-gate gate-job runner line while wrx90 is hung (OpenCode, started and completed 2026-12-14, branch research/aps-shared-joins-g38, PR #8343, merged 7e673fa88f; episode E-8bcc02a9cc88) [pcc:unverified]
 - [x] Strengthen the P-61 Dickson seven-sum coverage proof and count distinct relation rows after cancellation (Codex, completed 2026-12-15, branch research/p61-coverage-degree-20261215, PR #8355, follow-up to #5289). The exact seven-sum query and cold solve remain open. [pcc:unverified]
 - [x] Restore the CM19 cubic transfer reports and reconcile queue #3904 (Codex, started 2026-12-15, branch lane/chained-cubic-report-20261215, PR #8348)
 - [x] Execute all six frozen Amadori-style lead protocols L1–L6 (`research/prime_field_amadori_leads_20261214/experiments/`) exactly as written at their toy sizes and record prediction vs outcome per lead in `research/prime_field_amadori_leads_run_20261214/REPORT.md` (OpenCode, started 2026-12-14, completed 2026-12-15, branch `opencode/amadori-six-leads-run-20261214`, PR #8328; L1 and L4 confirm, L3 weakens, L6 mixed, L2 not established (instrument defect), L5 not runnable (source gate); all toy-scale [pcc:unverified])
@@ -124,15 +125,33 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Replace the accepted positive-recovery theorem's abstract per-row `run`/`point` success and infinity-bit premises with the checked physically loaded accepted-point query execution theorem; expose all concrete memory, encoding, representation, payload, and schedule hypotheses, preserve the existing recovery conclusion, and do not claim unconditional subexponential ECDLP (Codex, started and completed 2026-12-13, branch `codex/loaded-positive-recovery-20261213`, PR #8113; focused build 9,804 jobs, tracked-inventory proof gate `PASS 3157 thm 0 trusted`) [pcc:unverified]
 - [x] PCC validation and verification across the lab repositories (crypto, cryptanalysis, crypto-autoresearcher): run the pcc-gate steps locally on fresh main clones and report canary, ledger, verify-all, standings, keyring and signing state — done 2026-12-12, PR #8033: canary 70/70 and chain intact in crypto and cryptanalysis, no signed verdict in any ledger, 78 pin-mismatched claims, crypto-autoresearcher blocked on vault ciphertext (Claude Code, started 2026-12-12, branch claude/pcc-lab-verification-20261212, docs/audits/pcc-lab-verification-20261212.md); all numbers [pcc:unverified]
 - [x] Record and verify the post-merge autonomy episode and lessons outcome for accepted positive-recovery PR #7821, including the full proof gate, low-disk recovery, current-main parity merge, hosted checks, and exact merged-head evidence (Codex, started and completed 2026-12-13, branch `codex/accepted-positive-recovery-custody-20261213`, PR #8110; episode `E-efe5080eb585`, outcome `O-958db1653fe5`; both ledgers verify with zero errors against current main) [pcc:unverified]
-- [ ] Derive and test an isomorphism-compatible chiral observable for the
+- [x] Derive and test an isomorphism-compatible chiral observable for the
   target-tethered cyclic-cubic Miller covers, with its twist-relabeling and
   target-negation action fixed before labels; require a fresh coordinate-only
   structural panel, controls, exact cost accounting, independent verification
   and a scoped Lean proof (Codex, started 2026-12-13, branch
   `research/h126-chiral-cubic-twist-20261213`, gateway PR #8096 merged;
   continued 2026-12-15 on branch
-  `research/h127-h126-normalization-panel-20261215`, draft PR #8331).
+  `research/h127-h126-normalization-panel-20261215`, merged PR #8331; the sole
+  H127 workflow stopped before scientific execution as recorded in PR #8365).
   [pcc:unverified]
+- [x] Record the sole H127 H126 fresh-panel workflow's exact pre-execution
+  OIDC failure, retained artifact custody, zero scientific outcomes and
+  private-ledger disposition without rerun or refit (Codex automation,
+  started 2026-12-15, branch
+  `research/h127-h126-custody-result-20261215`, PR #8365). Run
+  `49493453989` retained an exact build and OIDC receipt but failed AWS role
+  assumption before checkpoint, image, Kubernetes, producer, verifier,
+  controls, mutations, counters or per-curve outcomes; no rerun or refit.
+  [pcc:unverified]
+- [x] Record H127 result-custody PR #8365's exact merge, main-branch evidence
+  replay, private-ledger standing, autonomy episode and lessons outcome
+  (Codex automation, started 2026-12-15, branch
+  `codex/h127-postmerge-custody-20261215`, PR #8384; result head
+  `14bf5b547ef41eadabd8c49745a5b812d94c8a11` merged as
+  `f33d7a3cd75092860be2538de07aa7e6f38a74a2`; merged manifests replayed;
+  private ledger revision 1 remains `blocked`; autonomy
+  `E-37d2311867ed`; lessons outcome `O-67c5b3d3c24d`). [pcc:unverified]
 - [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
   report the candidate and both frozen scaling controls without replacement
@@ -153,6 +172,15 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   retained zero-scientific-attempt OIDC/AWS preflight failures. [pcc:unverified]
 - [x] Stage-IV Anassociative Killing Geometry: functorial Barycentric Magma Isogenies (`u *^{(G_ell)}_P w = u *_P w + sum (u *_{P+T} w - u *_T w)`) and Cone-Batched Étale-CRT Pure Index Calculus in Lean 4 and native Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`, follow-up to PR #8097 on ordinary non-special curves `j != 0, 1728`, 6-rung ladder `p in {523..262147}`, `|B|/sqrt(n) in [0.123, 0.357] < 0.50`, zero non-IC methods; no speed or sub-`sqrt(n)` claim) [pcc:unverified] (Antigravity, started 2026-12-13, **completed 2026-12-13**, branch agy/akg-barycentric-isogeny-etale-ic-20261213): 12 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); pure-Rust crate `native/akg-etale-ic` (`6/6` tests, `0` clippy warnings); `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` `W_7` coboundaries across `ell in {3, 11, 23, 43}`; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); `240/240` cold 3-Phase Pure-IC `[x]G = Q` recoveries up to `p=262147, n=262111` [18b], `|B|=63`, `0`-byte replay diff (`S4_Arm4` cuts candidate walks `4.25x..37.02x` and cold `FPM` `11.70x..43.59x` below `S3_Arm1` across all 6 rungs, resolving PR #8097's arity-3 polynomial-cost inversion) [pcc:unverified]
 - [x] Design Anassociative Killing Geometry (2D Chiral Defect Algebras) for ordinary non-special elliptic curves (`j != 0, 1728`): Lean 4 core formalization, Clifford spin-sphere and `Gr(4, W_7)` gauge cohomology, dual horizon curve `E^{hor}`, and multi-seed cube-root Pure-IC verification in `research/anassociative_killing_geometry_20261212/`; no speed or breakthrough claim [pcc:unverified] (Antigravity, started 2026-12-12, **completed 2026-12-13**, branch agy/anassociative-killing-geometry-20261212, PR #8097): 17 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); `1,022/1,022` `Der_K(A_P) = {0}` & Kodaira–Spencer splitting on `E(F_1009)\{O}`; `8,466`-point 4-curve Stickelberger census (`12/12` Kummer-orbit `|z| <= 2.39 <= 3`); `90/90` cold 3-Phase Pure-IC `[x]G = Q` solves across `p in {523, 2003, 5003}` (`|B|/sqrt(n) in [0.240, 0.357] < 0.50`, `0` non-IC methods, `0`-byte replay diff; `1.75x..2.49x` walk cut for Cyclic-Horizon `B U L` + Paterson–Stockmeyer + 2-Core and `7.43x..10.53x` walk cut for Arity-3 Chiral Cascade at `p=5003`, with cold `F_p` polynomial multiplication ledger reported) [pcc:unverified]
+- Retained compressed ledger/seed streams, exact result, verification and Lean
+  receipts, five refusal diagnostics and a source-linked result gate.
+
+### Decisions made
+
+- Close H120 as `NO_SHORT_RECURRENCE`. Do not fit another predictor to these
+  sequences. Register any successor as a different mechanism on fresh curves.
+
+- [ ] B3: measure CDCL scaling on the direct double-and-add CNF of prime-field ECDLP (lead `IDEA-20261109-fec899`, B3 of the 2026-12-12 prime-field ledger): encode `[k]P = Q` on toy curves over F_p (Jacobian coordinates, bit-blasted mod-p arithmetic, p = 2^16+1 so modular reduction is nearly free) as CNF, run CDCL solvers across the scalar bit count b, and fit the exponent s in solver work ~ 2^{s·b}; preregistered decision rule: s < 0.45 → CDCL a science-arm candidate, s > 0.55 → engineering baseline, else inconclusive. Decides whether CDCL stays an engineering baseline or becomes a science arm (OpenCode, started 2026-12-13, branch opencode/b3-cdcl-scaling-20261213, PR #8111)
   as established prior art. The scoped experimental difference is the frozen
   odd-prime cubic section/orientation and its target-labelled controls.
 - [ ] B4: attempt the description-length/local-work extension of the low-degree-query lower bound (lead `LEAD-EXO-low-degree-query-lower-bound`, B4 of the 2026-12-12 prime-field ledger): recover the vault-encrypted atlas record via the KB, restate H1 (withdrawn under the full-rank condition) and H1′ (proved: Pr[success] ≤ (C(T_g+2,2) + Σ_j(Δ_j + t_j) + 1)/N), formulate and attempt the bound the atlas names next — charging the test's description length or local work rather than only query count — and map the program's empirical negatives onto the model's scope. Desk; no compute; no PCC claim (OpenCode, started 2026-12-13, branch opencode/b4-lowdeg-query-bound-20261213, PR #8098)
