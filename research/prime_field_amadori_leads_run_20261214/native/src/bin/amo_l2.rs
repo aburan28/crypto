@@ -20,8 +20,8 @@ use amo_native::fixtures;
 use amo_native::json::{arr, obj};
 use amo_native::ledger::{self, Phase};
 use amo_native::{ledger_json, provenance, stream};
-use crypto::cryptanalysis::aps_single_relation::{self as aps, Encoding};
-use crypto::cryptanalysis::f4_fp::{self, Poly};
+use crypto_lib::cryptanalysis::aps_single_relation::{self as aps, Encoding};
+use crypto_lib::cryptanalysis::f4_fp::{self, Poly};
 use serde_json::{json, Value};
 
 const EXP: &str = "EXP-AMO-L2";
@@ -290,7 +290,7 @@ fn main() {
                 })
             };
             let native_sets = |name: &str| -> BTreeSet<Vec<u64>> {
-                native[name]["coordinate_sets"].as_array().map(|a| a.iter().map(|x| x.as_u64().unwrap()).collect()).collect::<BTreeSet<_>>().unwrap_or_default()
+                native[name]["coordinate_sets"].as_array().cloned().unwrap_or_default().iter().map(|row| row.as_array().unwrap().iter().map(|x| x.as_u64().unwrap()).collect::<Vec<u64>>()).collect::<BTreeSet<_>>()
             };
             let led = ledger::snapshot();
             let l2_mults: u64 = led.iter().map(|o| o.f_mul + o.f_sq).sum::<u64>() + rep_f4.field_ops;
@@ -300,7 +300,7 @@ fn main() {
                 "fixture_id": fid, "seed_id": rep, "fixture_checks": fix, "derived_seed_u64": seed, "rejected_draws": rej,
                 "parts": parts_json(&parts),
                 "system": {"variables": ["g", "s", "t"], "equation_terms": eq_terms, "chart": "q = alpha(X^2+sX+t), g = 1/alpha, alpha != 0 <=> g != 0"},
-                "f4": {"inconsistent": rep_f4.inconsistent, "timed_out": rep_f4.timed_out, "solving_degree": rep_f4.solving_degree,
+                "f4": {"timed_out": rep_f4.timed_out, "solving_degree": rep_f4.solving_degree,
                     "degree_reached": rep_f4.degree_reached, "max_rows": rep_f4.max_rows, "max_columns": rep_f4.max_cols,
                     "field_ops": rep_f4.field_ops, "solution_count": solutions.len(), "g_zero_solutions": g_zero},
                 "l2_solutions": decoded,

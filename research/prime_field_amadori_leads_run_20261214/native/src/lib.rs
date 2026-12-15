@@ -15,6 +15,8 @@ pub mod json;
 pub mod ledger;
 pub mod stream;
 
+pub use json::{ledger_json, ops_json};
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// sha256 of the bytes, lowercase hex.
@@ -56,7 +58,7 @@ pub fn is_prime(n: u64) -> bool {
     if n < 2 {
         return false;
     }
-    for &q in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+    for q in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
         if n % q == 0 {
             return n == q;
         }
@@ -82,7 +84,7 @@ pub fn is_prime(n: u64) -> bool {
         }
         acc as u64
     };
-    'outer: for &a in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+    'outer: for a in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
         let mut x = pow(a, d);
         if x == 1 || x == n - 1 {
             continue;
@@ -99,7 +101,7 @@ pub fn is_prime(n: u64) -> bool {
 }
 
 /// Smallest quadratic non-residue `ν(p)` (frozen rule of EXP-AMO-L4).
-pub fn smallest_non_residue(fp: &crypto::cryptanalysis::prime_fast::Fp64) -> u64 {
+pub fn smallest_non_residue(fp: &crypto_lib::cryptanalysis::prime_fast::Fp64) -> u64 {
     let p = fp.p;
     let mut z = 2u64;
     while fp.pow(fp.to_mont(z), (p - 1) / 2) != fp.neg(fp.one) {

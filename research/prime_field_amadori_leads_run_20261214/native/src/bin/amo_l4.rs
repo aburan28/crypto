@@ -15,7 +15,7 @@ use amo_native::fixtures::{self};
 use amo_native::json::{arr, obj};
 use amo_native::ledger::{self, Phase};
 use amo_native::{ledger_json, provenance, smallest_non_residue, stream};
-use crypto::cryptanalysis::aps_single_relation::{self as aps, Encoding};
+use crypto_lib::cryptanalysis::aps_single_relation::{self as aps, Encoding};
 use serde_json::{json, Value};
 
 const EXP: &str = "EXP-AMO-L4";
@@ -125,7 +125,7 @@ struct Join {
 }
 
 fn build_table(rf: &mut RootFinder, c: &C, pa: &[LPoint], pb: &[LPoint]) -> BTreeMap<Key, Vec<(usize, usize)>> {
-    let mut t = BTreeMap::new();
+    let mut t: BTreeMap<Key, Vec<(usize, usize)>> = BTreeMap::new();
     for (i, p1) in pa.iter().enumerate() {
         for (j, p2) in pb.iter().enumerate() {
             for k in rf.roots(c.a, c.b, p1.x, p2.x) {
@@ -332,7 +332,7 @@ fn controls(c: &C, g: P, q: P) -> Value {
     let mut non_residue_x = None;
     let mut residue_x = None;
     for x in 0..p {
-        let rhs = ((x as u128 * x as u128 % p as u128) * x as u128 + c.a as u128 * x as u128 + c.b as u128) % p as u128 as u64;
+        let rhs = ((((x as u128 * x as u128) % p as u128) * x as u128 + c.a as u128 * x as u128 + c.b as u128) % p as u128) as u64;
         match f.legendre(rhs) {
             -1 if non_residue_x.is_none() => non_residue_x = Some(x),
             1 if residue_x.is_none() => residue_x = Some(x),
@@ -415,8 +415,8 @@ fn field_ms(led: &[amo_native::ledger::Ops]) -> u64 {
 }
 
 fn rho_reference(c: &C, g: P, q: P, d: u64) -> (u64, Value) {
-    let cfg = crypto::cryptanalysis::prime_fast::RhoConfig::tuned(c.r);
-    let res = crypto::cryptanalysis::prime_fast::rho_parallel(&c.fc, g, q, &cfg).expect("rho solves");
+    let cfg = crypto_lib::cryptanalysis::prime_fast::RhoConfig::tuned(c.r);
+    let res = crypto_lib::cryptanalysis::prime_fast::rho_parallel(&c.fc, g, q, &cfg).expect("rho solves");
     let o = res.ops;
     let bits = 64 - c.r.leading_zeros();
     let gae = res.total_steps + o.table_adds + o.table_doubles + o.initial_start_adds + o.initial_start_doubles
@@ -465,7 +465,7 @@ fn main() {
             let crt = common_root_test(&c, &parts);
             let native = native_arms(&c, g, q, &parts, Duration::from_secs(600));
             let native_sets_equal = |name: &str| {
-                let mut s2: Vec<Vec<u64>> = native[name]["coordinate_sets"].as_array().map(|a| a.iter().map(|v| v.as_u64().unwrap()).collect()).unwrap_or_default();
+                let mut s2: Vec<Vec<u64>> = native[name]["coordinate_sets"].as_array().cloned().unwrap_or_default().iter().map(|row| row.as_array().unwrap().iter().map(|x| x.as_u64().unwrap()).collect::<Vec<u64>>()).collect();
                 s2.sort();
                 s2.dedup();
                 (s2 == osets, s2.len(), osets.len())

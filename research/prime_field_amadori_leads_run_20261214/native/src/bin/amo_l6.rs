@@ -17,7 +17,7 @@ use std::path::Path;
 use amo_native::curve::{C, P};
 use amo_native::fixtures::{self, Fixture};
 use amo_native::json::{arr, obj};
-use amo_native::sha256_hex;
+use amo_native::{provenance, sha256_hex};
 use hashed_ecdl_tensor::admission::audit_numeric_recursion;
 use hashed_ecdl_tensor::curve::{Curve, Point};
 use hashed_ecdl_tensor::encoding::{Encoder, Multiplier, PointWords};
@@ -51,7 +51,7 @@ fn base_size(p: u64, m: u32) -> u128 {
 /// Deterministic explicit labeled table for part `j` (no randomness):
 /// `R_i = [7i + 3j + 1] G + [5i + j + 2] Q`; a duplicate abscissa advances `i`.
 fn table(c: &C, g: P, q: P, j: usize, s: usize) -> Vec<(u64, u64, u64, u64)> {
-    let mut out = Vec::new();
+    let mut out: Vec<(u64, u64, u64, u64)> = Vec::new();
     let mut i = 0u64;
     while out.len() < s {
         let (u, v) = (7 * i + 3 * j as u64 + 1, 5 * i + j as u64 + 2);
@@ -110,8 +110,15 @@ fn mux_tree(
     Ok(out)
 }
 
-fn word(bits: Vec<Word>) -> Word {
-    Word(bits.into_iter().flat_map(|w| w.0.clone()).collect())
+/// Bit value of the table entry `leaf` of slot `j` for coordinate `coord`
+/// (0 = x, 1 = y). Leaves `0..padded` are the table points, `padded..2*padded`
+/// (signed slots only) their negations.
+fn leaf_bit(tab: &[(u64, u64, u64, u64)], s: usize, padded: usize, p: u64, leaf: usize, coord: usize, b: usize) -> bool {
+    let i = leaf % padded;
+    let neg = leaf >= padded;
+    let (x, y, _, _) = tab[i.min(s - 1)];
+    let v = if coord == 0 { x } else if neg { (p - y) % p } else { y };
+    (v >> b) & 1 == 1
 }
 
 struct Explicit {
@@ -120,10 +127,16 @@ struct Explicit {
 }
 
 /// The explicit-index network: `m` slots, each an index into its own table.
+/// Every coordinate bit is a full mux tree over the (padded, and for signed
+/// slots negated) constant table; the tree outputs are tied by equality
+/// constraints to the slot's coordinate word, which then feeds the crate's
+/// `point_add`. Free bits per slot, in allocation order: index bits, sign bit
+/// (slots 1..), then the `2w` coordinate bits, all determined by the index.
 fn explicit_network(curve: &Curve, tables: &[Vec<(u64, u64, u64, u64)>], meter: &mut Meter) -> hashed_ecdl_tensor::Result<Explicit> {
     let mut enc = Encoder::new();
     enc.set_multiplier(Multiplier::Auto);
     let width = curve.modulus().bits() as usize;
+    let p = curve.modulus().to_string().parse::<u64>().expect("p fits u64");
     let s = tables[0].len();
     let mut padded = 1usize;
     while padded < s {
@@ -134,35 +147,45 @@ fn explicit_network(curve: &Curve, tables: &[Vec<(u64, u64, u64, u64)>], meter: 
     let mut layout = Vec::new();
     let mut sum: Option<PointWords> = None;
     for (j, tab) in tables.iter().enumerate() {
-        let entries: Vec<PointWords> = (0..padded)
-            .map(|i| {
-                let (x, y, _, _) = tab[i.min(s - 1)];
-                table_constants += 1;
-                Encoder::constant_point(curve, &Point::Affine { x: BigUint::from(x), y: BigUint::from(y) })?
-            })
-            .collect();
-        let lx: Vec<Vec<Word>> = (0..padded).map(|i| (0..width).map(|b| entries[i].x.bit(b).expect("bit")).collect()).collect();
-        let ly: Vec<Vec<Word>> = (0..padded).map(|i| (0..width).map(|b| entries[i].y.bit(b).expect("bit")).collect()).collect();
+        let signed = j > 0;
+        let leaves = if signed { 2 * padded } else { padded };
+        table_constants += leaves;
         let idx: Vec<Word> = (0..k).map(|_| enc.input_word(1, meter)).collect::<hashed_ecdl_tensor::Result<_>>()?;
         index_bits += k;
-        let x = word(mux_tree(&mut enc, &lx, &idx, width, meter, &mut muxes)?);
-        let y = word(mux_tree(&mut enc, &ly, &idx, width, meter, &mut muxes)?);
-        let mut point = PointWords { infinity: Encoder::constant(1, &BigUint::zero())?, x, y };
-        let mut has_sign = false;
-        if j > 0 {
-            let sgn = enc.input_word(1, meter)?;
+        let sgn = if signed {
             sign_bits += 1;
-            has_sign = true;
-            let neg = enc.modular_subtract(&Encoder::constant(width, &BigUint::zero())?, &point.y, curve.modulus(), meter)?;
-            let mut bits = Vec::with_capacity(width);
+            Some(enc.input_word(1, meter)?)
+        } else {
+            None
+        };
+        let x_free = enc.input_word(width, meter)?;
+        let y_free = enc.input_word(width, meter)?;
+        for coord in 0..2 {
             for b in 0..width {
-                bits.push(mux(&mut enc, &point.y.bit(b).expect("bit"), &sgn, &neg.bit(b).expect("bit"), meter)?);
-                muxes += 1;
+                let mut level: Vec<Word> = (0..leaves)
+                    .map(|l: usize| {
+                        let c = Encoder::constant(1, &BigUint::from(u8::from(leaf_bit(tab, s, padded, p, l, coord, b))))?;
+                        Ok(c.bit(0).expect("constant bit"))
+                    })
+                    .collect::<hashed_ecdl_tensor::Result<Vec<Word>>>()?;
+                let mut lvl = 0;
+                while level.len() > 1 {
+                    let mut next = Vec::with_capacity(level.len() / 2);
+                    for pair in level.chunks(2) {
+                        let sel = if lvl < k { &idx[lvl] } else { sgn.as_ref().expect("sign bit") };
+                        next.push(mux(&mut enc, &pair[0], sel, &pair[1], meter)?);
+                        muxes += 1;
+                    }
+                    level = next;
+                    lvl += 1;
+                }
+                let target = if coord == 0 { &x_free } else { &y_free };
+                enc.assert_equal(&target.bit(b).expect("bit"), &level[0], meter)?;
             }
-            point.y = word(bits);
         }
+        let point = PointWords { infinity: Encoder::constant(1, &BigUint::zero())?, x: x_free, y: y_free };
         enc.mark_point_interface(&point, meter)?;
-        layout.push(json!({"slot": j, "index_bits": k, "sign_bit": has_sign}));
+        layout.push(json!({"slot": j, "index_bits": k, "sign_bit": signed, "mux_leaves": leaves}));
         sum = Some(match sum {
             None => point,
             Some(sum) => enc.point_add(curve, &sum, &point, meter)?,
@@ -175,9 +198,11 @@ fn explicit_network(curve: &Curve, tables: &[Vec<(u64, u64, u64, u64)>], meter: 
         network,
         stats: json!({
             "slots": tables.len(), "base_size_s": s, "padded_size": padded, "index_width": k,
-            "table_constants": table_constants, "index_bits": index_bits, "sign_bits": sign_bits,
+            "table_constants_including_negated_and_padding": table_constants, "index_bits": index_bits, "sign_bits": sign_bits,
             "mux_vertices": muxes, "mux_edges_before_lowering": 3 * muxes,
-            "free_input_bits": index_bits + sign_bits, "slot_layout": layout,
+            "free_bits_total": index_bits + sign_bits + 2 * width * tables.len(),
+            "free_bits_that_are_choices": index_bits + sign_bits,
+            "slot_layout": layout,
             "label_output_bits": "not emitted (optional in the protocol); labels are read from the selected table entry by the harness",
         }),
     })
@@ -186,12 +211,8 @@ fn explicit_network(curve: &Curve, tables: &[Vec<(u64, u64, u64, u64)>], meter: 
 fn graph_stats(name: &str, network: &Network, meter: &mut Meter, treewidth: bool) -> Value {
     let edges = network.edge_count();
     let degree = network.maximum_degree();
-    let mut hist: Vec<(usize, usize)> = Vec::new();
-    {
-        // degree histogram via the public vertex list is not exposed; count edges per vertex is
-        // not available either, so the histogram is taken from the treewidth primal graph.
-    }
-    let _ = &mut hist;
+    // The degree histogram is not exposed by `Network`; the degree facts reported are the
+    // maximum degree and the treewidth primal-graph counts below.
     let tw = if treewidth && network.vertex_count() <= TREEWIDTH_VERTEX_CAP {
         let graph = PrimalGraph::from_network(network);
         let el = eliminate(&graph, Heuristic::MinFill);
@@ -251,6 +272,7 @@ fn truth_table(c: &C, g: P, q: P, curve: &Curve, m: usize, s: usize, meter: &mut
     let ex = explicit_network(curve, &tables, meter).map_err(|e| e.to_string())?;
     let network = &ex.network;
     let k = ex.stats["index_width"].as_u64().unwrap() as usize;
+    let width = curve.modulus().bits() as usize;
     let (mut total, mut agree, mut accepted, mut no_witness) = (0u64, 0u64, 0u64, 0u64);
     let mut bits_log = Vec::new();
     let mut accepted_tuples = Vec::new();
@@ -261,31 +283,35 @@ fn truth_table(c: &C, g: P, q: P, curve: &Curve, m: usize, s: usize, meter: &mut
     for tuple in idx_iter(m) {
         for smask in 0..1usize << (m - 1) {
             let mut bits: Vec<bool> = Vec::new();
+            let signs: Vec<i8> = (0..m)
+                .map(|j| if j == 0 || smask & (1 << (j - 1)) == 0 { 1 } else { -1 })
+                .collect();
             for (j, &i) in tuple.iter().enumerate() {
                 for l in 0..k {
                     bits.push((i >> l) & 1 == 1);
                 }
                 if j > 0 {
-                    bits.push(smask & (1 << (j - 1)) != 0);
+                    bits.push(signs[j] == -1);
+                }
+                let (x, y, _, _) = tables[j][i];
+                let yv = if signs[j] == 1 { y } else { (c.p - y) % c.p };
+                for l in 0..width {
+                    bits.push((x >> l) & 1 == 1);
+                }
+                for l in 0..width {
+                    bits.push((yv >> l) & 1 == 1);
                 }
             }
             let indicator = match network.witness_from_input_bits(&bits, meter) {
-                Ok(Some(assignment)) => match network.evaluate(&assignment, meter) {
-                    Ok(v) => v,
-                    Err(_) => false,
-                },
-                Ok(None) => {
-                    no_witness += 1;
-                    false
-                }
-                Err(_) => false,
+                Ok(Some(assignment)) => matches!(network.evaluate(&assignment, meter), Ok(true)),
+                _ => false,
             };
             // exhaustive affine arithmetic and the known labels
             let mut acc: Option<P> = None;
             let (mut a, mut b) = (0u64, 0u64);
             for (j, &i) in tuple.iter().enumerate() {
                 let (x, y, u, v) = tables[j][i];
-                let sgn = if j == 0 || smask & (1 << (j - 1)) == 0 { 1i8 } else { -1 };
+                let sgn = signs[j];
                 let pt = c.pt(x, y);
                 acc = c.fc.add(acc, Some(if sgn == 1 { pt } else { c.neg(pt) }));
                 a = (a + if sgn == 1 { u } else { c.r - u }) % c.r;
@@ -360,7 +386,7 @@ fn main() {
             let build_secs = t0.elapsed().as_secs_f64();
             let mut ex_stats = graph_stats("explicit_index_mux", &ex.network, &mut meter, true);
             ex_stats["explicit"] = ex.stats.clone();
-            ex_stats["build_wall_secs_note_only"] = build_secs;
+            ex_stats["build_wall_secs_note_only"] = json!(build_secs);
             let hashed = match hashed_network(&f, &curve, m as usize, s as u128, &mut meter) {
                 Ok(v) => v,
                 Err(e) => json!({"status": "error", "error": e}),

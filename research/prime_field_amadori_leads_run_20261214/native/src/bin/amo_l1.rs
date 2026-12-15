@@ -14,12 +14,12 @@ use amo_native::aps::{
     sign_patterns, LPoint,
 };
 use amo_native::curve::{C, F, P};
-use amo_native::fixtures::{self, Fixture};
+use amo_native::fixtures;
 use amo_native::json::{arr, obj};
 use amo_native::ledger::{self, Phase};
 use amo_native::{ledger_json, provenance, stream};
-use crypto::cryptanalysis::aps_single_relation::Encoding;
-use crypto::cryptanalysis::prime_fast::RhoConfig;
+use crypto_lib::cryptanalysis::aps_single_relation::Encoding;
+use crypto_lib::cryptanalysis::prime_fast::RhoConfig;
 use serde_json::{json, Value};
 
 const EXP: &str = "EXP-AMO-L1";
@@ -63,7 +63,7 @@ struct Anchored {
     informative: Vec<Value>,
     degenerate: Vec<Value>,
     /// (i, j) pairs for which the quadratic had a root in V2
-    coordinate_pairs: Vec<(usize, usize)>,
+    coordinate_pairs: Vec<(u64, u64)>,
     negated_anchor_only: usize,
 }
 
@@ -91,8 +91,8 @@ fn anchored_solve(c: &C, g: P, q: P, xq: u64, v1: &[LPoint], v2: &[LPoint]) -> A
             ledger::bump(|o| o.hash_probes += 1);
             out.membership_probes += 1;
             let Some(&j) = index.get(&root) else { continue };
-            out.coordinate_pairs.push((i, j));
             let p2 = &v2[j];
+            out.coordinate_pairs.push((p1.x, p2.x));
             let mut any = false;
             for (e1, e2) in [(1i8, 1i8), (1, -1), (-1, 1), (-1, -1)] {
                 out.sign_checks += 1;
@@ -228,13 +228,13 @@ fn controls(c: &C, g: P, q: P, d_log: u64, v1: &[LPoint], v2: &[LPoint]) -> Valu
         }
     };
     // planted known zero-sum anchored tuple with B+1 != 0 (must recover)
-    let (u1, v1, v2) = (5u64, 3u64, 7u64);
-    let u_inf = (r + r - u1 - d_log * (v1 + v2 + 1) % r) % r;
-    let r1 = make(u1, v1);
-    let r_inf = make(u_inf, v2);
+    let (lu, lv, lv2) = (5u64, 3u64, 7u64);
+    let u_inf = (r + r - lu - d_log * (lv + lv2 + 1) % r) % r;
+    let r1 = make(lu, lv);
+    let r_inf = make(u_inf, lv2);
     // planted B+1 = 0 tuple (must be recorded uninformative)
-    let v_deg = (r - v1 - 1) % r;
-    let u_deg = (r - u1) % r;
+    let v_deg = (r - lv - 1) % r;
+    let u_deg = (r - lu) % r;
     let r_deg = make(u_deg, v_deg);
     let mut a1 = v1.to_vec();
     a1.push(r1.clone());
@@ -341,14 +341,14 @@ fn controls(c: &C, g: P, q: P, d_log: u64, v1: &[LPoint], v2: &[LPoint]) -> Valu
 /// Non-native substitute for the standard APS `m=3` relation finder used only
 /// where the native solver refuses the field (p > MAX_FIELD): split-`S_3`
 /// join over `V1×V2 → V3`. Labelled as a substitute in every record.
-fn substitute_m3(c: &C, g: P, q: P, parts: &[Vec<LPoint>]) -> (usize, Option<u64>, Value) {
+fn substitute_m3(c: &C, g: P, q: P, parts: &[Vec<LPoint>]) -> (u64, Option<u64>, Value) {
     ledger::set_phase(Phase::Solver);
     let f = F::new(c.p);
     let mut index = BTreeMap::new();
     for (k, p) in parts[2].iter().enumerate() {
         index.insert(p.x, k);
     }
-    let (mut evals, mut cands, mut found) = (0u64, 0u64, None);
+    let (mut evals, mut cands, mut found): (u64, u64, Option<u64>) = (0, 0, None);
     let mut acc: Option<P> = None;
     for p1 in &parts[0] {
         for p2 in &parts[1] {
@@ -394,6 +394,18 @@ fn substitute_m3(c: &C, g: P, q: P, parts: &[Vec<LPoint>]) -> (usize, Option<u64
     (evals, found, json!({"candidate_tuples": cands}))
 }
 
+fn key_sig(v: &[Value], solver_side: bool) -> Vec<String> {
+    let mut k: Vec<String> = v
+        .iter()
+        .map(|t| {
+            let s = if solver_side { &t["tuple"] } else { t };
+            format!("{}|{}|{}", s["x"], s["signs"], s["B_plus_1"])
+        })
+        .collect();
+    k.sort();
+    k
+}
+
 fn gae(led: &[amo_native::ledger::Ops]) -> u64 {
     led.iter().map(|o| o.g_add + o.g_double).sum()
 }
@@ -403,7 +415,7 @@ fn field_ms(led: &[amo_native::ledger::Ops]) -> u64 {
 
 fn rho_reference(c: &C, g: P, q: P, d: u64) -> (u64, Value) {
     let cfg = RhoConfig::tuned(c.r);
-    let res = crypto::cryptanalysis::prime_fast::rho_parallel(&c.fc, g, q, &cfg).expect("rho solves");
+    let res = crypto_lib::cryptanalysis::prime_fast::rho_parallel(&c.fc, g, q, &cfg).expect("rho solves");
     let o = res.ops;
     let bits = 64 - c.r.leading_zeros();
     let gae = res.total_steps

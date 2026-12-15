@@ -49,7 +49,7 @@ pub fn count_points(f: &Fixture) -> Option<u64> {
     if f.p > (1 << 26) {
         return None;
     }
-    let fp = crypto::cryptanalysis::prime_fast::Fp64::new(f.p);
+    let fp = crypto_lib::cryptanalysis::prime_fast::Fp64::new(f.p);
     let mut n = 1u64;
     for x in 0..f.p {
         let rhs = ((x as u128 * x as u128 % f.p as u128) * x as u128

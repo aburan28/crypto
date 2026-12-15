@@ -4,8 +4,7 @@
 
 use std::time::Duration;
 
-use crypto::cryptanalysis::aps_single_relation::{self as aps, Encoding, LabeledBase, LabeledPoint, RelationSearch};
-use crypto::cryptanalysis::prime_fast::Pt;
+use crypto_lib::cryptanalysis::aps_single_relation::{self as aps, Encoding, LabeledBase, LabeledPoint, RelationSearch};
 use serde_json::{json, Value};
 
 use crate::curve::{C, P};
@@ -41,7 +40,7 @@ pub fn draw_parts(
         while parts[slot].len() < size {
             let u = st.below(c.r);
             let v = st.below(c.r);
-            let (adds, doubles) = crypto::cryptanalysis::prime_fast::combine_ops(u, v);
+            let (adds, doubles) = crypto_lib::cryptanalysis::prime_fast::combine_ops(u, v);
             ledger::bump(|o| {
                 o.g_add += adds;
                 o.g_double += doubles;
@@ -124,26 +123,22 @@ pub fn native_arm(
     ledger::set_phase(Phase::Solver);
     let start = std::time::Instant::now();
     let (report, recovery) =
-        aps::find_relation(c, g, q, base, RelationSearch::System(encoding), 24, budget)?;
+        aps::find_relation(&c.fc, g, q, base, RelationSearch::System(encoding), 24, budget)?;
     let core = aps::core_work();
     let ledger = crate::ledger::snapshot();
-    Ok((
-        report,
-        core,
-        json!({
-            "encoding": format!("{encoding:?}"),
-            "complete": report.complete, "timed_out": report.timed_out, "stopped_early": report.stopped_early,
-            "coordinate_sets": report.coordinate_sets,
-            "solver_calls": report.solver_calls, "solving_degree": report.solving_degree,
-            "max_rows": report.max_rows, "max_columns": report.max_columns,
-            "f4_field_multiplications": report.f4_field_multiplications,
-            "root_diagnostics": report.roots,
-            "native_core_work": core,
-            "native_recovery": recovery,
-            "ledger_native_phase": crate::json::ops_json(&ledger[2]),
-            "wall_ms": start.elapsed().as_millis() as u64,
-        }),
-    ))
+    let json_report = json!({
+        "complete": report.complete, "timed_out": report.timed_out, "stopped_early": report.stopped_early,
+        "coordinate_sets": report.coordinate_sets,
+        "solver_calls": report.solver_calls, "solving_degree": report.solving_degree,
+        "max_rows": report.max_rows, "max_columns": report.max_columns,
+        "f4_field_multiplications": report.f4_field_multiplications,
+        "root_diagnostics": report.roots.clone(),
+        "native_core_work": core,
+        "native_recovery": recovery,
+        "ledger_native_phase": crate::json::ops_json(&ledger[2]),
+        "wall_ms": start.elapsed().as_millis() as u64,
+    });
+    Ok((report, core, json_report))
 }
 
 /// Frozen `S_3` quadratic in the third abscissa `Y`:
@@ -246,7 +241,7 @@ mod tests {
         let sys = aps::build_system(&c.fc, &parts, Encoding::Partitioned3).unwrap();
         let (p, a, b) = (f.p, f.a, f.b);
         for (x1, x2, x3) in [(1u64, 2, 3), (5, 9, 200), (150, 7, 60)] {
-            let native = crypto::cryptanalysis::f4_fp::eval(&sys.equations()[0], &[x1, x2, x3], p);
+            let native = crypto_lib::cryptanalysis::f4_fp::eval(&sys.equations()[0], &[x1, x2, x3], p);
             assert_eq!(native, s3_eval(p, a, b, x1, x2, x3));
         }
     }

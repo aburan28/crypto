@@ -4,7 +4,7 @@
 //! of the native `add_with_inv`/`double` bodies (addition: 1 inv, 1 sq, 2
 //! mul, 5 add/sub; doubling: 1 inv, 2 sq, 2 mul, 7 add/sub).
 
-use crypto::cryptanalysis::prime_fast::{FastCurve, Pt};
+use crypto_lib::cryptanalysis::prime_fast::{FastCurve, Pt};
 
 use crate::fixtures::Fixture;
 use crate::ledger;
@@ -16,7 +16,7 @@ pub struct C {
     pub a: u64,
     pub b: u64,
     pub r: u64,
-    pub fp: crypto::cryptanalysis::prime_fast::Fp64,
+    pub fp: crypto_lib::cryptanalysis::prime_fast::Fp64,
 }
 
 pub type P = Pt;
@@ -83,7 +83,7 @@ impl C {
     }
     /// Native inverse in `F_r`.
     pub fn inv_r(&self, x: u64) -> u64 {
-        crypto::cryptanalysis::prime_fast::inv_mod_u64(x, self.r)
+        crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(x, self.r)
     }
     pub fn lift_x(&self, x: u64) -> Option<P> {
         ledger::bump(|o| o.other += 1);
@@ -95,14 +95,14 @@ impl C {
 #[derive(Clone, Copy, Debug)]
 pub struct F {
     pub p: u64,
-    pub fp: crypto::cryptanalysis::prime_fast::Fp64,
+    pub fp: crypto_lib::cryptanalysis::prime_fast::Fp64,
 }
 
 impl F {
     pub fn new(p: u64) -> Self {
         F {
             p,
-            fp: crypto::cryptanalysis::prime_fast::Fp64::new(p),
+            fp: crypto_lib::cryptanalysis::prime_fast::Fp64::new(p),
         }
     }
     pub fn add(&self, a: u64, b: u64) -> u64 {

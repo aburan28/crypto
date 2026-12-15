@@ -143,7 +143,7 @@ fn draw_labeled(c: &C, g: P, q: P, st: &mut stream::Stream, n: usize) -> (Vec<LP
         let u = st.below(c.r);
         let v = st.below(c.r);
         // charge the base-point construction by its documented op counts
-        let (adds, doubles) = crypto::cryptanalysis::prime_fast::combine_ops(u, v);
+        let (adds, doubles) = crypto_lib::cryptanalysis::prime_fast::combine_ops(u, v);
         ledger::bump(|o| {
             o.g_add += adds;
             o.g_double += doubles;
@@ -312,7 +312,7 @@ fn census(c: &C, g: P, q: P, base: &[LPoint], alias_rows: &[Vec<u64>]) -> (Censu
                     cs.raw_zero_sum += 1;
                     let (mut a, mut b) = (0u64, 0u64);
                     let mut v = vec![0u64; n];
-                    for (&idx, &sg, p) in [(i, s[0], &base[i]), (j, s[1], &base[j]), (k, s[2], &base[k])] {
+                    for (idx, sg, p) in [(i, s[0], &base[i]), (j, s[1], &base[j]), (k, s[2], &base[k])] {
                         v[idx] = if sg == 1 { 1 } else { r - 1 };
                         let (u, w) = ((p.u), (p.v));
                         a = (a + if sg == 1 { u } else { r - u }) % r;
@@ -416,7 +416,7 @@ fn controls(c: &C, g: P, q: P, cl: &Closure, cs0: &Census, alias_rows: &[Vec<u64
         let idx = t["indices"].as_array().unwrap();
         let sg = t["signs"].as_array().unwrap();
         for (i, k) in idx.iter().zip(sg) {
-            v[i.as_u64().unwrap() as usize] = if k.as_i64() == 1 { 1 } else { r - 1 };
+            v[i.as_u64().unwrap() as usize] = if k.as_i64() == Some(1) { 1 } else { r - 1 };
         }
         outside = !in_span(&v, &pbasis, r).0;
     }
