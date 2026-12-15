@@ -2,9 +2,9 @@
 
 P-61 / `icv1-fp61-tm813574577-a3b71255` · 27 November 2026
 
-**Standing:** This is a proposed, unrefereed mathematical adaptation of
+**Standing:** This note includes a December 15 follow-up in [PR #8355](https://github.com/isogeny-labs/crypto/pull/8355) and the original proposed adaptation of
 [Kaarelson v2 §5](https://github.com/kaarelkaarelson/fast-ecdlp/blob/main/v2/paper.pdf).
-It is not a Lean proof or a verified PCC theorem. The finite arithmetic is
+It is not a Lean proof or a verified PCC theorem. The November arithmetic is
 replayed by `p61_audit.rs` and `p61_bounds.cpp`; those programs do not prove
 the general argument. No decomposition oracle or ECDLP speedup follows.
 [pcc:unverified]
@@ -18,7 +18,286 @@ E_u:y²=x³−3u⁴x+u⁶b. Let F_u be all signed rational points on E_u
 whose x coordinate belongs to the SAME fixed T, and let f(u)=|F_u|.
 [pcc:unverified]
 
-## Proposed claim: averaged seven-sum coverage
+## December follow-up · signed collisions and model selection
+
+The November argument below is retained for comparison. Here we replace
+its Semaev degree estimate, count chord decompositions on the original
+model, and derive an expected query bound for a collector that can see
+only the base size before it accepts a model. These are proposed mathematical
+bounds. The separate cost of solving a single query remains open.
+[pcc:unverified]
+
+### Count the signs together
+
+Work on a nonsingular short Weierstrass curve over a prime field of
+characteristic $p>3$. Write $\ell(x)=x^3+Ax+B$. Take a public set
+$T$ of $h$ distinct coordinates and $m\ge2$. In either experiment let
+$F$ contain all affine rational lifts, $f=|F|$, and $E_m$ count ordered
+equalities between two sums of $m$ leaves, with repetition. Negate the
+second list to make each equality a zero sum of $n=2m$ points.
+[pcc:unverified]
+
+- **Scaling.** Require $AB\ne0$ and $0\notin T$. Pull the model $E_u$
+  back to $E$ as in November. The coordinates are $x_t(s)=st$ with
+  $s=u^{-2}$ and uniform $u\in\mathbb F_p^*$. Put $(d,N)=(2,p-1)$.
+- **Translation.** Keep $E$ fixed and take $x_t(s)=s+t$ with uniform
+  $s\in\mathbb F_p$. Put $(d,N)=(1,p)$. Here either curve coefficient
+  may vanish and $0$ may belong to $T$. The query must accept the
+  public shift, for example via $D_h(x-s)=0$ for a Dickson fibre.
+
+In either experiment $d$ bounds the number of parameters mapping to a
+given $s$. We propose the following joint count, with the first term
+covering zero sums partitionable into opposite pairs.
+[pcc:unverified]
+
+$\mathbb E E_m\le\mu=(2m-1)!!(2h)^m+
+              \frac{d\,m4^m h^{2m}}{N}.$
+
+**Degree proof.** Fix an ordered label tuple $(t_1,\dots,t_n)$. Over
+$\overline{\mathbb F}_p$ take the disjoint union $C$ of the smooth
+projective normalizations of the components of
+$y_i^2=\ell(x_{t_i}(s))$. The generic algebra is separable of rank $2^n$
+even for repeated labels. Its finite affine model is free over the
+parameter line with basis the squarefree monomials in the $y_i$, so there
+are no isolated vertical components. Every geometric solution in a finite
+fibre has a preimage on $C$, including at a branch point. Counting
+normalization points can only overcount distinct actual tuples.
+[pcc:unverified]
+
+Each $P_i=(x_{t_i},y_i)$ extends to a morphism $C\to E$. Write
+$D(P)$ for the sum over components of the degrees of $P^*\mathcal O_E(O)$.
+It vanishes for constant maps and counts zeros with multiplicity on
+nonconstant components. Since $x:E\to\mathbb P^1$ has degree two and
+$x_{t_i}$ has degree one in $s$, $D(P_i)=2^{n-1}$. The identity
+
+$D(U+V)+D(U-V)=2D(U)+2D(V)$
+
+follows from the divisor of $x(U)-x(V)$ on $E\times E$. Its zeros are
+the diagonal and the graph of negation, each simple at the generic point.
+Its poles are twice each axis through $O$. Pull back the resulting
+**line bundle** identity along $(U,V)$, which also works for images on a
+diagonal and for inseparable maps. Changing just $y_i$ to $-y_i$ permutes
+the full normalized cover and preserves any partial sum omitting $i$.
+Consequently the two degrees on the left are equal when adding that leaf.
+Induction gives $D(\sum_iP_i)=n2^{n-1}=m4^m$. This degree already sums
+over the signs. No additional sign multiplier enters. [pcc:unverified]
+
+**Constant components.** On one component the function field is the
+multiquadratic compositum over $\overline{\mathbb F}_p(s)$.
+The radicals for distinct labels have distinct nontrivial sign characters.
+Indeed the cubics are squarefree, and a square quotient would force the
+same three roots. In the scaling case compare the monic coefficients
+$A/t^2,B/t^3$ to recover $t$. For shifts the quadratic coefficient is
+$3t$. Pairwise distinct characters suffice even if they are dependent.
+Group equal labels, fixing one representative $P_t$ and writing the
+sum as $\sum_t c_t P_t$ with signed integer multiplicities. If the sum is
+constant, apply all deck transformations weighted by the character of
+$t$. Orthogonality gives $[|\Gamma|c_t]P_t=O$, where $\Gamma$ is the deck
+group. A nonzero multiplication map is finite even when its degree is
+divisible by $p$, whereas $x(P_t)$ varies. Hence $c_t=0$ for every $t$.
+Every specialization of such a component consists of opposite pairs.
+[pcc:unverified]
+
+For each parameter, pairable tuples contribute at most
+$(2m-1)!!(2h)^m$ by choosing a matching and one point for each pair.
+For each label tuple all other solutions lie on nonconstant components,
+whose zero count is bounded by the degree just computed. Summing over
+$h^{2m}$ tuples, allowing $d$ preimages of $s$, and dividing by $N$
+proves the proposed estimate. No rational lift is inferred from a
+geometric zero. [pcc:unverified]
+
+### From collisions to coverage
+
+Put $V=\mathbb E[(f-h)^2]$ or any upper bound on it. Valid upper bounds
+are $h+h(h-1)(11\lceil\sqrt p\rceil+5)/(p-1)$ for scaling and
+$h+5h(h-1)\lceil\sqrt p\rceil/p$ for shifts. Expand the square of the
+sum of quadratic characters. Diagonal terms cost at most one. Off the
+diagonal the polynomials are products of two distinct squarefree cubics
+for shifts, or of $t^3+Atu^4+Bu^6$ for scaling. The latter are squarefree
+since inversion and squaring are unramified away from zero and infinity,
+and the cubic roots are simple and nonzero. Distinct labels have unequal
+root sets as above. The quadratic character Weil bound on the remaining
+squarefree product of degree $D-2k$, after removing $k$ shared roots,
+is $(D-2k-1)\sqrt p$ plus at most $k$ restored terms. Here $D=6$ or
+$12$, and excluding $u=0$ costs at most one more term.
+[pcc:unverified]
+
+There are at least $L(f)=f\max(f-2,0)^{m-1}$ ordered generic tuples.
+At every chord step at most two leaves have the current abscissa, and
+each allowed choice gives another affine partial sum. If $H$ targets
+have such a decomposition, Cauchy–Schwarz gives $H E_m\ge L(f)^2$.
+On P-61 the odd order makes $f$ even. With $h=1024,m=7$, failure of
+$f\ge960$ implies $f\le958$. Thus a uniform parameter has both $f\ge960$
+and $E_m\le4\mu$ with probability at least $3/4-V/66^2$. On this event
+$H\ge\lceil L(960)^2/(4\mu)\rceil$. The support counts and the optional
+round cap $\lceil 2(h+1)/\delta\rceil$ with $\delta=L(960)^2/(4r\mu)$
+are in [the exact ledger](coverage_degree.json). [pcc:unverified]
+
+### An observable acceptance rule for one target
+
+On P-61 let $W(x)=L(x)^2/(x/2+1)$ for real $x\ge0$ and $X=\min(f,h)$.
+Draw a fresh parameter, test the $h$ coordinates, and accept with
+probability $W(X)/W(h)$. Repeat until accepted. No energy or coverage
+test is needed. This rational coin can be drawn by integer rejection
+using $O_m(\log h)$ expected random bits. Build any expensive index
+only on the accepted model. [pcc:unverified]
+
+For $x\ge2$, $W$ is the product of the nonnegative increasing convex
+functions $2x^2/(x+2)=2x-4+8/(x+2)$ and $(x-2)^{2m-2}$. Extension by
+zero to $[0,2]$ preserves convexity. For shifts $\mathbb E f=h(r-1)/p$.
+For scaling, $T=-T$ since $D_{1024}$ is even. As $-1$ is nonsquare,
+the two coordinates in each pair $\{t,-t\}$ together sample all nonzero
+abscissae uniformly. Thus $\mathbb E f=h(r-1-n_0)/(p-1)$ where $n_0\le2$
+counts points at $x=0$. Both means are at least $h$ on P-61. Therefore
+
+$\mathbb E X=h-\frac{\mathbb E|h-f|+h-\mathbb E f}{2}
+  \ge h-\sqrt V/2>1007,\qquad
+  \mathbb E W(X)\ge W(1007).$
+
+The last inequality uses Jensen on the clipped random variable $X$.
+The expected number of draws is at most $W(h)/W(1007)<1.244$.
+The selector construction and at most 1,274 expected lift tests are
+separate setup charges. [pcc:unverified]
+
+For each accepted parameter $f>2$. Draw independent whole-group uniform
+targets, treating infinity as a miss, and keep one witness per successful
+query. Stop at $f/2+1$ rows. For fixed parameter the expected number
+of queries is $(f/2+1)r/H\le r E_m/W(f)$. The accepted distribution
+weights parameters by $W(X)$, so the mean is at most
+
+$\frac{r\,\mathbb E[E_m W(X)/W(f)]}{\mathbb E W(X)}
+  \le\frac{r\mu}{W(1007)}.$
+
+Define the integrand as zero when $W(f)=0$. This argument handles
+rare high-energy models without estimating their individual hit rates.
+For a generator $P$ and public $Q=[d]P$, draw independent uniform
+$a_i,b_i$ modulo $r$ and present only $a_iP+b_iQ$ to the query.
+Choose witnesses and a nonzero left dependency $\lambda$ using the
+public points and rows, independently of the hidden mixing coefficients.
+Conditional on that transcript, the $b_i$ are still independent uniform.
+Thus $\lambda\cdot b$ vanishes with probability $1/r$. Otherwise
+$d=-(\lambda\cdot a)/(\lambda\cdot b)$ and the answer must be replayed.
+Repeat a fresh block on the same model on zero denominator. The factor
+$r/(r-1)$ gives upper ceilings on **expected calls** of 171,881,188 for
+scaling and 96,973,420 for shifts. These bounds presuppose a complete
+query. They exclude the per-call cost, selector generation, index,
+matrix and final check. [pcc:unverified]
+
+For fixed $m$ and $h\asymp p^{1/m}$ on odd prime-order curves,
+$V=O(h)$ and $\mathbb E X\ge h-\sqrt V$ suffice, so acceptance is
+bounded below by a positive constant. Since $\mu=O_m(h^m)$,
+$r=O_m(h^m)$ and $W(h/2)=\Theta_m(h^{2m-1})$, the expected number of
+queries is $O_m(h)$. For seven leaves the remaining per-call allowance
+is $O(h^{4/3})$ in the conditional reduction below. This selection
+rule supplies no algorithm for that operation. [pcc:unverified]
+
+### Fixed P-61 model · chord ordering and distinct rows
+
+Use $A$ here for the 972 signed leaves on the fixed curve, $S=A+A$,
+and $r$ for the prime group order. The original census gives
+$|S|=472393$. Cauchy–Davenport twice gives
+$|6A|\ge 3|S|-2=1417177$. We can convert almost the entire earlier
+unrestricted lower bound to a generic one. [pcc:unverified]
+
+**Ordering lemma.** In a prime-order group of order $r>14$, take a
+symmetric set of at least eight nonzero points. Any nonzero target $R$
+with a seven-term representation using at least two distinct points
+has a generic seven-term representation, possibly with different leaves.
+Choose a shortest odd representation of $R$, preferring a nonconstant
+one in a tie. No submultiset can be shortened preserving its length
+parity. In particular there is no opposite pair.
+[pcc:unverified]
+
+For a nonconstant choice, remove the last leaf backwards from a
+nonzero current sum $U$, retaining two distinct points until two
+leaves remain. A last leaf $X$ is forbidden exactly when $U=X$ or
+$U=2X$. With three or more labels some choice is legal. With two labels
+both repeated, simultaneous blocking would give
+$U=iU+jU/2$ with $i,j\ge2$ and $i+j\le7$, impossible since
+$0<2i+j-2<r$. With $jX+Y$ and $j\ge2$, remove $X$. If $U=X$, replace
+the submultiset by $-Y-(j-2)X$. If $U=2X$, then $j\ne2$ as $Y\ne O$,
+and replace it by $-Y+(4-j)X$. Each replacement would be strictly
+shorter with matching parity, a contradiction. The terminal two
+distinct points are not opposites, so their chord is legal.
+[pcc:unverified]
+
+A pure shortest choice has $k=1,3,5$ copies of $X$ by the tie-break.
+Start with $X,Y$, append $k-1$ copies of $X$, then $-Y$. A direct
+partial-sum check forbids at most $X,-X,-2X,\ldots,-kX,-kX/2$
+as choices for $Y$. The word has length $k+2$ and the desired sum.
+Pad any shorter legal word by $Z,-Z$ with $Z$ outside
+$\{R,-R,-R/2\}$ until its length is seven. [pcc:unverified]
+
+**Restricted grid.** Identify the group additively with $\mathbb F_r$
+for the proof only. Choose $B_6\subset6A$ of size $b=1417177$ and put
+$a=|A|$. Each restricted sum $x+y$, $x\in A,y\in B_6,y\ne6x$, admits
+a nonconstant seven-term representation. If there were at most $a+b-3$
+restricted sums, pad their set to $C$ of that size. The polynomial
+
+$(Y-6X)\prod_{c\in C}(X+Y-c)$
+
+vanishes on $A\times B_6$. Its coefficient at $X^{a-1}Y^{b-1}$ is
+$\binom{a+b-3}{a-2}(b-1-6(a-1))/(a-1)\ne0$ since $a+b-3<r$
+and $b-1-6(a-1)=1411350$. But grid interpolation forces zero.
+Indeed apply the leading-coefficient Lagrange functionals on each set.
+At this total degree every other monomial has at least one exponent
+below the corresponding threshold. This contradiction gives at least
+$a+b-2$ restricted targets. Dropping at most the identity leaves
+**1,418,146 generic targets** by the ordering lemma. [pcc:unverified]
+
+**Row count.** With one oriented generator per lifted abscissa, reduce
+opposite signs to an integer coefficient vector of norm
+$w\in\{1,3,5,7\}$. Choosing its support, signs and positive magnitudes
+gives the upper count
+
+$M=\sum_w\sum_{j=1}^w 2^j\binom{486}{j}\binom{w-1}{j-1}
+  =162661510119211200.$
+
+Within a draw, permutations and cancelled pairs do not change the row
+or its right-hand side. Every vector maps to just one group element.
+For independent uniform **nonidentity** draws the mean number of distinct
+rows offered per call is at most $y=M/(r-1)$. A collector that runs until
+at least 487 such rows therefore has $\mathbb E N\ge487/y>6903.57$.
+This follows by summing the conditional expected contribution of each
+draw times the probability of reaching it, and holds with overshoot.
+The miss probability per draw is at least $1-y$, so mean misses are
+at least $(1-y)\mathbb E N>6416.57$. This also applies if only one
+row can be returned. Rows across separate draws may be credited again.
+An earlier dependency can end a different collector before 487 rows.
+The fixed-base lower bounds and the randomized upper bounds apply to
+different experiments. [pcc:unverified]
+
+### What the controls check
+
+[The C++ control](coverage_control.cpp) enumerates four labels with
+multiplicity for $m=2,3,7$, all parameters and all rational sign choices.
+For each family and arity the [CSV](coverage_control.csv) reports the
+maximum nonpairable count across label multisets and the ordered total. Permutation weights reconstruct ordered
+energy, checked against summing the squares of the partial-sum histogram.
+Both use the same affine addition law. A second histogram excludes
+nongeneric chords. The checks include opposite pairs, repeated labels,
+single lifts at branch points and empty support. The signed-row formula
+is compared to direct multiset enumeration for four formal signed pairs.
+The tiny fields test the component inequalities, outside the large-base
+regime of the P-61 probability statement. [pcc:unverified]
+
+The [ordering control](ordering_control.csv) separately counts all ordered
+seven-term words and all legal chord words for every symmetric
+eight-element set of nonzero points in the cyclic group of order 61.
+It also checks the signed sets generated by {1,2,3,4} and {1,4,16,64}
+at order 257 and {1,7,49,343} at order 1009. Among represented nonzero
+base-target pairs, 120, 2 and 0 respectively lacked a chord word. In
+every such case only pure words existed. Both recurrences count
+individual words, independently of the proof's replacement steps.
+[pcc:unverified]
+
+[The GMP calculation](coverage_degree.cpp) evaluates the two P-61 families
+and the fixed ledger separately. Exact fractions and integer ceilings in
+[coverage_degree.json](coverage_degree.json) govern rounding. The original
+November sources and JSON below remain available for reproduction.
+[pcc:unverified]
+
+## November baseline · averaged seven-sum coverage
 
 For any prime p>3, integer m≥2, nonsingular E:y²=x³+Ax+B with AB≠0,
 any set T⊂F_p* of h distinct coordinates satisfying 12m≤h≤√p,
@@ -177,12 +456,11 @@ algorithm. The exact relation-query, matrix, and final-replay costs of a
 complete attack have not been measured. This audit has not solved a
 target Q. [pcc:unverified]
 
-On the frozen u=1 base, B=486 canonical x columns. Any collector that
-uses independently uniform nonidentity targets must obtain at least
-B+1=487 relation outputs for the simple left-kernel route. The expected
+On the frozen u=1 base, B=486 canonical x columns. The November collector uses independently uniform nonidentity targets and
+waits for B+1=487 relation outputs to guarantee a left dependency. The expected
 number of signed seven-multiset representations per target is at most
 binom(978,7)/(r−1)=0.0720718453, so even an all-witness collector
-needs at least 6,757.15 target calls in expectation before matrix work.
+needs more than 6,757.14 target calls in expectation before matrix work.
 A method that scans the full D=236,196 pair table on each
 call would inspect at least 1.596·10^9 pair entries in expectation,
 before checking the remaining five-term condition. This is a bound
@@ -200,7 +478,7 @@ The conditional asymptotic result needs N_query=O(q), C_7=O(q^(4/3))
 per call, and all other listed costs O(q² polylog p) or lower.
 At P-61, p^(1/3)≈1,321,123 and ideal negation-quotient rho takes
 about 1,345,735,808 group steps in expectation under a random-walk
-model. The 6,757-query lower bound would leave at most about 195
+model. This historical query bound would leave at most about 195
 notional operation units per call for a total budget of exactly
 p^(1/3) such units, or about 199,157 rho-step equivalents per call
 merely to beat that ideal
