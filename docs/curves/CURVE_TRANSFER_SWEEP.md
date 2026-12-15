@@ -441,16 +441,109 @@ mismatches are invalid records rather than scientific refutations. The saved
 record embeds its normalized request and distinct request, execution-path,
 semantic-route, path-certificate, and composition identities.
 
-The frontier commands wrap the four integrated sweep families in a canonical,
-shardable plan. A `curve-transfer-search-request/v1` selects the single
-provider `integrated_curve_transfer_sweep_v1`, one exact target identity, a
-finite nonempty list of complete legacy v1/v2/v3 sweep requests, and a stop
-policy. Every parameter request must use the same exact selector and exactly
-one family. `plan` derives the target identity from the supplied registry,
-sorts the finite parameter set canonically, and binds the raw registry digest
-and a length-framed digest of the provider's selected replay-source manifest.
-That digest gives source custody for the listed files, not a proved complete
-transitive executable closure.
+The frontier commands expose two strict request/provider contracts over the
+four integrated sweep families. Provider v1 remains available unchanged: a
+`curve-transfer-search-request/v1` selects
+`integrated_curve_transfer_sweep_v1`, one exact target identity, a finite
+nonempty list of complete legacy v1/v2/v3 sweep requests, and a stop policy.
+Every v1 parameter request must use the same exact selector and exactly one
+family.
+
+Provider v2 makes the coefficient frontier explicit. Its
+[`curve-transfer-search-request/v2`](curve-transfer-search-request-v2.schema.json)
+selects `integrated_curve_transfer_sweep_v2`, one common selector, the exact
+derived target identity, a nonempty list of tagged `parameter_boxes`, a
+`max_parameters` planning ceiling, and the same stop-policy shape. The strict
+box forms are:
+
+| `family` | Family-specific box fields | Expanded atomic coordinate |
+| --- | --- | --- |
+| `binary_cubic_pullback_v1` | none | one `{ "kind": "unit" }` atom |
+| `prime_quadratic_pullback_v1` | inclusive `prime_shift_start` and `prime_shift_end` `u32` values | one `{ "kind": "prime_subfield_shift", "value": c }` atom per shift |
+| `prime_rational_quadratic_pullback_genus3_v1` | inclusive `gamma_start` and `gamma_end` `u32` values | one `{ "kind": "gamma", "value": gamma }` atom per gamma |
+| `prime_plane_quartic_picard_v1` | none | one `{ "kind": "unit" }` atom |
+
+Every box also has exactly `limits` and `evidence_profile`. `limits` contains
+positive `max_field_bits`, `max_genus`, and `max_degree`; field bits are
+restricted to `1..=4096`, while genus and degree use the positive `u32`
+range. The profile is either `construction_only` or
+`exact_registry_named_subgroups`. The latter asks the existing family adapter
+to replay exact named subgroup witnesses when the resolved registry model and
+backend support that replay. It does not assert that such witnesses exist and
+does not promote a geometry-only family to subgroup-transfer evidence.
+
+For all typed integer fields, the executable also requires an integer JSON
+number lexeme. Draft 2020-12 validators can classify a mathematically integral
+value such as `1.0` as an integer, but the Rust request decoder rejects
+floating-point and exponent forms such as `1.0` and `1e0`. Schema validation
+therefore does not replace executable request validation.
+
+For example, this live binary selector declares exactly one atomic unit
+parameter:
+
+```json
+{
+  "schema_version": "curve-transfer-search-request/v2",
+  "provider_id": "integrated_curve_transfer_sweep_v2",
+  "selector": {
+    "kind": "ec1",
+    "value": "EC1N7Ce0hb6d297a2ca08"
+  },
+  "target": {
+    "object_uid": "urn:curve-transfer-target-model:1:sha256:616700ddc6fe573b005e3eda71414a83ce40b069edaf6105b8dccf5d1692a48c",
+    "representation_uid": "urn:curve-transfer-selector:1:sha256:f63e6d4b40730fb9999c9ffaab8617dcad2fa270ef3f719617ae5d76ae2ee0ee",
+    "declared_field_uid": "urn:curve-transfer-declared-field:1:sha256:2dbea9e72bec02d9d46a8a3abc7d3968918a73bdbbdfb930c92d667da7006e9d"
+  },
+  "parameter_boxes": [
+    {
+      "family": "binary_cubic_pullback_v1",
+      "limits": {
+        "max_field_bits": 8,
+        "max_genus": 3,
+        "max_degree": 3
+      },
+      "evidence_profile": "construction_only"
+    }
+  ],
+  "max_parameters": 1,
+  "stop_policy": {
+    "exhaustive": true,
+    "max_attempts": null,
+    "max_wall_ms": null,
+    "max_cpu_ms": null,
+    "max_memory_bytes": null,
+    "max_output_bytes": null
+  }
+}
+```
+
+`max_parameters` must be in `1..=100000`. It is an allocation/planning guard,
+not a runtime truncation rule: planning rejects an expansion that exceeds the
+declared ceiling or the provider's hard 100,000-atom ceiling. Empty or reversed
+intervals, half-specified intervals, unknown fields, and invalid limits are
+also rejected rather than shortened.
+
+V2 expands every box before constructing the plan. On a compatible odd prime
+or extension target, prime-subfield shifts are normalized modulo the target
+characteristic. If two declarations then identify the same atom, planning
+rejects the semantic overlap instead of silently discarding provenance. Gamma
+values for a compatible direct-prime target must already be canonical
+representatives smaller than the characteristic; `gamma=0` remains a real
+atom and can receive `invalid_parameter` rather than disappearing from the
+frontier. On an incompatible target, coordinates are retained as declared, so
+every requested atom independently records `unsupported_input`. Schema
+`uniqueItems` catches JSON-value-equal duplicate boxes; it does not compare raw
+input bytes or detect field-semantic equivalence. The executable performs the
+field-aware overlap check.
+
+Each expanded parameter has schema `curve-transfer-atomic-parameter/v1` and
+contains the common selector, family, tagged coordinate, exact limits, and
+evidence profile. The plan sorts canonical JSON identity bytes, so ordinal
+assignment is independent of parameter-box order and later shard layout.
+`plan` also derives the target identity from the supplied registry and binds
+the raw registry digest and a length-framed digest of the selected provider
+replay-source manifest. That digest gives source custody for the listed files,
+not a proved complete transitive executable closure.
 
 ```sh
 curve-transfer-sweep plan \
@@ -468,18 +561,20 @@ curve-transfer-sweep verify-plan \
 is deterministic JSONL, while the shard result is deterministic JSON. In
 provider v1 one plan parameter is a whole legacy sweep-request batch, not one
 atomic family coefficient or candidate. The typed `max_attempts` therefore
-counts outer legacy requests. Each request may perform its own bounded inner
+counts outer legacy requests. Each v1 request may perform its own bounded inner
 search, and v1 does not checkpoint or report those inner steps as separate
-typed attempts. A future provider must expand those atomic parameters before
-making per-transfer work-accounting claims.
+typed attempts.
 
-V1 enforces only that outer request count; a plan that requests wall-time,
-CPU-time, memory, or output-byte enforcement is rejected rather than
-pretending those budgets were measured. A budget-exhausted shard may be passed
-back with `--resume-shard`; the saved attempts must be the exact validated
-prefix of the same assignment and are rerun through the registry- and
-source-bound provider before any continuation is accepted. The new shard
-result retains that replayed prefix.
+In provider v2 one plan parameter, attempt row, and resumable ordinal is one
+expanded atomic coordinate. `stop_policy.max_attempts`, when non-null, counts
+only newly evaluated atomic ordinals in that invocation. Both providers
+enforce only their respective attempt count; wall-time, CPU-time, memory, and
+output-byte fields must be null. A budget-exhausted shard may be passed back
+with `--resume-shard`; the saved per-ordinal attempts must be the exact
+validated prefix of the same assignment and are rerun through the registry-
+and source-bound provider before continuation. The new shard result retains
+that replayed prefix. `max_parameters` is unrelated to this runtime stop
+policy.
 
 ```sh
 curve-transfer-sweep run \
@@ -542,14 +637,27 @@ are separate execution states. Frontier enumeration is independently labeled
 turning a partial run, an unsupported target, or an empty result within a
 finite declared family into a nonexistence result.
 
+Provider-v2 attempt accounting is atomic. Its operation-count keys are
+`atomic_parameters_evaluated`, `constructor_parameter_points_attempted`,
+`primary_maps`, `companion_maps`, `companion_maps_unsupported`,
+`rejected_invalid_candidates`, and `incompatible_families`. Counts describe
+only the evaluated atom and do not estimate hidden work. A successful
+genus-three rational atom remains `geometry_only`; successful implemented map
+families can be `verified_construction`; a rejected coordinate is
+`invalid_parameter`; an incompatible target is `unsupported_input`; and an
+evaluated compatible atom with no accepted candidate is
+`no_verified_candidate`. Provider-level execution faults remain implementation
+errors rather than negative mathematical evidence.
+
 The merged result deduplicates its sorted `candidate_uids` while separately
 recording `duplicate_candidate_occurrences`, which maps every repeated
-candidate UID to all contributing outer ordinals. This accounting is computed
-after merge and is therefore invariant under shard boundaries. Provider v1
-stores the deterministic candidate identifiers, dispositions, and counters in
-typed attempts; it does not embed the full legacy candidate certificates in
-the result. Those certificates must currently be reconstructed by exact
-provider replay.
+candidate UID to all contributing ordinals. This is output-candidate
+deduplication and is distinct from v2's planning-time rejection of duplicate
+atomic parameters. Merge accounting is computed after merge and is therefore
+invariant under shard boundaries. Both providers store deterministic candidate
+identifiers, dispositions, and counters in typed attempts; they do not embed
+the full legacy candidate certificates in the result. Those certificates must
+currently be reconstructed by exact provider replay.
 
 The committed
 [`typed-compose-request.json`](../../research/curve_transfer_infrastructure_20261118/typed-compose-request.json)
@@ -569,10 +677,40 @@ coverage. The result records both outer ordinals under the repeated
 candidate's `duplicate_candidate_occurrences` entry; this is duplicate
 provenance, not evidence for two distinct transfers. The committed plan and
 byte-identical monolithic/merged result have SHA-256
-`c4e60144175562a2dc96ce89bdb7cc11719250ff3ce3a7a868151968c9a97e4f`
+`9a421be88c71622a86a6f978dca806ddd2a3c26f33a7975d4897d9a1f26713e7`
 and
-`08d7675c764fbed0c3783f58e24b005d84bd6f0d68516010937c7d1c6d105578`,
+`617ad2f3f3ae01333d108fc040a7e376fdfd87026999c477f63f5d027de1f249`,
 respectively.
+
+The committed provider-v2
+[`atomic-search-plan-request.json`](../../research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json)
+uses the live `EC1P3Cfphe20cb33f3186` registry target. It expands to nine
+canonical atoms: shifts `0..=2` for the genus-two quadratic family, gammas
+`0..=4` for the genus-three rational family, and one plane-quartic unit atom.
+The three quadratic atoms and the plane-quartic atom request exact named-
+subgroup replay; the five rational atoms remain construction-only because that
+family's subgroup transfer is unsupported. Exact replay yields four
+`verified_construction` attempts, the admissible gammas `1`, `2`, and `3`
+yield `geometry_only`, and gammas `0` and `4` yield `invalid_parameter`.
+Those bounded invalid coordinates are retained evidence, not a search failure
+or a nonexistence claim.
+
+The committed plan has UID
+`urn:curve-transfer-search-plan:1:sha256:aa66788cb1a02765dde0d03fa0d2e85965591f57ab208d21cf2a8a17209c8db8`
+and SHA-256
+`03525d2dfa7428e00565964e872f5739e3628c63df2895f2112d81095969da9c`.
+Its one-shard and two-shard merged results are byte-identical at SHA-256
+`e7bbce64a8510d15837a394bc5f0f62ca3ffcead4e0cab7ab96ac0e1af17037e`;
+the two-shard assignment is exactly four then five ordinals. The partial and
+complete frontiers have SHA-256
+`9ff413de4ec86a0a445354b843ba4b3d0f87305167a8db67e76aacfbf2f61f1f`
+and
+`72eff6ae22b65f32eef3158d0a50eb7e5373f21f220c72fbaf183b665972b9f6`,
+respectively. These fixtures prove deterministic provider replay, atomic
+accounting, sharding, merge equivalence, and exact-profile dispatch for this
+finite boundary. They still retain identifiers rather than full authenticated
+candidate certificates and do not establish universal family coverage,
+catalog-wide subgroup preservation, a solver, or cryptanalytic advantage.
 
 Malformed typed input, identity or replay disagreement emits the distinct
 `curve-transfer-command-error/v1` envelope with the command and intended
@@ -580,10 +718,11 @@ success schema; an error is never mislabeled as a success-schema artifact.
 
 The run-receipt schema is currently a contract for future nondeterministic
 wall-time, CPU, peak-memory, output-byte, retry, and ancestry accounting. The
-v1 CLI does not yet emit that receipt, and those measurements are deliberately
-excluded from mathematical plan, attempt, shard, frontier, and result
-identities. Live corpus-to-edge composition adapters, cryptanalysis-repository
-parity, and a general Jacobian relation solver remain separate deliverables.
+frontier CLI does not yet emit that receipt for either provider, and those
+measurements are deliberately excluded from mathematical plan, attempt, shard,
+frontier, and result identities. Live corpus-to-edge composition adapters,
+cryptanalysis-repository parity, and a general Jacobian relation solver remain
+separate deliverables.
 
 ## Replay
 
@@ -623,38 +762,49 @@ or 11 supported named bindings by inference. [pcc:unverified]
 
 Catalog-wide odd-map disposition is recorded separately in the canonical
 `odd-transfer-catalog` corpus, not inferred from a sweep result. The current
-26,134,882-byte artifact at SHA-256
-`10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f`
-retains 33,766 maps and 1,125 named bindings: 849 supported, 259 proof-gated,
+26,139,014-byte artifact at SHA-256
+`585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08`
+retains 33,767 maps and 1,126 named bindings: 850 supported, 259 proof-gated,
 16 higher-extension unsupported, and one invalid generator. For producer
-`0eba829f08dc2d1406f92de5e2d88cda33fc69c3`, with framed source digest
-`4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17`,
+`13a26504db9a45f1e8763ceddbdbd619d70e0d01`, with framed source digest
+`6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b`,
 exact canonical same-implementation verification returns the expected
 incomplete-corpus exit `1`, while the 33-file-plus-proof Git-tree source replay
 exits `0`. The saved receipts are
-[`odd-transfer-catalog-canonical-replay-0eba829f.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json)
+the 2,644-byte
+[`odd-transfer-catalog-canonical-replay-13a26504.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json)
 at SHA-256
-`65eb4cb7b7bee0fc4d5e768320fb438a29426b7b9fe95d8eecf7752d0adf270d`
+`87dbce2ec555ee8535a1e9e96462572506440f4c603c46fe2bbba44c9a416a03`
 and
-[`odd-transfer-catalog-source-replay-0eba829f.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json)
+the 798-byte
+[`odd-transfer-catalog-source-replay-13a26504.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json)
 at SHA-256
-`e7c24f029b3b4d2b32c8b26b79d429030b9ead9ca563961f19e4af1146dc1e18`.
+`1cb3cc4be20fa6079b412a8a7a57c7d442ab6552be34f2cfac31dab0d40dabca`.
+The normalized payload SHA-256
+`36f91022007df3f7512203881e1d3009a33fa0ce1e11c9930d706409f760059f`
+and records-array SHA-256
+`f38509b9d91a74ffe8c1b2bcc8056240043583f193303d5396ba443bd1e9ec25`
+are identical to f9. This curated 33-path receipt is not the full transitive
+Rust compile closure: the newly merged 1,091,144-byte resultant module is
+outside it, while the exact 10,391,664-byte executable is identified by
+SHA-256 `0a20dd56c95c267553a7cba404cbcefd3c45e8e9a3b6d7e148be9dd7595162dd`.
 The local producer used `--no-default-features`; hosted default-feature replay
 remains pending. Neither replay turns this bounded family sweeper into a
 complete cover search, independent catalog-wide Jacobian oracle, relation
 solver, or advantage result.
 [pcc:unverified]
 
-The immutable immediate source-custody predecessor is producer
-`bd05bbb38754412533065c87a0f0401b8bc24999`, whose equal-inventory corpus
-has SHA-256
-`99c9b6230fe6cb7334d49a49558bbfb5a73c748166278c2ad7278530bfd2bb3c`
-and source digest
-`c28cce450b1bb22806d4abb2e9deae4e73e4bf77eb26ca875530ffe808940ffb`.
-Its immutable `bd05bbb3` receipts remain retained. The older source-custody
-predecessor is producer
-`216248adc2f097ec045323a65a0e5afa5157e19b`, whose 26,134,882-byte corpus
-had SHA-256
+The immutable immediate inventory predecessor is producer
+`0eba829f08dc2d1406f92de5e2d88cda33fc69c3`, whose 33,766-map,
+1,125-named-record corpus has SHA-256
+`10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f`.
+The current corpus adds exactly the restored S56 direct-prime map and its
+supported named binding; all common map records are byte-identical. One older
+equal-inventory source-custody layer is producer
+`bd05bbb38754412533065c87a0f0401b8bc24999`, whose corpus has SHA-256
+`99c9b6230fe6cb7334d49a49558bbfb5a73c748166278c2ad7278530bfd2bb3c`.
+Another is producer `216248adc2f097ec045323a65a0e5afa5157e19b`, whose
+26,134,882-byte corpus had SHA-256
 `5f5a0fa59a9d16bb846bba41c81cc0f5a38aa2d6af3162a98944b1b60f8901f6`
 and source digest
 `78e5dde7af39d195508a399d032e383df6cfc45b5e5349b29850f460b59dc17a`.
@@ -682,8 +832,9 @@ and
 `3da1c189fef9a35a6394581e84fd674e79d8172a60179851bed16f6b4d7b9718`.
 Canonical comparison after deleting only the top-level `producer` value
 verified identical maps, bindings, witnesses, and dispositions across the
-current, `216248ad`, and `73314225` custody layers. The current corpus is
-therefore a source-custody refresh, not an inventory or status expansion.
+`0eba829f`, `bd05bbb3`, `216248ad`, and `73314225` predecessor custody layers.
+The current corpus is a one-map, one-supported-binding inventory expansion,
+not a claim about any other predecessor row.
 [pcc:unverified]
 
 The older material-inventory predecessor is producer
@@ -706,8 +857,15 @@ and corpus SHA-256
 `90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`
 remain immutable. Its semantic population matches the later `9500a033`
 predecessor after removing producer metadata; that historical equality does
-not replace the separately verified current-to-`216248ad` and
-`216248ad`-to-`73314225` custody equalities.
+not replace the separately verified equality across the `0eba829f`,
+`bd05bbb3`, `216248ad`, and `73314225` predecessor custody layers. Producer
+`f9f2d566`, the immediate same-inventory predecessor of current `13a26504`,
+differs from that older population by exactly the restored S56 map and
+supported named binding. The `f9f2d566 -> 13a26504` transition is custody-only
+under the normalized-payload and records-array comparisons above. Earlier
+source-custody predecessor `16fc9335` has the same S56 inventory and records:
+its 13-of-14 focused run exposed only the stale pre-S56 live-partition
+expectation corrected by `f9f2d566`, not an arithmetic failure.
 
 The prior 25,939,897-byte `fc6c144…` pre-quadratic corpus and earlier
 17,879,352-byte `7c60fc…` corpus remain immutable historical evidence.

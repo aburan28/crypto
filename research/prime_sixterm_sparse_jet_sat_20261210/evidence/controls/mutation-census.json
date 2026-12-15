@@ -1,0 +1,212 @@
+{
+  "schema": "prime.sixterm-sparse-jet-mutation-census/v1",
+  "controls": [
+    {
+      "name": "final-jet-coefficient-5-to-4",
+      "status": "indeterminate",
+      "analysis": "no mismatch exists on these fields: the mutated last column equals (4/5) times the canonical last column plus (a/5) times the y column, an invertible basis change",
+      "solver_confirmation_required": false,
+      "queries_examined": 141,
+      "assignments_examined": 26152,
+      "witness": null
+    },
+    {
+      "name": "target-sign",
+      "status": "rejected",
+      "analysis": "concrete canonical-versus-mutated assignment mismatch found",
+      "solver_confirmation_required": false,
+      "queries_examined": 2,
+      "assignments_examined": 45,
+      "witness": {
+        "field": 31,
+        "query_id": "toy-f31-b8-r1-10",
+        "selected_indices": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          7
+        ],
+        "coefficients": [],
+        "canonical_accepts": true,
+        "mutated_accepts": false,
+        "detail": "canonical EC truth differs from the mutated sparse-span predicate"
+      }
+    },
+    {
+      "name": "omit-final-jet-column",
+      "status": "rejected",
+      "analysis": "concrete canonical-versus-mutated assignment mismatch found",
+      "solver_confirmation_required": false,
+      "queries_examined": 1,
+      "assignments_examined": 1,
+      "witness": {
+        "field": 31,
+        "query_id": "toy-f31-b8-r0-3",
+        "selected_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "coefficients": [
+          11,
+          14,
+          1,
+          2,
+          16,
+          19
+        ],
+        "canonical_accepts": false,
+        "mutated_accepts": true,
+        "detail": "canonical EC truth differs from the mutated sparse-span predicate"
+      }
+    },
+    {
+      "name": "allow-zero-selected-coefficient",
+      "status": "rejected",
+      "analysis": "concrete canonical-versus-mutated assignment mismatch found",
+      "solver_confirmation_required": false,
+      "queries_examined": 142,
+      "assignments_examined": 26153,
+      "witness": {
+        "field": 2147483647,
+        "query_id": "random-matroid-weight-five-seed0",
+        "selected_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "coefficients": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          0
+        ],
+        "canonical_accepts": false,
+        "mutated_accepts": true,
+        "detail": "deterministic random-matroid control: a six-row solution has a zero sixth coefficient because the target was planted at weight five"
+      }
+    },
+    {
+      "name": "at-most-six",
+      "status": "rejected",
+      "analysis": "concrete canonical-versus-mutated assignment mismatch found",
+      "solver_confirmation_required": false,
+      "queries_examined": 142,
+      "assignments_examined": 81857,
+      "witness": {
+        "field": 2147483647,
+        "query_id": "random-matroid-weight-five-seed0",
+        "selected_indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "coefficients": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "canonical_accepts": false,
+        "mutated_accepts": true,
+        "detail": "deterministic random-matroid control: the at-most-six predicate admits a planted nonzero weight-five span"
+      }
+    },
+    {
+      "name": "repeated-ordered-selector",
+      "status": "rejected",
+      "analysis": "concrete canonical-versus-mutated assignment mismatch found",
+      "solver_confirmation_required": false,
+      "queries_examined": 142,
+      "assignments_examined": 81857,
+      "witness": {
+        "field": 2147483647,
+        "query_id": "random-matroid-weight-five-seed0",
+        "selected_indices": [
+          0,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "coefficients": [
+          2,
+          2147483646,
+          2,
+          3,
+          4,
+          5
+        ],
+        "canonical_accepts": false,
+        "mutated_accepts": true,
+        "detail": "deterministic random-matroid control: repeated nonzero selectors collapse to a planted weight-five span"
+      }
+    },
+    {
+      "name": "swap-one-public-mux-leaf",
+      "status": "rejected",
+      "analysis": "concrete canonical-versus-mutated assignment mismatch found",
+      "solver_confirmation_required": false,
+      "queries_examined": 2,
+      "assignments_examined": 45,
+      "witness": {
+        "field": 31,
+        "query_id": "toy-f31-b8-r1-10",
+        "selected_indices": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          7
+        ],
+        "coefficients": [],
+        "canonical_accepts": true,
+        "mutated_accepts": false,
+        "detail": "canonical EC truth differs from the mutated sparse-span predicate"
+      }
+    },
+    {
+      "name": "repeat-first-block-after-second-model",
+      "status": "witness-ready",
+      "analysis": "an exact two-output toy query makes the unblocked second support the only possible third model",
+      "solver_confirmation_required": true,
+      "queries_examined": 10,
+      "assignments_examined": 0,
+      "witness": {
+        "field": 31,
+        "query_id": "toy-f31-b8-r22-19",
+        "selected_indices": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7
+        ],
+        "coefficients": [],
+        "canonical_accepts": false,
+        "mutated_accepts": true,
+        "detail": "after blocking [0, 1, 2, 4, 6, 7], decode [1, 2, 3, 4, 5, 7]; copying the first block leaves the second support unblocked"
+      }
+    }
+  ],
+  "algebraic_controls_rejected": 6,
+  "algebraic_controls_indeterminate": 1,
+  "duplicate_block_control_status": "witness-ready",
+  "pcc": "unverified"
+}

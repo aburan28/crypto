@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">The q=19 cubic Smith carrier and its native certificate</title>
+  <desc id="desc">An order-857 elliptic subgroup travels through the genus-three hyperelliptic carrier and a Smith isogeny to the descended plane quartic. A second lane shows the smoothness, point-count, and Jacobian-order checks.</desc>
+  <defs>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#147d64"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2a5c9a"/>
+    </marker>
+    <style>
+      .title { font: 700 27px sans-serif; fill: #17202a; }
+      .subtitle { font: 15px sans-serif; fill: #4c5661; }
+      .lane { font: 700 16px sans-serif; letter-spacing: 1px; fill: #5c6773; }
+      .box-title { font: 700 18px sans-serif; fill: #17202a; }
+      .box-text { font: 15px sans-serif; fill: #27313b; }
+      .small { font: 13px sans-serif; fill: #4c5661; }
+      .mono { font: 14px monospace; fill: #27313b; }
+      .edge { font: 700 14px sans-serif; fill: #11634f; }
+      .edge-small { font: 13px sans-serif; fill: #355a50; }
+      .check-title { font: 700 16px sans-serif; fill: #173b66; }
+      .check-text { font: 14px sans-serif; fill: #27313b; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="#fbfcfe"/>
+  <text class="title" x="60" y="48">q=19 cubic carrier → Smith plane quartic</text>
+  <text class="subtitle" x="60" y="74">Exact toy fixture · all computational results [pcc:unverified] · no family or speedup claim</text>
+
+  <text class="lane" x="60" y="122">ODD-SUBGROUP TRANSPORT</text>
+
+  <rect x="60" y="150" width="280" height="178" rx="16" fill="#eef8f4" stroke="#49a98e" stroke-width="2"/>
+  <text class="box-title" x="84" y="184">Elliptic source over F₁₉³</text>
+  <text class="mono" x="84" y="219">#E(F₁₉³) = 6856 = 8·857</text>
+  <text class="box-text" x="84" y="250">Selected subgroup: E[857]</text>
+  <text class="small" x="84" y="282">857 is prime and 857 &gt; 19²</text>
+  <text class="small" x="84" y="305">genuine cubic-extension fixture</text>
+
+  <rect x="460" y="150" width="280" height="178" rx="16" fill="#f7f4eb" stroke="#b9983e" stroke-width="2"/>
+  <text class="box-title" x="484" y="184">Carrier J(H) over F₁₉</text>
+  <text class="box-text" x="484" y="216">H: genus-3 hyperelliptic</text>
+  <text class="mono" x="484" y="246">J(H) ~ Res E</text>
+  <text class="box-text" x="484" y="276">Weierstrass type (3,3,1,1)</text>
+  <text class="small" x="484" y="305">exactly 3 rational Smith kernels</text>
+
+  <rect x="860" y="150" width="280" height="178" rx="16" fill="#eef3fa" stroke="#4e7fb8" stroke-width="2"/>
+  <text class="box-title" x="884" y="184">Plane quartic Q over F₁₉</text>
+  <text class="box-text" x="884" y="216">smooth canonical genus-3 model</text>
+  <text class="mono" x="884" y="246">L_Q(T)=1−4T³+19³T⁶</text>
+  <text class="mono" x="884" y="276">#J(Q)(F₁₉)=6856</text>
+  <text class="small" x="884" y="305">order-857 image remains injective</text>
+
+  <line x1="342" y1="223" x2="454" y2="223" stroke="#147d64" stroke-width="4" marker-end="url(#arrow-green)"/>
+  <text class="edge" x="356" y="194">carrier pullback Φ</text>
+  <text class="edge-small" x="357" y="249">retraction f₀*Φ=[4]</text>
+  <text class="edge-small" x="370" y="269">gcd(857,4)=1</text>
+
+  <line x1="742" y1="223" x2="854" y2="223" stroke="#147d64" stroke-width="4" marker-end="url(#arrow-green)"/>
+  <text class="edge" x="771" y="194">Smith kernel 2</text>
+  <text class="edge-small" x="761" y="249">(2,2,2), degree 8</text>
+  <text class="edge-small" x="770" y="269">gcd(857,8)=1</text>
+
+  <path d="M 600 332 C 650 372, 780 372, 920 332" fill="none" stroke="#7d8791" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow-blue)"/>
+  <text class="small" x="638" y="359">theta null → 6 stable Aronhold systems → Riemann quartic → Hilbert 90 descent</text>
+
+  <text class="lane" x="60" y="414">NATIVE CERTIFICATE FROM THE FINAL F₁₉ EQUATION</text>
+
+  <rect x="60" y="442" width="310" height="205" rx="14" fill="#f5f8fc" stroke="#86a6ca" stroke-width="2"/>
+  <circle cx="91" cy="478" r="16" fill="#2a5c9a"/>
+  <text x="86" y="484" style="font:700 17px sans-serif;fill:white">1</text>
+  <text class="check-title" x="120" y="484">Projective smoothness</text>
+  <text class="check-text" x="84" y="522">Differentiate the displayed quartic.</text>
+  <text class="check-text" x="84" y="548">Buchberger reduction yields ⟨1⟩</text>
+  <text class="check-text" x="84" y="574">on X=1, Y=1, and Z=1.</text>
+  <text class="small" x="84" y="610">Euler: 4F = X Fₓ + Y Fᵧ + Z F_z</text>
+  <text class="small" x="84" y="631">and 4 ≠ 0 in F₁₉.</text>
+
+  <line x1="372" y1="545" x2="432" y2="545" stroke="#2a5c9a" stroke-width="3" marker-end="url(#arrow-blue)"/>
+
+  <rect x="438" y="442" width="324" height="205" rx="14" fill="#f5f8fc" stroke="#86a6ca" stroke-width="2"/>
+  <circle cx="469" cy="478" r="16" fill="#2a5c9a"/>
+  <text x="464" y="484" style="font:700 17px sans-serif;fill:white">2</text>
+  <text class="check-title" x="498" y="484">Exact point counts</text>
+  <text class="check-text" x="462" y="522">For each vertical line, count roots via</text>
+  <text class="mono" x="462" y="548">gcd(F(x,Y,1), Y^(19ᵈ)−Y).</text>
+  <text class="mono" x="462" y="582">N₁=20   N₂=362</text>
+  <text class="mono" x="462" y="608">N₃=6848</text>
+  <text class="small" x="462" y="631">No asserted count is used as input.</text>
+
+  <line x1="764" y1="545" x2="824" y2="545" stroke="#2a5c9a" stroke-width="3" marker-end="url(#arrow-blue)"/>
+
+  <rect x="830" y="442" width="310" height="205" rx="14" fill="#f5f8fc" stroke="#86a6ca" stroke-width="2"/>
+  <circle cx="861" cy="478" r="16" fill="#2a5c9a"/>
+  <text x="856" y="484" style="font:700 17px sans-serif;fill:white">3</text>
+  <text class="check-title" x="890" y="484">L-polynomial and order</text>
+  <text class="check-text" x="854" y="522">Newton identities recover the first</text>
+  <text class="check-text" x="854" y="548">three symmetric coefficients.</text>
+  <text class="check-text" x="854" y="574">The genus-3 functional equation</text>
+  <text class="check-text" x="854" y="600">supplies the remaining three.</text>
+  <text class="mono" x="854" y="629">L_Q(1)=6856=8·857</text>
+
+  <line x1="60" y1="690" x2="1140" y2="690" stroke="#d5dce3"/>
+  <text class="small" x="60" y="720">Scope: exact finite-field certificate for one descended model. General reconstruction is established lab prior art.</text>
+  <text class="small" x="60" y="742">Open: parameterized success families, larger-q witnesses, independent replay, and PCC verification.</text>
+</svg>

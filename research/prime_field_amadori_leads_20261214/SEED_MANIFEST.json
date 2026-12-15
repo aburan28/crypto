@@ -1,0 +1,68 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "crypto-prime-field-amadori-leads-20261214",
+  "manifest_version": "1.0",
+  "frozen_date": "2026-12-14",
+  "status": "frozen_unrun",
+  "master_seed_hex": "85b1e2a3c3a82d1bcacf901ddfda7e346677840ec9f37e8a4dc62ba2561db4f6",
+  "master_seed_derivation": "SHA-256(UTF-8 isogeny-labs/crypto/prime-field-amadori-leads/2026-12-14/v1); 32 raw bytes represented as 64 lowercase hex characters",
+  "child_stream_derivation": {
+    "hash": "SHA-256",
+    "input_encoding": "UTF-8 domain || 0x00 || 32 raw master bytes || 0x00 || UTF-8 fixture_id || 0x00 || replicate_id_u8 || 0x00 || UTF-8 phase_ascii || 0x00 || logical_index_u32_be",
+    "domain_namespace": "prime-field-amadori-leads/2026-12-14/v1",
+    "seed_extraction": "first 8 bytes of the 32-byte SHA-256 digest, interpreted big-endian as u64; used as the SplitMix64 initial state",
+    "duplicate_detection": "implementation must reject any duplicate (domain,fixture_id,replicate_id,phase_ascii,logical_index) stream identity and record all derived u64 seeds"
+  },
+  "prng": {
+    "algorithm": "SplitMix64",
+    "implementation": "explicit source-defined Rust function in the experiment harness; source pin/hash recorded in the run record before any call",
+    "state_increment": "0x9E3779B97F4A7C15",
+    "mixing_constants": ["0xBF58476D1CE4E5B9", "0x94D049BB133111EB"],
+    "mixing": "z = state; state = state.wrapping_add(0x9E3779B97F4A7C15); z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) * 0x94D049BB133111EB; return z ^ (z >> 31); all arithmetic u64 wrapping",
+    "uniform_below_n": "draw u64 x; if n == 1 return 0; let rem = ((1u128<<64) % n) as u128; let threshold = (1u128<<64) - rem; reject x if (x as u128) >= threshold; otherwise return (x as u128 % n as u128) as u64. Rejected draws are recorded and the next output is used."
+  },
+  "seed_panel": {
+    "replicate_ids": [0, 1, 2],
+    "null_base_count": 30,
+    "null_base_logical_indices": "0..29 inclusive",
+    "retry_cap_logical_indices": "0..63 inclusive for L1/L4 base attempts",
+    "intentional_reuse": "the same fixture ID, replicate ID and phase key is reused only where arms must share identical materialized inputs (see pairing_rules); all other streams are independent"
+  },
+  "streams": {
+    "EXP-AMO-L2": [
+      {"phase": "base-selection", "fixture_ids": ["T101", "T211", "T1009"], "replicate_ids": [0,1,2], "logical_indices": [0], "consumer": "16 labeled base points per attempt; the same materialized base is shared by L2, Expanded4 and Split4 arms"}
+    ],
+    "EXP-AMO-L4": [
+      {"phase": "base-selection", "fixture_ids": ["T101", "T211", "T1009", "T16", "T20", "P24a"], "replicate_ids": [0,1,2], "logical_indices": "0..63 = base attempt index", "consumer": "labeled base points per attempt; balanced and unequal profiles share the same base draw for the same attempt"},
+      {"phase": "target-selection", "fixture_ids": ["T16", "T20", "P24a"], "replicate_ids": [0,1,2], "logical_indices": [0], "consumer": "evaluator-custody scalar d = 1 + (be_u64(digest[0..8]) mod (r-1)); only Q=[d]G coordinates are passed to the solver"}
+    ],
+    "EXP-AMO-L3": [
+      {"phase": "closure-seed", "fixture_ids": ["T101", "T211", "T1009"], "replicate_ids": [0,1,2], "logical_indices": [0], "consumer": "seed draw stream for the a-point base; exact draw order is recorded"},
+      {"phase": "null-base-size-<s>", "fixture_ids": ["T101", "T211", "T1009"], "replicate_ids": [0,1,2], "logical_indices": "0..29 = null-base index", "consumer": "size-matched random labeled null bases; <s> is the exact closure size of the paired replicate"}
+    ],
+    "EXP-AMO-L1": [
+      {"phase": "anchored-base", "fixture_ids": ["T16", "T20", "P24a"], "replicate_ids": [0,1,2], "logical_indices": "0..63 = base attempt index", "consumer": "anchored labeled bases"},
+      {"phase": "standard-aps-base", "fixture_ids": ["T16", "T20", "P24a"], "replicate_ids": [0,1,2], "logical_indices": "0..63 = base attempt index", "consumer": "standard APS m=3 comparator bases (independent stream)"},
+      {"phase": "target-selection", "fixture_ids": ["T16", "T20", "P24a"], "replicate_ids": [0,1,2], "logical_indices": [0], "consumer": "evaluator-custody scalar d = 1 + (be_u64(digest[0..8]) mod (r-1)); Q coordinates only to solver"}
+    ],
+    "EXP-AMO-L5": [
+      {"phase": "coverage-null", "fixture_ids": ["C12", "C16", "C20"], "replicate_ids": [0], "logical_indices": "0..29 = null block sample index", "consumer": "equal-size random affine-interval/null block coverage samples; deterministic paper seed scan uses no PRNG"}
+    ],
+    "EXP-AMO-L6": {
+      "randomness_used": false,
+      "note": "deterministic circuit construction and exhaustive truth-table enumeration; no PRNG stream is consumed"
+    }
+  },
+  "pairing_rules": {
+    "EXP-AMO-L2": "shared base point/label stream across L2, existing Expanded4 and Split4 for each fixture/replicate",
+    "EXP-AMO-L4": "balanced and unequal partition arms share the same ordered point/label draw at each base-attempt logical index; matched rho shares only the public target (not base stream)",
+    "EXP-AMO-L3": "closure and null arms deliberately differ in base-producing stage; closure stream is paired by fixture/replicate/size with 30 independent null-base streams; all production cost is charged",
+    "EXP-AMO-L1": "anchored and standard APS m=3 use independent base streams and share only public fixture/target; matched rho shares only public target",
+    "EXP-AMO-L5": "deterministic paper block scan is fixed by the extracted source rules; null blocks use independent coverage-null streams",
+    "EXP-AMO-L6": "no randomness; truth-table and graph-size comparisons share public fixtures"
+  },
+  "forbidden_entropy": ["wall clock", "PID", "host identity", "OS entropy", "language randomized hash seed", "thread scheduling order"],
+  "target_custody": "For T16/T20/P24a ladder targets, the seed-derived scalar stays in a separate evaluator manifest; solver inputs contain only curve, generator and Q coordinates. Public P_toy fixtures retain their published known-answer targets.",
+  "replay": "deterministic mathematical outputs are compared canonically/bitwise; timing outputs are excluded; replay of at least one representative case per arm/config is required before any reproducibility statement",
+  "open_blockers": ["EXP-AMO-L5 parameter manifest awaits full source extraction including the 2026/3145 full text if accessible", "implementation source pins must be added before any run"]
+}
