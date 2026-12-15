@@ -39,9 +39,9 @@ fn write_file(path: &Path, body: &str) {
     eprintln!("wrote {} ({} bytes)", path.display(), body.len());
 }
 
-fn emit(panel_name: &str, out_dir: &Path, p: &PanelOut, proto: &str, seeds: &str, src: &str) {
+fn emit(panel_name: &str, out_dir: &Path, p: &PanelOut, proto: &str, seeds: &str, src: &str, density: Option<&PanelOut>) {
     write_file(&out_dir.join("results-summary.cells.jsonl"), &p.cells_jsonl());
-    let summary = p.summary_json(panel_name, proto, seeds, src);
+    let summary = p.summary_json(panel_name, proto, seeds, src, density);
     write_file(
         &out_dir.join("results-summary.json"),
         &format!("{}\n", summary.to_string_compact()),
@@ -113,13 +113,23 @@ fn main() {
             );
             let t0 = std::time::Instant::now();
             let p = run_panel(&panel, reps, with_rho, max_p);
+            // Rule A5 lives on the density sub-panel; it is re-derived here (2 s, no rho) so the decision
+            // word of a main-ladder panel is computed from the same frozen cells in the same process.
+            let dens = if panel != "density" {
+                Some(run_panel("density", None, false, max_p))
+            } else {
+                None
+            };
+            // the density panel reads A5 on itself
+            let dens_ref: Option<&PanelOut> =
+                dens.as_ref().or_else(|| if panel == "density" { Some(&p) } else { None });
             let out_dir = Path::new(&out);
-            emit(&panel, out_dir, &p, &proto_sha, &seeds_sha, &src_sha);
+            emit(&panel, out_dir, &p, &proto_sha, &seeds_sha, &src_sha, dens_ref);
             let first_hash = sha256_hex(p.cells_jsonl().as_bytes());
             let summary_sha = sha256_hex(
                 format!(
                     "{}\n",
-                    p.summary_json(&panel, &proto_sha, &seeds_sha, &src_sha).to_string_compact()
+                    p.summary_json(&panel, &proto_sha, &seeds_sha, &src_sha, dens_ref).to_string_compact()
                 )
                 .as_bytes(),
             );
@@ -148,23 +158,21 @@ fn main() {
                 &out_dir.join("results-summary.replay.json"),
                 &format!("{}\n", J::obj(receipt).to_string_compact()),
             );
-            println!("{}", p.decisions().to_string_compact());
+            println!("{}", p.decisions(dens_ref).to_string_compact());
         }
         Some("diag") => {
+            // post-hoc diagnostics: labelled as such in the document, read by no frozen rule
             let reps: usize = args.get(2).map(|s| s.parse().expect("int")).unwrap_or(10);
             let out = args.get(3).cloned().unwrap_or_else(|| "../../results/addendum".to_string());
-            let j = apctl::run::run_diag(reps);
-            write_file(
-                &Path::new(&out).join("components.json"),
-                &format!("{}\n", j.to_string_compact()),
-            );
-            println!("{}", j.to_string_compact());
+            let j = apctl::diag::run_diag(reps);
+            write_file(&Path::new(&out).join("posthoc.json"), &format!("{}\n", j.to_string_compact()));
+            println!("post-hoc diagnostic written to {}/posthoc.json (decides nothing)", out);
         }
         other => {
             eprintln!("usage: apctl curves <p>...");
             eprintln!("       apctl run [--panel primary|confirm|density] [--out DIR] [--reps N]");
             eprintln!("                 [--max-p P] [--replay-check] [--no-rho]");
-            eprintln!("       apctl diag [REPS] [OUT_DIR]   (post-hoc component geometry)");
+            eprintln!("       apctl diag [REPS] [OUT_DIR]   (post-hoc diagnostics: blocks, orbit graph, running rank; decides nothing)");
             eprintln!("(got {:?})", other);
             std::process::exit(2);
         }

@@ -230,6 +230,8 @@ pub fn figure_controls(panel: &PanelOut, title: &str) -> String {
         ("ap_chain", "iid"),
         ("ap_shuffled", "ap_chain"),
         ("ap_shuffled", "iid"),
+        ("ap_reorder", "ap_chain"),
+        ("ap_reorder", "iid"),
         ("ap_dedup", "ap_chain"),
         ("ap_nonconsec", "iid"),
         ("ap_step_g", "ap_chain"),

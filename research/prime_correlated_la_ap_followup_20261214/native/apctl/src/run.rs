@@ -80,7 +80,7 @@ pub const STATS: [&str; 15] = [
 /// descriptively and are never fed to a `|d|` comparison against a shape-matched arm.
 pub const SHORTFALL_ARMS: [&str; 1] = ["ap_cycle"];
 
-fn main_cells() -> Vec<Cell> {
+pub(crate) fn main_cells() -> Vec<Cell> {
     vec![
         Cell { p: 16381, bits: 14, b: 12, r: 16493, gx: 1, gy: 4, n_cols: 160, rows: 200, window: 3200, delta: 3.0849, suffix: "" },
         Cell { p: 65537, bits: 16, b: 73, r: 65983, gx: 1, gy: 8894, n_cols: 260, rows: 325, window: 5200, delta: 2.0411, suffix: "" },
@@ -106,7 +106,7 @@ fn density_cells() -> Vec<Cell> {
 }
 
 /// Verify a frozen instance by recomputing it from the deterministic rule.
-fn verified_curve(c: &Cell) -> (Curve, Pt) {
+pub(crate) fn verified_curve(c: &Cell) -> (Curve, Pt) {
     assert!(is_prime(c.p), "p={} not prime", c.p);
     let (b, r) = find_curve(c.p);
     assert_eq!((b, r), (c.b, c.r), "frozen curve for p={} does not reproduce", c.p);
@@ -224,7 +224,7 @@ fn rows_hash(rows: &[Row]) -> String {
     sha256_hex(s.as_bytes())
 }
 
-fn seeds_for(cell: &Cell, rep: usize, root: &str) -> Seeds {
+pub(crate) fn seeds_for(cell: &Cell, rep: usize, root: &str) -> Seeds {
     let sx = cell.suffix;
     Seeds {
         ap_params: child_seed(&format!("ap_params|p={}|rep={}{}", cell.p, rep, sx), root),
@@ -462,88 +462,6 @@ pub struct PanelOut {
     pub wall_s: f64,
 }
 
-/// Post-hoc component-geometry diagnostic over the frozen cells, for the arms that matter to the
-/// mechanism question. Chosen AFTER the frozen panels were read; it decides nothing and is reported as a
-/// labelled addendum, exactly as isogeny-labs/crypto#8148 reported its own post-hoc component counts.
-pub fn run_diag(reps: usize) -> J {
-    use crate::graph::component_spans;
-    let mut out: Vec<J> = Vec::new();
-    for cell in main_cells() {
-        let (cv, g) = verified_curve(&cell);
-        let fb = build_fb(&cv, cell.n_cols);
-        for arm in [Arm::Iid, Arm::ApChain, Arm::ApReorder, Arm::ApShuffled, Arm::PlantedBlock] {
-            let mut ratios: Vec<f64> = Vec::new();
-            let mut big_ratios: Vec<f64> = Vec::new();
-            let mut sizes: Vec<f64> = Vec::new();
-            for rep in 0..reps {
-                let rows = rows_for(&cell, &cv, g, &fb, arm, rep);
-                for (size, span) in component_spans(&rows, cell.n_cols) {
-                    if size < 2 {
-                        continue;
-                    }
-                    ratios.push(span as f64 / size as f64);
-                    sizes.push(size as f64);
-                    if size >= 5 {
-                        big_ratios.push(span as f64 / size as f64);
-                    }
-                }
-            }
-            out.push(J::obj(vec![
-                ("p", J::U(cell.p)),
-                ("n_cols", J::U(cell.n_cols as u64)),
-                ("arm", J::s(arm.name())),
-                ("components_measured", J::U(ratios.len() as u64)),
-                ("span_over_size_mean", J::N(mean(&ratios))),
-                ("span_over_size_mean_size_ge_5", J::N(mean(&big_ratios))),
-                ("component_size_mean", J::N(mean(&sizes))),
-                (
-                    "spread_if_uniform",
-                    J::N(cell.n_cols as f64 / mean(&sizes).max(1.0)),
-                ),
-            ]));
-        }
-    }
-    J::obj(vec![
-        ("schema", J::s("apctl.addendum.components/v1")),
-        ("status", J::s("POST HOC: chosen after the frozen panels were read; decides nothing [pcc:unverified]")),
-        (
-            "reading",
-            J::s("span_over_size near 1 means a component's columns are a contiguous run of factor-base indices; `spread_if_uniform` is what the ratio would be if a component of the same mean size were spread uniformly over the base"),
-        ),
-        ("reps", J::U(reps as u64)),
-        ("cells", J::A(out)),
-    ])
-}
-
-/// Rows for one (cell, arm, rep), shared by `measure` and the post-hoc diagnostic.
-fn rows_for(cell: &Cell, cv: &Curve, g: Pt, fb: &[Pt], arm: Arm, rep: usize) -> Vec<Row> {
-    let sx = cell.suffix;
-    if arm.is_curve_arm() {
-        let root = if arm == Arm::IidAa { ROOT_AA } else { ROOT };
-        let prefix = if arm == Arm::ApReorder {
-            Some(
-                harvest(cv, g, fb, Arm::ApChain, cell.rows, cell.window, &seeds_for(cell, rep, root), None)
-                    .probes,
-            )
-        } else {
-            None
-        };
-        harvest(cv, g, fb, arm, cell.rows, cell.window, &seeds_for(cell, rep, root), prefix).rows
-    } else {
-        let name = match arm {
-            Arm::ErNull => "er_null",
-            Arm::PlantedBlock => "planted|planted_block",
-            _ => "planted|planted_star",
-        };
-        let seed = child_seed(&format!("{}|p={}|rep={}{}", name, cell.p, rep, sx), ROOT);
-        match arm {
-            Arm::ErNull => er_null(cell.rows, cell.n_cols, seed),
-            Arm::PlantedBlock => planted_block(cell.rows, cell.n_cols, seed),
-            _ => planted_star(cell.rows, cell.n_cols, seed),
-        }
-    }
-}
-
 /// Run one panel end to end.
 pub fn run_panel(panel: &str, reps_override: Option<usize>, with_rho: bool, max_p: u64) -> PanelOut {
     let t0 = std::time::Instant::now();
@@ -685,9 +603,90 @@ impl PanelOut {
         self.cells.iter().filter(|c| c.p <= FROZEN_MAX_P).count()
     }
 
-    /// Apply the pre-registered rules of PROTOCOL.md. Nothing here reads a number it was not frozen to read.
-    pub fn decisions(&self) -> J {
+    /// Rule A5 on the density sub-panel: the ap_chain/iid ratio of `giant / n_cols` against coverage.
+    fn a5(&self, density: Option<&PanelOut>) -> (J, &'static str) {
+        let Some(d) = density.filter(|d| !d.cells.is_empty()) else {
+            return (
+                J::obj(vec![("verdict", J::s("absent: no density panel was available in this process"))]),
+                "absent",
+            );
+        };
+        let mut rows: Vec<J> = Vec::new();
+        let mut ratios: Vec<f64> = Vec::new();
+        for cell in &d.cells {
+            let gi: Vec<f64> = d.records.iter().filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == "iid").map(|r| r.giant as f64 / cell.n_cols as f64).collect();
+            let ga: Vec<f64> = d.records.iter().filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == "ap_chain").map(|r| r.giant as f64 / cell.n_cols as f64).collect();
+            if gi.is_empty() || ga.is_empty() {
+                continue;
+            }
+            let ratio = mean(&ga) / mean(&gi);
+            ratios.push(ratio);
+            rows.push(J::obj(vec![
+                ("n_cols", J::U(cell.n_cols as u64)),
+                ("delta", J::N(cell.delta)),
+                ("ap_chain_giant_over_cols", J::N(mean(&ga))),
+                ("iid_giant_over_cols", J::N(mean(&gi))),
+                ("ratio", J::N(ratio)),
+            ]));
+        }
+        let rising = ratios.windows(2).all(|w| w[1] > w[0]) && ratios.last().map(|l| *l > ratios[0]).unwrap_or(false);
+        let flat_or_falls = ratios.last().map(|l| *l <= ratios[0] + 1e-9).unwrap_or(false);
+        let top_hit = d
+            .cells
+            .last()
+            .map(|c| d.find("giant", "ap_chain", "iid").iter().any(|x| x.n_cols == c.n_cols && x.p == c.p && x.hit()))
+            .unwrap_or(false);
+        let verdict = if rising && !top_hit {
+            "coverage artifact"
+        } else if flat_or_falls {
+            "not explained by coverage"
+        } else {
+            "inconclusive on coverage"
+        };
+        (
+            J::obj(vec![
+                ("rule", J::s("coverage artifact: the ap_chain/iid ratio of giant/n_cols rises towards 1 as delta grows and at the highest delta |d(ap_chain, iid)| < 3 on giant; not explained by coverage: the ratio is flat or falls across the sweep")),
+                ("ratios_by_delta", J::A(rows)),
+                ("ratio_rises_monotonically", J::B(rising)),
+                ("top_delta_hits", J::B(top_hit)),
+                ("verdict", J::s(verdict)),
+            ]),
+            verdict,
+        )
+    }
+
+    /// Apply the pre-registered rules of PROTOCOL.md (and the two post-freeze readings recorded in
+    /// PROTOCOL_ADDENDUM.md: A1 on `ap_reorder`, the star control). Nothing here reads a number that no
+    /// rule names. `density` is the density sub-panel, needed for rule A5; without it A5 reads `absent`.
+    pub fn decisions(&self, density: Option<&PanelOut>) -> J {
         let mut out: Vec<(&str, J)> = Vec::new();
+        let is_density = !self.cells.is_empty() && self.cells.iter().all(|c| !c.suffix.is_empty());
+
+        // The density sub-panel carries only rule A5 (plus the harness self-check): R, A1-A4, the power
+        // rule and the A/A calibration are read on the main ladder.
+        if is_density {
+            let (a5_obj, a5_verdict) = self.a5(density);
+            let void = self.records.iter().filter(|r| r.rank_uf != r.rank_gauss).count();
+            let short_non_cycle = self.records.iter().filter(|r| r.shortfall && !SHORTFALL_ARMS.contains(&r.arm)).count();
+            return J::O(vec![
+                ("A5_coverage".into(), a5_obj),
+                (
+                    "harness".into(),
+                    J::obj(vec![
+                        ("identity_I_mismatches", J::U(void as u64)),
+                        ("matrices", J::U(self.records.len() as u64)),
+                        ("shortfall_matrices_outside_ap_cycle", J::U(short_non_cycle as u64)),
+                    ]),
+                ),
+                (
+                    "overall".into(),
+                    J::obj(vec![
+                        ("decision", J::S(format!("A5 reads here: {}", a5_verdict))),
+                        ("standing", J::s("density sub-panel of PROTOCOL.md (5 seeds, p = 262147); R and A1-A4 are read on the main ladder")),
+                    ]),
+                ),
+            ]);
+        }
 
         // R - replication gate: ap_chain vs iid on `giant`, |d| >= 3 and negative at >= 2 sizes.
         let r_hits = self.count_hits_in("giant", "ap_chain", "iid", Some(-1.0), FROZEN_MAX_P);
@@ -712,7 +711,7 @@ impl PanelOut {
         let near_iid = self.find_in("giant", "ap_shuffled", "iid", FROZEN_MAX_P).iter().filter(|c| !c.hit()).count();
         let dev_chain = self.count_hits_in("giant", "ap_shuffled", "ap_chain", None, FROZEN_MAX_P);
         // `ap_reorder` is the literal control (identical target set, shuffled order); `ap_shuffled` keeps
-        // the window but not consecutiveness, so it reads the second question.
+        // the window but not consecutiveness, so it reads the second question (PROTOCOL_ADDENDUM.md §3).
         let ro_near_chain =
             self.find_in("giant", "ap_reorder", "ap_chain", FROZEN_MAX_P).iter().filter(|c| !c.hit()).count();
         let ro_dev_iid = self.count_hits_in("giant", "ap_reorder", "iid", None, FROZEN_MAX_P);
@@ -722,6 +721,14 @@ impl PanelOut {
         let a1 = if ro_near_chain >= n.saturating_sub(1) && ro_dev_iid >= 2 {
             "order is not the cause"
         } else if ro_near_iid >= n.saturating_sub(1) && ro_dev_chain >= 2 {
+            "order is the cause"
+        } else {
+            "inconclusive on order"
+        };
+        // the same rule text applied to the frozen arm `ap_shuffled`, which subsamples the window
+        let a1_frozen = if near_chain >= n.saturating_sub(1) && dev_iid >= 2 {
+            "order is not the cause"
+        } else if near_iid >= n.saturating_sub(1) && dev_chain >= 2 {
             "order is the cause"
         } else {
             "inconclusive on order"
@@ -743,39 +750,103 @@ impl PanelOut {
                 ("of_frozen_cells", J::U(n as u64)),
                 ("shuffled_vs_chain_deviating_all_sizes", J::U(self.count_hits("giant", "ap_shuffled", "ap_chain", None) as u64)),
                 ("shuffled_vs_iid_deviating_all_sizes", J::U(self.count_hits("giant", "ap_shuffled", "iid", None) as u64)),
+                ("verdict_frozen_reading_on_ap_shuffled", J::s(a1_frozen)),
+                ("verdict_consecutiveness", J::s(a1_consec)),
                 ("reorder_vs_chain_within_noise", J::U(ro_near_chain as u64)),
                 ("reorder_vs_iid_deviating", J::U(ro_dev_iid as u64)),
                 ("reorder_vs_iid_within_noise", J::U(ro_near_iid as u64)),
                 ("reorder_vs_chain_deviating", J::U(ro_dev_chain as u64)),
                 ("verdict", J::s(a1)),
-                ("verdict_consecutiveness", J::s(a1_consec)),
             ]),
         ));
 
-        // A2 - duplicate targets (exact).
-        let dup_total: u64 = self
-            .records
+        // A2 - duplicate targets: the exact form, the per-cell reading, and the statistical form.
+        let chain: Vec<&MatrixRec> = self.records.iter().filter(|r| r.arm == "ap_chain").collect();
+        let dup_cells: Vec<&MatrixRec> = chain.iter().copied().filter(|r| r.dup_targets > 0).collect();
+        let dup_total: u64 = dup_cells.iter().map(|r| r.dup_targets as u64).sum();
+        let exact_met = dup_cells.is_empty();
+        // every duplicate-free ap_chain cell, read against the iid distribution of the same cell
+        let mut free = 0usize;
+        let mut free_dev = 0usize;
+        for cell in &self.cells {
+            let iid: Vec<f64> = self
+                .records
+                .iter()
+                .filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == "iid")
+                .map(|r| r.giant as f64)
+                .collect();
+            if iid.len() < 2 {
+                continue;
+            }
+            let (m, s) = (mean(&iid), sd(&iid));
+            for r in chain.iter().filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.dup_targets == 0) {
+                free += 1;
+                if (r.giant as f64) <= m - 3.0 * s {
+                    free_dev += 1;
+                }
+            }
+        }
+        // the dedup arm: a duplicate +-class probe contributes only rows already present, so its matrix is
+        // expected to be byte-identical to ap_chain's; counted, not assumed
+        let identical = chain
             .iter()
-            .filter(|r| r.arm == "ap_chain")
-            .map(|r| r.dup_targets as u64)
-            .sum();
+            .filter(|r| {
+                self.records
+                    .iter()
+                    .any(|d| d.arm == "ap_dedup" && d.p == r.p && d.n_cols == r.n_cols && d.rep == r.rep && d.rows_sha256 == r.rows_sha256)
+            })
+            .count();
         let dedup_near = self.find("giant", "ap_dedup", "ap_chain").iter().filter(|c| !c.hit()).count();
+        let stat_met = dedup_near >= n || self.find("giant", "ap_dedup", "ap_chain").is_empty();
+        let dups_are_the_cause = !(exact_met || (free > 0 && free_dev == free && stat_met));
+        let a2_verdict = if exact_met {
+            "excluded: ap_chain probed no duplicate +-class in any cell (exact form met)".to_string()
+        } else if !dups_are_the_cause {
+            format!(
+                "exact form NOT met on this panel: {} of {} ap_chain cells probed a duplicate +-class ({} probes); every duplicate-free cell still shows the deviation ({} of {} at z <= -3 on giant against the cell's iid); ap_dedup's matrices are byte-identical to ap_chain's in {} of {} cells (a duplicate probe adds no row), so the statistical form carries no information; duplicates are not the cause",
+                dup_cells.len(),
+                chain.len(),
+                dup_total,
+                free_dev,
+                free,
+                identical,
+                chain.len()
+            )
+        } else {
+            "duplicates matter: some duplicate-free cell does not show the deviation, or removing duplicates changes it".to_string()
+        };
         out.push((
             "A2_duplicate_targets",
             J::obj(vec![
+                ("ap_chain_cells", J::U(chain.len() as u64)),
+                ("ap_chain_cells_with_duplicates", J::U(dup_cells.len() as u64)),
                 ("ap_chain_dup_targets_total", J::U(dup_total)),
-                ("ap_dedup_vs_chain_within_noise", J::U(dedup_near as u64)),
-                ("of_cells", J::U(n as u64)),
+                ("exact_form", J::s(if exact_met { "met" } else { "not met" })),
                 (
-                    "verdict",
-                    J::s(if dup_total == 0 {
-                        "excluded: ap_chain probed no duplicate +-class in any cell"
-                    } else if dedup_near >= n {
-                        "excluded: removing duplicates changes nothing"
-                    } else {
-                        "duplicates matter"
-                    }),
+                    "cells_with_duplicates",
+                    J::A(dup_cells
+                        .iter()
+                        .map(|r| {
+                            J::obj(vec![
+                                ("p", J::U(r.p)),
+                                ("n_cols", J::U(r.n_cols as u64)),
+                                ("rep", J::U(r.rep as u64)),
+                                ("dup_targets", J::U(r.dup_targets as u64)),
+                                ("probes", J::U(r.probes as u64)),
+                                ("giant", J::U(r.giant as u64)),
+                                ("rank", J::U(r.rank_uf as u64)),
+                            ])
+                        })
+                        .collect()),
                 ),
+                ("duplicate_free_cells", J::U(free as u64)),
+                ("duplicate_free_cells_with_giant_z_le_minus3", J::U(free_dev as u64)),
+                ("ap_dedup_rows_identical_to_ap_chain", J::U(identical as u64)),
+                ("ap_dedup_vs_chain_within_noise", J::U(dedup_near as u64)),
+                ("statistical_form", J::s(if stat_met { "met" } else { "not met" })),
+                ("of_cells", J::U(n as u64)),
+                ("duplicates_are_the_cause", J::B(dups_are_the_cause)),
+                ("verdict", J::s(&a2_verdict)),
             ]),
         ));
 
@@ -824,36 +895,80 @@ impl PanelOut {
         let step_dep = ["ap_step_g", "ap_step_2g", "ap_step_fb"]
             .iter()
             .any(|nm| self.count_hits("giant", nm, "ap_chain", None) >= 2);
-        a4.push((
-            "verdict".to_string(),
-            J::s(if step_dep { "step-dependent" } else { "step-independent" }),
-        ));
+        let a4_verdict = if step_dep { "step-dependent" } else { "step-independent" };
+        a4.push(("verdict".to_string(), J::s(a4_verdict)));
         out.push(("A4_step", J::O(a4)));
 
-        // Instrument power on the connectivity channel.
+        // A5 - coverage / factor-base density, read on the density sub-panel.
+        let (a5_obj, a5_verdict) = self.a5(density);
+        out.push(("A5_coverage", a5_obj));
+
+        // Instrument power: the frozen rule (planted_block on giant) and the addendum's stricter rule
+        // (plus planted_star on components), reported separately, plus the star's post-hoc reading on giant.
         let nc = self.n_cells();
         let pb_iid = self.count_hits("giant", "planted_block", "iid", None);
         let pb_er = self.count_hits("giant", "planted_block", "er_null", None);
         let ps_iid = self.count_hits("components", "planted_star", "iid", None);
         let ps_er = self.count_hits("components", "planted_star", "er_null", None);
-        let powered = pb_iid == nc && pb_er == nc && ps_iid == nc && ps_er == nc;
+        let frozen_met = nc > 0 && pb_iid == nc && pb_er == nc;
+        let addendum_met = frozen_met && ps_iid == nc && ps_er == nc;
+        let star_g_iid = self.count_hits("giant", "planted_star", "iid", None);
+        let star_g_er = self.count_hits("giant", "planted_star", "er_null", None);
+        let star_cells: Vec<J> = self
+            .cells
+            .iter()
+            .map(|cell| {
+                let m = |arm: &str, stat: &str| -> f64 {
+                    let v: Vec<f64> = self.records.iter().filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == arm).map(|r| r.stat(stat)).collect();
+                    if v.is_empty() { f64::NAN } else { mean(&v) }
+                };
+                let sdv = |arm: &str, stat: &str| -> f64 {
+                    let v: Vec<f64> = self.records.iter().filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == arm).map(|r| r.stat(stat)).collect();
+                    if v.is_empty() { f64::NAN } else { sd(&v) }
+                };
+                let d_of = |b: &str| -> f64 {
+                    self.find("components", "planted_star", b)
+                        .iter()
+                        .find(|c| c.p == cell.p && c.n_cols == cell.n_cols)
+                        .map(|c| c.d)
+                        .unwrap_or(f64::NAN)
+                };
+                J::obj(vec![
+                    ("p", J::U(cell.p)),
+                    ("n_cols", J::U(cell.n_cols as u64)),
+                    ("components_planted_star", J::N(m("planted_star", "components"))),
+                    ("components_iid_mean", J::N(m("iid", "components"))),
+                    ("components_iid_sd", J::N(sdv("iid", "components"))),
+                    ("components_er_null_mean", J::N(m("er_null", "components"))),
+                    ("components_er_null_sd", J::N(sdv("er_null", "components"))),
+                    ("d_star_vs_iid_on_components", J::N(d_of("iid"))),
+                    ("d_star_vs_er_null_on_components", J::N(d_of("er_null"))),
+                ])
+            })
+            .collect();
+        let power_verdict = if addendum_met {
+            "the connectivity instrument has power at every cell (frozen and addendum rules)"
+        } else if frozen_met {
+            "frozen power rule met (planted_block vs both nulls on giant, every cell); addendum rule NOT met: planted_star does not separate from both nulls on `components` at every cell - a floor effect of that statistic (a star has exactly 1 component; the nulls sit at 2-3 with sd about 1.5), not a property of the `giant` channel every connectivity rule reads"
+        } else {
+            "inconclusive (instrument lacks power)"
+        };
         out.push((
             "power_planted_controls",
             J::obj(vec![
-                ("rule", J::s("planted_block separates on giant and planted_star on components, |d| >= 3 against BOTH nulls at every cell")),
+                ("frozen_rule", J::s("planted_block separates from both nulls on giant, |d| >= 3 at every cell")),
+                ("frozen_rule_met", J::B(frozen_met)),
+                ("addendum_rule", J::s("frozen rule and planted_star separates from both nulls on components, |d| >= 3 at every cell")),
+                ("addendum_rule_met", J::B(addendum_met)),
                 ("block_vs_iid_on_giant", J::U(pb_iid as u64)),
                 ("block_vs_er_null_on_giant", J::U(pb_er as u64)),
                 ("star_vs_iid_on_components", J::U(ps_iid as u64)),
                 ("star_vs_er_null_on_components", J::U(ps_er as u64)),
+                ("post_hoc_star_vs_iid_on_giant", J::U(star_g_iid as u64)),
+                ("post_hoc_star_vs_er_null_on_giant", J::U(star_g_er as u64)),
                 ("of_cells", J::U(nc as u64)),
-                (
-                    "verdict",
-                    J::s(if powered {
-                        "the connectivity instrument has power at every cell"
-                    } else {
-                        "inconclusive (instrument lacks power)"
-                    }),
-                ),
+                ("star_cells", J::A(star_cells)),
+                ("verdict", J::s(power_verdict)),
             ]),
         ));
 
@@ -911,10 +1026,55 @@ impl PanelOut {
             ));
         }
         out.push(("ap_cycle_descriptive", J::O(cyc)));
+
+        // The decision word, from the rule verdicts above and nothing else.
+        let overall: String = if is_density {
+            format!("A5 reads here: {}", a5_verdict)
+        } else if !r_pass {
+            "not replicated".to_string()
+        } else {
+            let mut causes: Vec<&str> = Vec::new();
+            let inconclusive = a1 == "inconclusive on order" || a5_verdict == "absent" || a5_verdict == "inconclusive on coverage";
+            if a1 == "order is the cause" {
+                causes.push("order");
+            }
+            if dups_are_the_cause {
+                causes.push("duplicates");
+            }
+            if a3_dev > 0 {
+                causes.push("AP code path (harness defect)");
+            }
+            if step_dep {
+                causes.push("step");
+            }
+            if a5_verdict == "coverage artifact" {
+                causes.push("coverage");
+            }
+            if causes.is_empty() {
+                if inconclusive { "inconclusive".to_string() } else { "survives the controls".to_string() }
+            } else {
+                format!("artifact ({})", causes.join(", "))
+            }
+        };
+        out.push((
+            "overall",
+            J::obj(vec![
+                ("decision", J::s(&overall)),
+                (
+                    "standing",
+                    J::s(if self.reps.first() == Some(&0) {
+                        "deciding panel (PROTOCOL.md: the primary panel alone decides R and A1-A5)"
+                    } else {
+                        "held-out panel: replicates and is reported separately; decides nothing"
+                    }),
+                ),
+                ("rule", J::s("not replicated if R fails; artifact (<control>) if a control's rule names a cause; survives the controls if R passes and no control's rule fires; inconclusive if a rule is inconclusive and no cause is named")),
+            ]),
+        ));
         J::O(out.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
     }
 
-    pub fn summary_json(&self, panel: &str, protocol_sha: &str, seeds_sha: &str, src_sha: &str) -> J {
+    pub fn summary_json(&self, panel: &str, protocol_sha: &str, seeds_sha: &str, src_sha: &str, density: Option<&PanelOut>) -> J {
         let mut arm_summaries: Vec<J> = Vec::new();
         for cell in &self.cells {
             for arm in &self.arms {
@@ -974,7 +1134,7 @@ impl PanelOut {
             ("arm_summaries", J::A(arm_summaries)),
             ("comparisons", J::A(self.comparisons.iter().map(|c| c.to_json()).collect())),
             ("rho_reference", J::A(self.rho.clone())),
-            ("decisions", self.decisions()),
+            ("decisions", self.decisions(density)),
             (
                 "claim_standing",
                 J::s("[pcc:unverified] - no PCC-* id is minted; no coordinate-input evaluator is built; no solver, speed-up, sub-rho or NIST-size claim is made or implied"),

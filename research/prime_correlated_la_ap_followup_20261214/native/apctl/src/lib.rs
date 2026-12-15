@@ -3,6 +3,7 @@
 //! Protocol: `../../PROTOCOL.md`; seeds: `../../SEEDS.json` (both frozen before any statistic here was
 //! measured). Every number this crate produces is an unverified assertion, `[pcc:unverified]`, until CI
 //! signs a verdict. No `PCC-*` claim id is minted: no coordinate-input evaluator is built.
+pub mod diag;
 pub mod ec;
 pub mod figure;
 pub mod graph;

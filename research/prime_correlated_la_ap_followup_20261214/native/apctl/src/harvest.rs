@@ -136,30 +136,34 @@ enum Source {
 }
 
 impl Source {
-    fn next(&mut self, c: &Curve) -> Option<Pt> {
+    /// Next target and its **window index**: the offset `j` of `R_0 + [j]T` for a materialized window, or a
+    /// running counter for the lazy sources (where no window exists). Recorded per row so that the
+    /// post-hoc diagnostics can compare rows of two probes by their lag `j' - j`, whatever the visiting order.
+    fn next(&mut self, c: &Curve) -> Option<(Pt, usize)> {
         match self {
             Source::Window { pts, order, cursor } => {
                 if *cursor >= order.len() {
                     return None;
                 }
                 let p = pts[order[*cursor]];
+                let w = order[*cursor];
                 *cursor += 1;
-                Some(p)
+                Some((p, w))
             }
             Source::Uniform { base, rng, left } => {
                 if *left == 0 {
                     return None;
                 }
                 *left -= 1;
-                Some(c.mul(1 + rng.below(c.r - 1), *base))
+                Some((c.mul(1 + rng.below(c.r - 1), *base), 0))
             }
             Source::OffsetUniform { start, step, rng, left } => {
                 if *left == 0 {
                     return None;
                 }
-                *left -= 1;
                 let j = 1 + rng.below(c.r - 1);
-                Some(c.add(*start, c.mul(j, *step)))
+                // the offset j is the window index of this target in the coset R_0 + <T>
+                Some((c.add(*start, c.mul(j, *step)), j as usize))
             }
         }
     }
@@ -174,8 +178,10 @@ pub struct Seeds {
 
 pub struct Harvest {
     pub rows: Vec<Row>,
-    /// index of the probed target that produced each row
+    /// index of the probed target that produced each row (probe order)
     pub row_targets: Vec<usize>,
+    /// window index `j` of each row's target (`R_0 + [j]T`) for AP arms; 0 for the uniform source
+    pub row_window_idx: Vec<usize>,
     pub probes: usize,
     pub dup_targets: usize,
     pub shortfall: bool,
@@ -271,6 +277,7 @@ pub fn harvest(
 
     let mut rows: Vec<Row> = Vec::with_capacity(target_rows);
     let mut row_targets: Vec<usize> = Vec::with_capacity(target_rows);
+    let mut row_window_idx: Vec<usize> = Vec::with_capacity(target_rows);
     let mut seen: HashSet<Row> = HashSet::with_capacity(target_rows * 2);
     let mut seen_x: HashSet<u64> = HashSet::new();
     let mut probes = 0usize;
@@ -278,7 +285,7 @@ pub fn harvest(
     let mut shortfall = true;
 
     'outer: while rows.len() < target_rows {
-        let r_pt = match source.next(c) {
+        let (r_pt, w_idx) = match source.next(c) {
             Some(p) => p,
             None => break,
         };
@@ -308,6 +315,7 @@ pub fn harvest(
                         if seen.insert(row.clone()) {
                             rows.push(row);
                             row_targets.push(tix);
+                            row_window_idx.push(w_idx);
                             if rows.len() >= target_rows {
                                 shortfall = false;
                                 break 'outer;
@@ -325,6 +333,7 @@ pub fn harvest(
     Harvest {
         rows,
         row_targets,
+        row_window_idx,
         probes,
         dup_targets,
         shortfall,
