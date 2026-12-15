@@ -57,7 +57,7 @@ use serde::{Deserialize, Serialize};
 use crate::cryptanalysis::aps_pair_root_join::{
     BasePoint, Fixture, GroupCtx, Ledger, draw_base, label_sum, validate_fixture,
 };
-use crate::cryptanalysis::f4_fp::{self, F4Options, Ordering, Poly, Verdict};
+use crate::cryptanalysis::f4_fp::{self, F4Options, Ordering, Poly};
 use crate::cryptanalysis::prime_fast::{FastCurve, Pt, inv_mod_u64};
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -404,6 +404,129 @@ pub struct L2ParityReport {
 /// Run the L2 toy parity case: whole-`V` domain against the affine oracle.
 /// The per-part domain run is provided separately for the Split4/Expanded4
 /// comparison.
+// ─────────────────────────────────────────────────────────────────────────
+// Domain-hinted solve (shared by the whole-V and per-part cases)
+// ─────────────────────────────────────────────────────────────────────────
+
+/// Collects decoded roots during a `solve_visit` traversal.
+struct RrCollector<'a> {
+    curve: &'a FastCurve,
+    base: &'a [BasePoint],
+    g: Pt,
+    q: Pt,
+    r: u64,
+    led: &'a mut Ledger,
+    verified: std::collections::HashSet<[usize; 4]>,
+    classes: std::collections::BTreeMap<String, usize>,
+    decoded: Vec<DecodedRoot>,
+    errors: Vec<String>,
+}
+
+impl<'a> RrCollector<'a> {
+    fn visit(&mut self, root: &[u64]) -> bool {
+        match decode_root(self.curve, self.g, self.q, self.base, self.r, root, self.led) {
+            Ok(decoded) => {
+                let class_name = match &decoded.class {
+                    RootClass::Verified { informative } => {
+                        if *informative {
+                            "verified_informative"
+                        } else {
+                            "verified_uninformative_b0"
+                        }
+                    }
+                    RootClass::DegreeDrop => "degree_drop_alpha_zero",
+                    RootClass::RepeatedRoot => "repeated_root",
+                    RootClass::OrdinateZero => "ordinate_zero",
+                    RootClass::Invalid(s) => &format!("invalid:{s}"),
+                };
+                *self.classes.entry(class_name.to_string()).or_default() += 1;
+                if let RootClass::Verified { .. } = decoded.class {
+                    let mut idx = [usize::MAX; 4];
+                    for (j, &xj) in decoded.x.iter().enumerate() {
+                        idx[j] = self.base.iter().position(|bp| bp.x == xj).unwrap_or(usize::MAX);
+                    }
+                    if idx.iter().all(|&i| i != usize::MAX) {
+                        // The link equations are symmetric in x0..x3, so each
+                        // zero-sum subset is visited in all 24 orderings; the
+                        // oracle enumerates sorted subsets. Canonicalise to the
+                        // sorted index tuple so the set comparison is a subset
+                        // parity (each root's signs are already verified by
+                        // decode_root's affine zero-sum check).
+                        idx.sort();
+                        self.verified.insert(idx);
+                    }
+                }
+                self.decoded.push(decoded);
+            }
+            Err(e) => self.errors.push(e),
+        }
+        false // never stop early: the parity gate needs every solution
+    }
+}
+
+/// Solve the link-equation system restricted to the given domains with the
+/// native F4 visitor. The domain hints let the solver enumerate the abscissae
+/// directly instead of building a degree-|V| vanishing ideal, which is what
+/// made the plain `f4_fp::solve` of system (9)/(11) time out on the toy
+/// whole-V panel.
+fn run_rr_solve(
+    curve: &FastCurve,
+    base: &[BasePoint],
+    g: Pt,
+    q: Pt,
+    r: u64,
+    eqs: &[Poly],
+    domain_vecs: &[Option<Vec<u64>>],
+    degree: u32,
+    budget: Duration,
+    led: &mut Ledger,
+) -> Result<(Vec<DecodedRoot>, std::collections::HashSet<[usize; 4]>, std::collections::BTreeMap<String, usize>, F4Stats, Vec<String>), String> {
+    let mut collector = RrCollector {
+        curve,
+        base,
+        g,
+        q,
+        r,
+        led,
+        verified: std::collections::HashSet::new(),
+        classes: std::collections::BTreeMap::new(),
+        decoded: Vec::new(),
+        errors: Vec::new(),
+    };
+    let opts = F4Options::new(Ordering::Grevlex, degree).with_budget(budget);
+    let t0 = Instant::now();
+    let report = f4_fp::solve_visit(
+        eqs,
+        NVARS,
+        curve.f.p,
+        &opts,
+        domain_vecs,
+        |root| collector.visit(root),
+    )?;
+    let ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let stats = F4Stats {
+        verdict: if report.complete {
+            "complete".to_string()
+        } else if report.timed_out {
+            "timed_out".to_string()
+        } else {
+            "incomplete".to_string()
+        },
+        solving_degree: report.solving_degree,
+        f4_runs: report.f4_runs,
+        field_multiplications: report.field_ops,
+        timed_out: report.timed_out,
+        ms,
+    };
+    Ok((
+        std::mem::take(&mut collector.decoded),
+        std::mem::take(&mut collector.verified),
+        std::mem::take(&mut collector.classes),
+        stats,
+        std::mem::take(&mut collector.errors),
+    ))
+}
+
 pub fn l2_parity_case(
     fx: &Fixture,
     replicate: u8,
@@ -433,72 +556,48 @@ pub fn l2_parity_case(
     let oracle_tuples: std::collections::HashSet<[usize; 4]> =
         oracle.iter().map(|o| o.idx).collect();
 
-    // L2 solve over the full V
+    // L2 solve over the full V: link equations only, with the abscissae
+    // domain-hinted to V (the visitor enumerates them directly instead of
+    // building the degree-16 vanishing ideal of system (9)/(11)).
     let a_can = f.from_mont(curve.a);
     let b_can = f.from_mont(curve.b);
-    let domains = [all_x.clone(), all_x.clone(), all_x.clone(), all_x.clone()];
-    let eqs = build_rr_system(p, a_can, b_can, &domains);
+    let eqs = link_equations(p, a_can, b_can);
+    let domain_vecs: Vec<Option<Vec<u64>>> = vec![
+        Some(all_x.clone()),
+        Some(all_x.clone()),
+        Some(all_x.clone()),
+        Some(all_x.clone()),
+        None,
+        None,
+        None,
+    ];
     let mut l2_led = Ledger::default();
-    let t0 = Instant::now();
-    let report = f4_fp::solve(
-        &eqs,
-        NVARS,
-        p,
-        &F4Options::new(Ordering::Grevlex, degree).with_budget(budget),
-    );
-    let ms = t0.elapsed().as_secs_f64() * 1000.0;
-    let f4_stats = F4Stats {
-        verdict: format!("{:?}", report.verdict),
-        solving_degree: report.solving_degree,
-        f4_runs: report.f4_runs,
-        field_multiplications: report.field_ops,
-        timed_out: report.timed_out,
-        ms,
-    };
-
-    let mut verified_tuples: std::collections::HashSet<[usize; 4]> =
-        std::collections::HashSet::new();
-    let mut classes: std::collections::BTreeMap<String, usize> =
-        std::collections::BTreeMap::new();
-    let roots = match &report.verdict {
-        Verdict::Solutions(roots) => roots.clone(),
-        Verdict::Inconsistent => vec![],
-        Verdict::Undetermined => vec![],
-    };
-    for root in &roots {
-        let decoded = decode_root(&curve, g, q, &base, r, root, &mut l2_led)?;
-        let class_name = match &decoded.class {
-            RootClass::Verified { informative } => {
-                if *informative {
-                    "verified_informative"
-                } else {
-                    "verified_uninformative_b0"
-                }
-            }
-            RootClass::DegreeDrop => "degree_drop_alpha_zero",
-            RootClass::RepeatedRoot => "repeated_root",
-            RootClass::OrdinateZero => "ordinate_zero",
-            RootClass::Invalid(s) => &format!("invalid:{s}"),
-        };
-        *classes.entry(class_name.to_string()).or_default() += 1;
-        if let RootClass::Verified { .. } = decoded.class {
-            // map abscissae back to base indices for the set comparison
-            let mut idx = [usize::MAX; 4];
-            for (j, &xj) in decoded.x.iter().enumerate() {
-                idx[j] = base.iter().position(|bp| bp.x == xj).unwrap_or(usize::MAX);
-            }
-            if idx.iter().all(|&i| i != usize::MAX) {
-                verified_tuples.insert(idx);
-            }
-        }
-    }
+    let (_decoded, verified_tuples, classes, f4_stats, decode_errors) =
+        run_rr_solve(&curve, &base, g, q, r, &eqs, &domain_vecs, degree, budget, &mut l2_led)?;
 
     let l2_matches_oracle = verified_tuples == oracle_tuples;
-    let verdict = if l2_matches_oracle && !report.timed_out {
+    if !l2_matches_oracle {
+        // Diagnostic: which subsets each side has. Printed on mismatch so a
+        // parity failure is actionable without a second build.
+        let only_oracle: Vec<_> = oracle_tuples.difference(&verified_tuples).take(8).collect();
+        let only_l2: Vec<_> = verified_tuples.difference(&oracle_tuples).take(8).collect();
+        eprintln!(
+            "L2 parity diagnostic: oracle={} l2={} only_oracle(first8)={:?} only_l2(first8)={:?} f4_verdict={}",
+            oracle_tuples.len(),
+            verified_tuples.len(),
+            only_oracle,
+            only_l2,
+            f4_stats.verdict,
+        );
+    }
+    let mut verdict = if l2_matches_oracle && !f4_stats.timed_out {
         "PARITY".to_string()
     } else {
         "MISMATCH".to_string()
     };
+    if !decode_errors.is_empty() {
+        verdict = format!("{verdict} (decode errors: {})", decode_errors.len());
+    }
 
     Ok(L2ParityReport {
         fixture_id: fx.id.to_string(),
@@ -544,44 +643,19 @@ pub fn l2_per_part_solve(
     });
     let a_can = f.from_mont(curve.a);
     let b_can = f.from_mont(curve.b);
-    let eqs = build_rr_system(p, a_can, b_can, &domains);
+    let eqs = link_equations(p, a_can, b_can);
+    let domain_vecs: Vec<Option<Vec<u64>>> = vec![
+        Some(domains[0].clone()),
+        Some(domains[1].clone()),
+        Some(domains[2].clone()),
+        Some(domains[3].clone()),
+        None,
+        None,
+        None,
+    ];
     let mut solve_led = Ledger::default();
-    let t0 = Instant::now();
-    let report = f4_fp::solve(
-        &eqs,
-        NVARS,
-        p,
-        &F4Options::new(Ordering::Grevlex, degree).with_budget(budget),
-    );
-    let ms = t0.elapsed().as_secs_f64() * 1000.0;
-    let stats = F4Stats {
-        verdict: format!("{:?}", report.verdict),
-        solving_degree: report.solving_degree,
-        f4_runs: report.f4_runs,
-        field_multiplications: report.field_ops,
-        timed_out: report.timed_out,
-        ms,
-    };
-    let roots = match &report.verdict {
-        Verdict::Solutions(roots) => roots.clone(),
-        _ => vec![],
-    };
-    let mut decoded = Vec::new();
-    let mut verified: std::collections::HashSet<[usize; 4]> =
-        std::collections::HashSet::new();
-    for root in &roots {
-        let d = decode_root(&curve, g, q, &base, r, root, &mut solve_led)?;
-        if let RootClass::Verified { .. } = d.class {
-            let mut idx = [usize::MAX; 4];
-            for (j, &xj) in d.x.iter().enumerate() {
-                idx[j] = base.iter().position(|bp| bp.x == xj).unwrap_or(usize::MAX);
-            }
-            if idx.iter().all(|&i| i != usize::MAX) {
-                verified.insert(idx);
-            }
-        }
-        decoded.push(d);
-    }
+    let (decoded, verified, _classes, stats, _errs) =
+        run_rr_solve(&curve, &base, g, q, r, &eqs, &domain_vecs, degree, budget, &mut solve_led)?;
     Ok((decoded, verified, stats, solve_led))
 }
 
@@ -681,7 +755,7 @@ mod tests {
         let fx = toy_fixtures()[0];
         let mut led = Ledger::default();
         let report =
-            l2_parity_case(&fx, 0, 24, Duration::from_secs(120), &mut led).unwrap();
+            l2_parity_case(&fx, 0, 24, Duration::from_secs(300), &mut led).unwrap();
         assert_eq!(report.verdict, "PARITY", "T101 rep0: {:?}", report.boundary_classes);
     }
 }

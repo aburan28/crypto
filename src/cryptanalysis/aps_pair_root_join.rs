@@ -1000,7 +1000,12 @@ pub fn affine_oracle_all(
                 out.push(cur.clone());
                 return;
             }
-            for i in start..(n - (k - cur.len())) {
+            // Inclusive bound: a k-combination's j-th index may be as large
+            // as n - (k - position), so the range must include that value
+            // (an exclusive bound silently drops every combination whose
+            // last element is near n-1, e.g. all quadruples containing the
+            // final base point).
+            for i in start..=(n - (k - cur.len())) {
                 cur.push(i);
                 rec(n, k, i + 1, cur, out);
                 cur.pop();
