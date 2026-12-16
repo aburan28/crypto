@@ -1,0 +1,651 @@
+{
+  "accepted_cases": 37,
+  "checks": [
+    {
+      "case": "L1/T101",
+      "claim": "p, r prime; G on curve; [r]G = O; #E(F_p) = r by scan (p <= 268435456)",
+      "detail": "p_prime=true r_prime=true g_on_curve=true rG=O=true scan=Some(107) scan==r=Some(true)",
+      "kind": "fixture",
+      "ok": true
+    },
+    {
+      "case": "L1/T211",
+      "claim": "p, r prime; G on curve; [r]G = O; #E(F_p) = r by scan (p <= 268435456)",
+      "detail": "p_prime=true r_prime=true g_on_curve=true rG=O=true scan=Some(227) scan==r=Some(true)",
+      "kind": "fixture",
+      "ok": true
+    },
+    {
+      "case": "L1/T1009",
+      "claim": "p, r prime; G on curve; [r]G = O; #E(F_p) = r by scan (p <= 268435456)",
+      "detail": "p_prime=true r_prime=true g_on_curve=true rG=O=true scan=Some(1013) scan==r=Some(true)",
+      "kind": "fixture",
+      "ok": true
+    },
+    {
+      "case": "L1/T16",
+      "claim": "p, r prime; G on curve; [r]G = O; #E(F_p) = r by scan (p <= 268435456)",
+      "detail": "p_prime=true r_prime=true g_on_curve=true rG=O=true scan=Some(65003) scan==r=Some(true)",
+      "kind": "fixture",
+      "ok": true
+    },
+    {
+      "case": "L1/T20",
+      "claim": "p, r prime; G on curve; [r]G = O; #E(F_p) = r by scan (p <= 268435456)",
+      "detail": "p_prime=true r_prime=true g_on_curve=true rG=O=true scan=Some(550657) scan==r=Some(true)",
+      "kind": "fixture",
+      "ok": true
+    },
+    {
+      "case": "L1/P24a",
+      "claim": "p, r prime; G on curve; [r]G = O; #E(F_p) = r by scan (p <= 268435456)",
+      "detail": "p_prime=true r_prime=true g_on_curve=true rG=O=true scan=Some(16782299) scan==r=Some(true)",
+      "kind": "fixture",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed0/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=30/30 B=30/30 B+1=31/31 d=37/37 dG=Q:true x=[65, 45]/[65, 45]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed0/anchored[1]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=63/63 B=32/32 B+1=33/33 d=37/37 dG=Q:true x=[31, 79]/[31, 79]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed0/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 2 vs informative 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed0/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed0/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [42, 53, 70]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed0/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":1,\"oracle_informative_tuples\":1,\"oracle_zero_sum_sets\":1}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed1/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=39/39 B=50/50 B+1=51/51 d=37/37 dG=Q:true x=[85, 10]/[85, 10]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed1/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 1 vs informative 1 vs oracle 1",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed1/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 1 vs oracle 1",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed1/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":0,\"oracle_informative_tuples\":0,\"oracle_zero_sum_sets\":0}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed2/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 0 vs informative 0 vs oracle 0",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed2/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 0 vs oracle 0",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed2/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [47, 76, 84]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T101/seed2/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":1,\"oracle_informative_tuples\":1,\"oracle_zero_sum_sets\":1}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed0/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 0 vs informative 0 vs oracle 0",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed0/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 0 vs oracle 0",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed0/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [12, 169, 184]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed0/standard[1]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [115, 122, 190]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed0/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":2,\"oracle_informative_tuples\":2,\"oracle_zero_sum_sets\":2}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed1/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=162/162 B=3/3 B+1=4/4 d=73/73 dG=Q:true x=[170, 41]/[170, 41]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed1/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 1 vs informative 1 vs oracle 1",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed1/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 1 vs oracle 1",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed1/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [25, 39, 108]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed1/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":1,\"oracle_informative_tuples\":1,\"oracle_zero_sum_sets\":1}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed2/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=210/210 B=21/21 B+1=22/22 d=73/73 dG=Q:true x=[150, 82]/[150, 82]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed2/anchored[1]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=167/167 B=90/90 B+1=91/91 d=73/73 dG=Q:true x=[53, 46]/[53, 46]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed2/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 2 vs informative 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed2/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed2/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [122, 138, 186]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T211/seed2/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":1,\"oracle_informative_tuples\":1,\"oracle_zero_sum_sets\":1}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed0/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=362/362 B=669/669 B+1=670/670 d=701/701 dG=Q:true x=[109, 163]/[109, 163]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed0/anchored[1]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=701/701 B=1011/1011 B+1=1012/1012 d=701/701 dG=Q:true x=[936, 116]/[936, 116]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed0/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 2 vs informative 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed0/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed0/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [189, 561, 768]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed0/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":1,\"oracle_informative_tuples\":1,\"oracle_zero_sum_sets\":1}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=476/476 B=533/533 B+1=534/534 d=701/701 dG=Q:true x=[203, 99]/[203, 99]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/anchored[1]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=897/897 B=635/635 B+1=636/636 d=701/701 dG=Q:true x=[203, 524]/[203, 524]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 2 vs informative 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [283, 321, 432]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/standard[1]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [561, 682, 876]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed1/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":2,\"oracle_informative_tuples\":2,\"oracle_zero_sum_sets\":2}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed2/anchored[0]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=965/965 B=856/856 B+1=857/857 d=701/701 dG=Q:true x=[830, 634]/[830, 634]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed2/anchored[1]",
+      "claim": "-P1 + P2 + Q = O from the recorded labels/signs; A,B = label sums; B+1 = B+1 mod r; d = public log; [d]G = Q; x = labeled-point abscissae",
+      "detail": "sum=O:true A=193/193 B=373/373 B+1=374/374 d=701/701 dG=Q:true x=[202, 224]/[202, 224]",
+      "kind": "zero_sum_tuple",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed2/anchored",
+      "claim": "solver accepted pairs == oracle accepted pairs == informative x-pairs",
+      "detail": "solver 2 vs informative 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed2/anchored_informative",
+      "claim": "oracle informative (x, signs) set == solver informative (x, signs) set",
+      "detail": "solver 2 vs oracle 2",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed2/standard[0]",
+      "claim": "recorded oracle zero-sum x-set admits a signed 3-point sum = O (both ordinate candidates, all sign patterns)",
+      "detail": "x = [306, 458, 899]",
+      "kind": "zero_sum_set_xonly",
+      "ok": true
+    },
+    {
+      "case": "L1/toy/T1009/seed2/standard",
+      "claim": "recorded standard-arm parity flags",
+      "detail": "parity_standard = {\"coordinate_sets_equal\":true,\"native_coordinate_sets\":1,\"oracle_informative_tuples\":1,\"oracle_zero_sum_sets\":1}",
+      "kind": "parity",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T16/seed0",
+      "claim": "[14029]G == Q = (32860, 63420)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T16/seed0",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T16/seed1",
+      "claim": "[53045]G == Q = (60058, 4764)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T16/seed1",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T16/seed2",
+      "claim": "[49984]G == Q = (23716, 36910)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T16/seed2",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T20/seed0",
+      "claim": "[56228]G == Q = (495075, 77532)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T20/seed0",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T20/seed1",
+      "claim": "[223288]G == Q = (406026, 420227)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T20/seed1",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T20/seed2",
+      "claim": "[387265]G == Q = (113070, 494465)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/T20/seed2",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/P24a/seed0",
+      "claim": "[14310573]G == Q = (12145242, 7513403)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/P24a/seed0",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/P24a/seed1",
+      "claim": "[13373903]G == Q = (5971245, 6491587)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/P24a/seed1",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/P24a/seed2",
+      "claim": "[805397]G == Q = (3379339, 3271783)",
+      "detail": "verified by independent double-and-add",
+      "kind": "scalar_recovery",
+      "ok": true
+    },
+    {
+      "case": "L1/ladder/P24a/seed2",
+      "claim": "rho log_matches_target is consistent with the recovered scalar",
+      "detail": "recorded claim; rho itself is not re-run by the replay",
+      "kind": "rho_consistency",
+      "ok": true
+    },
+    {
+      "case": "L1/controls/T101",
+      "claim": "planted known zero-sum tuple is a signed zero-sum with Q; A,B = label sums",
+      "detail": "sum=O:true A,B=21,10",
+      "kind": "control_planted_zero_sum",
+      "ok": true
+    },
+    {
+      "case": "L1/controls/T101",
+      "claim": "planted B+1=0 tuple is a zero-sum with B = r-1 (uninformative branch)",
+      "detail": "sum=O:true B=106 B+1=0:true",
+      "kind": "control_B_plus_1_zero",
+      "ok": true
+    },
+    {
+      "case": "L1/controls/T211",
+      "claim": "planted known zero-sum tuple is a signed zero-sum with Q; A,B = label sums",
+      "detail": "sum=O:true A,B=105,10",
+      "kind": "control_planted_zero_sum",
+      "ok": true
+    },
+    {
+      "case": "L1/controls/T211",
+      "claim": "planted B+1=0 tuple is a zero-sum with B = r-1 (uninformative branch)",
+      "detail": "sum=O:true B=226 B+1=0:true",
+      "kind": "control_B_plus_1_zero",
+      "ok": true
+    },
+    {
+      "case": "L1/controls/T1009",
+      "claim": "planted known zero-sum tuple is a signed zero-sum with Q; A,B = label sums",
+      "detail": "sum=O:true A,B=393,10",
+      "kind": "control_planted_zero_sum",
+      "ok": true
+    },
+    {
+      "case": "L1/controls/T1009",
+      "claim": "planted B+1=0 tuple is a zero-sum with B = r-1 (uninformative branch)",
+      "detail": "sum=O:true B=1012 B+1=0:true",
+      "kind": "control_B_plus_1_zero",
+      "ok": true
+    }
+  ],
+  "checks_passed": 79,
+  "checks_total": 79,
+  "coverage": 1.0,
+  "fixture_certifications": [
+    {
+      "count_E_Fp_scan": 107,
+      "count_scan_equals_r": true,
+      "count_scan_skipped_reason": null,
+      "fixture": "T101",
+      "g_on_curve": true,
+      "order_of_g_is_r": true,
+      "p": 101,
+      "p_prime": true,
+      "r": 107,
+      "r_g_is_o": true,
+      "r_prime": true
+    },
+    {
+      "count_E_Fp_scan": 227,
+      "count_scan_equals_r": true,
+      "count_scan_skipped_reason": null,
+      "fixture": "T211",
+      "g_on_curve": true,
+      "order_of_g_is_r": true,
+      "p": 211,
+      "p_prime": true,
+      "r": 227,
+      "r_g_is_o": true,
+      "r_prime": true
+    },
+    {
+      "count_E_Fp_scan": 1013,
+      "count_scan_equals_r": true,
+      "count_scan_skipped_reason": null,
+      "fixture": "T1009",
+      "g_on_curve": true,
+      "order_of_g_is_r": true,
+      "p": 1009,
+      "p_prime": true,
+      "r": 1013,
+      "r_g_is_o": true,
+      "r_prime": true
+    },
+    {
+      "count_E_Fp_scan": 65003,
+      "count_scan_equals_r": true,
+      "count_scan_skipped_reason": null,
+      "fixture": "T16",
+      "g_on_curve": true,
+      "order_of_g_is_r": true,
+      "p": 65353,
+      "p_prime": true,
+      "r": 65003,
+      "r_g_is_o": true,
+      "r_prime": true
+    },
+    {
+      "count_E_Fp_scan": 550657,
+      "count_scan_equals_r": true,
+      "count_scan_skipped_reason": null,
+      "fixture": "T20",
+      "g_on_curve": true,
+      "order_of_g_is_r": true,
+      "p": 550813,
+      "p_prime": true,
+      "r": 550657,
+      "r_g_is_o": true,
+      "r_prime": true
+    },
+    {
+      "count_E_Fp_scan": 16782299,
+      "count_scan_equals_r": true,
+      "count_scan_skipped_reason": null,
+      "fixture": "P24a",
+      "g_on_curve": true,
+      "order_of_g_is_r": true,
+      "p": 16777199,
+      "p_prime": true,
+      "r": 16782299,
+      "r_g_is_o": true,
+      "r_prime": true
+    }
+  ],
+  "independence": "own modular arithmetic and affine addition; semantics from the frozen protocols and the recorded schema",
+  "independent_replay_cases": 37,
+  "lane": "L1",
+  "limitations": [
+    "L1 standard-arm oracle completeness (no omitted tuples) is not re-derived from the frozen streams: the toy standard base is not recorded with labels, so the replay verifies each recorded oracle set is a genuine zero-sum and that the recorded parity flags hold, but not that the exhaustive enumeration missed nothing."
+  ],
+  "mismatches": 0,
+  "schema": "amo-replay-receipt/v1",
+  "tool": "amo-measurement 0.1.0 (independent re-implementation; no shared code with ../native)",
+  "uncovered": []
+}

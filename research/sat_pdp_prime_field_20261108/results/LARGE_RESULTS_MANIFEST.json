@@ -1,0 +1,53 @@
+{
+ "schema": "sat-pdp-large-results/v1",
+ "reason": "data files over 64 KiB belong in the artifact store (AGENTS.md section 13); this container's AWS key is not valid for the store and the artifact-autofix workflow fails at startup, so the bytes are kept in Git history only",
+ "durable_location": {
+  "repository": "isogeny-labs/crypto",
+  "commit": "7dfde66972",
+  "note": "the subtree import commit; history is not rewritten (docs/artifacts.md)"
+ },
+ "extraction": "git show 7dfde66972:research/sat_pdp_prime_field_20261108/<file> > <file>",
+ "also_at": {
+  "repository": "isogeny-labs/isogeny-labs",
+  "commit": "e103ef97514feb5a4574a14a3b79dd110264734c",
+  "path_prefix": "experiments/sat-pdp/"
+ },
+ "files": [
+  {
+   "file": "results/algfb.jsonl",
+   "sha256": "847f0af7ea9e55d6220a9a89a3b8a25b4f1e85639dff97cfb32d2cee35ce7b9c",
+   "bytes": 118571,
+   "lines": 235
+  },
+  {
+   "file": "results/edwards.jsonl",
+   "sha256": "3f008a99083a2efc135a0a90365765f0d869ec5f90492e2a345e7f5e1ff0d91f",
+   "bytes": 134330,
+   "lines": 272
+  },
+  {
+   "file": "results/informative.jsonl",
+   "sha256": "30e41f09a96ea4f542013507f8c6664539852441dba45fbaa811b68cfbb219dc",
+   "bytes": 65750,
+   "lines": 204
+  },
+  {
+   "file": "results/informative_v2.jsonl",
+   "sha256": "3920020250e0edbba18d7aeac29fd994dbbf1859f278da53550a4c11e14f9b7b",
+   "bytes": 81511,
+   "lines": 250
+  },
+  {
+   "file": "results/propagator.jsonl",
+   "sha256": "ed1462bd340c2c387ddf3f00848e90ca6cb20a061e7e9c75df2ebcd16dedf8c4",
+   "bytes": 885936,
+   "lines": 1421
+  },
+  {
+   "file": "results/twolevel.jsonl",
+   "sha256": "6cadf6bd283452f3fad19bb2b7ac30dadf6f76ac178ecb7cce92088accaee1e4",
+   "bytes": 86420,
+   "lines": 184
+  }
+ ]
+}

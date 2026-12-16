@@ -1,0 +1,237 @@
+name: H126 marked cubic phase GitHub custody
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REVISION: 51e5cdf742fd88cd1586bc17f959414864bc8e25
+  PROTOCOL_SHA256: 4ecd74229bb4a99ba66f58c8d02e0069726852439e5b891537491f8dad619499
+  SEEDS_SHA256: e0091bdf1e9ff148cf63a9597726e09962d14dc2f6a55086a57370e1b7024292
+  PRODUCER_SHA256: 27ce8ab955a72bd96a35452de7c3a17d849005ed5930c61fa85d9cc8981604cf
+  VERIFIER_SHA256: 2f673be36f570d90ca1731fe780bda7fa3c4f2ab5597b110fc7b75f9e8fb835f
+  MUTATOR_SHA256: c7bd3759b5d1f8edf24d03d90e892ca363993dd935fcede84ab50f944c2508b9
+  INPUT_SHA256: 34dc92157cbbb6c62c63f1b9cd2ab8aca81fcc6db33846423bd5f6f36816b9e1
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h126-marked-cubic-phase-github-custody.yml
+            /research/h126_chiral_cubic_twist_20261213/GITHUB_CUSTODY_AMENDMENT.md
+            /research/h126_chiral_cubic_twist_20261213/GITHUB_CUSTODY_LAUNCH.json
+      - name: Require merged pre-result custody contract
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          study=research/h126_chiral_cubic_twist_20261213
+          jq -e --arg revision "$SOURCE_REVISION" \
+            '.schema=="h126.marked-cubic-phase-github-custody/v1"
+              and .filed_before_full_panel_execution==true
+              and .scientific_source_revision==$revision
+              and .custody.aws_credentials_permitted==false
+              and .custody.producer_executions==3
+              and .custody.independent_verifier_executions==3
+              and .custody.mutation_suites==2
+              and .scientific_contract_changed==false
+              and .replacement_fitting_permitted==false' \
+            "$study/GITHUB_CUSTODY_LAUNCH.json" >/dev/null
+
+  build:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact frozen scientific source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h126_chiral_cubic_twist_20261213/DERIVATION_PROTOCOL.md
+            /research/h126_chiral_cubic_twist_20261213/SEEDS.json
+            /research/h126_chiral_cubic_twist_20261213/h126_derivation_producer.rs
+            /research/h126_chiral_cubic_twist_20261213/h126_derivation_verifier.rs
+            /research/h126_chiral_cubic_twist_20261213/h126_derivation_mutator.rs
+            /research/h125_integral_prym_frobenius_20261213/evidence/features.tsv
+      - name: Install pinned static Rust toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-tools
+          rustup toolchain install 1.100.0 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Build and qualify without AWS credentials
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          study=source/research/h126_chiral_cubic_twist_20261213
+          input=source/research/h125_integral_prym_frobenius_20261213/evidence/features.tsv
+          printf '%s  %s\n' \
+            "$PROTOCOL_SHA256" "$study/DERIVATION_PROTOCOL.md" \
+            "$SEEDS_SHA256" "$study/SEEDS.json" \
+            "$PRODUCER_SHA256" "$study/h126_derivation_producer.rs" \
+            "$VERIFIER_SHA256" "$study/h126_derivation_verifier.rs" \
+            "$MUTATOR_SHA256" "$study/h126_derivation_mutator.rs" \
+            "$INPUT_SHA256" "$input" | sha256sum -c -
+          output="$RUNNER_TEMP/h126-github-build"
+          mkdir -p "$output/bin" "$output/source" "$output/input"
+          for program in producer verifier mutator; do
+            rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+              --target x86_64-unknown-linux-musl \
+              "$study/h126_derivation_${program}.rs" -o "$output/bin/$program"
+            if readelf -l "$output/bin/$program" | grep -q INTERP; then exit 2; fi
+            "$output/bin/$program" --self-test > "$output/$program-selftest.txt"
+          done
+          install -m444 "$study/DERIVATION_PROTOCOL.md" "$output/DERIVATION_PROTOCOL.md"
+          install -m444 "$study/SEEDS.json" "$output/SEEDS.json"
+          install -m444 "$study"/*.rs "$output/source/"
+          install -m444 "$input" "$output/input/h125-features.tsv"
+          jq -n --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            '{schema:"h126.marked-cubic-phase-github-build/v1",
+              source_revision:$source,workflow_revision:$workflow,
+              rust_toolchain:"1.100.0",target:"x86_64-unknown-linux-musl",
+              aws_credentials_present:false,scientific_run_executed:false}' \
+            > "$output/build-info.json"
+          (cd "$output" && find . -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Retain exact qualified build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h126-github-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-github-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download exact qualified build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h126-github-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-github-build
+      - name: Execute frozen panel twice, verify twice and reject mutations
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h126-github-build"
+          evidence="$RUNNER_TEMP/h126-github-evidence"
+          mkdir -p "$evidence"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/bin/"*
+          started=$(date -u +%FT%TZ)
+          "$build/bin/producer" "$build/input/h125-features.tsv" "$evidence/primary" \
+            > "$evidence/producer.stdout" 2> "$evidence/producer.stderr"
+          "$build/bin/verifier" "$build/input/h125-features.tsv" "$evidence/primary" \
+            > "$evidence/verifier.stdout" 2> "$evidence/verifier.stderr"
+          "$build/bin/producer" "$build/input/h125-features.tsv" "$evidence/replay" \
+            > "$evidence/replay.stdout" 2> "$evidence/replay.stderr"
+          "$build/bin/verifier" "$build/input/h125-features.tsv" "$evidence/replay" \
+            > "$evidence/replay-verifier.stdout" 2> "$evidence/replay-verifier.stderr"
+          for file in phases.tsv costs.tsv summary.json; do cmp "$evidence/primary/$file" "$evidence/replay/$file"; done
+          mkdir -p "$evidence/mutations"; : > "$evidence/mutations/rejections.tsv"
+          for mode in phase special coordinate cost; do
+            "$build/bin/mutator" output "$evidence/primary" "$evidence/mutations/$mode" "$mode"
+            if "$build/bin/verifier" "$build/input/h125-features.tsv" "$evidence/mutations/$mode" \
+                > "$evidence/mutations/$mode.stdout" 2> "$evidence/mutations/$mode.stderr"; then exit 2; fi
+            printf '%s\trejected\n' "$mode" >> "$evidence/mutations/rejections.tsv"
+          done
+          "$build/bin/mutator" trace "$build/input/h125-features.tsv" "$evidence/mutations/trace.tsv"
+          if "$build/bin/verifier" "$evidence/mutations/trace.tsv" "$evidence/primary" \
+              > "$evidence/mutations/trace.stdout" 2> "$evidence/mutations/trace.stderr"; then exit 2; fi
+          printf 'trace\trejected\n' >> "$evidence/mutations/rejections.tsv"
+          [[ $(wc -l < "$evidence/mutations/rejections.tsv") == 5 ]]
+          finished=$(date -u +%FT%TZ)
+          jq -n --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            --arg started "$started" --arg finished "$finished" \
+            --slurpfile metrics "$evidence/primary/summary.json" \
+            '{schema:"h126.marked-cubic-phase-github-run/v1",
+              source_revision:$source,workflow_revision:$workflow,
+              started_at:$started,finished_at:$finished,metrics:$metrics[0],
+              producer_executions:2,independent_verifier_executions:2,
+              producer_replay_byte_identical:true,mutation_rejections:5,
+              aws_credentials_present:false,timing_scope:"transport diagnostic only"}' \
+            > "$evidence/run.json"
+          install -m444 "$build/build-info.json" "$evidence/build-info.json"
+          (cd "$evidence" && find . -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Retain complete first scientific result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h126-github-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-github-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  replay:
+    needs: run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h126-github-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-github-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h126-github-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-github-evidence
+      - name: Independently replay producer, verifier and mutation refusals
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h126-github-build"
+          evidence="$RUNNER_TEMP/h126-github-evidence"
+          replay="$RUNNER_TEMP/h126-github-replay"
+          mkdir -p "$replay"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/bin/"*
+          "$build/bin/producer" "$build/input/h125-features.tsv" "$replay/primary" \
+            > "$replay/producer.stdout" 2> "$replay/producer.stderr"
+          "$build/bin/verifier" "$build/input/h125-features.tsv" "$replay/primary" \
+            > "$replay/verifier.stdout" 2> "$replay/verifier.stderr"
+          for file in phases.tsv costs.tsv summary.json; do cmp "$evidence/primary/$file" "$replay/primary/$file"; done
+          mkdir -p "$replay/mutations"; : > "$replay/mutations/rejections.tsv"
+          for mode in phase special coordinate cost; do
+            "$build/bin/mutator" output "$evidence/primary" "$replay/mutations/$mode" "$mode"
+            if "$build/bin/verifier" "$build/input/h125-features.tsv" "$replay/mutations/$mode" \
+                > "$replay/mutations/$mode.stdout" 2> "$replay/mutations/$mode.stderr"; then exit 2; fi
+            printf '%s\trejected\n' "$mode" >> "$replay/mutations/rejections.tsv"
+          done
+          "$build/bin/mutator" trace "$build/input/h125-features.tsv" "$replay/mutations/trace.tsv"
+          if "$build/bin/verifier" "$replay/mutations/trace.tsv" "$evidence/primary" \
+              > "$replay/mutations/trace.stdout" 2> "$replay/mutations/trace.stderr"; then exit 2; fi
+          printf 'trace\trejected\n' >> "$replay/mutations/rejections.tsv"
+          cmp "$evidence/mutations/rejections.tsv" "$replay/mutations/rejections.tsv"
+          jq -n --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            '{schema:"h126.marked-cubic-phase-github-replay/v1",
+              source_revision:$source,workflow_revision:$workflow,
+              third_producer_byte_identical:true,
+              third_independent_verification_passed:true,
+              second_mutation_suite_rejections:5,aws_credentials_present:false}' \
+            > "$replay/replay.json"
+          install -m444 "$evidence/primary/summary.json" "$replay/summary.json"
+          (cd "$replay" && find . -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Retain independent replay
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h126-github-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-github-replay
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

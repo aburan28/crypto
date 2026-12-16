@@ -39,10 +39,17 @@
 //!   in every characteristic **if** its characteristic-0 proof is right,
 //!   which nobody here has verified: [`Applicability::Conditional`].
 //!
-//! Neither bound yields an algorithm: both prove that a fast decomposition
-//! exists.  So neither changes what any solver in this repository costs;
-//! they change only the constant in a heuristic exponent (see
-//! [`BinaryIcHeuristic`]), and only conditionally.
+//! Neither bound changes what any solver in this repository costs.  The
+//! `2.258` bound proves only that a fast decomposition exists.  The `9/4`
+//! bound does now yield an algorithm — Pass's construction, re-tagged here
+//! on 2026-12-14 — but a galactic one, and this repository's relation
+//! solve is sparse (CADO filtering with block Wiedemann or Lanczos), so no
+//! dense exponent enters it at all; the Macaulay cost models deliberately
+//! use Strassen's runnable `2.807`.  Both bounds change only the constant
+//! in a heuristic exponent (see [`BinaryIcHeuristic`]), and only
+//! conditionally.  The assessment behind the re-tag, and the reasons the
+//! bound is held short of `Established`, are in
+//! `research/tensor_geometry_assessment_20261214/`.
 //!
 //! ## The binary index-calculus heuristic
 //!
@@ -85,6 +92,13 @@ impl Construction {
 pub enum ProofStatus {
     /// Published and accepted.
     Published,
+    /// A manuscript nobody here has verified, whose statement has since
+    /// been derived in separate, human-authored papers that are not
+    /// themselves peer reviewed.  Stronger than [`ProofStatus::Unverified`]
+    /// and weaker than [`ProofStatus::Published`]; it maps to
+    /// [`Applicability::Conditional`] so that it cannot move a cost model
+    /// (see [`best_established`]).
+    IndependentlyReproved,
     /// A manuscript whose proof nobody here has verified.
     Unverified,
 }
@@ -93,6 +107,7 @@ impl ProofStatus {
     pub fn tag(self) -> &'static str {
         match self {
             ProofStatus::Published => "published",
+            ProofStatus::IndependentlyReproved => "independently-reproved",
             ProofStatus::Unverified => "unverified",
         }
     }
@@ -154,7 +169,9 @@ impl OmegaBound {
         match (covered, self.proof) {
             (false, _) => Applicability::Undetermined,
             (true, ProofStatus::Published) => Applicability::Established,
-            (true, ProofStatus::Unverified) => Applicability::Conditional,
+            (true, ProofStatus::IndependentlyReproved) | (true, ProofStatus::Unverified) => {
+                Applicability::Conditional
+            }
         }
     }
 
@@ -220,16 +237,41 @@ pub const CORPUS_2_258: OmegaBound = OmegaBound {
 
 /// `ω ≤ 9/4`: corpus family 107.  Characteristic-free apart from a
 /// root-of-unity separation that works in every characteristic
-/// ([`separate_components`]); its characteristic-0 proof is unverified.
+/// ([`separate_components`]).
+///
+/// Re-tagged 2026-12-14 (`research/tensor_geometry_assessment_20261214/`).
+/// Three separate human-authored arXiv papers now derive the bound, so it
+/// is no longer a manuscript standing on its own, and Pass writes down an
+/// algorithm, so it is no longer existence-only:
+///
+/// - Pass constructs a bilinear algorithm costing `O(n^{9/4+γ})` integer
+///   operations for every `γ > 0`, and records that its constants are
+///   "enormous" — [`Construction::Galactic`], not existence-only.
+/// - Doğan–Lysikov–Sakabe–Walter give a variant avoiding spectral points
+///   and extend the result from `ℂ` to every field, which is the scope
+///   this module had previously argued for on its own.
+///
+/// It stays [`Applicability::Conditional`]: all three papers are one-month-
+/// old preprints, two of them self-described expositions of this same
+/// manuscript, and none is independent of its construction.  Promoting it
+/// to [`ProofStatus::Published`] would move [`best_established`] from
+/// 2.371339 to 2.25 and with it every cost model that calls it; that is an
+/// owner decision, not a bookkeeping one.
 pub const CORPUS_FAMILY_107: OmegaBound = OmegaBound {
     id: "corpus-family-107-9/4",
     value: 2.25,
     strict: false,
-    construction: Construction::ExistenceOnly,
-    proof: ProofStatus::Unverified,
+    construction: Construction::Galactic,
+    proof: ProofStatus::IndependentlyReproved,
     scope: CharacteristicScope::All,
     source: "openai/math corpus family 107; characteristic-2 step checked in \
-             ECDLP_REVIEW.md §6 and in this module's tests",
+             ECDLP_REVIEW.md §6 and in this module's tests; independently \
+             derived in R. Pass, Matrix multiplication from polynomial \
+             packings (arXiv:2610.28627, constructive), M. L. Doğan, \
+             V. Lysikov, K. Sakabe, M. Walter, Tensor value and the 9/4 \
+             bound for matrix multiplication (arXiv:2611.09716, every \
+             field), and B. Li, Semidirect sums of tensors and the matrix \
+             multiplication exponent (arXiv:2611.04175)",
 };
 
 /// Every bound the repository quotes, loosest first.
@@ -379,6 +421,46 @@ mod tests {
         assert_eq!(best_established(2).id, ALMAN_ET_AL_2024.id);
         assert!((STRASSEN.value - 7f64.log2()).abs() < 1e-15);
         assert!(BOUNDS.windows(2).all(|w| w[0].value > w[1].value));
+    }
+
+    /// The 2026-12-14 re-tag of the `9/4` bound, and the reason it stops
+    /// short of [`ProofStatus::Published`].
+    ///
+    /// Three one-month-old preprints derive the bound and one of them
+    /// constructs a (galactic) algorithm, which is why the record reads
+    /// `Galactic` / `IndependentlyReproved`.  None of them is peer
+    /// reviewed and none is independent of the manuscript's construction,
+    /// so the bound must stay [`Applicability::Conditional`]: promoting it
+    /// would silently move [`best_established`] from `2.371339` to `2.25`
+    /// and reprice every Macaulay model that calls it.  This test fails if
+    /// someone makes that change without the owner's decision.
+    #[test]
+    fn the_nine_quarters_bound_is_reproved_but_not_established() {
+        assert_eq!(CORPUS_FAMILY_107.construction, Construction::Galactic);
+        assert_eq!(CORPUS_FAMILY_107.proof, ProofStatus::IndependentlyReproved);
+        assert_eq!(CORPUS_FAMILY_107.proof.tag(), "independently-reproved");
+
+        // Stronger than unverified, still short of established.
+        for p in [0, 2, 3, (1 << 61) - 1] {
+            assert_eq!(
+                CORPUS_FAMILY_107.in_characteristic(p),
+                Applicability::Conditional,
+                "9/4 must not become established without an owner decision"
+            );
+        }
+
+        // The guard that matters: no cost model moved.
+        for p in [0, 2, 3, 5, (1 << 61) - 1] {
+            assert_eq!(
+                best_established(p).id,
+                ALMAN_ET_AL_2024.id,
+                "best_established must still be the peer-reviewed bound"
+            );
+        }
+
+        // The 2.258 bound got no new evidence and is untouched.
+        assert_eq!(CORPUS_2_258.construction, Construction::ExistenceOnly);
+        assert_eq!(CORPUS_2_258.proof, ProofStatus::Unverified);
     }
 
     /// The figures `RESEARCH_ECC2K130_IC_LITERATURE.md` §2 derives at

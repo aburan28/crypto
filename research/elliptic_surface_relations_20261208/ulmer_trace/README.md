@@ -69,6 +69,55 @@ cmp "$build_dir/embedding_rank_witnesses.out" embedding_rank_witnesses.expected
 cmp "$build_dir/recentered_audit.out" recentered_audit.expected
 "$build_dir/cofactor_pencil" embedding-recentered-audit < embedding_panel.tsv > "$build_dir/embedding_recentered_audit.out"
 cmp "$build_dir/embedding_recentered_audit.out" embedding_recentered_audit.expected
+"$build_dir/cofactor_pencil" bank-closure < cofactor_pencil.tsv > "$build_dir/bank_closure.out"
+cmp "$build_dir/bank_closure.out" bank_closure.expected
+"$build_dir/cofactor_pencil" embedding-bank-closure < embedding_panel.tsv > "$build_dir/embedding_bank_closure.out"
+cmp "$build_dir/embedding_bank_closure.out" embedding_bank_closure.expected
+"$build_dir/cofactor_pencil" bank-growth < cofactor_pencil.tsv > "$build_dir/bank_growth.out"
+cmp "$build_dir/bank_growth.out" bank_growth.expected
+"$build_dir/cofactor_pencil" embedding-bank-growth < embedding_panel.tsv > "$build_dir/embedding_bank_growth.out"
+cmp "$build_dir/embedding_bank_growth.out" embedding_bank_growth.expected
+"$build_dir/cofactor_pencil" embedding-seed-cost < embedding_panel.tsv > "$build_dir/embedding_seed_cost.out"
+cmp "$build_dir/embedding_seed_cost.out" embedding_seed_cost.expected
+"$build_dir/cofactor_pencil" embedding-active-center < embedding_panel.tsv > "$build_dir/embedding_active_center.out"
+cmp "$build_dir/embedding_active_center.out" embedding_active_center.expected
+"$build_dir/cofactor_pencil" embedding-quotient-center < embedding_panel.tsv > "$build_dir/embedding_quotient_center.out"
+cmp "$build_dir/embedding_quotient_center.out" embedding_quotient_center.expected
+"$build_dir/cofactor_pencil" embedding-fixed-center < embedding_panel.tsv > "$build_dir/embedding_fixed_center.out"
+cmp "$build_dir/embedding_fixed_center.out" embedding_fixed_center.expected
+"$build_dir/cofactor_pencil" embedding-fixed-quotient < embedding_panel.tsv > "$build_dir/embedding_fixed_quotient.out"
+cmp "$build_dir/embedding_fixed_quotient.out" embedding_fixed_quotient.expected
+"$build_dir/cofactor_pencil" seed-support < cofactor_pencil.tsv > "$build_dir/seed_support.out"
+cmp "$build_dir/seed_support.out" seed_support.expected
+"$build_dir/cofactor_pencil" embedding-seed-support < embedding_panel.tsv > "$build_dir/embedding_seed_support.out"
+cmp "$build_dir/embedding_seed_support.out" embedding_seed_support.expected
+"$build_dir/cofactor_pencil" seed-support-orders < seed_support_orders.tsv > "$build_dir/seed_support_orders.out"
+cmp "$build_dir/seed_support_orders.out" seed_support_orders.expected
+"$build_dir/cofactor_pencil" embedding-paired-rank < embedding_panel.tsv > "$build_dir/embedding_paired_rank.out"
+cmp "$build_dir/embedding_paired_rank.out" embedding_paired_rank.expected
+"$build_dir/cofactor_pencil" embedding-prescribed-splits < embedding_panel.tsv > "$build_dir/embedding_prescribed_splits.out"
+cmp "$build_dir/embedding_prescribed_splits.out" embedding_prescribed_splits.expected
+"$build_dir/cofactor_pencil" center-count < cofactor_pencil.tsv > "$build_dir/center_count.out"
+cmp "$build_dir/center_count.out" center_count.expected
+"$build_dir/cofactor_pencil" embedding-center-count < embedding_panel.tsv > "$build_dir/embedding_center_count.out"
+cmp "$build_dir/embedding_center_count.out" embedding_center_count.expected
+"$build_dir/cofactor_pencil" embedding-center-holdout < embedding_panel.tsv > "$build_dir/embedding_center_holdout.out"
+cmp "$build_dir/embedding_center_holdout.out" embedding_center_holdout.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror exceptional_quotient.cpp -o "$build_dir/exceptional_quotient"
+"$build_dir/exceptional_quotient" > "$build_dir/exceptional_quotient.out"
+cmp "$build_dir/exceptional_quotient.out" exceptional_quotient.expected
+"$build_dir/cofactor_pencil" joint-centers < cofactor_pencil.tsv > "$build_dir/joint_centers.out"
+cmp "$build_dir/joint_centers.out" joint_centers.expected
+"$build_dir/cofactor_pencil" embedding-joint-centers < embedding_panel.tsv > "$build_dir/embedding_joint_centers.out"
+cmp "$build_dir/embedding_joint_centers.out" embedding_joint_centers.expected
+"$build_dir/cofactor_pencil" joint-section < cofactor_pencil.tsv > "$build_dir/joint_section.out"
+cmp "$build_dir/joint_section.out" joint_section.expected
+"$build_dir/cofactor_pencil" embedding-joint-section < embedding_panel.tsv > "$build_dir/embedding_joint_section.out"
+cmp "$build_dir/embedding_joint_section.out" embedding_joint_section.expected
+"$build_dir/cofactor_pencil" embedding-intervals < embedding_panel.tsv > "$build_dir/embedding_intervals.out"
+cmp "$build_dir/embedding_intervals.out" embedding_intervals.expected
+"$build_dir/cofactor_pencil" embedding-trace-split < embedding_panel.tsv > "$build_dir/embedding_trace_split.out"
+cmp "$build_dir/embedding_trace_split.out" embedding_trace_split.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -465,3 +514,334 @@ count on a successful transcript, full recoveries, recoveries using
 rows with at most two unknown columns, recoveries using known
 corrections only, recoveries with isolated correction columns, and
 recoveries within the cold generic group-addition cap.
+
+The bank-closure modes take up to 128 nonanchored targets per fiber
+with shuffle seed 20261228 keyed by the fiber. The receipt starts
+with prime, parameter, subgroup order, cofactor, targets, split
+seeds, original seed and full pencil recoveries, seed and full
+completion recoveries, and seed and full recoveries within the
+cold group-addition caps. Next come original rows, completed rows,
+retained rows after private-column removal, maximum component
+size, seed and full exhaustive completion additions, seed and full
+prefix additions, cold baseline additions on the seeded targets,
+total random-bank rows, and eight random-bank recovery counts
+from base seed 20261229. The last fields give summed additions
+through first recovery for seed and full completion, then two
+groups of five fields for the two-center and zero-correction paths.
+Each group gives recoveries, recoveries within the cold cap, prefix
+additions, exhaustive completion additions, and additions through
+first recovery. Sums through first recovery include the generation
+prefix and cover successful targets only.
+
+The bank-growth modes replay all prefixes on the bank-closure target
+sample. Each row begins with prime, parameter, subgroup order,
+cofactor, targets, and split seeds. The next three groups of four
+fields give recoveries, recoveries within the cold cap, and summed
+additions through first recovery. Each group lists the generated
+rows, the best fresh completion in hindsight, the cache started at
+the seed, and the cache started after two centers. The next fields
+are cold baseline additions on seeded targets, summed exhaustive
+probe additions for fresh completion and each cache, their peak
+pending entries, the number within the generation-only cap, and
+summed generation additions on all earliest rank-capable prefixes. The final two groups are histograms for the
+earliest full-rank prefix and the cheapest fresh completion prefix,
+starting at stage zero through the fiber's logarithmic limit.
+
+The embedding-seed-cost mode uses the existing 128-target sample
+and the paired marking draws. Each line starts with prime, parameter,
+subgroup order, cofactor, arm, agreement with the legacy marking
+sign, draws, targets, split seeds, and recoveries. Arms 0 and 1 use
+the legacy and optimized exact-sign calibrations with identical
+downstream geometry. Arms 2 and 3 use the subfield square root and
+its opposite. The next three fields count recoveries inside the
+multiplication cap, group-addition cap, and multiplication cap with
+cold extension construction. The next five fields give marking
+multiplications and reductions, Frobenius setup multiplications,
+anchor setup multiplications, and extension construction
+multiplications. The next nine fields give baseline, seed path,
+and fallback costs in triples of base-field multiplications,
+reductions, and group additions. Fallback tries the seed path and
+then runs cold baby-step giant-step on each unresolved target.
+
+The last 15 fields describe the direct-input convention. They give
+targets, seeded and recovered targets, the three cap counts, and
+the baseline, seed path and fallback cost triples. Targets whose
+direct scalar is already in the known anchors are excluded from
+this convention. Construction is reported separately from the
+three main cost triples. Timings, integer scalar elimination,
+and membership tests are outside these arithmetic totals.
+
+The embedding-active-center mode has the same 42 fields and target
+cohort as embedding-seed-cost. It computes the active pencil center
+from subfield coefficients and checks equality with the previous
+center outside the arithmetic counter.
+
+The embedding-quotient-center and embedding-fixed-quotient modes
+compute the same center using the quotient by the rational point
+of order two. After the first 42 fields they append the quotient
+setup multiplications and reductions, already charged in the path
+totals. The embedding-fixed-center mode uses the earlier subfield
+center with the fixed basis. Both fixed modes require primes
+congruent to 3 modulo 8. They append one triple per direct cold
+multiplication-cap hit (field 33), giving the direct target scalar
+for grading, path multiplications and baseline multiplications.
+
+Fixed-basis draws are paired to the earlier fixture by a field
+isomorphism outside the counters. Native sampling is uniform in
+either basis. Arm zero uses the generic kernel in the selected
+basis. Arm one retains the original sign after transport. Compare
+arms two and three by the sign agreement in field six, since
+the square root routine can exchange orientations. Basis constants
+need no nonresidue search in the fixed modes. Field 16 includes
+the Frobenius power, and field 18 is zero.
+
+The seed-support mode exhausts the fixtures with subgroup order
+at most 113 in cofactor_pencil.tsv. For every non-anchor target k
+and every possible x, it compares the predicted rank for the seed
+(0,x,k-x) with point-bank completion and signed elimination.
+The embedding-seed-support mode checks the actual split seeds of
+the frozen exact-sign matched panel. A subgroup table supplies the
+residual logs for grading only. Both use the internal projected
+target k, which is three times the pencil input scalar.
+
+The first four fields are prime, curve parameter, order and number
+of non-anchor targets. The next four give targets with a row
+independent of x, additional targets admitted by intersections,
+the number of successful ordered splits on those additional targets,
+and the largest such count on one target. The last four give cases
+checked, recoveries, cases with a split-independent row, and the
+sum of successful ordered split counts over the checked targets.
+Divide the last field by the subgroup order to get the expected
+recovery count for independent uniform first residuals conditional
+on these targets. An intersection may cover all splits at small
+orders even if no single row is split-independent.
+
+The seed-support-orders mode evaluates the same symbolic conditions
+on the primes in seed_support_orders.tsv. It reports order, interval
+radius, spread and non-anchor target count, followed by the same
+four support fields. These are scalar controls for the bank rule.
+Only the two curve modes run point arithmetic.
+
+The embedding-paired-rank mode pools both signs of a single
+fixed-basis root on each eligible direct input. It reports prime,
+curve parameter, order, targets, inputs with at least one split,
+inputs with two splits, total recoveries, and then two counts on
+the double splits only. These are the union of the two individual
+recoveries and the number recovered after pooling. The next fields
+are multiplication-cap hits, cap hits requiring pooling, shared
+setup multiplications per target, and total multiplications for
+prime-field baby-step giant-step, the pooled path and the pooled
+path with fallback. All earlier arithmetic exclusions apply.
+
+The final eight pairs give individual-union and pooled counts for
+conditional controls on the same double splits. Each fiber uses
+mt19937_64 with seed 20261213 + 65536*p + t. For each double split
+in ascending input-scalar order, draw two independent uniform first
+residuals per replicate and set their partners by the same target
+sum. The reference runs the same closure on these point pairs.
+The scalar support test grades individual recoveries. Neither
+the reference nor the grading is charged to the operational path.
+
+The embedding-prescribed-splits mode constructs scalar-informed
+balanced ternary certificates for every non-anchor projected log.
+It uses the original matched marks and also tests the active inverse
+on the frozen 128 inputs per fiber. Reported fields are as follows.
+
+- Fields 1–8 give prime, curve parameter, order, ceiling of log base
+  three of the order, eligible targets, recoveries, distinct required
+  seed pairs summed over targets and maximum pairs on one target.
+- Fields 9–14 give targets with a split at either original sign,
+  matching pairs, targets with any match, targets with at least one
+  unit split, both unit splits and every required split.
+- Fields 15–20 give sampled targets, required pairs, inverse attempts,
+  longest search, realized pairs and complete realized certificates.
+- Fields 21–27 give nonterminal digits, correct choices admitted,
+  alternatives admitted, positions admitting all choices, positions
+  admitting only the correct choice, six times the fewest-attempts
+  score with equal tie credit, and total control attempts.
+
+The inverse draws at most 64 external points per line. Its
+mt19937_64 seed is 20261214 + 65536*p + t in target order then
+sorted seed order. The digit control uses 20261215 + 65536*p + t,
+in target order, digit order from the most significant, then
+candidate order minus one, zero and one. It receives the correct
+previous prefix. The prescribed labels and digits are grading
+inputs. No time or scalar-discovery claim follows from these rows.
+
+The center-count mode uses every cofactor_pencil.tsv fiber of order
+at most 113. It takes each distinct line joining the identity or
+generator to a subgroup point, including tangents for coincident
+points. The count from quotient chords must give the same set as
+inverting every external point on the line.
+
+The embedding-center-count mode scores the same matched positions
+as embedding-prescribed-splits. The embedding-center-holdout mode
+takes the complementary inputs, again excluding projected internal
+targets in the anchor set. For each nonterminal digit, the procedure
+receives the correct earlier prefix and tests the three possible
+next points. It counts every admissible external center on the
+line forced by the first sorted residual. These exhaustive counts
+require a scan of half the rational quotient group per line.
+
+All three modes give prime, curve parameter, subgroup order,
+quotient points outside the isogeny image, lines tested, total
+quotient visits, total accepted centers and minimum and maximum
+counts on a line. The small control ends with the number of external
+points checked by the original inverse.
+
+The matched outputs append six triples. Each gives positions and six
+times the score for largest and smallest count, with equal tie
+credit. The groups are leading digits, interior digits, interior
+digits with rotated labels, penultimate digits, earlier interior
+digits and interior digits with a vertical candidate. The rotation
+uses the next input at the same depth and on the same fiber, wrapping
+at the end. Interior excludes the leading and terminal positions.
+The vertical group overlaps the other groups. No new random draws
+are used. The holdout scan can take several minutes.
+
+The exceptional_quotient program enumerates every prime between
+5 and 2,000 and every smooth square parameter t with zero quotient
+j-invariant. It checks all external centers of every rational cyclic
+projection line with the original inverse and the quotient count.
+For every rational curve point it compares incidence with the
+exceptional lines to tripling the point. When the group has a
+nontrivial part of order coprime to six, the control takes the first
+nonzero point after killing the two- and three-primary parts. It
+checks the vertical, the tangent and the secant through its double.
+
+Each row gives prime, parameter, group order, rational exceptional
+lines, rational points killed by three, largest divisor of the group
+order coprime to six, control lines and total admissions on those
+controls. The last row totals the primes, fibers, exceptional lines,
+external points on those lines, rational points killed by three,
+fibers with a control, control lines, external points on the controls
+and admitted control centers. All exceptional admissions must vanish.
+
+The joint-centers control takes P equal to G and all subgroup lines
+through minus P on the original fibers of order at most 113. It
+enumerates the full norm-one parametrization including both signs.
+Each ordered line pair must receive exactly four active markings
+per accepted conjugate pair from the quotient scan. The fields are
+prime, curve parameter, subgroup order, active markings, number of
+lines and counts of ordered line pairs with zero through three hits.
+
+The embedding-joint-centers mode takes the same interior positions
+as embedding-center-count. It first forces the split for the graded
+earlier prefix. For each first center, translate the corresponding
+quotient point to the opposite sign and test the three possible next
+lines. Report fields as follows.
+
+- The first nine fields follow embedding-center-count for the first
+  lines only. The accepted-center total counts translated points.
+- The next eight fields give histograms from zero through three
+  conjugate-pair hits for correct and then alternative digits.
+  The last bin checks the parity exclusion independently.
+- The next two count positions with exactly one admissible digit
+  and positions where that digit was correct.
+- The five remaining triples give the same positions and sixfold
+  largest and smallest scores for interior, rotated, penultimate,
+  earlier and vertical groups as the single-line replay.
+
+This test supplies the earlier digits and uses the same selected
+targets and deterministic label rotation. It adds no random streams.
+
+The joint-section and embedding-joint-section replays use the same
+inputs and leading fields as the two joint modes above. They check
+each ordered pair against the scan and use the interpolated section
+alone to produce the centers. Each recovered center is inverted
+to an active marking. Both forward projections must hit the given
+lines and yield seeds summing to the projected target. On matched
+inputs they must contain the two prescribed factors.
+
+The thirteen extra columns are, in order,
+
+- first-line matrices, number of auxiliary trials, maximum trials
+  for one matrix, and second-line sections,
+- affine vertical sections and sections at infinity,
+- polynomial powers and gcds in the rational and character filters,
+- distinct affine rational roots and those outside the isogeny image,
+- sampled double roots, square roots for the final degree-two
+  polynomials, and marking representatives lifted and checked.
+
+The last count charges one active inverse and two forward pencils
+per representative. No new random choices are made. The original
+scan and synthetic labels remain in the harness for comparison.
+The construction itself requires a supplied pair of lines, the
+field bases, and a subgroup generator of order at least 17.
+See the joint section calculation in ../ULMER.md.
+
+The embedding-intervals replay takes both signs of the first
+balanced ternary digit of the centered residue of k minus one
+at the two largest lengths L satisfying 3^L <= r. The group
+point P is indexed by k divided by three modulo r. No inputs
+are discarded within these complete blocks. Within each of the
+three consecutive second-digit intervals, offsets divisible by
+three starting at zero are held out. No random streams are used.
+
+Rows begin with a kind, prime, parameter, subgroup order, length
+and leading sign. For each group the 27 T rows give three counts
+followed by three training frequencies and three held-out
+frequencies. All triples use digit order minus one, zero, one.
+The S row gives the interval width, best in-sample score on
+all labels, largest-count score on held-out labels, fitted-table
+score on held-out labels, and the thirteen joint-section work
+columns described above. This mode uses the interpolated
+centers and their forward checks without the reference scan.
+
+Scores use sixths of a hit. For each tuple take the maximum
+combined frequency times six for the optimistic score. For the
+held-out scores, split six votes equally among the highest
+counts or highest training frequencies and take the dot product
+with the held-out frequencies. An unseen tuple splits three ways.
+The in-sample denominator is 18 times the interval width per
+group, and the held-out denominator is six times the width.
+
+Aggregate the scores as percentages by length with
+
+```sh
+awk '$1=="S" {w[$5]+=$7; a[$5]+=$8; b[$5]+=$9; c[$5]+=$10}
+ END {for (i in w) print i,100*a[i]/(18*w[i]),100*b[i]/(6*w[i]),100*c[i]/(6*w[i])}' \
+ embedding_intervals.expected | sort -n
+```
+
+The embedding-trace-split mode uses the paired-rank targets and
+the direct unit seed. Each row gives
+
+- prime, parameter, subgroup order and projected trace coefficient,
+- abscissae tested and square roots requested for offset setup,
+  repeated on all three rows for a fiber,
+- inputs and targets with rank from the unit seed alone,
+- total offset attempts, active lifts, opposite splits and inputs
+  with at least one opposite split,
+- targets with rank from any single seed and from the whole pool,
+  then the same two counts for each of eight replacement samples.
+
+All three arms keep the first seed. The controls replace every
+opposite split by a uniform first point and its complement with
+replacement. Draws use one mt19937_64 stream per fiber seeded by
+20261215 + 65536*p + t. Visit the selected input scalars in
+increasing order, coefficients 3, 0 and -4 in that order, then
+replicates and successful opposite splits. Each input has one
+actual and eight replacement pool calls per coefficient.
+The full first-line quotient scan is a separate check on every
+admission. It runs once per input for all three coefficients.
+The trace construction uses no prefix digits.
+
+To sum the pooled-only counts and count fibers above the mean
+of the eight matched controls, run
+
+```sh
+awk '{
+  s=0
+  for(i=16;i<=30;i+=2){s+=$i-$(i-1); a[$4,i]+=$i-$(i-1)}
+  a[$4,14]+=$14-$13
+  wins[$4]+=(8*($14-$13)>s)
+}
+END {
+  for(c in wins){
+    printf "%d %d",c,wins[c]
+    for(i=14;i<=30;i+=2)printf " %d",a[c,i]
+    print ""
+  }
+}' embedding_trace_split.expected | sort -n
+```

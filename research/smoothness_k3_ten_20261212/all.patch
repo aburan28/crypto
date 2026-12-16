@@ -1,0 +1,17 @@
+--- parent.rs
++++ all.rs
+@@ -513,3 +513,3 @@
+     let threshold = std::env::args().nth(4).unwrap().parse::<u8>().unwrap();
+-    assert_eq!(threshold, 11);
++    assert_eq!(threshold, 10);
+     let repair = threshold == 0;
+@@ -733,4 +733,7 @@
+                 println!("PROOF {serial} {cap} solved {solved:?}");
+-                std::fs::write(format!("refl/{threshold}-{mode}-{id:03}-{serial:04}"), cert)
+-                    .unwrap();
++                std::fs::write(
++                    format!("ten21/{threshold}-{mode}-{id:03}-{serial:04}"),
++                    cert,
++                )
++                .unwrap();
+                 serial += 1;

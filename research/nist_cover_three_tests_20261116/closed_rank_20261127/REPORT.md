@@ -1,6 +1,6 @@
-# P-192 closed-rank search, 27 November 2026
+# P-192 closed-rank search, updated 15 December 2026
 
-The completed fibre, line/conic, norm, residual graph and cross-image tests
+The completed fibre, line/conic, norm, residual graph, cross-image and theta tests
 give **zero additional rank** on the unchanged original 225 elliptic columns.
 The positive-rank objective remains open. These are finite component results
 for the recorded P-192 d7/kernel3 construction. [pcc:unverified]
@@ -66,6 +66,7 @@ this study does not change those maps.
 | Actual ramification | Degrees 1,1,2; four simple geometric supports | Map indices 2; specified-axis polar rank 3; Ram-H gives 237/231/6 |
 | Individual ramification poles | H+2B1, H+2B2, H+Q; 15,390,826 triples each | Zero words in all three; joint 237/231/6; partial poles reduce to canonical H |
 | Mixed ramification pole | H+B1+B2; one new 15,390,826-triple comparison | Zero words; reused three prior receipts; complete four-case family remains 237/231/6 |
+| Theta characteristics | Six signed image slots at $3\kappa/2$ | No matching word among 15,390,826 triples joined in pairs. Ranks 237/231/6. |
 
 Fibre solving uses projective Macaulay quotients, stable-image extraction,
 finite-field root extraction and actual map evaluation, including Laurent
@@ -1017,11 +1018,106 @@ images are included by repeated image slots. This conclusion concerns
 the retained P-192 construction and this exact pole/image family; it
 does not exhaust other divisor classes or relations. [pcc:unverified]
 
+## A common six-image test for theta characteristics
+
+Write $f:C\to E$ for the retained degree-six map. For a divisor $D$,
+let $s(D)$ be the sum of its elliptic images with multiplicities and
+with origin $O$. A hyperplane section $H$ is canonical on this plane
+quartic. The quartic in this run is byte-identical to the one in the
+[prior smoothness check](../evidence/degree-polarization-v1/result.json).
+Its [pre-call manifest](../evidence/degree-polarization-v1/pre-call-manifest.sha256)
+and the new input both give SHA-256
+
+~~~
+38df7f8a2635de0d241fce94e3a9ba3060d04373cee48c8d4fd73e96229ea540
+~~~
+
+For a theta characteristic $\theta$, $2\theta\sim H$. Hence every
+effective $D\in|3\theta|$ has degree six and satisfies $2D\sim3H$.
+Pushforward takes a principal divisor to the divisor of a norm. Taking
+elliptic sums therefore gives
+
+$$2s(D)=3\kappa,\qquad \kappa=s(H).$$
+
+If each image of $D$ is in the original signed alphabet, its sum is
+rational even if the individual source points are defined over extensions.
+Since the rational elliptic group has odd order, the only possible sum
+is $T=3\kappa/2$. This argument works even for a geometric theta class
+under the stated image condition. It does not require the construction
+of a rational bitangent. Conversely, given $2D\sim3H$,
+$\theta=D-H$ satisfies $2\theta\sim H$ and $3\theta\sim D$.
+Riemann--Roch gives $h^0(3\theta)=4$. The test concerns the restriction
+to a small set of images, not the existence of sections. [pcc:unverified]
+
+**Why one genuine match would add rank.** Let $h$ denote the old
+coefficient word for $H$ and let $e_j^*$ extract zero-based coordinate
+$j$. The following check uses the six explicit sparse rows in
+[baseline.json](evidence/theta-six-v1/input/baseline.json) and the
+$h$ word in the [plan](evidence/theta-six-v1/calls/plan/stdout.json).
+
+$$\ell=-e_{41}^*-e_{78}^*+e_{90}^*-e_{94}^*
+          -e_{118}^*-e_{154}^*+e_{161}^*.$$
+
+In each baseline row column 41 contributes $-1$ and exactly one other
+listed coordinate contributes $+1$. Thus $\ell$ annihilates their span
+and $\ell(h)=1$. For a signed six-symbol word $W$, $|\ell(W)|\le6$,
+so $\ell(2W-3h)=2\ell(W)-3$ is an odd integer from $-15$ to $9$.
+It cannot vanish modulo $r$. Consequently any such weighted row would be
+independent of that span. This is a written linear-algebra argument.
+It supplies neither a matching word nor a geometric witness. [pcc:unverified]
+
+**What the new run tested.** The [protocol](THETA_SIX_PROTOCOL.md)
+fixes 451 labels, comprising $O$ and both orientations of the 225
+original columns. The new target differs from both signs of all eight
+completed nonzero targets. Only this new target was enumerated.
+The two group implementations compared each shifted triple.
+A six-symbol sum equals $T$ precisely when two triple sums, each shifted
+by $-T/2$, are negatives. This includes the case where both shifts give
+the identity. Every nondecreasing six-symbol list splits into such
+triples, and repeated symbols and repeated triples were allowed.
+
+The small fixture over $O,\pm G,\pm 2G,\pm 3G$ checks both joins against
+direct enumeration. Its weighted rows have rank two. An isolated unit
+column raises numerical closed rank to seven on the actual matrix
+dimensions but fails both elliptic checks. No fixture enters the
+reported matrix. This is a dual-arithmetic check within one producer.
+No separate geometric or elimination replay is claimed for a new row.
+
+**Scope.** A cubic cutting out $2D$ on $C$ necessarily gives
+$2D\sim3H$. Thus the same test covers contact cubics whenever all the
+individual elliptic images of $D$ lie in the signed alphabet. It also
+covers a bitangent cutting out $2B$ by taking $D=3B$. Images outside
+the alphabet, including nonrational conjugates whose sum alone is
+rational, are outside the bound. These deductions use the retained map
+and standard divisor theory and have no compiled Lean proof.
+[pcc:unverified]
+
+For background on rational theta characteristics, see Poonen and Rains,
+[Remark 3.10](https://math.mit.edu/~poonen/papers/selfcup.pdf).
+For plane quartics and contact cubics see Ottaviani,
+[Sections 1.1 and 4.2](https://doi.org/10.1007/s11565-024-00528-2).
+The [run report](reports/theta-six-v1/REPORT.md) links the arithmetic
+output. The earlier [preparation report](reports/theta-preparation-20261209/REPORT.md)
+records the historical checkpoint block. The user subsequently waived
+that requirement for this local run.
+
+The [full result](evidence/theta-six-v1/calls/full/stdout.json) records
+15,390,826 unordered shifted triples and **zero matching words**.
+The collector preserves a matching word even when its weighted row is
+zero. This empty output therefore excludes a supported divisor of the
+stated type before any rank calculation. The original ranks remain
+237 full, 231 auxiliary and 6 closed. No theta class was constructed.
+The triple stream SHA-256 is
+
+~~~
+c8724e42f3b34362c7ad831928a45318c70bd0d5e67c1e937048a39b26641d7d
+~~~
+
 ## Resource and failure record
 
 All mathematical computation is native C++. Each build is limited to300s,
 each worker to600s,with one allowed CPU and1GiB virtual address space.
-Each of46immutable attempt reports retains complete per-call and wrapper
+Each of the 47 immutable attempt reports retains per-call and wrapper
 costs,including historical failures. The new control preflight takes17.989
 build,10.875worker and28.931wrapper seconds. The actual higher-contact
 pipeline takes21.747build,46.623plan,
@@ -1071,6 +1167,11 @@ The mixed-ramification run has strict build 18.256 seconds, plan 15.954,
 new family 184.736 and combine 17.691 seconds, with wrapper 236.703 seconds.
 Only one new target-specific stream is enumerated; all three prior
 family results are imported. These are resource receipts only.
+
+The theta test used 20.592 seconds for the build, 19.025 seconds for the
+plan and 207.065 seconds for the full worker. The wrapper took 246.804
+seconds. Each ran once. The task card and manifests refer to individual
+records under evidence/theta-six-v1, which are retained at those paths.
 
 ## Next discriminating work
 
@@ -1166,7 +1267,8 @@ elliptic/elimination replay. [pcc:unverified]
   [same-image closed residuals](CLOSED_RESIDUAL_PROTOCOL.md) and
   [actual ramification supports](RAMIFICATION_PROTOCOL.md) and
   [individual ramification poles](RAMIFICATION_POLE_PROTOCOL.md) and
-  [mixed ramification pole](RAMIFICATION_MIXED_POLE_PROTOCOL.md).
+  [mixed ramification pole](RAMIFICATION_MIXED_POLE_PROTOCOL.md) and
+  [theta characteristics](THETA_SIX_PROTOCOL.md).
 - Run wrappers: run-fibres.sh, run-sections.sh, run-audit.sh, run-norms.sh,
   run-trace.sh, run-conics.sh, run-fibre-conics.sh, run-six.sh,run-partial.sh,
   run-audit-partial.sh, run-graph.sh, run-mixed.sh, run-divided.sh and
@@ -1175,7 +1277,7 @@ elliptic/elimination replay. [pcc:unverified]
   and run-expanded-balanced.sh,run-mixed-image-conics.sh,run-full-image-bound.sh,run-mixed-image-extension.sh
   and run-four-line-conics.sh,run-tangent-conics.sh,run-bitangent-conics.sh,run-high-contact-controls.sh and
   run-high-contact-scan.sh, run-shifted-six.sh, run-canonical-six.sh and
-  run-exceptional-conic-six.sh, run-three-trace-six.sh, run-closed-residual.sh, run-ramification.sh, run-ramification-poles.sh and run-ramification-mixed-pole.sh.
+  run-exceptional-conic-six.sh, run-three-trace-six.sh, run-closed-residual.sh, run-ramification.sh, run-ramification-poles.sh, run-ramification-mixed-pole.sh and run-theta-six.sh.
 - Immutable attempt reports and diagrams are in reports/.
 - Noncanonical reference source: ../km_pushforward_20261126/REPORT.md,
   its frozen pushforward/verify sources,and ../correspondence_audit_20261124/REPORT.md

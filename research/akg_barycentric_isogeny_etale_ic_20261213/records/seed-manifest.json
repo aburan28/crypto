@@ -1,0 +1,36 @@
+{
+  "schema": "experiment-seeds/v1",
+  "study": "akg_barycentric_isogeny_etale_ic_20261213",
+  "frozen": "2026-12-13",
+  "prng": "SplitMix64; stream_seed = master XOR FNV1a64(domain)",
+  "masters": {
+    "primary": "0x0000000020261213",
+    "aa_replicate": "0x0000000020261214"
+  },
+  "streams": [
+    "isogeny_ic/{master}/{p}/{ell}/target",
+    "pure_ic/{master}/{p}/rep/{rep}/generator_and_target",
+    "pure_ic/{master}/{p}/rep/{rep}/arm/{arm}/phase1_walks",
+    "pure_ic/{master}/{p}/rep/{rep}/arm/{arm}/phase3_descent"
+  ],
+  "barycentric_isogeny_panel": [
+    {"p": 1009, "a": 3, "b": 5, "order": 1023, "kernels_ell": [3, 11]},
+    {"p": 2017, "a": 5, "b": 7, "kernels_ell": "auto_odd_prime_divisors_in_3..19"}
+  ],
+  "pure_ic_rungs": [
+    {"p": 523, "a": 3, "b": 3, "n": 503, "fb_size": 8},
+    {"p": 2003, "a": 2, "b": 15, "n": 1933, "fb_size": 12},
+    {"p": 5003, "a": 2, "b": 13, "n": 5011, "fb_size": 17},
+    {"p": 16411, "a": 2, "b": 11, "n": 16339, "fb_size": 25},
+    {"p": 65539, "a": 1, "b": 4, "n": 65423, "fb_size": 40},
+    {"p": 262147, "a": 1, "b": 6, "n": 262111, "fb_size": 63}
+  ],
+  "replicates_per_rung": 5,
+  "arms": [
+    "S3_Arm1_Unfactored_Arity2_RB",
+    "S4_Arm2_EtaleCRT_Horner_Arity2",
+    "S4_Arm3_EtaleCRT_RemTree_Arity2",
+    "S4_Arm4_ConeSimplex_EtaleCRT_Arity3"
+  ],
+  "status": "frozen before data"
+}

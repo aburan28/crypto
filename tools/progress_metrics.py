@@ -1137,6 +1137,27 @@ def trace_complete_cost(ref, since):
                          source=source)
 
 
+def relation_native_symbolic_inventory(ref, since):
+    """Stored exact diagnostic counts; no runtime/degree or improvement metric."""
+    path = "research/relation_native_symbolic_inventory_20261215/CENSUS_ANALYSIS_V1.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if data.get("schema") != "independent-stored-native-census-readback/v1" or data.get("clock_observations") != 0:
+            continue
+        source = f"{path}@{commit}"
+        for key in ("configurations_verified", "independent_stored_proof_replays"):
+            emit(f"relation.native_symbolic_inventory.{key}", data.get(key), date=date,
+                 problem="fixed-six-native-symbolic-diagnostic", unit="configurations", better="neutral",
+                 label="Executed fixed-six diagnostic coverage; no timing or degree claim", source=source)
+        for row in data.get("groups", []):
+            prefix = f"relation.native_symbolic_inventory.p{row['prime']}.n{row['n']}.{row['native_kind']}"
+            for bound in ("min", "max"):
+                for key in ("requests", "distinct_requests", "repeated_shift_terms", "requested_shift_terms"):
+                    emit(f"{prefix}.{key}.{bound}", row[f"counts_{bound}"].get(key), date=date,
+                         problem="fixed-six-native-symbolic-diagnostic", unit="requests", better="neutral",
+                         label="Stored native-scope frequency; coefficients/checks remain charged", source=source)
+
+
 def relation_fusion_observations(ref, since):
     """Export raw declared-call observations, without computing ratios."""
     path = "research/relation_fusion_20261117/CANDIDATE_SUMMARY_84.json"
@@ -1927,6 +1948,7 @@ def main():
     ecc2k_cold50(a.ref, a.since)
     ecc2k_cold50x(a.ref, a.since)
     ecc2k_cold15m(a.ref, a.since)
+    relation_native_symbolic_inventory(a.ref, a.since)
     relation_fusion_observations(a.ref, a.since)
     relation_fusion_repeated(a.ref, a.since)
     relation_fusion_root_dag(a.ref, a.since)
