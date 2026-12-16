@@ -328,6 +328,10 @@ fn produce(
     }
 }
 fn produce_impl(system: &super::System, dag: bool) -> Result<(Vec<u8>, serde_json::Value), String> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase = crate::phase_ledger::enter("packed_wire_construct");
+    #[cfg(feature = "phase-ledger")]
+    let _phase_decode = crate::phase_ledger::enter("pack_decode");
     use super::replay::{PairReduction, Witness};
     let p = system.prime;
     let n = system.variables.len();
@@ -345,6 +349,8 @@ fn produce_impl(system: &super::System, dag: bool) -> Result<(Vec<u8>, serde_jso
                 .collect::<Result<Poly, String>>()
         })
         .collect::<Result<Vec<_>, _>>()?;
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_decode);
     let (certificate, metadata) = if dag {
         let out = quotient::compact::solve_sparse_dag_product(&input, n, p)?;
         (
@@ -360,10 +366,16 @@ fn produce_impl(system: &super::System, dag: bool) -> Result<(Vec<u8>, serde_jso
     };
     let basis: Vec<_> = certificate.basis.iter().map(|r| r.poly.clone()).collect();
     let reducers = input_rows(&basis, n);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_inputs = crate::phase_ledger::enter("input_witnesses");
     let input_reductions = input
         .into_iter()
         .map(|f| quotient_witness(f, &reducers, p))
         .collect::<Result<Vec<_>, _>>()?;
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_inputs);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_pairs = crate::phase_ledger::enter("pair_witnesses");
     let mut pairs = Vec::new();
     for right in 0..reducers.len() {
         for left in 0..right {
@@ -388,6 +400,10 @@ fn produce_impl(system: &super::System, dag: bool) -> Result<(Vec<u8>, serde_jso
             });
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_pairs);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_serialization = crate::phase_ledger::enter("wire_serialization");
     let w = Witness {
         version: if dag { 2 } else { 1 },
         definitions: certificate.definitions.iter().map(member).collect(),
