@@ -1,0 +1,26 @@
+{
+  "schema": "native-symbolic-inventory-helper-test-plan/v1",
+  "question": "Does the complete std-only observer crate count exact scoped repeated keys and completed shifts, censor bounded/inconsistent observations, and preserve closure/panic behavior?",
+  "scope": "Standalone full helper crate, not Root, not a native worker or application-call qualification",
+  "source": "crates/relation-native-symbolic-inventory/src/lib.rs",
+  "predictions": [
+    "The repeated-key fixture preserves its return value and records 4 requests, 2 distinct keys, 2 repeats and 6 completed shifts",
+    "Separate scopes and collections do not reuse keys",
+    "Budget/arity/depth/overflow/order issues make census incomplete without wrapping counts or suppressing work",
+    "Nested collection refuses before its closure, panic clears collector, escaped scopes cannot corrupt a later collection"
+  ],
+  "falsification": "Any failing assertion or build error is retained and prevents helper-pass claims; fix with a versioned successor, preserving executed source",
+  "expected_tests": 9,
+  "CPU": 0,
+  "threads": 1,
+  "AS_bytes": 2147483648,
+  "file_bytes": 134217728,
+  "seconds_per_command": 600,
+  "physical_limit_bytes": 15032385536,
+  "free_floor_bytes": 1073741824,
+  "build_profile": "standalone rustc --test, full crate, opt0/CG16/LTOoff, unwind, no dependency or Root code reuse",
+  "target": "/dev/shm/relation-native-symbolic-inventory-helper-20261215-v1",
+  "durable_output_rule": "Retain stdout/stderr/exit plus source/argv/version hashes, and verify compressed binary readback before treating volatile output as checkpointed",
+  "no_comparative_clocks": true,
+  "Root_or_full_call_qualified_by_this_test": false
+}

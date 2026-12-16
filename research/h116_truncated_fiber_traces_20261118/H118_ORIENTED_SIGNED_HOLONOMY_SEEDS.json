@@ -1,0 +1,19 @@
+{
+  "schema": "isogeny-labs/h118-oriented-signed-holonomy-seeds/v1",
+  "protocol_id": "H118-ORIENTED-SIGNED-RELATIVE-HOLONOMY-OOS-001",
+  "master_seed_hex": "168c91c2c753383e85b253f938787ceff7a9725e7ae0c4af858e1409c3496ef0",
+  "derivation": "SHA-256(domain || 0x00 || master_seed || 0x00 || replicate_u64_be || 0x00 || curve_slug); take the first 8 digest bytes as a big-endian u64",
+  "domains": {
+    "pair_null": "h118-oriented-signed-holonomy/pair-null/v1",
+    "pair_placebo": "h118-oriented-signed-holonomy/pair-placebo/v1"
+  },
+  "replicates": 4096,
+  "curves": [
+    "h118-223",
+    "h118-263",
+    "h118-347",
+    "h118-443"
+  ],
+  "placebo_offset_rule": "1 + child_seed mod (pair_count - 1)",
+  "notes": "Frozen before producer/verifier implementation and before any oriented coefficient bit is compared with scalar parity."
+}
