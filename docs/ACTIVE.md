@@ -67,6 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Count six-letter triple gaps and determine sharp density bounds (Codex, started 2026-12-14, branch codex/six-letter-counts, PR #8183)
+- [x] Bound three-letter rank gaps uniformly in word length (Codex, started 2026-12-14, branch codex/three-letter-permutation-bound, PR #8159)
 - [x] SAT-guided guess for prime-field point-decomposition systems: f4_fp::solve cost with no guess, with a variable chosen by a SAT solver search statistic, and with a random guess (OpenCode, started and completed 2026-12-15, branch opencode/sat-guided-guess-20261215, PR #8437; on the 38 frozen systems of #8312 a guess costs 14.6x to 1124x less field ops than no guess and every arm returns the same solutions, but the cost is identical for every unknown of a system because the systems are symmetric in them, so SAT-guided equals random: 0 wins, 0 losses, 38 ties; all [pcc:unverified]) [pcc:unverified]
 - [x] Bound the flat P-61 counter description from its compiled array reads (Codex, completed 2026-12-15, PR #8414, branch research/p61-literal-layout-20261215).
 - [x] Verify the P-61 transition lower bound on the published counting program (Codex, completed 2026-12-16, PR #8441, branch research/p61-counter-floor-20261216).
