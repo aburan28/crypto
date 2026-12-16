@@ -15,6 +15,7 @@ annotation, never as a point. Writes SVG, PNG and PDF beside this file.
 
 import json
 import pathlib
+import sys
 
 import matplotlib
 
@@ -225,9 +226,17 @@ def main():
         fontsize=8.5,
         ha="center",
     )
-    for ext in ("svg", "png", "pdf"):
+    # SVG and PDF only. A .png over 64 KiB is a data file under
+    # .artifacts/config.json and belongs in the object store, not Git
+    # (tools/artifacts/artifacts.py), and this container has no `aws` to push
+    # one. `--png PATH` renders it anywhere you like, outside the repository.
+    for ext in ("svg", "pdf"):
         fig.savefig(HERE / f"spec-a-ladder.{ext}", facecolor="#ffffff")
-    print("wrote spec-a-ladder.svg / .png / .pdf to", HERE)
+    print("wrote spec-a-ladder.svg / .pdf to", HERE)
+    if "--png" in sys.argv:
+        dest = sys.argv[sys.argv.index("--png") + 1]
+        fig.savefig(dest, facecolor="#ffffff")
+        print("wrote", dest)
     print("panel A obs:", obs, "ffd:", ffd)
     print("panel B dense:", cols_d, "tower:", cols_t)
 
