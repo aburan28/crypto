@@ -55,10 +55,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::cryptanalysis::aps_pair_root_join::{
-    BasePoint, Fixture, GroupCtx, Ledger, draw_base, label_sum, validate_fixture,
+    draw_base, label_sum, validate_fixture, BasePoint, Fixture, GroupCtx, Ledger,
 };
 use crate::cryptanalysis::f4_fp::{self, F4Options, Ordering, Poly};
-use crate::cryptanalysis::prime_fast::{FastCurve, Pt, inv_mod_u64};
+use crate::cryptanalysis::prime_fast::{inv_mod_u64, FastCurve, Pt};
 
 // ─────────────────────────────────────────────────────────────────────────
 // System construction
@@ -293,10 +293,8 @@ pub fn decode_root(
     for j in 0..4 {
         let xj = x[j] as u128;
         let pm = p as u128;
-        let q = ((alpha as u128 * xj % pm * xj % pm
-            + sigma as u128 * xj % pm
-            + tau as u128)
-            % pm) as u64;
+        let q = ((alpha as u128 * xj % pm * xj % pm + sigma as u128 * xj % pm + tau as u128) % pm)
+            as u64;
         let yj = base[idx[j]].y;
         signs[j] = if q == yj {
             1
@@ -318,10 +316,22 @@ pub fn decode_root(
     // affine verification of the signed zero sum
     let mut ctx = GroupCtx { f, a: curve.a, led };
     let pts_m: [Pt; 4] = [
-        Pt { x: f.to_mont(base[idx[0]].x), y: f.to_mont(base[idx[0]].y) },
-        Pt { x: f.to_mont(base[idx[1]].x), y: f.to_mont(base[idx[1]].y) },
-        Pt { x: f.to_mont(base[idx[2]].x), y: f.to_mont(base[idx[2]].y) },
-        Pt { x: f.to_mont(base[idx[3]].x), y: f.to_mont(base[idx[3]].y) },
+        Pt {
+            x: f.to_mont(base[idx[0]].x),
+            y: f.to_mont(base[idx[0]].y),
+        },
+        Pt {
+            x: f.to_mont(base[idx[1]].x),
+            y: f.to_mont(base[idx[1]].y),
+        },
+        Pt {
+            x: f.to_mont(base[idx[2]].x),
+            y: f.to_mont(base[idx[2]].y),
+        },
+        Pt {
+            x: f.to_mont(base[idx[3]].x),
+            y: f.to_mont(base[idx[3]].y),
+        },
     ];
     ctx.led.sign_pattern_checks += 1;
     if ctx.signed_sum(&pts_m, &signs).is_some() {
@@ -401,9 +411,9 @@ pub struct L2ParityReport {
     pub verdict: String,
 }
 
-/// Run the L2 toy parity case: whole-`V` domain against the affine oracle.
-/// The per-part domain run is provided separately for the Split4/Expanded4
-/// comparison.
+// Run the L2 toy parity case: whole-`V` domain against the affine oracle.
+// The per-part domain run is provided separately for the Split4/Expanded4
+// comparison.
 // ─────────────────────────────────────────────────────────────────────────
 // Domain-hinted solve (shared by the whole-V and per-part cases)
 // ─────────────────────────────────────────────────────────────────────────
@@ -424,7 +434,9 @@ struct RrCollector<'a> {
 
 impl<'a> RrCollector<'a> {
     fn visit(&mut self, root: &[u64]) -> bool {
-        match decode_root(self.curve, self.g, self.q, self.base, self.r, root, self.led) {
+        match decode_root(
+            self.curve, self.g, self.q, self.base, self.r, root, self.led,
+        ) {
             Ok(decoded) => {
                 let class_name = match &decoded.class {
                     RootClass::Verified { informative } => {
@@ -443,7 +455,11 @@ impl<'a> RrCollector<'a> {
                 if let RootClass::Verified { .. } = decoded.class {
                     let mut idx = [usize::MAX; 4];
                     for (j, &xj) in decoded.x.iter().enumerate() {
-                        idx[j] = self.base.iter().position(|bp| bp.x == xj).unwrap_or(usize::MAX);
+                        idx[j] = self
+                            .base
+                            .iter()
+                            .position(|bp| bp.x == xj)
+                            .unwrap_or(usize::MAX);
                     }
                     if idx.iter().all(|&i| i != usize::MAX) {
                         // The link equations are symmetric in x0..x3, so each
@@ -480,7 +496,16 @@ fn run_rr_solve(
     degree: u32,
     budget: Duration,
     led: &mut Ledger,
-) -> Result<(Vec<DecodedRoot>, std::collections::HashSet<[usize; 4]>, std::collections::BTreeMap<String, usize>, F4Stats, Vec<String>), String> {
+) -> Result<
+    (
+        Vec<DecodedRoot>,
+        std::collections::HashSet<[usize; 4]>,
+        std::collections::BTreeMap<String, usize>,
+        F4Stats,
+        Vec<String>,
+    ),
+    String,
+> {
     let mut collector = RrCollector {
         curve,
         base,
@@ -495,14 +520,9 @@ fn run_rr_solve(
     };
     let opts = F4Options::new(Ordering::Grevlex, degree).with_budget(budget);
     let t0 = Instant::now();
-    let report = f4_fp::solve_visit(
-        eqs,
-        NVARS,
-        curve.f.p,
-        &opts,
-        domain_vecs,
-        |root| collector.visit(root),
-    )?;
+    let report = f4_fp::solve_visit(eqs, NVARS, curve.f.p, &opts, domain_vecs, |root| {
+        collector.visit(root)
+    })?;
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
     let stats = F4Stats {
         verdict: if report.complete {
@@ -541,7 +561,10 @@ pub fn l2_parity_case(
     let q = curve.point(fx.q.0, fx.q.1);
     let r = fx.r;
     let derived_seed = crate::cryptanalysis::aps_pair_root_join::child_stream_seed(
-        fx.id, replicate, "base-selection", 0,
+        fx.id,
+        replicate,
+        "base-selection",
+        0,
     );
 
     // shared base (same streams as L4/Split4/Expanded4)
@@ -551,7 +574,10 @@ pub fn l2_parity_case(
     // affine oracle over ALL four-element subsets of V (whole-V scope)
     let mut oracle_led = Ledger::default();
     let oracle = crate::cryptanalysis::aps_pair_root_join::affine_oracle_all(
-        &curve, &base, r, &mut oracle_led,
+        &curve,
+        &base,
+        r,
+        &mut oracle_led,
     )?;
     let oracle_tuples: std::collections::HashSet<[usize; 4]> =
         oracle.iter().map(|o| o.idx).collect();
@@ -572,8 +598,18 @@ pub fn l2_parity_case(
         None,
     ];
     let mut l2_led = Ledger::default();
-    let (_decoded, verified_tuples, classes, f4_stats, decode_errors) =
-        run_rr_solve(&curve, &base, g, q, r, &eqs, &domain_vecs, degree, budget, &mut l2_led)?;
+    let (_decoded, verified_tuples, classes, f4_stats, decode_errors) = run_rr_solve(
+        &curve,
+        &base,
+        g,
+        q,
+        r,
+        &eqs,
+        &domain_vecs,
+        degree,
+        budget,
+        &mut l2_led,
+    )?;
 
     let l2_matches_oracle = verified_tuples == oracle_tuples;
     if !l2_matches_oracle {
@@ -629,7 +665,15 @@ pub fn l2_per_part_solve(
     degree: u32,
     budget: Duration,
     led: &mut Ledger,
-) -> Result<(Vec<DecodedRoot>, std::collections::HashSet<[usize; 4]>, F4Stats, Ledger), String> {
+) -> Result<
+    (
+        Vec<DecodedRoot>,
+        std::collections::HashSet<[usize; 4]>,
+        F4Stats,
+        Ledger,
+    ),
+    String,
+> {
     let curve = validate_fixture(fx, true, led)?;
     let f = &curve.f;
     let p = f.p;
@@ -638,9 +682,8 @@ pub fn l2_per_part_solve(
     let r = fx.r;
     let base = draw_base(&curve, g, q, 16, fx.id, replicate, 0, led)?;
     let parts_idx: Vec<Vec<usize>> = (0..4).map(|pp| (pp * 4..pp * 4 + 4).collect()).collect();
-    let domains: [Vec<u64>; 4] = std::array::from_fn(|pp| {
-        parts_idx[pp].iter().map(|&i| base[i].x).collect()
-    });
+    let domains: [Vec<u64>; 4] =
+        std::array::from_fn(|pp| parts_idx[pp].iter().map(|&i| base[i].x).collect());
     let a_can = f.from_mont(curve.a);
     let b_can = f.from_mont(curve.b);
     let eqs = link_equations(p, a_can, b_can);
@@ -654,8 +697,18 @@ pub fn l2_per_part_solve(
         None,
     ];
     let mut solve_led = Ledger::default();
-    let (decoded, verified, _classes, stats, _errs) =
-        run_rr_solve(&curve, &base, g, q, r, &eqs, &domain_vecs, degree, budget, &mut solve_led)?;
+    let (decoded, verified, _classes, stats, _errs) = run_rr_solve(
+        &curve,
+        &base,
+        g,
+        q,
+        r,
+        &eqs,
+        &domain_vecs,
+        degree,
+        budget,
+        &mut solve_led,
+    )?;
     Ok((decoded, verified, stats, solve_led))
 }
 
@@ -675,7 +728,9 @@ mod tests {
         assert_eq!(c.len(), 5);
         // evaluate at each root and at a non-root
         let eval = |x: u64| -> u64 {
-            c.iter().rev().fold(0u64, |acc, &coeff| (acc * x + coeff) % p)
+            c.iter()
+                .rev()
+                .fold(0u64, |acc, &coeff| (acc * x + coeff) % p)
         };
         for &v in &vals {
             assert_eq!(eval(v), 0, "root {v}");
@@ -699,23 +754,38 @@ mod tests {
         let parts_idx: Vec<Vec<usize>> = (0..4).map(|pp| (pp * 4..pp * 4 + 4).collect()).collect();
         let oracle = crate::cryptanalysis::aps_pair_root_join::affine_oracle(
             &curve, &base, &parts_idx, fx.r, &mut led,
-        ).unwrap();
-        assert!(!oracle.is_empty(), "T101 seed 0 should have zero-sum quadruples");
+        )
+        .unwrap();
+        assert!(
+            !oracle.is_empty(),
+            "T101 seed 0 should have zero-sum quadruples"
+        );
         let o = &oracle[0];
         let pts: Vec<Pt> = o
             .idx
             .iter()
-            .map(|&i| Pt { x: f.to_mont(base[i].x), y: f.to_mont(base[i].y) })
+            .map(|&i| Pt {
+                x: f.to_mont(base[i].x),
+                y: f.to_mont(base[i].y),
+            })
             .collect();
         // signed sum zero with o.signs
-        let mut ctx = GroupCtx { f, a: curve.a, led: &mut led };
+        let mut ctx = GroupCtx {
+            f,
+            a: curve.a,
+            led: &mut led,
+        };
         assert!(ctx.signed_sum(&pts, &o.signs).is_none());
         // the parabola through the signed points
         let xs: Vec<u64> = o.idx.iter().map(|&i| base[i].x).collect();
         let ys: Vec<u64> = (0..4)
             .map(|j| {
                 let yj = base[o.idx[j]].y;
-                if o.signs[j] > 0 { yj } else { (p - yj) % p }
+                if o.signs[j] > 0 {
+                    yj
+                } else {
+                    (p - yj) % p
+                }
             })
             .collect();
         // solve the 4x3 linear system y_j = α x_j² + σ x_j + τ by elimination
@@ -754,8 +824,11 @@ mod tests {
     fn l2_full_parity_on_t101() {
         let fx = toy_fixtures()[0];
         let mut led = Ledger::default();
-        let report =
-            l2_parity_case(&fx, 0, 24, Duration::from_secs(300), &mut led).unwrap();
-        assert_eq!(report.verdict, "PARITY", "T101 rep0: {:?}", report.boundary_classes);
+        let report = l2_parity_case(&fx, 0, 24, Duration::from_secs(300), &mut led).unwrap();
+        assert_eq!(
+            report.verdict, "PARITY",
+            "T101 rep0: {:?}",
+            report.boundary_classes
+        );
     }
 }
