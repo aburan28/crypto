@@ -1570,7 +1570,7 @@ pub fn domain_frobenius_cost(degree: u32, p: u64) -> u64 {
 
 /// Multiplications of the square-and-multiply loop of [`powmod`] for exponent
 /// `e`: one squaring a bit and one product a set bit.
-fn powmod_muls(e: u64) -> u64 {
+pub(crate) fn powmod_muls(e: u64) -> u64 {
     u64::from(64 - e.leading_zeros()) + u64::from(e.count_ones())
 }
 
