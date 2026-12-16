@@ -1,0 +1,22 @@
+digraph intervals {
+  graph [rankdir=TB, bgcolor="white", pad=0.12, nodesep=0.34, ranksep=0.34];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.10", color="#416590", fillcolor="#e8f1fa"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#576576", arrowsize=0.68];
+  load [label="Choose a scaled model once\nCoverage uses x = 1 through h"];
+  root [label="Count the empty prefix\nSearch includes x = 0", color="#7b5a9d", fillcolor="#f2ebfa"];
+  miss [label="Zero count\nCharge the miss"];
+  descent [label="Positive count\nOne count per bit, then replay"];
+  rows [label="Collect b + 1 rows\nb includes zero if it lifts"];
+  kernel [label="Check a sparse left dependency\nRetry on the same matrix"];
+  finish [label="Verify recovery\nRepeat the block if needed"];
+  toy [label="Checks on small fields\n1,023 targets and 729 matrices", color="#27765d", fillcolor="#e2f3ea"];
+  open [label="Open at P-61\nFinite engine and cold comparison", style="rounded,dashed,filled", color="#ad682e", fillcolor="#fff0de"];
+  load -> root [label="uniform draw, skip infinity"];
+  root -> miss; root -> descent;
+  miss -> root [label="new draw",constraint=false];
+  descent -> rows -> kernel -> finish;
+  toy -> open [style=dotted, arrowhead=none];
+  {rank=same; miss; descent}
+  {rank=same; kernel; toy}
+  {rank=same; finish; open}
+}
