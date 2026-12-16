@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+link_args=()
+for arg in "$@"; do
+ if test "$arg" != /dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/gnu-v2/libcrypto_lib-native-symbolic-inventory-20261215-v2.rlib; then link_args+=("$arg"); fi
+done
+exec /usr/bin/cc -B /dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/gnu-v2/bin/ -Wl,--start-group /dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/gnu-v2/all256-root-objects.a "${link_args[@]}" -Wl,--end-group

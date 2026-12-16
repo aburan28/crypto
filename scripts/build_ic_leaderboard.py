@@ -4763,11 +4763,23 @@ def markdown(doc: dict) -> str:
          "different cost units; they are not a single fixed-workload speed curve. The reference "
          "quality and unit must travel with each point. Source: "
          f"[`{doc['progress']['source']}`](../../{doc['progress']['source']}).", "",
-         "| Landed | Result | IC / rho (1.0× parity) | Reference | Unit |",
-         "|:--|:--|--:|:--|:--|"]
+         "Each point's `class` and its scope note travel with it. A point whose class is "
+         "`accounting` is a relabelling or a changed cost model, which the success criterion "
+         "("
+         "[`AGENTS.md`](../../AGENTS.md), \"Success criterion\") does not count as an improvement. "
+         "Where a row plots one cell of a panel, the scope note gives the panel's own figure: read "
+         "that, not the plotted value, as the result.", "",
+         "| Landed | Result | IC / rho (1.0× parity) | Reference | Class | Unit | Scope |",
+         "|:--|:--|--:|:--|:--|:--|:--|"]
     for point in doc["progress"]["points"]:
+        # class and detail used to be dropped here. They carry the qualifiers --
+        # "Best cell plotted", a panel figure that disagrees with the plotted
+        # cell, a failing strict gate -- so a reader of the table alone saw a
+        # bare ratio that the source record contradicts.
+        scope = str(point.get("detail") or "—").replace("|", "\\|")
         L.append(f"| {point['date']} | [{point['label']}]({point['source']}) | "
-                 f"{times(point['value'])} | {point['reference']} | {point.get('unit') or 'source-specific; see result'} |")
+                 f"{times(point['value'])} | {point['reference']} | {point.get('class') or '—'} | "
+                 f"{point.get('unit') or 'source-specific; see result'} | {scope} |")
     L.append("")
     L += basis_n83_markdown(doc)
     matched = doc["n83_matched_process_diagnostic"]
