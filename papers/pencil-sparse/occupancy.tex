@@ -1,0 +1,43 @@
+\page{08}
+\head{8. Terminal counting when positions matter}
+Fix sums in $\mathcal G$ and coins. On a frozen archive consider
+the set of all simple paths accepted by its one-pass function.
+Exactness makes this precisely the set of available admissible
+paths on every submitting history producing the archive.
+Take the union of their edges. For each visible row, select the
+first accepted path containing it in a fixed ordering. The block
+provided for this term on this path must be genuine for every
+such history. These are statements about one decision function.
+No player performs multiple scans.
+
+\head{Count by block occupancy}
+On §7's event and success, at least $m=\lfloor J/2\rfloor$
+first-color rows belong to the visible union. Choose the first
+$m$ in address order from it. The sums are distinct, so no
+other installation can supply these edges. The selected
+witnesses give at most $w$ candidate positions each.
+This selection uses the record alone once the sums and
+coins are fixed.
+
+Extend the independent first tape to the maximum possible draw
+count plus $p$ to include the whole last block. For any of at
+most $w^m$ assignments of witness positions, a shared position
+for different products is impossible. Distinct assigned positions
+give probability $p^{-m}$. Thus the unconditional fraction of
+tapes supplying these requirements is at most $(w/p)^m$.
+There is no factor for the number of paths or early exits.
+
+\head{A positive-probability lower bound}
+Let $E$ denote good geometry and $V_0\ge J/2$. The preceding
+count is conditional only on fixed sums and coins. Sum over
+all possible terminal records of size at most $b$ and average:
+\[
+ \Pp(E,\ \text{success},\ M\le b)
+       \le p^{O(1)}2^{b+1}(w/p)^m .
+\]
+The polynomial even grants free draw-count headers. For
+$w\le p/2$ take $b=m\log_2(p/w)/2$. The right side tends to
+zero uniformly. By §7 the event without the peak test has
+probability bounded below. This proves both lower bounds for
+narrow blocks. For $w=p$ a block can contain $p$ possible
+positions and the count gives no saving.

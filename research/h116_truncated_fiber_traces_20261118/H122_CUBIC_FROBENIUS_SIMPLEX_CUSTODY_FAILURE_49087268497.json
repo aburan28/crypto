@@ -1,0 +1,72 @@
+{
+  "schema": "isogeny-labs/h122-cubic-frobenius-simplex-custody-failure/v1",
+  "protocol": "H122-CUBIC-TRACE-TORSOR-FROBENIUS-SIMPLEX-001",
+  "workflow": ".github/workflows/h122-cubic-frobenius-simplex.yml",
+  "workflow_id": 452061668,
+  "workflow_run_id": 49087268497,
+  "workflow_run_number": 1,
+  "workflow_run_attempt": 1,
+  "event": "workflow_dispatch",
+  "head_branch": "main",
+  "head_sha": "7c0d44e7f57f504fe54f7e41394d4394be78155d",
+  "created_at": "2026-12-13T08:28:52Z",
+  "updated_at": "2026-12-13T08:29:23Z",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 150995576681,
+      "name": "contract",
+      "started_at": "2026-12-13T08:28:56Z",
+      "completed_at": "2026-12-13T08:29:06Z",
+      "conclusion": "success",
+      "source_gate_step": "success"
+    },
+    {
+      "id": 150995636301,
+      "name": "build",
+      "started_at": "2026-12-13T08:29:07Z",
+      "completed_at": "2026-12-13T08:29:23Z",
+      "conclusion": "failure",
+      "checkout_step": "success",
+      "rust_1_100_0_install_step": "success",
+      "build_and_self_test_step": "failure",
+      "artifact_upload_step": "skipped"
+    },
+    {
+      "id": 150995719418,
+      "name": "run",
+      "started_at": "2026-12-13T08:29:23Z",
+      "completed_at": "2026-12-13T08:29:23Z",
+      "conclusion": "skipped"
+    }
+  ],
+  "artifacts": [],
+  "artifact_count": 0,
+  "failure": {
+    "class": "sparse_checkout_dependency_omission",
+    "missing_path": "src/hash/sha256.rs",
+    "imported_from": "research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex.rs",
+    "compiler_excerpt": "error: couldn't find file `research/h116_truncated_fiber_traces_20261118/../../src/hash/sha256.rs`",
+    "exit_code": 1
+  },
+  "scientific_execution": {
+    "executed": false,
+    "producer_executions": 0,
+    "verifier_executions": 0,
+    "mutation_executions": 0,
+    "candidate_statistics_available": false,
+    "control_statistics_available": false
+  },
+  "source_dependency": {
+    "path": "src/hash/sha256.rs",
+    "present_in_head_commit": true,
+    "git_blob": "9566e3de448e21ff98811cfc4c6992ff3448962e",
+    "sha256": "2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf"
+  },
+  "source_gate_sha256": "92333601076e002a999d3f911e2ccdc625598ea936810916d14b3652955a5492",
+  "source_gate_step_passed": true,
+  "replacement_fitted": false,
+  "qualified_scientific_result": false,
+  "evidence_url": "https://github.com/isogeny-labs/crypto/actions/runs/49087268497"
+}

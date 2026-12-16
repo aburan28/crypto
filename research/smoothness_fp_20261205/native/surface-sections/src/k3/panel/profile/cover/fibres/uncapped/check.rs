@@ -50,6 +50,7 @@ pub fn ambient(
     e: Option<&Extra>,
     lat: &Lattice,
     targets: &[(u64, Vec<Item>)],
+    floor: i32,
 ) {
     let Some(h) = targets
         .iter()
@@ -64,7 +65,7 @@ pub fn ambient(
         .filter(|v| *v > [0; 10])
         .filter_map(|v| {
             let h = lat.height(&v);
-            (h > 18).then(|| Entry {
+            (h > floor).then(|| Entry {
                 v,
                 h: h as u8,
                 extra: 0,

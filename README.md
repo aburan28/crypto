@@ -2,6 +2,8 @@
 
 [OpenResearch setup and agent integration](docs/openresearch.md).
 
+Run `make aps-report` for the [Amadori timing study](tools/aps-report/README.md) or `make aps-test` to check its calculations.
+
 A from-scratch implementation of the major cryptographic algorithm families in Rust,
 plus a substantial **cryptanalysis suite** for studying how those algorithms break.
 Every algorithm is documented with the underlying mathematics, making this a study

@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 dictionary partitions}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/7707488634b9258bd7f6773a75fe969f74169da2/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_partition_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{DICTIONARY PARTITIONS}{What could a 28-class solution look like?}
+
+\textbf{Between 17 and 22 of the 28 paid classes must have a zero ninth coordinate.}
+The other 6 to 11 must have a nonzero ninth coordinate. This leaves the \prior{README.md}{global minimum} between 28 and 34. The count intervals are necessary conditions. \tagged
+
+\head{Count of classes with zero ninth coordinate}
+\begin{center}
+\begin{tikzpicture}[x=.46cm,y=.5cm,font=\small\sffamily]
+\foreach \i in {0,...,28}{
+  \ifnum\i<17 \def\bar{amber}\else\ifnum\i>22 \def\bar{amber}\else\def\bar{sea}\fi\fi
+  \fill[\bar] (\i,0) rectangle +(0.91,1);
+}
+\foreach \i in {0,4,8,12,16,17,22,23,28}{\node[below,text=ink] at (\i+.45,-.04){\i};}
+\node[above,text=amber] at (8.45,1.03) {Excluded};
+\node[above,text=sea] at (19.95,1.03) {Open};
+\node[above,text=amber] at (25.95,1.03) {Excluded};
+\end{tikzpicture}
+
+\small Each cell is one possible count at budget 28. \tagged
+\end{center}
+
+\head{How the bounds were checked}
+The \file{disjunction.rs}{integer checker} splits on the compulsory pair and the number of selected classes in the mixed subsystem. Each test covers 130 eligible pairs under equality and all 176 under the other branch. The remaining 46 equality cases fail the \source{smoothness_k3_joint_20261212/subsets.rs}{four-class test}. \tagged
+
+\begin{center}
+\small\sffamily
+\begin{tabular}{lrrr}
+\toprule
+Excluded at the stated budget & Certificates & Rounded triples & Least surplus\\
+\midrule
+\file{records/12-packing.tsv}{At most 16 zeros at 28} & 4 & 1,407 & 63,041\\
+\file{records/23-packing.tsv}{At least 23 zeros at 28} & 42 & 6,270 & 1,080\\
+\file{records/0-packing.tsv}{Retain 13 specified classes at 33} & 22 & 3,189 & 9,698\\
+\bottomrule
+\end{tabular}\qquad\tagged
+\end{center}
+
+The surplus measures excess demand over available load in integer units for each certificate. Replacing rounded triples with their unrounded half sums while retaining the weights leaves no positive surplus on any of the 918 eligible leaves. \tagged
+
+\head{A different family at 34}
+A \file{exchange.rs}{coordinated exchange search} left three uncovered orbits. Each of \file{records/repairs.tsv}{four additions} completes all three. Each completion keeps 9 of the \source{smoothness_k3_nested_20261212/records/shared}{previous 17 shared classes}. Keeping a \file{records/retained}{specified set of 13} from this new family forces an exact minimum of 34. \tagged
+
+The \old{upper.rs}{signed reader} inspected 765,428 words per completion and checked all 4,274 targets. Every single deletion loses coverage. See the \file{records/signed.txt}{signed results} and \file{replay.sh}{replay script}. These findings concern the finite fixture only. \tagged
+\newpage
+\titleline{SINGLE-CLASS SWAPS}{Can a sequence of swaps lead to 33?}
+\textbf{No, starting from any of the four new completions.} A move replaces one paid class with another while preserving full coverage. Each dictionary has 34 classes until a deletion succeeds. The \file{records/component.txt}{entire connected component} contains 1,002,144 dictionaries. None admits a deletion. \tagged
+
+\head{Distance from the first signed completion}
+Each bar counts dictionaries at a given minimum number of swaps. The starting dictionary is the only one at distance zero. \tagged
+\begin{center}
+\begin{tikzpicture}[x=.92cm,y=.017cm,font=\small\sffamily]
+\foreach \v/\label in {0/0,60/{60,000},120/{120,000},180/{180,000},240/{240,000}}{
+\draw[gray!30] (-.2,\v)--(12.95,\v);
+\node[anchor=east,text=ink] at (-.2,\v) {\label};
+}
+\foreach \i/\v in {0/0.001,1/0.035,2/0.567,3/6.874,4/42.982,5/131.596,6/223.456,7/240.586,8/188.585,9/111.733,10/43.641,11/10.248,12/1.84}{
+\fill[sea] (\i,0) rectangle +(.75,\v);
+\node[below,text=ink] at (\i+.375,0){\i};
+}
+\node[above,text=ink] at (7.375,240.586){240,586};
+\node[below,text=ink] at (6.375,-16.5){Minimum single-class swaps};
+\end{tikzpicture}
+\end{center}
+
+\head{Checking all possible moves}
+The \file{component.rs}{enumerator} starts at the first signed completion. For each covered row it intersects the paid supports that currently cover it. Removing a class loses exactly the rows whose intersections contain that class.
+
+For each deletion, choose one lost row. A replacement must cover it either as a singleton or as a partner of a class that survived the deletion. Test every such replacement on the other lost rows. All other rows remain covered. The \file{component.sh}{replay} compares complete sorted dictionaries and continues until every discovered dictionary has been processed.
+
+\begin{center}
+\small\sffamily
+\begin{tabular}{lr}
+\toprule
+Undirected swaps & 33,886,608\\
+Single deletions tested & 34,072,896\\
+Neighbors per dictionary & 12 to 213\\
+Dictionaries retaining the specified 13 & 101,904\\
+Dictionaries omitting at least one of the 13 & 900,240\\
+\bottomrule
+\end{tabular}\qquad\tagged
+\end{center}
+
+The four signed witnesses lie in this component. The traversal uses the full support table at each vertex. Other components and coordinated exchanges remain open. \tagged
+\end{document}

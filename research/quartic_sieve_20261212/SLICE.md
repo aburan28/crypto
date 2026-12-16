@@ -1,0 +1,5 @@
+# Supplement to the initial protocol
+
+Before any additional measurements. The translated sieve handles the thin part only among polynomials lacking an eligible root. For hits, check a sharper rounding estimate using that the discriminant product is quartic in the constant coefficient.
+
+On all twelve original coefficient grids, including both signs, compare direct evaluation with interpolation of that quartic at five consecutive integers. Check that its leading coefficient is 27 even in the zero-trace case. In every nonempty strict column for scales 1,2,4,8 with s² <= p, measure the number and maximum size of runs with D <= p^6/s^12. Check the quartic sublevel interval count and the width bound from covering by four root neighborhoods. Include strict columns with no hits. Check exponent arithmetic by exact rational inequalities, including failure of the earlier coarse rounding term, failure of the 1/24 gain at the chosen incidence cutoff, and the stricter integrability, boundary and interior exponents. This supplements the original tests without changing them.

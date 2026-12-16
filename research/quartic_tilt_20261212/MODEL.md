@@ -1,0 +1,19 @@
+# Frozen checks for two-center counting
+
+This is a deterministic study of mathematical class counts following [#7924](https://github.com/isogeny-labs/crypto/pull/7924). The aim is to improve the $1/66$ saving, with a candidate boundary power $8/9$. Test outcomes are finite evidence only. No timings enter the mathematical bounds. [pcc:unverified]
+
+## Root and coefficient tests
+
+Enumerate every strictly increasing root triple in $(-2,2)$ on the grids of denominator 16, 32 and 64. Include both signs and trace zero. Reflect to put a closest pair on the left, choosing the left pair in a tie. Write $g$ for its gap, $h$ for the span and $L,R$ for the distances of the extreme roots to their adjacent endpoints. Set $d=\min(g,L)$ and $e=\min(h,R)$. Use all triples for testing, including large weights.
+
+* Check $W^2$ by root products and by the cubic discriminant and two signed endpoint evaluations. Verify the exact integral polynomial and frequency substitutions including the $4p$ constant-coefficient shear.
+* Center at the left endpoint if $L<g$, otherwise at a mesh point within a gap of the left root. Use a mesh of step the largest dyadic power at most $g/4$. Where the right constraint is active ($R<g$) take the second center at the right endpoint. Compare translated coefficients computed by expansion and directly from root distances. Verify normalized widths up to a factor of 64. For $R\ge g$ use $(e,gh,dgh)$ in trace, derivative and value. For $R<g$ use trace width $g$, value widths $dgh,Rh^2$, and their larger width divided by the center separation in the divided difference. Put the smaller value first. Require a miss with allowances of 1/16 of scale. Keep the tight test separate from mesh rounding in the prime-field proof.
+* Check the unrounded aggregate cost proxy $K=\min(1,L,R+h)\,gh\sqrt{dghe}/g$ when $L\ge g$, replacing the leading fraction $\min(1,L,R+h)/g$ by 1 otherwise. For the mesh count allow the additive 1 and use $K$ with that fraction increased to at least one. Compare $K^9$ with $64^9 W^8$ in exact arithmetic. Report total and signed reflection counts, branch counts, zero traces, narrow misses and cost checks. Also test the family $x_i=-2+i/2^k$ for $i=1,2,3$ and $k=2,\dots,12$, checking the normalized fourth and ninth powers of the scale for cost and squared mass and a failed linear-in-weight control.
+
+## Frequency tests
+
+Enumerate the full modular cone with unit last coordinate over every ordered pair of moduli in $\{15,21,33,35,55,65\}$. Compare direct enumeration by slopes with independent reconstruction from the two last coordinate differences and the two modular first coordinates. Include equal moduli and distinct moduli with a common factor. Use integer widths $(16,256,4096)$, $(32,512,2048)$, $(64,512,1024)$, with first-coordinate shears $X\mapsto X-aY-bZ$ at $(a,b)=(0,0),(8,0),(-16,0),(0,128)$. For each apply the determinant safety check $qr(1/(L_1 L_3)+|a|/(L_2 L_3)+|b|/L_3^2+1/L_2^2)<1$. Check the lifted determinant, diagonal and common-factor multiplicities. Report total ordered pairs, off-diagonal pairs, shared-factor off-diagonal pairs and discrepancies from using the unsheared determinant in the new coordinates. Require at least one discrepancy. With widths $(4,8,16)$ and $a=8,b=0$ count violations of determinant vanishing as a negative control, requiring at least one.
+
+## Ledger and replay
+
+Check the exponent ledger by exact rationals for the extended cutoff $1/22$ and the earlier $1/100$, including a short hit cutoff $3/500$, small-mass threshold $233/250$ and loss $1/20000$. Compare the previous square-root boundary saving and a single long hit cutoff as limiting controls. Replay native Rust with overflow checks and warnings denied, from clean directories including #7924, #7920, #7915 and #7908. Separate numerical controls from the analytic and geometric inputs.

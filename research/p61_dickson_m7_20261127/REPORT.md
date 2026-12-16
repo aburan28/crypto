@@ -1,8 +1,8 @@
 # P-61 Dickson seven-sum audit and end-to-end cost gate
 
-27 November 2026 · research audit for [draft PR #5289](https://github.com/isogeny-labs/crypto/pull/5289) · canonical curve `icv1-fp61-tm813574577-a3b71255` (label P-61, also called M61-1 here)
+15 December 2026 · [PR #8355](https://github.com/isogeny-labs/crypto/pull/8355) follows [#5289](https://github.com/isogeny-labs/crypto/pull/5289) · canonical curve `icv1-fp61-tm813574577-a3b71255` (label P-61, also called M61-1 here)
 
-**Standing.** The selector and pair spectrum have a deterministic native producer replay in this PR; they have no signed independent PCC verdict. The arbitrary-selector coverage lemma below is a **proposed, unrefereed proof sketch**. The cube-root attack is conditional on an exact seven-sum oracle whose cost includes failed queries. There is no complete P-61 target solve or measured end-to-end speed in this audit. No `PCC-*` result is claimed. [pcc:unverified]
+**Standing.** The original selector and pair census have a deterministic native replay and await independent certification. The arbitrary-selector coverage lemma below is a **proposed, unrefereed proof sketch**. The cube-root attack is conditional on an exact seven-sum oracle whose cost includes failed queries. There is no complete P-61 target solve or measured end-to-end speed in this audit. No `PCC-*` result is claimed. [pcc:unverified]
 
 ![Finite P-61 component (green), proposed random-model bound (yellow), and missing complete seven-sum query (orange).](pipeline.png)
 
@@ -43,7 +43,7 @@ Let $T=\{x\in\mathbb F_p:D_{1024}(x)=0\}$. Its 1,024 elements are distinct and n
 
 The exact pair census implies $|2A|=2(236196)+1=472393$. Cauchy–Davenport in the prime-order group then gives $|7A|\ge 1418148$, or a uniform-target hit fraction of at least $6.1502366\times10^{-13}$. This counts **unrestricted** seven-sums. It does not certify a generic chord-only decomposition or give a practical yield estimate. [pcc:unverified]
 
-There are at most $\binom{972+7-1}{7}=\binom{978}{7}$ signed seven-leaf multisets. For a uniformly random nonidentity target, the expected number of represented multisets is at most $0.0720718453$. This upper bound is independent of a decomposition implementation; it does not measure the true success probability. [pcc:unverified]
+There are at most $\binom{972+7-1}{7}=\binom{978}{7}$ signed seven-leaf multisets. For a uniformly random nonidentity target, the expected number of represented multisets is below $0.072071846$. This upper bound is independent of a decomposition implementation; it does not measure the true success probability. [pcc:unverified]
 
 The native Rust replay source and exact output are [p61_audit.rs](p61_audit.rs) and [pair_spectrum.json](pair_spectrum.json), including all eleven fold-image sizes. The sorted 64-bit big-endian pair-$x$ list has this SHA-256 digest:
 
@@ -68,21 +68,36 @@ At each eligible size, the deterministic planted target has one algebraic zero a
 
 The deterministic [native source](p61_four_sum_norm_preflight.rs) and [raw JSONL](four_sum_norm_preflight.jsonl) record the cutoff, diagnostic, algebraic zeros, signed witnesses, and direct pair-index control. Strict Rust builds and a second run match all output fields. The control checks rational four-sums, **not** generic chord-only decompositions, and reuses the producer's field arithmetic rather than providing an independent PCC replay. It rejects this row-wise scalar product only; a nested scalar resultant or gcd that skips the pair-pair product remains an open component, and no seven-sum oracle follows. [pcc:unverified]
 
-## Proposed random-scaling coverage argument
+## How many targets admit a chord decomposition?
 
-For a nonsingular curve $y^2=x^3+Ax+B$ with $AB\ne0$, let $T\subset\mathbb F_p^*$ contain $h$ distinct coordinates with $12m\le h\le\sqrt p$. Keep $T$ fixed while choosing $u\in\mathbb F_p^*$ uniformly and replacing the model by $E_u:y^2=x^3+u^4Ax+u^6B$. Write $F_u$ for its signed rational points over $T$ and $f(u)=|F_u|$. The proposed adaptation of Kaarelson v2 §5 uses
+The [December proof](PROOF_NOTE.md) counts collisions by tracking **all signs together**. It also gives a result for the original P-61 coordinates. Of the unrestricted seven-sums above, at least **1,418,146 distinct nonzero targets** admit a sequence of legal chord additions. An ordering argument handles a nonconstant representation, with replacements if needed. A polynomial interpolation bound on $A\times B_6$, for $B_6\subset 6A$, guarantees enough such representations. This uses the November pair census and the prime group order. [pcc:unverified]
 
-$$\Theta_m=(2m-1)!!4^m,\quad D'=(2m-1)2^{2m-2},$$
-$$\mu=\Theta_mh^m+\frac{2\cdot4^mD'h^{2m}}{p-1},\quad
-V=h+\frac{h(h-1)(11\lceil\sqrt p\rceil+5)}{p-1}.$$
+For a stronger average bound, vary one public parameter. **Scaling** holds $T$ fixed on $E_u$ and pulls it back to $u^{-2}T$ on $E$. **Translation** uses $T+v$ directly on $E$, so a query must support $D_{1024}(x-v)=0$. These are separate experiments. Let $f$ be the number of signed leaves, and $E_m$ the number of ordered pairs of $m$-tuples with equal sums. [pcc:unverified]
 
-Its proposed conclusion is that at least $1-1/\kappa-4V/h^2$ of the scalings have $f(u)\ge h/2$ and $m$-fold additive energy at most $\kappa\mu$. For each such scaling, it proposes a generic-target coverage fraction of at least [pcc:unverified]
+For fixed labels, the normalized product of $2m$ square-root covers carries a sum map to $E$. The degree parallelogram identity and sign flips give total degree $m4^m$. Components on which the sum is constant consist of opposite pairs, by projection onto distinct quadratic characters. The resulting proposed average bound, including repetitions and branch fibres, is [pcc:unverified]
 
-$$\delta=\frac{h^{2m}}{2^{2m+2}\kappa\mu\,\#E(\mathbb F_p)}.$$
+$$\mathbb E E_m\le \mu=(2m-1)!!(2h)^m+d\,m4^m h^{2m}/N.$$
 
-Here *generic* is exactly Kaarelson v2 Definition 3.1: for $S_1=P_1$ and $S_k=S_{k-1}+P_k$, every prior partial sum $S_{k-1}$ is affine and $x(S_{k-1})\ne x(P_k)$. Each step is a chord addition; doubling, cancellation, infinity partial sums, and final $R=O$ are excluded. [pcc:unverified]
+Here $h=|T|$, $(d,N)=(2,p-1)$ for scaling and $(1,p)$ for translation. Generic means each step after the first starts from an affine point and adds a leaf of different abscissa, as in Kaarelson v2 Definition 3.1. At most two leaves are forbidden at each step. With $L(f)=f\max(f-2,0)^{m-1}$, Cauchy–Schwarz gives at least $L(f)^2/E_m$ generic targets whenever $f>2$. [pcc:unverified]
 
-The proof sketch uses character-sum variance for the factor-base size, a nonzero Semaev dilation polynomial for nontrivial tuples, an additive-energy estimate, and Cauchy–Schwarz. The $AB\ne0$ condition is proposed to remove the exceptional coordinate-dilation ratios that obstruct a direct extension to arbitrary $T$. The written argument is in [PROOF_NOTE.md](PROOF_NOTE.md) and remains to be externally reviewed or formalized. In particular, the short-interval oracle of Kaarelson v2 is **not** transferred by this coverage calculation. [pcc:unverified]
+### P-61 with 1,024 labels and seven leaves
+
+A good parameter has $f\ge960$ and $E_7\le4\mu$. The first two rows concern uniform parameters. The last two rows describe a separate randomized collector. All are proposed bounds from [exact arithmetic](coverage_degree.json). [pcc:unverified]
+
+| Quantity | Scaling | Translation |
+| :--- | ---: | ---: |
+| Fraction good, at least | 0.514920 | 0.514921 |
+| Generic targets per good parameter, at least | 865,524,689,994 | 1,534,105,047,173 |
+| Expected lift tests, at most | 1,274 | 1,274 |
+| Expected queries including misses and retries, at most | 171,881,188 | 96,973,420 |
+
+**Choosing a model without measuring its energy.** Put $W(f)=L(f)^2/(f/2+1)$. Test all lifts and keep the parameter with probability $W(\min(f,h))/W(h)$. This rule depends only on $f$. On the accepted model, collect one witness for each successful uniform whole-group query until there are $f/2+1$ rows. A fresh block is needed if the dependency has zero recovery denominator. The proof bounds both the acceptance probability and the weighted mean of the reciprocal hit rate. It accounts for the dependence between model size and energy. [pcc:unverified]
+
+The earlier [November calculation](coverage_bound.json) gave 5,029 targets on at least 74.6% of scalings, with a different definition of a good scaling. The stronger support guarantees above apply to a smaller guaranteed fraction. Neither a support bound nor a ceiling on expected calls measures the time to find a witness or decide a miss. A shifted selector requires its own query implementation. [pcc:unverified]
+
+**Finite checks.** The [native control](coverage_control.cpp) tests $m=2,3,7$ over four small fields with four labels. All 18 [cases](coverage_control.csv) agreed between sign enumeration and the sum histogram. At $m=7$, the largest nonpaired zero counts per label tuple were 10,300 over scalings and 9,390 over translations, against degree budgets 229,376 and 114,688. The checks include repeated labels and single lifts. Both enumerations share the curve arithmetic. These toy cases test individual inequalities and do not establish the general proof. [pcc:unverified]
+
+A separate [ordering control](ordering_control.csv) covered every symmetric eight-point base of nonzero elements in the cyclic group of order 61 and three sparse examples at orders 257 and 1009. All 122 represented nonzero base-target pairs that lacked a chord word had only seven-copy representations. This tests the exception in the fixed-model proof. [pcc:unverified]
 
 ### Exact-count network transfer gate
 
@@ -92,37 +107,44 @@ The direct transfer has a quantifiable obstruction. For $q=2^k$, checking $D_q(x
 
 Section 11 of the same paper leaves an $O(L)$ shared-bit network for $x^k=1$ open. The Dickson trace recurrence is related but distinct, so that observation is a warning about the direct construction, not an impossibility result. At $L=61$, Proposition 3.7's condition $g^4\le L$ permits only $g\le2$, while the cited engine's first recursive case requires $g=3K^8\ge768$ for $K\ge2$; its asymptotic bound thus cannot be read as a finite P-61 oracle timing. A candidate transfer must prove an exact count for every target and prefix, including empty answers, and report $U,P,B,\tau$ with scalable clustering bounds. Using full 61-bit $x$ labels would require 435 prefix-count calls to recover one seven-leaf witness; a shorter index label needs its own exact network proof. [pcc:unverified]
 
-For $h=1024$, $m=7$, and $\kappa=4$, the proposed formula evaluates to $\Theta_7=2214051840$, $D'=53248$, $\mu\approx1.05729919\times10^{33}$, and $V\approx1024.00758846$. Conditional on the proof sketch, at least $0.746093721$ of scalings are good and each covers at least 5,029 generic targets, a fraction $\delta\ge2.18088033\times10^{-15}$. The exact rational evaluation is in [coverage_bound.json](coverage_bound.json), generated by native [p61_bounds.cpp](p61_bounds.cpp). These are deliberately weak **proof-bound values**, not a measurement of yield at $u=1$. [pcc:unverified]
-
 For a proposed explicit growing family, let $p_k$ be the least prime $-1\pmod{2^{k+2}}$ and $q_k=2^{\lfloor(\log_2p_k)/7\rfloor}$. Xylouris's exponent gives $p_k\ll2^{5.18k}$, so eventually $4q_k\mid p_k+1$ and $q_k=\Theta(p_k^{1/7})$. The norm-one torus supplies $q_k$ rational roots of $D_{q_k}$; $y^2=x^3-3x+1$ has both coefficients nonzero. This is a proposed selector/coverage family, not a prime-order family or an algorithm without the oracle below. [pcc:unverified]
 
 ## Conditional end-to-end speed and finite P-61 ledger
 
-Let $C_7(q)$ be the cost of a **complete exact seven-sum query**, charged for successes, misses, signs, exceptional charts, witness recovery, and replay. Let $N$ count all attempted uniform targets. The cold one-target cost is
+Let $C_7(q)$ be the cost of a **complete exact seven-sum query**, charged for successes, misses, signs, exceptional charts, and witness recovery. Let $N$ count all attempted uniform targets. The cold one-target cost is
 
-$$C_{\rm E2E}=C_{\rm count/factor}+C_{\rm setup}+N(C_7+C_{\rm replay})+C_{\rm relation}+C_{\rm matrix}+C_{\rm recovery}.$$
+$$C_{\rm E2E}=C_{\rm count/factor}+C_{\rm setup}+N(C_{\rm mix}+C_7+C_{\rm replay})+C_{\rm relation}+C_{\rm matrix}+C_{\rm recovery}.$$
 
-The proposed coverage lemma gives $N=O(q)$ across capped random-model rounds. **If** an oracle has $C_7(q)=O(q^{4/3})$ field operations per call, setup and sparse matrix work fit $O(q^2\operatorname{polylog}p)$, and point-count/factor work fits the cube-root budget, then $C_{\rm E2E}=O(q^{7/3})=O(p^{1/3})$ field operations for $q=\Theta(p^{1/7})$. The relation argument uses uniform mixed targets and a left kernel after at most $q+1$ rows; no full factor-base rank assumption is needed. These are conditional reductions, not a proof that the oracle exists or runs at that rate. Bit operations carry additional polylogarithmic factors. [pcc:unverified]
+The proposed size weighting gives $\mathbb E N=O(q)$ on odd prime-order families. The ledger charges mixing and witness replay separately. **If** an oracle has $C_7(q)=O(q^{4/3})$ field operations per call, setup and sparse matrix work fit $O(q^2\operatorname{polylog}p)$, and point-count/factor work fits the cube-root budget, then $\mathbb E C_{\rm E2E}=O(q^{7/3})=O(p^{1/3})$ field operations for $q=\Theta(p^{1/7})$. The relation argument uses uniform mixed targets and a left kernel after at most $q+1$ rows; no full factor-base rank assumption is needed. These are conditional reductions, not a proof that the oracle exists or runs at that rate. Bit operations carry additional polylogarithmic factors. [pcc:unverified]
 
 | P-61 quantity | Value | Scope |
 | --- | ---: | --- |
 | $p^{1/3}$ reference count | 1,321,123 | Mathematical scale, not measured time |
 | $q^{4/3}$ for $q=1024$ | 10,321 | Hypothetical per-query scaling reference |
 | Canonical $x$ columns at $u=1$ | 486 | Exact finite count |
-| Rows needed by the simple left-kernel route | 487 | Counting requirement |
-| Expected uniform nonidentity target queries | at least 6,757.15 | Lower bound even if all witnesses are returned |
-| Full pair entries inspected over those calls | at least $1.596\times10^9$ | Only if every call scans all 236,196 entries; remaining five-sum work excluded |
-| Triple residuals inspected on empty calls in explicit $3+4$ | at least $9.626\times10^{11}$ | Only if each empty call exhausts all $\binom{974}{3}=153{,}527{,}724$ signed triples; four-sum work excluded |
-| Proposed random-good-model capped round | up to $9.40\times10^{17}$ calls | Very loose sufficient proof cap, **not** observed cost |
+| Fixed row target for the simple collector | 487 | Sufficient for a dependency, which may arise earlier |
+| Expected uniform nonidentity target queries | at least 6,903.57 | Fixed base, 487 rows, one credit per distinct coefficient vector within each draw |
+| Full pair entries inspected over those calls | at least $1.6305\times10^9$ | Only if every call scans all 236,196 entries; remaining five-sum work excluded |
+| Triple residuals inspected on empty calls in explicit $3+4$ | at least $9.8512\times10^{11}$ | Only if each empty call exhausts all $\binom{974}{3}=153{,}527{,}724$ signed triples; four-sum work excluded |
 | Ideal negation-quotient rho | about $1.346\times10^9$ group steps | Random-walk model; not a matched benchmark |
 
-At the absolute lower query count, beating that ideal rho count would require the **entire** attack to average below about 199,157 rho-step equivalents per query, including setup and matrix work. The triple row charges at least 6,270.15 empty calls in the named explicit $3+4$ route; a different exact miss certificate could avoid this enumeration. Pair and triple inspections, field operations, and elliptic group steps are distinct units; these thresholds are accounting targets, not measured comparisons. This audit has not solved a target $Q$. [pcc:unverified]
+For the fixed collector, cancel opposite signed leaves within each equation. The remaining vector has $\ell_1$ norm 1, 3, 5 or 7, giving at most 162,661,510,119,211,200 vectors. Each maps to one target. Uniform nonidentity draws therefore give at most 0.070543186 distinct rows per call on average. The [stopping-time argument](PROOF_NOTE.md) gives more than 6,416.57 expected empty calls. A different miss certificate can avoid the triple scan. Compared to the ideal rho reference, this collector would need to average below about 194,933 rho-step equivalents per call including setup and matrix work. The counts of inspections, field operations and group steps have different units. [pcc:unverified]
 
 ## Reproduction and remaining checks
 
-The PR's native sources regenerate the fixed-model census and rational-bound arithmetic. The published JSON values are data, not timing records. These commands replay the sources at this PR's head from the study directory; `SHA256SUMS` pins the tracked inputs and outputs. [pcc:unverified]
+Run from the study directory. The first two builds reproduce the December checks. The remaining commands replay the November evidence. [pcc:unverified]
 
 ```sh
+g++ -std=c++20 -O2 -Wall -Wextra -Werror coverage_control.cpp -o /tmp/p61-control
+/tmp/p61-control > /tmp/p61-control.csv
+cmp /tmp/p61-control.csv coverage_control.csv
+/tmp/p61-control --ordering > /tmp/p61-ordering.csv
+cmp /tmp/p61-ordering.csv ordering_control.csv
+g++ -std=c++20 -O2 -Wall -Wextra -Werror coverage_degree.cpp \
+  -lgmpxx -lgmp -o /tmp/p61-degree
+/tmp/p61-degree > /tmp/p61-degree.json
+cmp /tmp/p61-degree.json coverage_degree.json
+sha256sum -c SHA256SUMS
 rustc --edition=2021 -D warnings -O p61_audit.rs -o /tmp/p61_audit
 /tmp/p61_audit | jq . > /tmp/pair_spectrum.replay.json
 /tmp/p61_audit --pair-x-u64be | sha256sum
@@ -137,8 +159,4 @@ rustc --edition=2021 -D warnings -O p61_four_sum_norm_preflight.rs \
 cmp /tmp/four_sum_norm_preflight.replay.jsonl four_sum_norm_preflight.jsonl
 ```
 
-The pair-list digest above and both JSON comparisons passed in the source-pinned rerun. The arithmetic is self-checked; the proposed general coverage proof still needs independent review and formalization. [pcc:unverified]
-
-The next discriminating result is a complete, failed-query-inclusive $m=7$ Dickson decomposition algorithm with a charged cost for one unseen public target. A proposed Boolean-network route first has to pass the exact-count and size gate above; a direct list route must also avoid explicitly testing the $\binom{974}{3}=153{,}527{,}724$ signed triple residuals per target before a four-leaf query. It must then collect relations, solve the matrix, recover and verify the scalar, and run against a matched cold rho baseline. The currently published subquadratic pair primitive in #5275 is useful prior art, but its reported depth-six cost and missing seven-sum composition leave this gate open. [pcc:unverified]
-
-No canonical performance graph is updated: this PR adds no measured P-61 timing or verified speedup. The canonical P-61 record remains the parameter source. A Lean formalization and independent proof review of the arbitrary-selector coverage lemma remain open. [pcc:unverified]
+The coverage proof awaits external review and formalization. A complete $O(q^{4/3})$ query must handle misses and avoid listing 153,527,724 triple residuals per target. The remaining measurement requires relation collection, a matrix solve, scalar verification and a matched cold rho run on the same public target. No performance series changes. [pcc:unverified]

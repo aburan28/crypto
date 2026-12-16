@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="580" viewBox="0 0 1180 580" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="580" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    No order counting: the cold-mechanism ladder reaches 2^40
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-545 / PR #8022 · group-addition units · exact group law · [pcc:unverified] · cold lane: #7898 → #7899 → #7910 → #7923 → this
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">LADDER (arbitrary non-singular curves, Hasse-bound boxes B = 4*(p-2*sqrt(p))^{1/4}, m=4)</text>
+  <text x="60" y="135" font-size="11.5" fill="#333" font-family="monospace">p=  4294967311 (2^32)  b=1020  50 targets  full 1867644  right-lazy 965121  on-demand 16405306  both-lazy 398653*  winner: both-lazy</text>
+  <text x="60" y="155" font-size="11.5" fill="#333" font-family="monospace">p= 68719476767 (2^36)  b=2044  10 targets  full 9069233  right-lazy 4669129*  on-demand gap  both-lazy 5533421  winner: right-lazy (cap-sensitive flip)</text>
+  <text x="60" y="175" font-size="11.5" fill="#333" font-family="monospace">p=1099511627791 (2^40) b=4092   5 targets  table arms behind memory guard  both-lazy 18564759*  winner: both-lazy</text>
+  <text x="60" y="202" font-size="11.5" fill="#666">no order counting anywhere: the exact O(p) prime-order enumeration that stopped the 2^28 ladder is gone;</text>
+  <text x="60" y="222" font-size="11.5" fill="#666">the cold-mechanism cost claims do not need a prime-order group (the rank and rho claims did, and keep it)</text>
+  <text x="60" y="242" font-size="11.5" fill="#666">named gaps: DP builder infeasible throughout (derived bound 32*sqrt(n) &lt; n for n &gt; 1024); table-building arms</text>
+  <text x="60" y="262" font-size="11.5" fill="#666">behind a 5M-state memory guard where it binds; on-demand skipped above 2^32 with a named scan-budget gap</text>
+  <text x="60" y="282" font-size="11.5" fill="#666">(it was dominated at every measured rung so far); budget-aware target counts 50/10/5 recorded per rung</text>
+  <text x="60" y="302" font-size="11.5" fill="#666">every returned decomposition re-checked by exact group law; all arms agree on the found set</text>
+
+  <rect x="180" y="350" width="820" height="120" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">the ladder reaches 2^40 without order counting; density 1.00 at every rung; the winner is not uniform</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">both-lazy at 2^32 and 2^40, right-lazy at 2^36 — the rung-2 flip is cap-sensitive (the 300k-step budget that bounds</text>
+  <text x="196" y="432" font-size="11.5" fill="#333">the 5213s uncapped worst case can make both-lazy costlier for mid-range hits); recorded as a measurement</text>
+  <text x="196" y="452" font-size="11.5" fill="#333">class: engineering — scaling measurements + one feasibility bound; cap-insensitive both-lazy is the next lead</text>
+
+  <text x="590" y="530" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json · REPORT.md · falsification: density-1 no-construction wins on every measured rung
+  </text>
+</svg>
