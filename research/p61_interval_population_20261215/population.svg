@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="550" viewBox="0 0 1080 550" role="img" aria-labelledby="t d">
+<title id="t">Two setup candidates, one possible online model</title>
+<desc id="d">The toy process has two equally likely candidates. One has zero weight and causes setup to repeat. The other starts the online phase. A failed verification restarts only online work. Expected cost is 585 units.</desc>
+<defs>
+ <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#147063"/></marker>
+ <marker id="retry" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#b34f1a"/></marker>
+</defs>
+<rect width="1080" height="550" fill="#f3f6f5"/>
+<g style="font-family:DejaVu Sans,sans-serif" fill="#14373c">
+<text x="36" y="44" font-size="20" font-weight="bold" letter-spacing="2.5">SYNTHETIC CONTROL   /   PR #8407</text>
+<text x="36" y="95" font-size="36" font-weight="bold">Where a failed attempt sends the next one</text>
+<g fill="#fff" stroke-width="2.5">
+ <rect x="35" y="198" width="235" height="126" stroke="#80979b"/>
+ <rect x="390" y="143" width="275" height="93" stroke="#b34f1a"/>
+ <rect x="390" y="286" width="275" height="93" stroke="#147063"/>
+ <rect x="765" y="286" width="279" height="93" stroke="#147063"/>
+</g>
+<g fill="none" stroke-width="3.4">
+ <path d="M270 232 H317 Q330 232 330 219 V204 Q330 190 343 190 H387" stroke="#b34f1a" marker-end="url(#retry)"/>
+ <path d="M390 159 H167 Q152 159 152 174 V196" stroke="#b34f1a" marker-end="url(#retry)"/>
+ <path d="M270 285 H317 Q330 285 330 298 V320 Q330 333 343 333 H388" stroke="#147063" marker-end="url(#arrow)"/>
+ <path d="M665 333 H763" stroke="#147063" marker-end="url(#arrow)"/>
+ <path d="M965 286 V224 Q965 211 952 211 H855 Q840 211 840 224 V284" stroke="#b34f1a" marker-end="url(#retry)"/>
+</g>
+<g font-size="24" font-weight="bold" text-anchor="middle">
+ <text x="152" y="246">Setup trial</text>
+ <text x="527" y="180" fill="#9c4116">Zero weight</text>
+ <text x="527" y="323" fill="#0d6357">Positive weight</text>
+ <text x="905" y="323">Online block</text>
+</g>
+<g font-size="22" text-anchor="middle">
+ <text x="152" y="286">3 units</text>
+ <text x="527" y="214">Repeat setup</text>
+ <text x="527" y="357">Retain this model</text>
+ <text x="905" y="357">289 units on average</text>
+ <text x="297" y="219" fill="#9c4116">1/2</text>
+ <text x="297" y="315" fill="#0d6357">1/2</text>
+ <text x="902" y="153" fill="#9c4116">Failed verification</text>
+ <text x="902" y="183" fill="#9c4116">Repeat with chance 1/2</text>
+</g>
+<path d="M36 420H1044" stroke-width="2" stroke="#aec1bf"/>
+<text x="36" y="461" font-size="20" letter-spacing="2" font-weight="bold">EXPECTED COST IN TOY UNITS</text>
+<text x="36" y="515" font-size="30" font-weight="bold">1 initial</text>
+<text x="235" y="515" font-size="30" font-weight="bold">+ 6 setup</text>
+<text x="456" y="515" font-size="30" font-weight="bold">+ 578 online</text>
+<text x="787" y="515" font-size="34" font-weight="bold" fill="#0d6357">= 585 total</text>
+</g>
+</svg>

@@ -928,6 +928,15 @@ single host; u64; the path-by-path executor implements the proved behaviour.
 
 ## Iteration 57 addendum — H1: the prefix-constrained lookCnt (tau != [])
 
+> **Correction, 15 December 2026.** The source at
+> [d717322e](https://github.com/isogeny-labs/crypto/blob/d717322e6d7330796d6165703e1539d7b37e27f4/research/kaarelson_mirror_20261210/lookcnt_exec.rs#L243-L253)
+> decodes the prefix but omits it from the count. The six-case result
+> described below cannot be reproduced from that file and its four-case
+> transcript. On the published field-257 fixture, [the separate audit](../p61_interval_cost_20261215/REPORT.md)
+> found 123 incorrect counts in 127 prefix cases for this callback.
+> The guarded `cccmd_exec.rs` matched the reference on all 127.
+> The original account follows for provenance. [pcc:unverified]
+
 `lookcnt_exec.rs` (extended) + `crosscheck_lookcnt_prefix.py` +
 `lookcnt_exec_out.txt`: the lookCnt counting lookup extended to the
 prefix-constrained count — the leaf now computes Zc(m, R, tau) via the
