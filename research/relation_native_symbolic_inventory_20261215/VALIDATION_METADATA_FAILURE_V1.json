@@ -1,0 +1,7 @@
+{
+  "schema": "metadata-validation-date-cutoff-failure/v1",
+  "test": "expected98 metrics using git --since=2026-12-15",
+  "assertion_failed": true,
+  "cause": "date-only current-day cutoff omits earlier commits at current time; actual analysis commit exists dated2026-12-15",
+  "correction": "Use required stable2026-10-01 cutoff, preserve original failed assertion; no exporter/scientific source/threshold changed"
+}

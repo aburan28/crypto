@@ -152,3 +152,126 @@ and accounting proposals are `[pcc:unverified]`.
 ## Run record (2026-12-14)
 
 Stage 1 toy parity and stage 2 16/20/24-bit ladder executed locally in standalone Rust; toy parity 36/36 cases, ladder all 9/9 recoveries per arm, field mul+sq ratio >1x vs matched rho everywhere, one T16 group-op ratio 0.72x; native Split4/Expanded4 not run. Full source/raw records: [run_20261214/L4/RESULTS.md](run_20261214/L4/RESULTS.md) and [RUN_REPORT.md](run_20261214/RUN_REPORT.md). All results `[pcc:unverified]`.
+
+## Run record (2026-12-15, native root-crate execution)
+
+Native execution of this protocol in the root crate (PR #8311), complementing
+the standalone-crate run recorded above (2026-12-14, PR #8319). All results
+`[pcc:unverified]`.
+
+### Provenance
+
+- Source commit: `8030a9fc01180a0b83275a28f9065bf7708dbf9d` (binary built from
+  this commit; working tree clean at build time except session logs). The
+  `analyse` subcommand that writes `analysis.json` from the records was
+  committed in this PR's final commit; the record-producing code paths
+  (toy-parity, ladder, replay) are identical to the cited commit.
+- Protocol sha256: `58f2b4bd3a83d4d070e9927cac7637d1c2c3b2be978feddcbfcf9465884a4f94`.
+- Seed manifest sha256: `284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e`.
+- Host: local Linux 7.0.0-48-generic, AMD Ryzen Threadripper PRO 9975WX. No
+  isolation tier: operation counts are the metric and are contention-free; the
+  recorded `wall_ms` values are contended and are not claimed. Build profile:
+  release with `CODEGEN_UNITS=16 LTO=off DEBUG=0` (op counts profile-independent;
+  wall time not claimed).
+- Exact commands (from the worktree root):
+  - `./target/release/examples/aps_pair_root_join_check toy-parity --out research/prime_field_amadori_leads_20261214/runs/native-20261215/toy-parity --degree 24 --budget-ms 60000`
+  - `./target/release/examples/aps_pair_root_join_check ladder --out research/prime_field_amadori_leads_20261214/runs/native-20261215/ladder`
+  - `./target/release/examples/aps_pair_root_join_check replay --dir research/prime_field_amadori_leads_20261214/runs/native-20261215/ladder`
+  - `./target/release/examples/aps_pair_root_join_check analyse --dir research/prime_field_amadori_leads_20261214/runs/native-20261215/ladder`
+- Raw records: `runs/native-20261215/toy-parity/` (36 files), `runs/native-20261215/ladder/`
+  (18 ladder + 18 evaluator + 9 rho + `replay_receipt.json` + `analysis.json`),
+  preserved attempts `toy-parity-attempt1/` (MISMATCH run, console log),
+  `toy-parity-attempt2/` (pre-record-schema binary, byte-identical toy records),
+  `ladder-attempt1/` (pre-record-schema ladder records). Every file's sha256 is
+  in `runs/native-20261215/RECORDS.sha256` (203 files).
+
+### Stage 1: toy parity (P_toy × seeds 0,1,2)
+
+9/9 cells PARITY: join == affine oracle; Split4-verified == oracle;
+Expanded4-verified == oracle; resultant control over all 256 cross tuples
+(genuine quadratics; same-x degenerate pairs recorded as
+`resultant_degenerate_pairs` per the unit-control scoping); planted common-root
+and near-miss controls verified; structural controls identical across cells
+(two_fp=12, irreducible=0, disc_zero=4). Cross-implementation check: the unit
+test `base_draw_matches_amadori_exp_8319_record` reproduces all 9 toy base
+cells of PR #8319's committed `run_20261214/L4/results/stage1_toy.json`
+exactly. Two comparator defects found and fixed during this run (solver-order
+tuple canonicalisation; degenerate-pair resultant scoping) — see session log
+2026-12-15; both are plumbing of the comparison arms, not of the method.
+
+### Stage 2: charged ladder (P_ladder × seeds 0,1,2 × balanced/unequal)
+
+18/18 cases `status=complete` (attempts 1–50, cap 64 never reached; no
+timeout, no cap). Matched negation-folded rho run on the identical public
+targets: rho logs equal the frozen target scalars (e.g. T16 rep0 = 14029).
+
+Per-cell charged work (counted ops; `fmul+sq` = field_mul + field_sq from the
+ledger; rho group ops = total_steps + table + starts + restarts + escapes +
+collision checks):
+
+| fixture | rep | profile | attempts | L4 fmul+sq | L4 group | rho group | ratio |
+|---|---|---|---|---|---|---|---|
+| T16 | 0 | balanced | 14 | 137580 | 14456 | 258 | 56.03 |
+| T16 | 0 | unequal | 5 | 53087 | 5226 | 258 | 20.26 |
+| T16 | 1 | balanced | 1 | 10048 | 1104 | 362 | 3.05 |
+| T16 | 1 | unequal | 9 | 95385 | 9429 | 362 | 26.05 |
+| T16 | 2 | balanced | 1 | 9916 | 1060 | 784 | 1.35 |
+| T16 | 2 | unequal | 50 | 526597 | 51319 | 784 | 65.46 |
+| T20 | 0 | balanced | 8 | 175730 | 15129 | 1166 | 12.98 |
+| T20 | 0 | unequal | 41 | 994420 | 76948 | 1166 | 65.99 |
+| T20 | 1 | balanced | 5 | 109642 | 9407 | 1231 | 7.64 |
+| T20 | 1 | unequal | 24 | 582377 | 45162 | 1231 | 36.69 |
+| T20 | 2 | balanced | 19 | 416666 | 35615 | 1012 | 35.19 |
+| T20 | 2 | unequal | 23 | 557712 | 43124 | 1012 | 42.61 |
+| P24a | 0 | balanced | 22 | 1560864 | 129834 | 1815 | 71.53 |
+| P24a | 0 | unequal | 36 | 2776502 | 212512 | 1815 | 117.09 |
+| P24a | 1 | balanced | 5 | 354926 | 29558 | 3453 | 8.56 |
+| P24a | 1 | unequal | 12 | 925494 | 70837 | 3453 | 20.52 |
+| P24a | 2 | balanced | 10 | 709486 | 59018 | 6843 | 8.63 |
+| P24a | 2 | unequal | 36 | 2776022 | 212368 | 6843 | 31.03 |
+
+Class note (declared gap): the repo rho reference (`prime_fast::rho_parallel`)
+exposes group-op counters only, so the group-ops ratio is the only both-sided
+class; L4 field mul+sq is one-sided and rho field work is `null` in the
+records. No cross-class conversion is applied (protocol: "do not mix units";
+consistent with PR #8319 deviation D8).
+
+Log-log OLS slopes of cost vs p per replicate across the three rungs
+(three-point descriptive fits, not exponent claims; `analysis.json`):
+
+| profile | metric | per-rep slopes | mean | sample sd |
+|---|---|---|---|---|
+| balanced | L4 field mul+sq | 0.457, 0.615, 0.712 | 0.595 | 0.129 |
+| balanced | L4 group ops | 0.417, 0.569, 0.671 | 0.552 | 0.127 |
+| unequal | L4 field mul+sq | 0.675, 0.384, 0.316 | 0.458 | 0.191 |
+| unequal | L4 group ops | 0.633, 0.342, 0.276 | 0.417 | 0.190 |
+| (rho) | rho group ops | 0.331, 0.397, 0.406 | 0.378 | 0.041 |
+
+### Independent replay
+
+`replay` subcommand: for all 18 cases the scalar recomputed from the record
+labels (`d = A·(-B)^{-1} mod r`) equals the evaluator custody scalar, the
+affine zero-sum `[A]G + [B]Q = O` and the target identity `[d]G = Q` are
+re-verified from the fixture alone, and the record's `verified_group_identity`
+agrees. `replay_receipt.json`: 18/18 `all_passed=true`.
+
+### Decision under the frozen rules
+
+- **Exactness:** met (9/9 PARITY, both native comparators included).
+- **Cost expectation:** the group-ops ratio is >= 1.0x on all 18 cells
+  (range 1.35x–117.09x), so complete cost is not below matched rho on any
+  rung in the both-sided class; both profiles lose to matched rho everywhere,
+  as expected. Slope: balanced point estimates are >= 0.50 (0.595/0.552);
+  unequal point estimates are below 0.50 (0.458/0.417) but within the wide
+  three-point uncertainty (sd ~0.19, intervals contain 0.50). The slope
+  verdict is therefore "consistent with the rho-like Θ(p^{1/2}) expectation
+  within reported uncertainty", not a decisive confirmation; PR #8319's
+  standalone slopes on the same rungs (balanced 0.768±0.129, unequal
+  0.634±0.191) bracket the native ones within replicate noise.
+- **Kill/stop:** not triggered (no ratio < 1.0x on three consecutive sizes;
+  no root mismatch; cap 64 never reached).
+- **Retry factor:** attempts per verified success span 1–50 and dominate the
+  cold-cost spread (the T16 rep1 balanced cell recovers on attempt 1 at 3.05x
+  rho; T16 rep2 unequal needs 50 at 65.46x).
+- **Claim limit:** no sub-rho, exponent, security or complete-pipeline claim
+  follows. All numbers `[pcc:unverified]`.
