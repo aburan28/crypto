@@ -363,6 +363,15 @@ fn poly_mod(f: &Fp64, a: &[u64], h: &[u64], led: &mut Ledger, ctr: &mut NativeCo
 pub struct NativeCounters {
     pub subsets_enumerated: u64,
     pub gcd_nonconstant: u64,
+    /// Diagnostic (audit 2026-12-16, PR #8406 reachable-gcd theorem): on the
+    /// valid domain the monic gcd of the cleared P3/P4 is 1 or α²−t₀, i.e.
+    /// degree 0 or 2. A higher-degree actual link gcd is a domain/arithmetic
+    /// fault and must be flagged, never silently sent to the uncharged
+    /// generic fallback.
+    pub gcd_degree_gt2: u64,
+    /// Degree of every actual link gcd computed (0 = constant gcd, no
+    /// solution; 2 = the reachable α²−t₀ case; higher = fault).
+    pub gcd_degree_histogram: BTreeMap<u32, u64>,
     pub prs_steps: u64,
     pub divmod_inversions: u64,
     pub rootfind_calls: u64,
@@ -494,6 +503,16 @@ pub fn solve_subset(
     };
 
     let deg = g_poly.len() - 1;
+    // Reachable-gcd diagnostic (audit 2026-12-16): record the degree of
+    // every actual link gcd and flag degree > 2 as a domain/arithmetic
+    // fault instead of silently routing it to the uncharged fallback.
+    *ctr.gcd_degree_histogram.entry(deg as u32).or_default() += 1;
+    if deg > 2 {
+        ctr.gcd_degree_gt2 += 1;
+        *ctr.class_counts
+            .entry("gcd_degree_gt2_fault".to_string())
+            .or_default() += 1;
+    }
     if deg == 0 {
         return vec![]; // constant gcd: no solution for this subset
     }
@@ -1040,5 +1059,97 @@ mod tests {
         let oracle = affine_oracle_all(&curve, &base, fx.r, &mut oled).unwrap();
         let oracle_tuples: HashSet<[usize; 4]> = oracle.iter().map(|o| o.idx).collect();
         assert_eq!(verified, oracle_tuples, "H16 rep0 parity");
+    }
+
+    #[test]
+    fn charged_link_eval_matches_uncharged_and_charges_ledger() {
+        // The charged mirror of f4_fp::eval must compute the same value and
+        // charge exactly powmod_muls(k)+1 field multiplications per variable
+        // with exponent k > 0, plus one accumulator addition per term.
+        use crate::cryptanalysis::aps_rr_divisor::{charged_link_eval, link_equations};
+        use crate::cryptanalysis::f4_fp;
+        let p = 1021u64;
+        let eqs = link_equations(p, 1, 6);
+        let mut led = Ledger::default();
+        let mut state: u64 = 0x243F6A8885A308D3;
+        let mut nx = || {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state >> 11
+        };
+        for _ in 0..16 {
+            let root: Vec<u64> = (0..7).map(|_| nx() % p).collect();
+            for eq in &eqs {
+                let before_mul = led.field_mul;
+                let before_add = led.field_add;
+                let charged = charged_link_eval(eq, &root, p, &mut led);
+                assert_eq!(charged, f4_fp::eval(eq, &root, p), "value mismatch");
+                assert_eq!(
+                    led.field_add - before_add,
+                    eq.len() as u64,
+                    "one accumulator addition per term"
+                );
+                let expected_mul: u64 = eq
+                    .iter()
+                    .map(|(e, _)| {
+                        e.iter()
+                            .filter(|&&k| k > 0)
+                            .map(|&k| f4_fp::powmod_muls(u64::from(k)) + 1)
+                            .sum::<u64>()
+                    })
+                    .sum();
+                assert_eq!(led.field_mul - before_mul, expected_mul, "mul charge");
+            }
+        }
+    }
+
+    #[test]
+    fn decode_root_link_check_is_charged() {
+        // decode_root must route the link-equation verification through the
+        // charged mirror. A zero root fails eq1 on its constant term (-1),
+        // so exactly eq1's six terms are evaluated:
+        //   4 terms x_i*alpha^2:  (powmod_muls(1)+1) + (powmod_muls(2)+1) = 3+4 = 7 each
+        //   1 term  2*alpha*sigma: 3+3 = 6
+        //   1 constant term:       0
+        // -> field_mul = 34, field_add = 6.
+        let fx = holdout_fixtures()[0];
+        let mut setup = Ledger::default();
+        let curve = validate_fixture(&fx, true, &mut setup).unwrap();
+        let g = curve.point(fx.g.0, fx.g.1);
+        let q = curve.point(fx.q.0, fx.q.1);
+        let base = draw_base(&curve, g, q, 16, fx.id, 0, 0, &mut setup).unwrap();
+        let root = vec![0u64; 7];
+        let mut led = Ledger::default();
+        let d = decode_root(&curve, g, q, &base, fx.r, &root, &mut led).unwrap();
+        assert!(matches!(d.class, RootClass::Invalid(_)), "zero root must fail eq1");
+        assert_eq!(led.field_mul, 34, "link-eval multiplication charges");
+        assert_eq!(led.field_add, 6, "link-eval accumulator charges");
+    }
+
+    #[test]
+    fn gcd_degree_diagnostic_on_valid_domain() {
+        // On the valid domain the reachable monic gcd is degree 0 or 2
+        // (audit theorem). Every subset must record its gcd degree in the
+        // histogram; degenerate P3/P4 branches must never fire (their
+        // constant terms are -2/-1, never 0 mod p), so the histogram total
+        // equals the number of enumerated subsets.
+        let fx = holdout_fixtures()[0];
+        let mut led = Ledger::default();
+        let curve = validate_fixture(&fx, true, &mut led).unwrap();
+        let g = curve.point(fx.g.0, fx.g.1);
+        let q = curve.point(fx.q.0, fx.q.1);
+        let base = draw_base(&curve, g, q, 16, fx.id, 0, 0, &mut led).unwrap();
+        let mut ctr = NativeCounters::default();
+        let (_verified, _all) = native_solve_whole_v(&curve, &base, g, q, fx.r, &mut led, &mut ctr);
+        assert_eq!(ctr.gcd_degree_gt2, 0, "reachable-gcd fault on valid domain");
+        let hist_total: u64 = ctr.gcd_degree_histogram.values().sum();
+        assert_eq!(
+            hist_total, ctr.subsets_enumerated,
+            "gcd degree histogram must cover every subset (degenerate branches silent)"
+        );
+        assert!(
+            ctr.gcd_degree_histogram.keys().all(|&d| d <= 2),
+            "observed gcd degrees: {:?}",
+            ctr.gcd_degree_histogram
+        );
     }
 }

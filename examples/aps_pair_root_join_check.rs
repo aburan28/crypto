@@ -684,7 +684,11 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 toy_report.expanded4_verified_tuples.iter().copied().collect();
             let pp_matches_split4 = verified_pp == split4_set;
             let pp_matches_expanded4 = verified_pp == expanded4_set;
-            if !pp_matches_split4 || !pp_matches_expanded4 {
+            // Set equality only carries acceptance weight when both
+            // comparators ran to completion; an incomplete Split4/Expanded4
+            // report can match vacuously.
+            let pp_comparable = toy_report.split4_complete && toy_report.expanded4_complete;
+            if !pp_comparable || !pp_matches_split4 || !pp_matches_expanded4 {
                 all_pass = false;
             }
 
@@ -698,12 +702,51 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 + toy_report.costs.expanded4_f4_field_mults;
             let n_whole = verified_wv.len() as u64;
             let n_part = verified_pp.len() as u64;
+            // Descriptive floored ceiling, kept for continuity with the
+            // 20261215 records; the gate itself compares exactly (audit
+            // 2026-12-16: do not floor a rational ceiling before a strict
+            // comparison).
             let ceiling = if n_part > 0 {
                 (c_split4 as u128 * n_whole as u128 / n_part as u128).min(u64::MAX as u128) as u64
             } else {
                 u64::MAX
             };
-            let cost_gate = n_part > 0 && c_native < ceiling;
+            // Exact gate: c_native < C_Split4*N_whole/N_part cross-multiplied
+            // in u128, no flooring. Zero denominators are labelled
+            // separately and never pass.
+            let (gate_case, gate_lhs, gate_rhs): (&str, Option<u128>, Option<u128>) =
+                if n_part == 0 {
+                    ("no_part_relations", None, None)
+                } else if n_whole == 0 {
+                    ("no_whole_relations", None, None)
+                } else {
+                    (
+                        "cross_product",
+                        Some(c_native as u128 * n_part as u128),
+                        Some(c_split4 as u128 * n_whole as u128),
+                    )
+                };
+            let cross_pass = match (gate_lhs, gate_rhs) {
+                (Some(lhs), Some(rhs)) => lhs < rhs,
+                _ => false,
+            };
+            // Any root-finder fallback leaves part of the native arm
+            // uncharged, so the comparison would run against an incomplete
+            // ledger: the gate fails and the cell fails acceptance.
+            let fallback_whole = nctr.rootfind_fallback;
+            let fallback_part = nctr2.rootfind_fallback;
+            let ledger_complete = fallback_whole == 0 && fallback_part == 0;
+            let cost_gate = cross_pass && ledger_complete;
+            if !cost_gate {
+                all_pass = false;
+            }
+            // Reachable-gcd diagnostic: on the valid domain every actual
+            // link gcd has degree 0 or 2; a higher degree is a
+            // domain/arithmetic fault and fails acceptance.
+            let gcd_fault = nctr.gcd_degree_gt2 + nctr2.gcd_degree_gt2 > 0;
+            if gcd_fault {
+                all_pass = false;
+            }
 
             // F4 whole-V comparator cost (the stopped L2 formulation)
             let l2 = rr::l2_parity_case(
@@ -730,6 +773,9 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 "per_part": {
                     "matches_split4": pp_matches_split4,
                     "matches_expanded4": pp_matches_expanded4,
+                    "split4_complete": toy_report.split4_complete,
+                    "expanded4_complete": toy_report.expanded4_complete,
+                    "comparable": pp_comparable,
                     "verified_tuples": verified_pp.len(),
                     "split4_tuples": split4_set.len(),
                     "expanded4_tuples": expanded4_set.len(),
@@ -743,9 +789,16 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                     "c_l2_f4_whole_v": c_l2_f4,
                     "n_whole": n_whole,
                     "n_part": n_part,
-                    "break_even_ceiling": ceiling,
+                    "break_even_ceiling_floored": ceiling,
+                    "gate_case": gate_case,
+                    "gate_cross_product_lhs": gate_lhs,
+                    "gate_cross_product_rhs": gate_rhs,
+                    "rootfind_fallback_whole_v": fallback_whole,
+                    "rootfind_fallback_per_part": fallback_part,
+                    "gcd_degree_gt2_whole_v": nctr.gcd_degree_gt2,
+                    "gcd_degree_gt2_per_part": nctr2.gcd_degree_gt2,
                     "cost_gate_pass": cost_gate,
-                    "note": "C_native = whole-V native ledger field+group ops; root-finder fallback count in counters.rootfind_fallback (nonzero means those subsets' root-finding is uncharged). ceiling = C_Split4 * N_whole / N_part (floor).",
+                    "note": "C_native = whole-V native ledger field+group ops (includes the decode_root link-eval charging). Gate: exact cross-product c_native*N_part < C_Split4*N_whole in u128 (gate_case labels zero denominators, which never pass); any rootfind fallback (uncharged work) fails the gate. Descriptive floored ceiling kept for continuity with 20261215 records.",
                 },
                 "l2_parity_verdict": l2.verdict,
                 "recovered_relation_replayed": cell_replay,
@@ -788,6 +841,9 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 let mut total_field = 0u64;
                 let mut total_group = 0u64;
                 let mut subsets = 0u64;
+                let mut total_fallback = 0u64;
+                let mut total_gcd_fault = 0u64;
+                let mut attempts: Vec<serde_json::Value> = Vec::new();
                 while attempt < prj::LADDER_CAP {
                     let mut led_a = prj::Ledger::default();
                     let base = prj::draw_base(&curve, g, q, s, fx.id, replicate, attempt as u32, &mut led_a)?;
@@ -797,6 +853,8 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                     total_field += led_a.total_field_ops();
                     total_group += led_a.total_group_ops();
                     subsets += nctr.subsets_enumerated;
+                    total_fallback += nctr.rootfind_fallback;
+                    total_gcd_fault += nctr.gcd_degree_gt2;
                     // oracle parity at the first base draw of each rung
                     if !parity_checked {
                         parity_checked = true;
@@ -809,6 +867,22 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                             all_pass = false;
                         }
                     }
+                    // Per-attempt receipt: keep the fallback totals and the
+                    // reachable-gcd fault flag instead of discarding them in
+                    // the summary (audit 2026-12-16).
+                    attempts.push(serde_json::json!({
+                        "attempt": attempt,
+                        "field_ops": led_a.total_field_ops(),
+                        "group_ops": led_a.total_group_ops(),
+                        "subsets_enumerated": nctr.subsets_enumerated,
+                        "rootfind_fallback": nctr.rootfind_fallback,
+                        "gcd_degree_gt2": nctr.gcd_degree_gt2,
+                        "oracle_parity_first_base": parity_ok,
+                        "informative_found": roots.iter().any(|d| matches!(
+                            d.class,
+                            crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
+                        )),
+                    }));
                     // stop on the first verified informative relation,
                     // capturing every informative verified relation of the
                     // successful base for the scalar replay.
@@ -862,16 +936,28 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                     "total_field_ops": total_field,
                     "total_group_ops": total_group,
                     "subsets_enumerated": subsets,
+                    "rootfind_fallback_total": total_fallback,
+                    "gcd_degree_gt2_total": total_gcd_fault,
+                    "attempts": attempts,
                     "wall_ms": wall_ms,
                     "recovered_relations_replayed": replayed,
                 });
                 let path = out.join(format!("rr_native_rung_{}_rep{}.json", fx.id, replicate));
                 write_json(&path, &record)?;
                 println!(
-                    "L2B rung {} rep{}: attempts={} found={} parity={:?} field={} group={} subsets={} wall_ms={:.0}",
-                    fx.id, replicate, attempts_used, found, parity_ok, total_field, total_group, subsets, wall_ms,
+                    "L2B rung {} rep{}: attempts={} found={} parity={:?} field={} group={} subsets={} fallback={} wall_ms={:.0}",
+                    fx.id, replicate, attempts_used, found, parity_ok, total_field, total_group, subsets, total_fallback, wall_ms,
                 );
                 if !found {
+                    all_pass = false;
+                }
+                if total_fallback > 0 || total_gcd_fault > 0 {
+                    // uncharged fallback work or a reachable-gcd fault makes
+                    // the rung's accounting incomplete: fail acceptance
+                    println!(
+                        "  L2B rung {} rep{}: ACCOUNTING INCOMPLETE (fallback={} gcd_fault={})",
+                        fx.id, replicate, total_fallback, total_gcd_fault,
+                    );
                     all_pass = false;
                 }
             }
