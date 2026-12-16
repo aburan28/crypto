@@ -1,68 +1,91 @@
-# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (PDP cold-mechanism cross-unit winner, PR #8038)
+# Resume: crypto @ aburan28/charming-clarke-qfc2gp
 
-<!-- Written for a fresh session with none of this conversation. The p+1
-     smoothness effort this branch previously carried landed in PR #8030
-     (merged 2026-12-13); this note describes the effort that followed it. -->
+<!-- Written for a fresh session with none of this conversation. A reader must
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
-Pinned goal (PDP cold-mechanism scaling). Close the gap PR #7923 left open: its
-density-1 cold winner is "unresolved across units" because the both-lazy arm's
-`r_seen` membership is a linear scan charged in full (23M-427M point comparisons
-per median query) while its rival arms look membership up in a `BTreeMap`, which
-charges nothing (full split reports exactly 3 comparisons per median query at
-every rung while its left table grows from 60,936 to 227,528 states). Price
-membership the same way for every arm and report what survives.
 
-## Lead / hypothesis
-Two separable defects: D1 implementation (the linear scan) and D2 accounting
-(unpriced `BTreeMap` membership). Under commensurate charging the comparison-unit
-inversion is predicted to disappear (P3, P4) with the witness and the arithmetic
-unchanged (P1, P2), which is what makes the change bookkeeping and not mechanism.
+Settle the first unchecked `docs/ACTIVE.md` item: **re-measure the prime-field
+fast-rho step rate on an idle host, and settle whether the negation map pays.**
+Tracking: `docs/ACTIVE.md` line 76 and draft PR #8439. Branch
+`aburan28/charming-clarke-qfc2gp`, based on `main` @ `57f7cdc974`.
 
-## Spec
-`research/pdp_cold_unit_resolution_20261213/PROTOCOL.md`, frozen at 07eac45b7c
-before any measurement code existed. Instrument `native/` (Rust): `ChargedSet`
-(open addressing, first-wins, every comparison counted), `lazy_both_query_charged`,
-`split_query_charged`. Baseline arms are the merged crate's own functions, reached
-by a path dependency on `research/prime_pdp_cold_scaling_bigger_20261212/native`,
-never a copy.
+This is the prime-field rho *reference* every IC comparison divides by, so its
+true cost is upstream of every prime-field IC claim.
 
-## State (2026-12-13, work landed)
-PR #8038 is ready for review with auto-merge on (head 99eab0eda7); workspace PR #750
-merged with the results record RES-pdp-cold-unit-resolution-20261213. ACTIVE ticked,
-session log written, lessons recorded (L-682a7ee2b015, L-5201e7ca3938, O-f4c27c2d832a).
-Measured 2^24 and 2^26 at multiplier 4 (primary, replicate, A/A) and the multiplier-2
-cell: all controls hold, P3 and P4 hold, P5 fails as the units still disagree, and the
-cross-unit gap falls from the published 7.8e6x to 1.79x (2^24) and 2.50x (2^26).
-Outstanding: the 2^28 rung only, recorded as gap G1 in records/GAPS.md, with its curve
-discovery still enumerating in the background.
+## Key decomposition (the main analytical result so far)
 
-## Earlier state
-PR #8038 open (draft; ACTIVE line committed alone first). Protocol frozen and
-committed. Crate builds, 4/4 tests pass, including the two equivalence tests
-(charged arms reproduce the merged arms' witness and arithmetic on a toy cell).
-Curve discovery at p=16777259 takes 146 s and returns a=3, b=7, order=16773749,
-which matches PR #7923's receipt exactly.
+The item bundles two questions with different dependencies:
 
-## Runs in flight
-None. Measurement runs from the built binary
-(`native/target/release/pdp-cold-unit-resolution run ...`), foreground where it
-fits the command cap, otherwise backgrounded with the hook's documented
-`CHECKPOINT_SKIP=` bypass (the S3 checkpoint push cannot succeed in this
-container: upload token expired 2026-11-12, no AWS identity).
+- **(A) Does the negation map pay its √2?** This is a question about **step
+  counts**, which are **host-independent**. It does NOT need an idle host. It
+  is settled by an A/B of step counts with the map on vs off on identical
+  curves and seeds, compared as a *ratio* (expected 1/√2 ≈ 0.707 if the map
+  pays). The ratio form also sidesteps the literature's constant-convention
+  ambiguity (√(πn/4) vs √(πn/2) for "the rho expectation") entirely.
+- **(B) Why is the 56-bit rate 1.3e7 steps/s when §1's 106 ns batched add
+  implies ~1e8/s?** This is a question about **steps per second** and does
+  need an idle, uncontended host.
 
-## Stop and success conditions
-Done when: the ladder cells that are feasible are measured with P1-P5 decided,
-every infeasible cell recorded as a named gap with the exact resource that broke,
-records committed with SHA256SUMS, NOTE/REPORT + figures + PDF written, session
-log appended, ACTIVE line ticked, PR #8038 ready with the run report
-(rh1-f33478c69ab0e9c4, claude-opus-5, medium), and a workspace results record.
-Blocker to record: S3 checkpoint push impossible here.
+## State of the evidence
 
-## Next steps
-1. Watch PR #8038 to merge; fix any CI failure or review it causes.
-2. If the 2^28 curve lands (append its (p, a, b, order) line to records/curves.csv),
-   run the three multiplier-4 passes at p = 268435459, rerun figures/analyze.py and
-   figures/make_figures.py, and update REPORT.md and records/GAPS.md G1. That is a
-   follow-up PR if #8038 has already merged; no conclusion depends on it.
-3. Nothing else is outstanding for this effort.
+Verified against primary sources this session, all `[pcc:unverified]`:
+
+1. `RESEARCH_PRIME_FAST_ECDLP.md:97` on `main` still reads "the step counts
+   match `√(πn/4)` ... so the negation map is delivering its √2".
+2. **PR #8045, which `docs/ACTIVE.md` says corrected that line, is OPEN and
+   UNMERGED.** The correction is not on `main`.
+3. That file's last touch is `1e85fdf181` "Restore main content deleted by
+   sparse branch merges" — the same commit `docs/ACTIVE.md` item 78 blames for
+   the `reproduction.lock.json` mismatches.
+4. Recomputed the table's own 11 rows independently (deterministic
+   Miller–Rabin for `p`, `p` = largest prime below `2^bits` with `p ≡ 3 mod 4`;
+   `n ≈ p` within Hasse, which matters only at 16–20 bits). Reproduces
+   `docs/ACTIVE.md`'s figures exactly: **10/11 rows above the discounted
+   `√(πn/8)`, geometric mean 1.574**.
+5. Sharper than the item states: restricted to the **walk-dominated rows**
+   (≥ 36 bits, per the doc's own set-up caveat) the geometric mean is
+   **1.98× the discounted prediction and 1.40× the undiscounted one** — i.e.
+   on exactly the rows where walking dominates, step counts sit ~40% *above*
+   plain rho, the opposite of a √2 gain.
+6. Outlier to explain: the **32-bit row** is the only one below both
+   predictions (0.448 undiscounted / 0.633 discounted) — it would beat plain
+   rho by 2.2×, which no correct implementation should.
+
+## Hypothesis under test
+
+The negation map as implemented does not pay its √2; the most likely mechanism
+is **fruitless cycles** (the map's known pathology — Bernstein–Lange–Schwabe)
+plus the cost of the "deterministic fruitless-2-cycle escape" the doc mentions,
+which together can exceed the √2 the map buys.
+
+Discriminating test (host-independent, arm 3 isolates the mechanism):
+an independent from-scratch r-adding walk, three arms on identical curves and
+seeds — **plain**, **negation-naive** (no escape), **negation-escape** —
+reporting step-count ratios and a fruitless-cycle counter.
+
+## Where the work is
+
+- `research/prime_rho_negation_audit_20261216/` (evidence dir for this task).
+- Scratch analysis script reproducing item 4/5:
+  `/tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/rho_out.txt`
+  (regenerable; the script is inlined in the session log entry).
+
+## Blockers
+
+- **Native Rust A/B is not runnable in this container.** The full `crypto_lib`
+  build needs ~1.5 GB of target/; this container has ~0.9 GB free (97% full).
+  The same wall stopped the g3 round-2 run. A native map-on/map-off A/B of the
+  repo's own `rho_parallel` needs a disk-capable host.
+- **(B), the steps/s re-measure, needs an idle host** and, per CLAUDE.md §9a,
+  the `isolab-eks` route with an owner-frozen task card. Not authorized here;
+  loading instructions alone does not authorize an experiment.
+- S3 checkpoint push may fail: `pcc/README.md` records the credentials as
+  invalid since 2026-11-25 (`docs/ACTIVE.md` item 79).
+
+## Next step
+
+Run the three-arm step-count A/B locally in pure Python (no timing claim, no
+`benchmarks/` row, no leaderboard row — a local development check), at bit
+sizes where it is cheap (24/28/32 bits, many seeds), and report the measured
+map-on/map-off ratio against the 0.707 the √2 claim predicts.

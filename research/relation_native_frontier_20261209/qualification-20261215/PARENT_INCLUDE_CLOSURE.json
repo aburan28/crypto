@@ -1,0 +1,72 @@
+{
+  "schema": "exact-pinned-parent-literal-include-closure/v1",
+  "source_commit": "d65e418bfa355e53551a0edcffa3d4ce363e2c07",
+  "v3_build_exit": 101,
+  "v3_missing_include_error_retained": "   Compiling proc-macro2 v1.0.107\n   Compiling version_check v0.9.5\n   Compiling unicode-ident v1.0.26\n   Compiling quote v1.0.47\n   Compiling generic-array v0.14.7\n   Compiling serde_core v1.0.229\n   Compiling zmij v1.0.23\n   Compiling typenum v1.20.1\n   Compiling syn v3.0.6\n   Compiling serde v1.0.229\n   Compiling serde_json v1.0.151\n   Compiling serde_derive v1.0.229\n   Compiling memchr v2.8.3\n   Compiling itoa v1.0.18\n   Compiling libc v0.2.190\n   Compiling block-buffer v0.10.4\n   Compiling crypto-common v0.1.7\n   Compiling digest v0.10.7\n   Compiling cfg-if v1.0.5\n   Compiling cpufeatures v0.2.17\n   Compiling sha2 v0.10.9\n   Compiling relation-native-supervisor v0.1.0 (/workspace/crypto-native-frontier/research/relation_scan_call_instrument_20261127/native-supervisor)\n   Compiling relation-replay-checker v0.1.0 (/workspace/crypto-native-frontier/crates/relation-replay-checker)\n   Compiling certified-relations v0.1.0 (/workspace/crypto-native-frontier/crates/certified-relations)\n   Compiling relation-frontier-root-call-qualifier v0.1.0 (/workspace/crypto-native-frontier/research/relation_native_frontier_20261209/qualification-20261215/callers-v3)\nerror: couldn't find file `src/../../../../relation_heap_call_instrument_20261209/src/../historical/scan_native_roster.rs`\n --> src/../../../../relation_heap_call_instrument_20261209/src/native_supervised_roster.rs:3:5\n  |\n3 |     include!(\"../historical/scan_native_roster.rs\");\n  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nerror: could not compile `relation-frontier-root-call-qualifier` (bin \"frontier-root-qualify\") due to 1 previous error\n",
+  "visited_files": [
+    "research/relation_heap_call_instrument_20261209/historical/flat_supervised_roster.rs",
+    "research/relation_heap_call_instrument_20261209/historical/packed_roster.rs",
+    "research/relation_heap_call_instrument_20261209/historical/pre_scan_native_roster.rs",
+    "research/relation_heap_call_instrument_20261209/historical/scan_native_roster.rs",
+    "research/relation_heap_call_instrument_20261209/src/native_supervised_roster.rs",
+    "research/relation_native_frontier_20261209/qualification-20261215/SOURCE_CHECKPOINT.json",
+    "research/relation_native_frontier_20261209/qualification-20261215/callers-v3/src/qualify.rs",
+    "research/relation_scan_call_instrument_20261127/native-supervisor/src/bin/resource-probe.rs",
+    "research/relation_scan_call_instrument_20261127/native-supervisor/src/lib.rs",
+    "research/relation_scan_call_instrument_20261127/native-supervisor/tests/resource_boundary.rs"
+  ],
+  "literal_include_edges": [
+    {
+      "from": "research/relation_native_frontier_20261209/qualification-20261215/callers-v3/src/qualify.rs",
+      "to": "research/relation_heap_call_instrument_20261209/src/native_supervised_roster.rs"
+    },
+    {
+      "from": "research/relation_native_frontier_20261209/qualification-20261215/callers-v3/src/qualify.rs",
+      "to": "research/relation_native_frontier_20261209/qualification-20261215/SOURCE_CHECKPOINT.json"
+    },
+    {
+      "from": "research/relation_heap_call_instrument_20261209/src/native_supervised_roster.rs",
+      "to": "research/relation_heap_call_instrument_20261209/historical/scan_native_roster.rs"
+    },
+    {
+      "from": "research/relation_heap_call_instrument_20261209/historical/scan_native_roster.rs",
+      "to": "research/relation_heap_call_instrument_20261209/historical/pre_scan_native_roster.rs"
+    },
+    {
+      "from": "research/relation_heap_call_instrument_20261209/historical/pre_scan_native_roster.rs",
+      "to": "research/relation_heap_call_instrument_20261209/historical/flat_supervised_roster.rs"
+    },
+    {
+      "from": "research/relation_heap_call_instrument_20261209/historical/flat_supervised_roster.rs",
+      "to": "research/relation_heap_call_instrument_20261209/historical/packed_roster.rs"
+    }
+  ],
+  "new_exact_HEAD_files": [
+    {
+      "path": "research/relation_heap_call_instrument_20261209/historical/scan_native_roster.rs",
+      "bytes": 6608,
+      "sha256": "9e5014220e55e324f37daa48ab79a3ad4dc50017d8e740eb6464e3ed3d66ede1",
+      "blob": "e70cca9c7f1517ac6e3285c88b8c20b4b6a71c16"
+    },
+    {
+      "path": "research/relation_heap_call_instrument_20261209/historical/pre_scan_native_roster.rs",
+      "bytes": 7939,
+      "sha256": "c57049dd64cad52d60764df815a67636793c39c3bc6217c56d8a17bfaa600ef4",
+      "blob": "d3809f32a725a1c7e5926828825c3a0009eb56bb"
+    },
+    {
+      "path": "research/relation_heap_call_instrument_20261209/historical/flat_supervised_roster.rs",
+      "bytes": 4414,
+      "sha256": "d82de510a11b8c9f895a75dcec05f7d1973bd7cbe425a4e3b8a97d8c5291595b",
+      "blob": "ca3a641e262cf69bf12b87b505872da977a28902"
+    },
+    {
+      "path": "research/relation_heap_call_instrument_20261209/historical/packed_roster.rs",
+      "bytes": 1838,
+      "sha256": "208aa5d81b780e6d1fc499bee0110e6d5e57283f058182447f7a8f6abcb00e72",
+      "blob": "1a017324a64516384980a5a6c27b15e881c753c8"
+    }
+  ],
+  "parent_Rust_and_all_catalogue_values_unchanged": true,
+  "current_main_code_not_imported": true
+}
