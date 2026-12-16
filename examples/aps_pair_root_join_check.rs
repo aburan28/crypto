@@ -629,9 +629,37 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
             let t0 = Instant::now();
             let mut nctr = rrn::NativeCounters::default();
             let mut solve_led = prj::Ledger::default();
-            let (verified_wv, _wv_roots) =
+            let (verified_wv, wv_roots) =
                 rrn::native_solve_whole_v(&curve, &base, g, q, fx.r, &mut solve_led, &mut nctr);
             let native_whole_v_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            // exact scalar replay of a recovered relation: the first verified
+            // informative root, recomputed from its labels and checked
+            // against [d]G = Q from the fixture alone.
+            let cell_replay = match wv_roots.iter().find(|d| matches!(
+                d.class,
+                crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
+            )) {
+                Some(d) => {
+                    let nb = (fx.r - d.b_label % fx.r) % fx.r;
+                    let dinv = if nb == 0 { 0 } else {
+                        crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(nb, fx.r)
+                    };
+                    let d_rec = ((d.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
+                    let mut rled = prj::Ledger::default();
+                    let mut rctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut rled };
+                    let identity = rctx.mul(g, d_rec) == Some(q);
+                    let ok = d_rec == d.d && identity && nb != 0;
+                    if !ok { all_pass = false; }
+                    Some(serde_json::json!({
+                        "x": d.x, "signs": d.signs,
+                        "a_label": d.a_label, "b_label": d.b_label,
+                        "d_solver": d.d, "d_recomputed": d_rec,
+                        "d_matches": d_rec == d.d, "group_identity_ok": identity,
+                        "passed": ok,
+                    }))
+                }
+                None => None,
+            };
             let mut oled = prj::Ledger::default();
             let oracle = prj::affine_oracle_all(&curve, &base, fx.r, &mut oled)?;
             let oracle_tuples: std::collections::HashSet<[usize; 4]> =
@@ -720,6 +748,7 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                     "note": "C_native = whole-V native ledger field+group ops; root-finder fallback count in counters.rootfind_fallback (nonzero means those subsets' root-finding is uncharged). ceiling = C_Split4 * N_whole / N_part (floor).",
                 },
                 "l2_parity_verdict": l2.verdict,
+                "recovered_relation_replayed": cell_replay,
             });
             let path = out.join(format!("rr_native_{}_rep{}.json", fx.id, replicate));
             write_json(&path, &record)?;
@@ -750,8 +779,9 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                     ctx.mul(g, d).ok_or("target construction failed")?
                 };
                 let s = prj::ladder_base_size(fx.r) as usize;
-                let mut attempt = 0u32;
+                let mut attempt = 0u64;
                 let mut found = false;
+                let mut replayed: Vec<serde_json::Value> = Vec::new();
                 let mut parity_checked = false;
                 let mut parity_ok = None as Option<bool>;
                 let t_start = Instant::now();
@@ -760,7 +790,7 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 let mut subsets = 0u64;
                 while attempt < prj::LADDER_CAP {
                     let mut led_a = prj::Ledger::default();
-                    let base = prj::draw_base(&curve, g, q, s, fx.id, replicate, attempt, &mut led_a)?;
+                    let base = prj::draw_base(&curve, g, q, s, fx.id, replicate, attempt as u32, &mut led_a)?;
                     let mut nctr = rrn::NativeCounters::default();
                     let (verified, roots) =
                         rrn::native_solve_whole_v(&curve, &base, g, q, fx.r, &mut led_a, &mut nctr);
@@ -779,12 +809,41 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                             all_pass = false;
                         }
                     }
-                    // stop on the first verified informative relation
-                    if roots.iter().any(|d| matches!(
-                        d.class,
-                        crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
-                    )) {
+                    // stop on the first verified informative relation,
+                    // capturing every informative verified relation of the
+                    // successful base for the scalar replay.
+                    let informative: Vec<&crypto_lib::cryptanalysis::aps_rr_divisor::DecodedRoot> =
+                        roots.iter()
+                            .filter(|d| matches!(
+                                d.class,
+                                crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
+                            ))
+                            .collect();
+                    if !informative.is_empty() {
                         found = true;
+                        // replay each recovered relation: recompute
+                        // d' = A*(-B)^-1 mod r from the labels, check it
+                        // against the solver's d and [d']G = Q from the
+                        // fixture alone.
+                        for d in &informative {
+                            let nb = (fx.r - d.b_label % fx.r) % fx.r;
+                            let dinv = if nb == 0 { 0 } else {
+                                crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(nb, fx.r)
+                            };
+                            let d_rec = ((d.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
+                            let mut rled = prj::Ledger::default();
+                            let mut rctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut rled };
+                            let identity = rctx.mul(g, d_rec) == Some(q);
+                            let ok = d_rec == d.d && identity && nb != 0;
+                            replayed.push(serde_json::json!({
+                                "x": d.x, "signs": d.signs,
+                                "a_label": d.a_label, "b_label": d.b_label,
+                                "d_solver": d.d, "d_recomputed": d_rec,
+                                "d_matches": d_rec == d.d, "group_identity_ok": identity,
+                                "passed": ok,
+                            }));
+                            if !ok { all_pass = false; }
+                        }
                         break;
                     }
                     attempt += 1;
@@ -804,6 +863,7 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                     "total_group_ops": total_group,
                     "subsets_enumerated": subsets,
                     "wall_ms": wall_ms,
+                    "recovered_relations_replayed": replayed,
                 });
                 let path = out.join(format!("rr_native_rung_{}_rep{}.json", fx.id, replicate));
                 write_json(&path, &record)?;
