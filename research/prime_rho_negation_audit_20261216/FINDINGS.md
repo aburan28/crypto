@@ -97,33 +97,46 @@ Three arms, identical curves, seeds and tables:
 
 ### Results
 
-| bits | plain /√n | neg bump /√n | neg 2cyc /√n | **ratio bump** | **ratio 2cyc** | naive stalls |
-|---|---:|---:|---:|---:|---:|---:|
-| 16 | 1.290 | 0.886 | 0.800 | 0.687 | **0.620** | 24/24 |
-| 20 | 0.943 | 0.774 | 0.653 | 0.821 | **0.692** | 23/24 |
-| 24 | 0.970 | 0.960 | — | 0.990 | — | 16/16 |
+| bits | paired | plain /√n | neg bump /√n | neg 2cyc /√n | **ratio bump** | **ratio 2cyc** | naive stalls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 21/24 | 1.290 | 0.886 | 0.800 | 0.687 | **0.620** | 24/24 |
+| 20 | 20/24 | 0.943 | 0.774 | 0.653 | 0.821 | **0.692** | 23/24 |
+| 24 | 8/20 | 0.878 | 0.931 | 0.615 | 1.060 | **0.700** | 20/20 |
 
-(geometric means over paired seeds; the 24-bit row is from the earlier
-three-arm run, before the 2-cycle arm existed — see §6 for what is still open.
-Theory: plain `√(π/2)` = 1.2533·√n, negation `√(π/4)` = 0.8862·√n.)
+(Geometric means over paired seeds. Theory: plain `√(π/2)` = 1.2533·√n,
+negation `√(π/4)` = 0.8862·√n. Raw output in `RESULTS/ab_24bit.txt`.)
+
+Two caveats on reading the absolute `/√n` columns, which do **not** affect the
+ratio columns:
+
+- A trial counts only when **all three** arms return a checked log, so trials
+  where the weak-escape arm ran to the cap are dropped. At 24 bits that is
+  12 of 20, and the survivors are biased short — which is why the 24-bit
+  `plain /√n` reads 0.878 against 1.2533 predicted. The **paired ratio is
+  immune**: numerator and denominator come from the same seed and curve.
+- The drop rate is itself a result: the weak-escape arm is what fails to
+  finish, in a growing fraction of trials as size grows.
 
 ### What this establishes
 
 1. **The implementation tracks theory.** At 16 bits `plain/√n` = 1.290 against
    1.2533 predicted and `neg/√n` = 0.886 against 0.8862 predicted — within
    ~1–3% on 21–24 paired seeds. The measuring instrument is sound.
-2. **The √2 is real and attainable.** With the standard 2-cycle escape the
-   ratio is **0.620 and 0.692** against the 0.7071 the √2 claim predicts. The
-   negation map pays.
+2. **The √2 is real and attainable, and it holds as size grows.** With the
+   standard 2-cycle escape the ratio is **0.620, 0.692, 0.700** at 16, 20 and
+   24 bits, against the 0.7071 the √2 claim predicts. The negation map pays,
+   and the agreement gets *tighter* with size rather than drifting.
 3. **Without cycle handling the map does not merely fail to pay — the walk
-   stops.** The naive arm stalled in **63 of 64** trials across all three
+   stops.** The naive arm stalled in **67 of 68** trials across all three
    sizes: a fruitless first repeat in a deterministic walk is a closed loop.
    Any implementation that gets answers at all has *some* escape.
-4. **The realized gain is governed by escape quality, and degrades with size
-   if the escape is weak.** The bump-escape ratio moves 0.687 → 0.821 → 0.990
-   as size grows, i.e. to no gain at all by 24 bits, while fruitless events
-   grow in proportion to walk length (median 3 → 14.5 → 64). The proper escape
-   holds the ratio near 0.70 over the same range.
+4. **The realized gain is governed by escape quality, and is lost entirely
+   with size if the escape is weak.** The bump-escape ratio moves
+   0.687 → 0.821 → **1.060** as size grows — past "no gain" to slightly worse
+   than not using the map — while fruitless events grow in proportion to walk
+   length (median 3 → 14.5 → 62). The proper escape holds 0.620 → 0.692 →
+   0.700 over the same range. Two implementations of "rho with the negation
+   map", differing only in cycle handling, thus straddle the entire √2.
 
 **Therefore**: the ~1.4× excess over plain rho on the document's walk-dominated
 rows (§2) is **not** an intrinsic property of the negation map. The mechanism
@@ -165,10 +178,10 @@ records the handoff instead.
 
 ## 6. Open
 
-- Re-run the 24-bit and 28-bit rows **with the 2-cycle arm** to confirm the
-  proper escape holds the ratio near 0.70 as size grows. The 24-bit row above
-  carries only the weak-escape arm; pure-Python 28-bit exceeded a 580 s
-  foreground budget, so these want a background or disk-capable run.
+- Extend the ladder past 24 bits. Pure-Python 28-bit exceeded a 580 s
+  foreground budget; 28–36 bits wants a background or disk-capable run, and
+  would show whether the proper escape keeps holding 0.70 into the range where
+  the document's own rows sit.
 - The decisive follow-up is a **map-on/map-off step-count A/B of the
   repository's own `rho_parallel`** on a disk-capable host — host-independent,
   so it does not need the idle host and should precede question B.
