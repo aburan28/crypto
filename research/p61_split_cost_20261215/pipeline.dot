@@ -1,0 +1,13 @@
+digraph costs {
+  graph [rankdir=TB, nodesep=0.22, ranksep=0.34, pad=0.09, bgcolor="white"];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", margin="0.12,0.10", color="#376497", fillcolor="#e8f2ff"];
+  edge [color="#647786", arrowsize=0.7];
+  root [label="One fixed block of 203 rows\nUniform nonzero draws, explicit table of M keys"];
+  blind [label="List fixed before the draw\nPay for insertions and probes"];
+  route [label="Free rejection, F maps per position\nAlso pay for fresh draws", fillcolor="#fff0e0",color="#a45629"];
+  any [label="Any fixed list\n30.59 billion cold"];
+  full [label="Full 3 + 4 scan\n14.74 trillion on misses"];
+  flex [label="Even with free routing among two maps\n86.24 million including draws", fillcolor="#fff0e0",color="#a45629"];
+  root -> blind; root -> route;
+  blind -> any; blind -> full; route -> flex;
+}
