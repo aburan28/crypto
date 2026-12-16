@@ -96,6 +96,7 @@ pub mod aes;
 pub mod ai_schoof;
 pub mod algebra_cache;
 pub mod aps_pair_root_join;
+pub mod aps_receipts;
 pub mod aps_rr_divisor;
 pub mod aps_rr_native;
 pub mod aps_single_relation;

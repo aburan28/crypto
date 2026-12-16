@@ -643,7 +643,7 @@ pub fn sign_patterns(mask: u32) -> [i32; 4] {
 
 /// A labeled base point `R = [u]G + [v]Q` with its labels. Coordinates are
 /// canonical residues.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BasePoint {
     pub x: u64,
     pub y: u64,
