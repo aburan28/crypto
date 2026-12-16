@@ -49,6 +49,18 @@ The linked export manifest, Verification.lean and Expected.lean each
 matched byte for byte by digest between ec-dlog-lean-v1 and 90fe9f2.
 This comparison covers those three files only. [pcc:unverified]
 
+### What can the extra symmetry explain?
+
+In characteristic above three, the origin-preserving geometric
+automorphism group of a j = 0 curve has order six
+([Sutherland, Theorem 26.11](https://math.mit.edu/classes/18.782/2023sp/LectureNotes26.pdf#page=4)).
+Fewer symmetries may be defined over the base field. On any nonempty
+invariant finite set of N objects, each orbit has at most six members. If M counts
+orbits, then N/6 ≤ M ≤ N. In particular, ln M differs from ln N by at
+most ln 6. This counting observation alone cannot turn a power of N
+into a different power. It places no lower bound on methods that use
+other algebraic information. [pcc:unverified]
+
 ## What the archive covers
 
 The [linked export](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/Links.lean)
@@ -56,6 +68,23 @@ binds independently elaborated propositions to the search and single-tape
 theorems. Both concern the existential constant. Checking this stream
 does not execute the machine, measure its speed, certify the √12 algorithm,
 or independently regenerate the stream from source.
+
+I also traced the final two theorem records in the decompressed stream.
+Both types point to propositions already defined in the statement prefix.
+Each proof value is a direct constant reference. The numbers below are
+specific to the stream with digest `9ec8e4e7…`. [pcc:unverified]
+
+| Link under ECSolve.Links | Type expression → name ID | Proof expression → name ID | Referenced theorem under ECSolve |
+| --- | --- | --- | --- |
+| search | 12063978 → 177891 (Expected.search) | 12063236 → 491951 | elliptic_discrete_logarithm |
+| single | 12063979 → 177892 (Expected.single) | 12063980 → 491980 | single_tape |
+
+To inspect these references, read the last eight lines of solve.ndjson.
+Resolve each theorem's `type` and `value` through the records with matching
+`ie` indices. The proof expression for search occurs earlier on line
+12,636,545. Follow the corresponding `const.name` indices through the
+`in` records and their `pre` parents. This checks the identity of the
+referenced constants. Type checking is a separate step.
 
 ## Why the totals differ
 
