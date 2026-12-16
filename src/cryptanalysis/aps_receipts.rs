@@ -18,11 +18,7 @@
 //!
 //! No PCC claim, leaderboard row or speed claim is produced here.
 
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::Path,
-};
+use std::{collections::BTreeMap, fs, path::Path};
 
 use ring::signature::{self, KeyPair};
 use serde::{Deserialize, Serialize};
@@ -77,7 +73,16 @@ impl DerivedStreamMap {
         let mut attempts_out = Vec::with_capacity(attempts as usize);
         for attempt in 0..attempts {
             let seed = child_stream_seed(fixture_id, replicate, "base-selection", attempt);
-            let pts = draw_base(curve, g, q, base_size as usize, fixture_id, replicate, attempt, led)?;
+            let pts = draw_base(
+                curve,
+                g,
+                q,
+                base_size as usize,
+                fixture_id,
+                replicate,
+                attempt,
+                led,
+            )?;
             attempts_out.push(AttemptStream {
                 attempt,
                 seed,
@@ -109,12 +114,26 @@ impl DerivedStreamMap {
             errors.push("target scalar mismatch".into());
         }
         for a in &self.attempts {
-            if a.seed != child_stream_seed(&self.fixture_id, self.replicate, "base-selection", a.attempt) {
+            if a.seed
+                != child_stream_seed(
+                    &self.fixture_id,
+                    self.replicate,
+                    "base-selection",
+                    a.attempt,
+                )
+            {
                 errors.push(format!("seed mismatch at attempt {}", a.attempt));
                 continue;
             }
             let re = draw_base(
-                curve, g, q, a.base_points.len(), &self.fixture_id, self.replicate, a.attempt, led,
+                curve,
+                g,
+                q,
+                a.base_points.len(),
+                &self.fixture_id,
+                self.replicate,
+                a.attempt,
+                led,
             )?;
             if re != a.base_points {
                 errors.push(format!("base mismatch at attempt {}", a.attempt));
@@ -191,7 +210,11 @@ pub fn inventory_entries(dir: &Path) -> Result<Vec<InventoryEntry>, String> {
         let rd = fs::read_dir(&d).map_err(|e| format!("read {}: {e}", d.display()))?;
         for entry in rd {
             let p = entry.map_err(|e| e.to_string())?.path();
-            let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+            let name = p
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
             if name.starts_with('.') {
                 continue;
             }
@@ -240,7 +263,10 @@ pub fn sign_inventory(
     let sig = signing_key.sign(&inventory_sha256);
     Ok(Inventory {
         entries,
-        inventory_sha256: inventory_sha256.iter().map(|b| format!("{b:02x}")).collect(),
+        inventory_sha256: inventory_sha256
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect(),
         public_key_hex: signing_key
             .public_key()
             .as_ref()
@@ -343,7 +369,10 @@ pub struct RhFixture {
 #[serde(tag = "kind")]
 pub enum GeneratorSpec {
     #[serde(rename_all = "snake_case")]
-    A3 { bits: u32, residue_mod_4: u32 },
+    A3 {
+        bits: u32,
+        residue_mod_4: u32,
+    },
     Frozen,
 }
 
@@ -397,7 +426,11 @@ pub struct RhVerdicts {
 
 /// Write a v2 record atomically (write to `.tmp`, sync, rename) and return
 /// the path. The inventory (A4) is signed after all records are written.
-pub fn write_record_atomic(dir: &Path, name: &str, record: &RhCaseRecord) -> Result<std::path::PathBuf, String> {
+pub fn write_record_atomic(
+    dir: &Path,
+    name: &str,
+    record: &RhCaseRecord,
+) -> Result<std::path::PathBuf, String> {
     let final_path = dir.join(name);
     let tmp = dir.join(format!("{name}.tmp"));
     let bytes = serde_json::to_vec_pretty(record).map_err(|e| e.to_string())?;
@@ -414,8 +447,8 @@ pub fn write_record_atomic(dir: &Path, name: &str, record: &RhCaseRecord) -> Res
 pub fn write_signed_inventory(dir: &Path, created_utc: &str) -> Result<Inventory, String> {
     let kp = signature::Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new())
         .map_err(|e| format!("keygen: {e}"))?;
-    let keypair = signature::Ed25519KeyPair::from_pkcs8(kp.as_ref())
-        .map_err(|e| format!("keypair: {e}"))?;
+    let keypair =
+        signature::Ed25519KeyPair::from_pkcs8(kp.as_ref()).map_err(|e| format!("keypair: {e}"))?;
     let inv = sign_inventory(dir, &keypair, created_utc)?;
     fs::write(dir.join(INVENTORY_KEY_FILE), kp.as_ref()).map_err(|e| e.to_string())?;
     fs::write(
@@ -432,14 +465,17 @@ pub fn write_signed_inventory(dir: &Path, created_utc: &str) -> Result<Inventory
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::aps_pair_root_join::{
         join_base, toy_fixtures, validate_fixture, Fixture, GroupCtx,
     };
     use super::super::prime_fast::Pt;
+    use super::*;
 
     fn fx(id: &str) -> Fixture {
-        toy_fixtures().into_iter().find(|f| f.id == id).expect("toy fixture")
+        toy_fixtures()
+            .into_iter()
+            .find(|f| f.id == id)
+            .expect("toy fixture")
     }
 
     /// Ladder-convention target: `q = [d]G` from the frozen stream, charged
@@ -447,14 +483,20 @@ mod tests {
     fn target_q(curve: &FastCurve, g: Pt, fixture: &Fixture, replicate: u8) -> Pt {
         let d = target_scalar(fixture.id, replicate, fixture.r);
         let mut qled = Ledger::default();
-        let mut ctx = GroupCtx { f: &curve.f, a: curve.a, led: &mut qled };
+        let mut ctx = GroupCtx {
+            f: &curve.f,
+            a: curve.a,
+            led: &mut qled,
+        };
         ctx.mul(g, d).expect("target construction")
     }
 
     /// Balanced part index split of `s` base points (ladder convention).
     fn balanced_parts(s: usize) -> Vec<Vec<usize>> {
         let part = s / 4;
-        (0..4).map(|i| (i * part..(i + 1) * part).collect()).collect()
+        (0..4)
+            .map(|i| (i * part..(i + 1) * part).collect())
+            .collect()
     }
 
     /// R4: the pair-table digest is invariant under payload insertion order
@@ -462,8 +504,16 @@ mod tests {
     #[test]
     fn pair_table_digest_canonical_and_sensitive() {
         let mut t1: PairTable = Default::default();
-        let k1 = RootKey { field: 0, v0: 5, v1: 0 };
-        let k2 = RootKey { field: 0, v0: 7, v1: 3 };
+        let k1 = RootKey {
+            field: 0,
+            v0: 5,
+            v1: 0,
+        };
+        let k2 = RootKey {
+            field: 0,
+            v0: 7,
+            v1: 3,
+        };
         t1.insert(k1, vec![(1, 2), (0, 3)]);
         t1.insert(k2, vec![(4, 5)]);
 
@@ -471,18 +521,37 @@ mod tests {
         let mut t2: PairTable = Default::default();
         t2.insert(k2, vec![(4, 5)]);
         t2.insert(k1, vec![(0, 3), (1, 2)]);
-        assert_eq!(pair_table_digest(&t1), pair_table_digest(&t2), "insertion order must not enter the digest");
+        assert_eq!(
+            pair_table_digest(&t1),
+            pair_table_digest(&t2),
+            "insertion order must not enter the digest"
+        );
 
         // payload change changes the digest
         let mut t3 = t1.clone();
         t3.get_mut(&k1).unwrap().push((9, 9));
-        assert_ne!(pair_table_digest(&t1), pair_table_digest(&t3), "payload change must change the digest");
+        assert_ne!(
+            pair_table_digest(&t1),
+            pair_table_digest(&t3),
+            "payload change must change the digest"
+        );
 
         // key change changes the digest
         let mut t4: PairTable = Default::default();
-        t4.insert(RootKey { field: 0, v0: 5, v1: 1 }, vec![(1, 2), (0, 3)]);
+        t4.insert(
+            RootKey {
+                field: 0,
+                v0: 5,
+                v1: 1,
+            },
+            vec![(1, 2), (0, 3)],
+        );
         t4.insert(k2, vec![(4, 5)]);
-        assert_ne!(pair_table_digest(&t1), pair_table_digest(&t4), "key change must change the digest");
+        assert_ne!(
+            pair_table_digest(&t1),
+            pair_table_digest(&t4),
+            "key change must change the digest"
+        );
 
         // digest is deterministic across calls
         assert_eq!(pair_table_digest(&t1), pair_table_digest(&t1));
@@ -501,7 +570,9 @@ mod tests {
         let map = DerivedStreamMap::materialize(&curve, g, q, fixture.id, 0, 2, 16, &mut led)
             .expect("materialize");
         let mut led2 = Ledger::default();
-        let errors = map.verify_rederivation(&curve, g, q, &mut led2).expect("rederive");
+        let errors = map
+            .verify_rederivation(&curve, g, q, &mut led2)
+            .expect("rederive");
         assert!(errors.is_empty(), "re-derivation must be exact: {errors:?}");
         assert_eq!(map.target_scalar, target_scalar(fixture.id, 0, fixture.r));
         assert_eq!(map.attempts.len(), 2);
@@ -511,8 +582,14 @@ mod tests {
         let mut tampered = map.clone();
         tampered.attempts[1].base_points[3].x ^= 1;
         let mut led3 = Ledger::default();
-        let errors = tampered.verify_rederivation(&curve, g, q, &mut led3).expect("rederive");
-        assert_eq!(errors.len(), 1, "flipped base must be rejected exactly once: {errors:?}");
+        let errors = tampered
+            .verify_rederivation(&curve, g, q, &mut led3)
+            .expect("rederive");
+        assert_eq!(
+            errors.len(),
+            1,
+            "flipped base must be rejected exactly once: {errors:?}"
+        );
     }
 
     /// R6: a signed inventory verifies; any modification, deletion or
@@ -522,30 +599,54 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("aps-rh-inv-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("record_a.json"), b"{\"schema\":\"exp-amo-rh/case/v1\"}").unwrap();
-        fs::write(dir.join("record_b.json"), b"{\"schema\":\"exp-amo-rh/case/v1\"}").unwrap();
+        fs::write(
+            dir.join("record_a.json"),
+            b"{\"schema\":\"exp-amo-rh/case/v1\"}",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("record_b.json"),
+            b"{\"schema\":\"exp-amo-rh/case/v1\"}",
+        )
+        .unwrap();
 
         let inv = write_signed_inventory(&dir, "2026-12-16T00:00:00Z").unwrap();
         assert_eq!(inv.entries.len(), 2);
         let errors = verify_inventory(&dir).unwrap();
-        assert!(errors.is_empty(), "untampered inventory must verify: {errors:?}");
+        assert!(
+            errors.is_empty(),
+            "untampered inventory must verify: {errors:?}"
+        );
 
         // modification rejected
         fs::write(dir.join("record_a.json"), b"{\"schema\":\"tampered\"}").unwrap();
         let errors = verify_inventory(&dir).unwrap();
-        assert!(errors.iter().any(|e| e.contains("record_a.json")), "modification must be rejected: {errors:?}");
-        fs::write(dir.join("record_a.json"), b"{\"schema\":\"exp-amo-rh/case/v1\"}").unwrap();
+        assert!(
+            errors.iter().any(|e| e.contains("record_a.json")),
+            "modification must be rejected: {errors:?}"
+        );
+        fs::write(
+            dir.join("record_a.json"),
+            b"{\"schema\":\"exp-amo-rh/case/v1\"}",
+        )
+        .unwrap();
 
         // deletion rejected
         fs::remove_file(dir.join("record_b.json")).unwrap();
         let errors = verify_inventory(&dir).unwrap();
-        assert!(errors.iter().any(|e| e.contains("record_b.json")), "deletion must be rejected: {errors:?}");
+        assert!(
+            errors.iter().any(|e| e.contains("record_b.json")),
+            "deletion must be rejected: {errors:?}"
+        );
 
         // unrecorded file rejected
         fs::write(dir.join("record_b.json"), b"x").unwrap();
         fs::write(dir.join("extra.json"), b"{}").unwrap();
         let errors = verify_inventory(&dir).unwrap();
-        assert!(errors.iter().any(|e| e.contains("extra.json")), "unrecorded file must be rejected: {errors:?}");
+        assert!(
+            errors.iter().any(|e| e.contains("extra.json")),
+            "unrecorded file must be rejected: {errors:?}"
+        );
 
         // signature flip rejected
         let inv_path = dir.join(INVENTORY_FILE);
@@ -557,7 +658,10 @@ mod tests {
         tampered_inv.signature_hex = sig_bad.iter().map(|b| format!("{b:02x}")).collect();
         fs::write(&inv_path, serde_json::to_vec_pretty(&tampered_inv).unwrap()).unwrap();
         let errors = verify_inventory(&dir).unwrap();
-        assert!(errors.iter().any(|e| e.contains("signature")), "signature flip must be rejected: {errors:?}");
+        assert!(
+            errors.iter().any(|e| e.contains("signature")),
+            "signature flip must be rejected: {errors:?}"
+        );
 
         fs::remove_dir_all(&dir).unwrap();
     }
@@ -571,10 +675,16 @@ mod tests {
             source_commit: "deadbeef".into(),
             fixture: RhFixture {
                 id: "A3-31".into(),
-                p: 1, a: 2, b: 3, r: 4,
+                p: 1,
+                a: 2,
+                b: 3,
+                r: 4,
                 g: (5, 6),
                 q_placeholder: (0, 0),
-                generator_spec: GeneratorSpec::A3 { bits: 31, residue_mod_4: 3 },
+                generator_spec: GeneratorSpec::A3 {
+                    bits: 31,
+                    residue_mod_4: 3,
+                },
             },
             arm: "hybrid".into(),
             replicate: 0,
@@ -595,14 +705,25 @@ mod tests {
             ledger_complete: true,
             per_attempt_ledgers: vec![Ledger::default()],
             costs: RhCosts {
-                cold_field: 0, cold_group: 0, cold_total: 0,
-                wall_ms: 0.0, budget_ms: 300000, censored: false,
+                cold_field: 0,
+                cold_group: 0,
+                cold_total: 0,
+                wall_ms: 0.0,
+                budget_ms: 300000,
+                censored: false,
             },
-            verdicts: RhVerdicts { receipts_ok: true, acceptance: true },
+            verdicts: RhVerdicts {
+                receipts_ok: true,
+                acceptance: true,
+            },
         };
         let json = serde_json::to_vec_pretty(&rec).unwrap();
         let back: RhCaseRecord = serde_json::from_slice(&json).unwrap();
-        assert_eq!(json, serde_json::to_vec_pretty(&back).unwrap(), "round-trip must be byte-identical");
+        assert_eq!(
+            json,
+            serde_json::to_vec_pretty(&back).unwrap(),
+            "round-trip must be byte-identical"
+        );
 
         // A3 backward compatibility: a NativeCounters JSON without the new
         // fields still parses (serde defaults).
@@ -614,6 +735,9 @@ mod tests {
         assert_eq!(ctr.cz_attempt_cap, 64);
         assert!(ctr.fallback_events.is_empty());
         assert!(ctr.ledger_complete());
+        // the #8511 diagnostics default as well (v1 records predate them)
+        assert_eq!(ctr.gcd_degree_gt2, 0);
+        assert!(ctr.gcd_degree_histogram.is_empty());
     }
 
     /// A1 on a real fixture: materialize → verify exact (join_base smoke so
@@ -629,7 +753,14 @@ mod tests {
             .expect("materialize");
         let parts = balanced_parts(16);
         let (t1, t2, outcomes, _summary) = join_base(
-            &curve, g, q, &map.attempts[0].base_points, &parts, fixture.r, &mut led, true,
+            &curve,
+            g,
+            q,
+            &map.attempts[0].base_points,
+            &parts,
+            fixture.r,
+            &mut led,
+            true,
         )
         .expect("join_base");
         assert!(!t1.is_empty() || !t2.is_empty());

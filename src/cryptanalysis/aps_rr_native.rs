@@ -413,10 +413,14 @@ pub struct NativeCounters {
     /// valid domain the monic gcd of the cleared P3/P4 is 1 or α²−t₀, i.e.
     /// degree 0 or 2. A higher-degree actual link gcd is a domain/arithmetic
     /// fault and must be flagged, never silently sent to the uncharged
-    /// generic fallback.
+    /// generic fallback. `#[serde(default)]` keeps v1 L2B records
+    /// (serialized before PR #8511) parseable by the replay tool.
+    #[serde(default)]
     pub gcd_degree_gt2: u64,
     /// Degree of every actual link gcd computed (0 = constant gcd, no
     /// solution; 2 = the reachable α²−t₀ case; higher = fault).
+    /// `#[serde(default)]` as above (v1 L2B records).
+    #[serde(default)]
     pub gcd_degree_histogram: BTreeMap<u32, u64>,
     pub prs_steps: u64,
     pub divmod_inversions: u64,
@@ -449,6 +453,8 @@ impl Default for NativeCounters {
         Self {
             subsets_enumerated: 0,
             gcd_nonconstant: 0,
+            gcd_degree_gt2: 0,
+            gcd_degree_histogram: BTreeMap::new(),
             prs_steps: 0,
             divmod_inversions: 0,
             rootfind_calls: 0,
