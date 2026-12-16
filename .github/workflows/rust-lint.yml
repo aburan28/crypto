@@ -1,3 +1,14 @@
+# 2026-12-14: jobs run on the owner's local wrx90 runner (self-hosted, 1 CPU /
+# 8G cap): hosted admission is frozen org-wide by the billing failure and
+# admission delay is the documented bottleneck (.github/CI_LATENCY_ANALYSIS.md).
+# Check names and concurrency are unchanged; see PR #8320.
+# 2026-12-15 (PR #8356): scope/fmt/clippy timeouts raised for the local
+# wrx90 runner. A reused-workspace checkout spends ~6 min in actions/checkout's
+# git clean -ffdx over the 15G tree and ~10+ min materializing the sparse
+# subset under the box's research load (the 5-minute fmt cap died mid-
+# materialize at load ~50; the 15-minute scope cap died mid-checkout at
+# 23:33Z). scope/fmt 45, clippy 60. Hosted runs finish far below the new
+# caps and are unaffected.
 name: Rust lint
 
 # Lint for the Rust crates maintained in place: the root `crypto` crate
@@ -39,8 +50,8 @@ env:
 jobs:
   scope:
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: wrx90
+    timeout-minutes: 45
     permissions:
       contents: read
     outputs:
@@ -104,8 +115,8 @@ jobs:
     needs: scope
     name: rustfmt (changed files)
     if: always() && !cancelled() && !github.event.pull_request.draft && github.event_name == 'pull_request' && (needs.scope.result != 'success' || needs.scope.outputs.rust_fmt != 'false')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: wrx90
+    timeout-minutes: 45
     steps:
       - name: Require successful scope classification
         if: needs.scope.result != 'success'
@@ -195,8 +206,8 @@ jobs:
     if: always() && !cancelled() && !github.event.pull_request.draft
     needs: scope
     name: clippy (${{ matrix.crate }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    runs-on: wrx90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

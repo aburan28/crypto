@@ -1,88 +1,131 @@
-# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
+# Resume: crypto @ aburan28/laughing-carson-2blaef
+
+<!-- Written for a fresh session with none of this conversation. A reader must
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
-Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
-restricted-GHS `E0/F_{q^3}` matched IC/strong-rho grid. Preserve every raw
-outcome and determine whether the family-specific IC exception remains below
-matched optimized rho. This continuation is L0 diagnostic only and cannot
-replace the required EKS L2 result or enter the leaderboard.
+
+Extend the PKM `m = 3` `fp20` Kummer ladder to **`t = 6` and `t = 7`** on the
+sparse tower engine (`f4_fp_tower`). Tracking: `docs/ACTIVE.md` (bottom of
+Active items) and draft PR #8443. Evidence dir:
+`research/pkm_tower_t6t7_fp20_20261216/`.
+
+Owner request, verbatim: "run t=6 and t=7 on the sparse engine".
+
+This continues the merged Spec A study
+(`research/pkm_f4_profile_fp20_20261215/`, PR #8423, merged
+2026-12-16T00:23Z as `12308af0dc`). Read that directory's §6 **and §7**
+first: §7 withdraws §6.4's verdict after an owner review.
 
 ## Lead / hypothesis
-The frozen strong-rho protocol and retained low/mid results leave the
-restricted GHS-weak family as the only observed IC-led exception. H1 survives
-only if every measured size passes correctness, exact-census, source, rho-step
-and clustered-interval gates. Missing or excluded sizes keep the verdict
-limited; no extrapolation is allowed.
+
+Lead: the PKM / radical-symmetric tower solving-degree question — does the F4
+solving degree plateau or grow with tower height `t`?
+
+Merged evidence, Kummer arm, `p = 786433`, seed 1347112276
+(`[pcc:unverified]`): `D_obs` = **5, 6, 6, 7** at `t` = 2, 3, 4, 5. The
+syzygy first fall degree is flat at 4 across those heights and is **not** an
+upper bound on the solving degree (PR #8423 §7.1, with a verified
+counterexample), so it predicts nothing here. No `D_reg` exists at `m = 3`
+for `t <= 4` under Amendment 36's reading rule; `t = 5` is a bound (`> 14`).
+
+**Pre-registered prediction, fixed before any outcome of this effort:** the
+fit `D_obs = 4 + ceil(t/2)` reproduces all four merged cells and predicts
+**7 at `t = 6`** and **8 at `t = 7`**. A cell landing elsewhere falsifies the
+fit. Either outcome is a valid recorded result; four points are not a law.
+
+Standing caveat that must travel with any result: the ladder is
+**arm-specific**. The Dec-14 *symmetric* arm
+(`research/prime_field_pkm_tower_m3_n21_20261214/`, PR #8313) records
+`D = 6` at the same `p`, `m`, `t = 5`, `N = 15` where this Kummer arm records
+`D = 7`.
 
 ## Spec
-Parent protocol:
-`research/quartic_ghs_strong_rho_20261114/PROTOCOL.md`.
-Original high/top freeze:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP.json`.
-Pre-outcome durability/isolation amendment:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP_RESUME_20261208.json`.
-It retains q=2,097,091/4,194,271, seeds 1/2/3, indices 0..2,
-`ic-repeat`, `strong-b8-mul5-walker-table`, deadlines 7,200/10,800 seconds,
-fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
-seed-cluster bootstraps.
+
+- Instrument: `examples/pkm_tower_pilot` (already built at
+  `target/release/examples/pkm_tower_pilot`; rebuild with
+  `cargo build --release --example pkm_tower_pilot`, ~17 min).
+- Engine: `--engine tower` (`f4_fp_tower`, the sparse rewriting engine). It is
+  the only engine that reaches these heights: dense `f4_fp` cannot allocate
+  at `t = 5` in 13.5 GB, where the tower engine finishes in ~270 s.
+- Cells: `--p 786433 --kinds kummer --m 3 --controls tower --t-min T
+  --max-t-m3 T --planted 0 --random 1 --ladder-t none --verify --trace
+  --max-nnz 2000000000`, `T` in {6, 7}.
+- `--trace` is on this time, which the merged study lacked at `t = 5`: it
+  records per-step peak memory and `muladds`.
+- One draw per cell (`--random 1`), because of cost; a second draw only if
+  time allows. The merged `t = 5` cell has two draws, both `D = 7`, one
+  consistent and one refutation.
+- Every cell under `ulimit -v 13500000` so a blow-up fails cleanly rather
+  than OOM-killing the container. A censored or killed cell is **retained and
+  reported as a bound, never re-rolled or replaced**.
 
 ## State
-Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
-to auto-merged tracking PR #7321). No resumed scientific cell has run. The
-previous executor disappeared before retaining a
-complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
-evidence because its raw cell was lost. The durable grid therefore still ends
-at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
-missing.
 
-The exact six source files at revision
-`1132a0eb649ad49894eb2390a7cfc063af84004b` were rebuilt with rustc 1.100.1
-and `GHS_SOURCE_REVISION` bound. The retained ignored runner has SHA-256
-`8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57`
-and passes `SELFTEST OK`. The superseded ignored binary (`97f18e35...`) was
-lost and did not reproduce byte-for-byte from its retained receipt; the new
-hash was frozen before resumed outcomes without changing science.
-
-Native `ghs-local-cell-check` and the isolated one-cell/campaign launchers are
-implemented. Its two unit tests and strict Clippy pass. The local checker
-binary SHA-256 is
-`578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86`.
-
-Launch remains blocked before measurement: this executor has no
-`CHECKPOINT_UPLOAD_TOKEN`, token file, AWS credential binding, outbound
-identity or AWS CLI. `scripts/checkpoint.sh list` reports
-`scripts/checkpoint.sh: line 73: aws: command not found`.
+Done (2026-12-16):
+- Branch fast-forwarded to `origin/main` (`cb54b0dbe7`); the old remote
+  branch was deleted on merge and has been recreated by the first push.
+- `docs/ACTIVE.md` line added at the **bottom** of Active items (the top is
+  the conflict-hot insert region) and committed alone (`5d03de0e1e`).
+- Draft PR #8443 opened with the run report and the pre-registered
+  prediction.
+- `t = 6` launched (see "Runs in flight").
 
 ## Next steps
-1. Supply an authorized checkpoint upload token plus an artifact-store upload
-   route and AWS CLI, without changing the local-compute route.
-2. If either ignored binary is absent, run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
-3. From `/workspace/crypto-results`, run
-   `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
-4. Confirm benchmark record
-   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
-   is open, committed and pushed on PR #7328.
-5. Run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
-   It runs one isolated cell at a time, uploads every extant raw file and
-   checkpoint-pushes before advancing.
-6. After six cells, run the native repricer/reducer, independent validation,
-   render SVG/PNG/PDF, close the benchmark record and update the bounded
-   frontier report. Never promote local wall time or this L0 route.
+
+1. Watch `t = 6` to completion or to its cap; record the row.
+2. Run `t = 7` the same way afterwards (not concurrently: 4 cores, 15 GB, and
+   the two would contend). Expect it may not fit — the Dec-14 `N = 21`
+   symmetric cell died on allocation at 13.5 GB after 2,353 s.
+3. Run `--engine dreg --hky-cmax 14 --dreg-syz-max 8` at `t = 6, 7` for the
+   first fall degree at those heights, for the record (cheap: 3 s at `t = 5`).
+4. Tabulate with the merged study's `tabulate.py`, extend the figure, write
+   the evidence README, session log, tick `docs/ACTIVE.md`, fill the PR's
+   "How it was checked", mark #8443 ready, enable auto-merge, track to merge.
 
 ## Runs in flight
-None.
+
+`t = 6` (`N = 18`), started 2026-12-16T04:2xZ, in `/home/user/crypto`:
+`ulimit -v 13500000; target/release/examples/pkm_tower_pilot --p 786433
+--kinds kummer --m 3 --controls tower --t-min 6 --max-t-m3 6 --planted 0
+--random 1 --ladder-t none --verify --budget 10800 --engine tower --trace
+--max-nnz 2000000000 --out
+research/pkm_tower_t6t7_fp20_20261216/tower-m3-fp20-t6.jsonl`
+Log: `/tmp/claude-0/s/004980741579/scratchpad/t6.log` (trace, one line per
+step). At step 18 it was at degree 6, 16,401 cols, 385 MB peak. Rows are
+appended per system as they finish, so a kill still leaves finished rows.
 
 ## Stop and success conditions
-Zero automatic retries. Stop on correctness/native-validation failure, source
-or binary mismatch, timeout, artifact-upload failure, checkpoint failure or
-resource exhaustion. Success requires exactly one instance row, one
-600-triple calibration row and three verified authoritative rho rows at every
-cell, then the frozen full-grid statistical gates. A missing/excluded cell
-cannot support an IC-over-rho conclusion.
+
+Budget: this container only. No cloud spend, no isolab-eks submission. Per
+cell: `--budget 10800` and the 13.5 GB address-space cap, whichever binds.
+
+Success = a recorded `solving_degree_max` for `t = 6` and for `t = 7`, each
+either measured or censored with its reason, read against the pre-registered
+prediction. A censored cell is a result, not a failure to report.
+
+Standing: stage diagnostic of the solver axis only. No `S`, no pipeline
+price, no claim against matched negation-map Pollard rho, no `benchmarks/`
+row and no leaderboard change. Every figure `[pcc:unverified]`. Authorized
+scope: public/toy synthetic 20-bit curves only.
 
 ## Open questions
-Whether the two high/top sizes pass the rho-step gate and retain an IC/rho
-95% upper interval below one at all weights is unmeasured. The AWS-independent
-compute request is preserved; only durability/artifact storage is blocked.
+
+- Does `D_obs` reach 7 at `t = 6` and 8 at `t = 7`, as the fit predicts?
+- Does the sparse engine's memory stay modest at `t = 6, 7`? At `t = 4` it
+  peaked at 112 MB and at step 18 of `t = 6` it was at 385 MB, which is far
+  below the dense engine's multi-GB footprint.
+
+## Recorded blocker, carried forward from PR #8423
+
+`scripts/checkpoint.sh push|gate` cannot upload in this container: no
+`CHECKPOINT_UPLOAD_TOKEN`, no `/root/.config/checkpoint/upload-token`, and no
+`aws` executable (so the script's ambient-keys branch, which requires
+`command -v aws`, cannot be taken); the ambient `AWS_*` values are the agent
+proxy's placeholders and S3 is not a proxy-authenticated host. The same
+missing `aws` blocks `tools/artifacts/artifacts.py push`. This file is
+therefore committed to Git as the durable medium, and each run carries a
+recorded `CHECKPOINT_SKIP=<reason>`, which appends a bypass entry to
+`pcc/ledger.jsonl` so the skip is never invisible.
+
+<!-- checkpoint: complete -->

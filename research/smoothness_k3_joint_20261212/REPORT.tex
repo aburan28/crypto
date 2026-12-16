@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={How many height-16 triples does K3 fixture 4 need?}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/3f9c40204b541381fbb7777bbd0f3571a2fe7d01/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_joint_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\begin{document}
+\titleline{INTERVAL}{How many height-16 triples are necessary?}
+\textbf{At least 27, at most 34.} The lower endpoint follows from a finite certificate. The upper endpoint comes from the \old{records/witness}{existing signed dictionary}. The minimum remains open. \tagged
+
+\begin{center}
+\begin{tikzpicture}[x=.195in,y=.40in,font=\small\sffamily]
+\foreach \p in {15,20,25,30,35,37}{
+\draw[black!12] (\p,-.38)--(\p,3.35);
+\node[below,text=ink] at (\p,-.42) {\p};}
+\foreach \y/\a/\b/\caption in {3/15/37/Initial,2/25/34/Previous,1/26/34/Two packs,0/27/34/With split}{
+\node[anchor=east,text=ink] at (13.8,\y) {\caption};
+\draw[sea!65,line width=3pt] (\a,\y)--(\b,\y);
+\fill[sea] (\a,\y) circle (3pt);
+\fill[amber] (\b,\y) circle (3pt);
+\node[above,text=sea] at (\a,\y) {\a};
+\node[above,text=amber] at (\b,\y) {\b};}
+\node[text=ink] at (26,-1.22) {Paid classes up to sign};
+\end{tikzpicture}
+
+{\small \source{smoothness_k3_top_20261212/README.md}{Initial interval}
+\quad \old{README.md}{Previous interval}
+\quad \file{records/branches.tsv}{Two packs}
+\quad \file{records/cases.tsv}{Mixed-count split} \quad \tagged}
+\end{center}
+\head{One dictionary across all fibres}
+Keep the 272 original signed factors and all 5,504 genuine triples through height 14. No genuine pair classes are added. A paid class at height 16 supplies both signs. Words may repeat a letter but use at most two letters at the original minimum lift height. \tagged
+
+The \source{smoothness_k3_top_20261212/check.rs}{word enumeration} retains ties across 2,728 minimizing labels. There are 4,274 residual signed targets on 39 finite fibres, grouped into 2,137 negation orbits. None is fixed by negation. The \source{smoothness_k3_pairfree_20261212/README.md}{earlier reader} handles fixed points and infinity. The 49,350 nonimages are outside the domain. Parameters 748, 1299, 3645 and 7888 are singular. \tagged
+
+\head{Where the compulsory pair enters}
+Record each word's set of paid classes. A proper superset is redundant whenever an actual word realizes the smaller set. This leaves 386,926 singleton and 356,240 joint supports. Rows 277 and 934 both require one of the same 176 pairs. Every possible dictionary therefore enters at least one branch, and a dictionary may enter several. \tagged
+
+With \source{smoothness_k3_eight_min_20261212/README.md}{13 on fixture 8} and zero on fixtures 5 and 7, the sum for separate dictionaries is 40 to 47. Fixtures 1, 2, 3 and 6 remain unresolved. No general smoothness or speed conclusion follows. \tagged
+
+\newpage
+\titleline{PROOF}{How the checker rules out 26 classes}
+\head{An exact subproblem}
+Take the 12 rows whose available singleton classes have absolute ninth coordinates exactly one and two as a set. Let $B$ contain all 796 classes in any support on those rows, including partners in two-class words. The \file{subsets.rs}{subsystem checker} evaluates all 83,743,180 triples. None covers more than 11 rows. A fourth class must occur on every row missed by the triple. Applying that necessary test before checking all internal edges leaves 134,798 candidates. Of those, 38,416 cover all rows, using only 124 distinct classes in total. \tagged
+
+Write $D$ for a feasible dictionary. Split into $|D\cap B|=4$ and $|D\cap B|\ge5$. In the equality case every class in $B$ outside those 124 is forbidden. This already rules out 46 forced pairs. For six difficult branches in the inequality case the checker also splits on individual classes and requires both children. \tagged
+
+\head{Weighted counting in a leaf}
+For one target row, keep every singleton and one endpoint per joint support. Remove duplicates. Every feasible word meets that list. Several different lists for the same row can carry weight because each inequality is necessary and the load counts each occurrence.
+
+Let $P$ include the compulsory pair and every further required class. Let $W$ be the total list weight and $G$ the weight of lists meeting $P$, counted once each. Put $k=4$ or $5$ according to the case. Give the mixed count coefficient $c$, signed for equality and nonnegative otherwise. Add $c$ to each class load in $B$. If $M$ bounds the adjusted loads of every eligible class outside $P$, then \tagged
+\[
+ W-G+c(k-|P\cap B|)\ \le\ (|D|-|P|)\,M .
+\]
+The left side exceeds $(26-|P|)M$ in every checked leaf. For example, in the tightest leaf, pair 27, proof 80, the excess is
+$240{,}009{,}143-24\cdot10{,}000{,}004=9{,}047$. \tagged
+
+\head{Construction and verification costs}
+The \file{generate27.rs}{numerical search} proposes integer weights. The \file{disjunction.rs}{verifier} uses no solver. The \file{records/packing.tsv}{120 proofs} occupy 656,840 compressed bytes. Across 334 leaves the checker builds 55,434 lists, checks 15,737,541 supports and adds 15,690,893 loads. \tagged
+
+The \old{records/search.txt}{upper search} counted 16,416 moves and 3,275,950,233 candidate visits. The \old{upper.rs}{signed replay} inspects 765,428 words and checks the primitive polynomials and heights for both signs. Every chosen class has a \old{records/impact.tsv}{deletion witness}. This establishes irredundancy within that dictionary. \tagged
+
+\file{replay.sh}{Replay from traces}\quad
+\file{regenerate.sh}{Regenerate weights}\quad
+\file{records/verify.txt}{Verification log}\quad
+\file{README.md}{Methods}
+\end{document}

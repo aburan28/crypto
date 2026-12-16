@@ -157,6 +157,23 @@ the character blocks with shift-and-add `F_{2^d}` multiplication in the first th
 | 11 | 10 | 3 | 1.770 / 1.740 | 0.077 / 0.047 | **22.9× / 36.9×** |
 | 11 | 10 | 3 (log/antilog tables for `F_{2^10}`) | 2.428 / 2.172 | 0.060 / 0.054 | **40.5× / 40.6×** |
 
+**The last row's 40.5× / 40.6× is not a block-side result.** The control is the
+same full `F₂` rank on the same matrices in both degree-3 rows — log/antilog
+tables change only the block side — yet it slowed from 1.770 s to 2.428 s and
+from 1.740 s to 2.172 s between them. Decomposing the move from 22.9× / 36.9×:
+
+| repeat | candidate (block side) | control drift | product | ratio it explains |
+|---:|---:|---:|---:|---:|
+| 1 | 1.283× faster | 1.372× slower | 1.760× | 40.3× (table: 40.5×) |
+| 2 | **0.870× — slower** | 1.248× slower | 1.086× | 40.1× (table: 40.6×) |
+
+So in repeat 1 the control contributes 56% of the apparent improvement, and in
+repeat 2 the block side got *slower* and every bit of the gain is control
+drift. Until the control is re-measured in the same process as the row it is
+the reference for, the honest figure for the log/antilog variant is the
+22.9× / 36.9× of the row above it, and the unexplained 25–37% control drift is
+itself the first thing to investigate. [pcc:unverified]
+
 The ratio grows with `n` as the model predicts (blocks shrink like `n/ρ` per
 dimension) and this is before any of the obvious block-side speedups
 (log/antilog tables for `d ≤ 16`, carry-less multiplication for large `d`,

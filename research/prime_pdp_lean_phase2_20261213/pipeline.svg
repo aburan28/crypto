@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    Lean phase 2 closes the 2^48 density gap: 0.90 → 1.00
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-670 · cold lane: #8059 → #8082 → #8083 → this · group-addition units · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="540" height="210" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="300" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#922b21">THE GAP (PR #8083)</text>
+  <text x="46" y="133" font-size="11.5" fill="#333">2^48 (b=16380): both-lazy density 0.90 at the 50M budget</text>
+  <text x="46" y="153" font-size="11.5" fill="#333">the missed target needed the phase-2 rebuild: ~118M states,</text>
+  <text x="46" y="170" font-size="11.5" fill="#333">~30GB peak with witness Vecs</text>
+  <text x="46" y="190" font-size="11.5" fill="#333">system-level OOM killer took the first attempt under shared load</text>
+  <text x="46" y="207" font-size="11.5" fill="#333">(cgroup peak 30.5GB &lt; 44GB cap, oom events 0)</text>
+  <text x="46" y="230" font-size="11.5" fill="#333">the 60M phase-2 cap skipped the rebuild: deviation reported,</text>
+  <text x="46" y="247" font-size="11.5" fill="#333">density left at 0.90</text>
+  <text x="46" y="270" font-size="11" fill="#666">per-rung fresh processes already stopped cross-rung retention</text>
+
+  <rect x="610" y="85" width="540" height="210" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="880" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3D">THE FIX (this study)</text>
+  <text x="626" y="133" font-size="11.5" fill="#333">lean phase 2: index tuples (usize, usize) instead of witness Vecs</text>
+  <text x="626" y="153" font-size="11.5" fill="#333">~half the footprint, no per-state heap allocation during rebuild;</text>
+  <text x="626" y="170" font-size="11.5" fill="#333">witnesses reconstructed from indices on a hit</text>
+  <text x="626" y="190" font-size="11.5" fill="#333">per-target fresh processes: LADDER_TARGET appends JSONL,</text>
+  <text x="626" y="207" font-size="11.5" fill="#333">LADDER_MERGE assembles the rung JSON</text>
+  <text x="626" y="230" font-size="12.5" font-weight="bold" fill="#196f3d">2^48 density 1.00 -- all 10 targets, every witness re-checked</text>
+  <text x="626" y="253" font-size="11.5" fill="#333">the phase-2 target: 429M adds, ~13GB peak, safe in its own process</text>
+  <text x="626" y="273" font-size="11" fill="#666">stability: targets 0/1/2/9 bit-identical to the phase-1-only run</text>
+
+  <rect x="180" y="330" width="820" height="130" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="590" y="354" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">DECISION + NEXT</text>
+  <text x="196" y="378" font-size="11.5" fill="#333">density gap closed at 1.00 with verified witnesses and a stable phase-1 path;</text>
+  <text x="196" y="395" font-size="11.5" fill="#333">class: engineering -- a memory-footprint change plus process structure, no new mechanism</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">next frontier: 2^52 -- the lean phase-2 footprint grows ~16x per rung (~13GB at 2^48);</text>
+  <text x="196" y="432" font-size="11.5" fill="#333">2^52 needs a leaner rebuild or a box-free approach; the per-target structure scales as-is</text>
+  <text x="196" y="452" font-size="11.5" fill="#333">20/20 tests; deterministic at fixed budget and cap</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result-lean.json + rung1-targets.jsonl · REPORT.md · verification: density 1.00, stability, 20/20
+  </text>
+</svg>

@@ -1,0 +1,46 @@
+\page{10}
+\head{10. A visible disagreement forces failure}
+Fix $x$ and the $m$ choices of §9. Give each paired word the
+same independent future as $x$. Put $n=\lfloor p(T+C\delta)\rfloor$.
+On success there are at most $n$ receipts by price. For mark
+$e$ let $H_e$ say that the next $n$ first-color draws on the
+extended tape miss $e$. Write
+\[
+       u=\Pp(H_e)=(1-1/p)^n,\qquad \mu=m\,u=\Theta(p\eta)\to\infty .
+\]
+The number $D_0$ of these
+missed marks has $\E D_0^2\le \mu^2+\mu$ by §3.
+
+\head{Retain a specific mark under conditioning}
+Given $H_e$, the next $H-p$ first draws are independent
+uniform over all other products. These draws fit within $n$
+since $H/p\le A/2+D+1/p=o(L)$. Keep just these draws, the
+hit of $e$ already paid in $x$, and the first $H,Q$ draws
+of colors two and three. These independent extensions have
+exactly the second law in §6a. By §7 the mark is visible
+on this subgraph with conditional probability at least $.998$.
+Let $Y$ count missed marks so exposed. Conditional throughout
+on $x$, sums and coins, Cauchy--Schwarz gives
+\[
+ \Pp(Y>0)\ge\frac{(\E Y)^2}{\E D_0^2}
+          \ge\frac{(.998\mu)^2}{\mu^2+\mu}\ge 1/2
+\]
+eventually. No independence between exposures is required.
+
+\head{Coupling before any success test}
+If $x$ succeeds on such a future, it has bought all required
+prefixes. It must admit the path exposing some missed $e$.
+Starting instead at $y_e$ gives identical decisions, terminal
+record and verifier function. It reaches submission too.
+But $e$ was absent there, remains absent by $H_e$ and cannot
+come from another color. Exactness on the same simple path
+is impossible. Thus $Y>0$ implies failure for $x$.
+
+After averaging, the mass of §9's remaining words on good
+geometry is at most $2\eta$. Add nonreaching histories, atypical
+prefixes and small common cells:
+\[
+ \Pp(M>b)\ge\Pp(\mathcal G)-3\eta-o(1).
+\]
+This linear floor also covers all $w>p/2$. The eventual peak
+never entered the definition of a cell.

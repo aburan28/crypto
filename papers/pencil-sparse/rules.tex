@@ -1,0 +1,50 @@
+\page{02}
+\head{2. Exactly one path check}
+Fix distinct $s,t\in\F$. Pay $h$ per independent uniform installation
+$b$ without preview, selection or return. Pay $g$ per sequential
+$X^2-bX+u$ with fresh independent uniform $u$. Only distinct roots
+$i,j$ give a row $e_i-e_j$ in representative order. Possible pairs
+form the matching $i\mapsto b-i$ without the fixed point. Each of
+its $(p-1)/2$ usable products $ij$ has probability $1/p$ per draw.
+
+Allow arbitrary prefix decisions, private coins and early exits.
+Call the first three installations colors in purchase order.
+For public integer $1\le r\le\sqrt L$ and $D=1000$ put
+\[
+ H=\lceil p(\log r+D)\rceil,\qquad Q=\lceil Dp/r\rceil .
+\]
+On success require at least $H,H,Q$ draws respectively.
+There is no upper limit per color beyond the full deadline.
+An isolated trusted
+recorder sees each installation and receipt once. It cannot reread
+inputs or communicate with the sampler. Terminal abort counts as
+failure and permits erasure. Otherwise freeze the archive before
+the single irrevocable submission. No prefix audits or feedback.
+The recorder never sees the list. Invalid submissions fail.
+
+\head{One scan, universal correctness}
+The independent verifier must judge \emph{any one} proposed simple
+path from $s$ to $t$ with at most $P_*$ edges on that frozen
+record, using just the record, proposal, public data and its own
+coins. Use the cap of §§20 and 33, fixing the least positive
+integer $J_0$ satisfying §20. No repeated labels, cancellations
+or other probes. Accept exactly when all path edges occurred.
+Sign each row by traversal direction so the combination telescopes
+to $e_s-e_t$. Charge a single sequential scan after commitment,
+including storage of the entire proposed list.
+
+Test bare acceptance and acceptance with witnesses. On acceptance
+supply each edge's installation and any occupied local block
+of integer width $1\le w\le p$ fixed beforehand. Draw $i$ from
+zero is in block $\lfloor i/w\rfloor$. Alternatives are a
+correctness requirement, never extra passes or actual queries.
+
+\head{Complete price}
+Count peak bits $M$ including sampler, recorder, timing, channels,
+private states, archive, layouts, temporary copies, entire list,
+verifier and output. Allow arbitrary encodings. Charge all operations
+including erasure and failures by §33. Let $I,N,W$ denote purchases,
+draws and unconditional mean work. Let $Z$ count submitted terms
+including failures, zero before submission. Let $S$ count nonzero
+net support on success, zero otherwise. A component indicator
+excludes disconnected pairs even using just this support, and $S\le Z$.

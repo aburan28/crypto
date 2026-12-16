@@ -1,0 +1,64 @@
+\page{03}
+\head{3. The deadline forced by two labels}
+For a lower bound it suffices to examine caps
+$C_{\rm cap}\le3h+gp(T+1)$. Eventually they preclude a fourth purchase
+and allow $O(pq)=o(p\log p)$ draws. Prepare independent streams
+for the three purchases and fix private coins.
+
+\head{Success before a third purchase is rare}
+For first coefficients $a\ne b$, the change
+$x\mapsto(x-a/2)/(b-a)$ gives sums zero and one.
+The complete two-color graph is a single path in the order
+$0,1,-1,2,-2,\ldots,(p-1)/2,-(p-1)/2$. The affine change
+is uniform among affine bijections, so $s,t$ have uniform
+distinct positions. Except with probability $O(p^{-1/4})$
+including coincident coefficients, the segment needs at least
+$p^{2/3}$ coupons from each color. Extend each stream to the
+entire draw allowance $M_0=\lfloor C_{\rm cap}/g\rfloor$. The missing count
+on either list has mean at least
+$p^{2/3}(1-1/p)^{M_0}=p^{2/3-o(1)}$, variance at most its mean by
+$1-2/p\le(1-1/p)^2$. Chebyshev bounds the chance of completion.
+Thus for any policy, success with fewer than three purchases has
+probability $O(p^{-1/4})$. This also rules out $C_{\rm cap}<3h$.
+
+\head{A tree of possible receipts}
+Put $n=\lfloor(C_{\rm cap}-3h)/g\rfloor$. Exclude for this estimate the
+$O(1/p)$ chance any of the first three coefficients equals
+$2s,2t$ or $s+t$. Fix the remaining coefficient tape. Whatever
+the policy does, at each draw exactly one constant touches $s$ and
+a different one touches $t$. Name these two branches at that node
+and list the other $p-2$. Extend stopped paths to depth $n$ with
+dummy outcomes of the same form. Touching both is necessary for
+success by depth $n$. At least
+\[
+ 2(p-1)^n-(p-2)^n
+\]
+leaves still have an untouched label, by counting words avoiding
+each named branch and subtracting their intersection. Branch names
+can depend on the entire past. The earlier \href{https://github.com/isogeny-labs/crypto/pull/7938}{Lean theorem}
+\texttt{Deadline.both} proves this lower bound by induction on
+the tree, even if additional leaves fail.
+
+Only a success with fewer purchases can escape after $n$ draws.
+Consequently failure has probability at least
+\[
+ 2(1-1/p)^n-(1-2/p)^n-O(p^{-1/4}).
+\]
+The error is $o(\eta\delta)$ since $q=o(\log p)$. Feasibility forces
+$n/p\to\infty$ by the one-label bound. Since $n=O(pL)$, the
+one-label bound gives $e^{-n/p}=O(\eta)$.
+The overlap is then $O(\eta^2)=o(\eta\delta)$.
+Expanding the power with relative error $O(L/p)$ gives
+$n/p\ge T-o(\delta)$. For $\tau=n/p=T+O(\delta)$ the
+untouched union thus has probability
+\[
+ 2e^{-\tau}+o(\eta\delta/L)
+ = \eta\big(1-(\tau-T)\big)+o(\eta\delta/L).
+\]
+Here and below the exceptional $O(p^{-1/4})$ is also
+$o(\eta\delta/L)$. The purchase savings obey
+\[
+ \Pp(I<3)\le\eta+O(p^{-1/4}),\qquad
+ W-3h\ge g\E N-o(gp).\tag{1}
+\]
+Indeed $q\eta=o(1)$ even counting voluntary failures.

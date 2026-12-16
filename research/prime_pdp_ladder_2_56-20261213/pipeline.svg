@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="520" viewBox="0 0 1180 520" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="520" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    The ladder ends at 2^56: the machine's safe-memory operating point
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-673 / PR #8090 · cold lane: #8059 → #8082 → #8083 → #8087 → #8088 → #8089 → this · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">2^56 (p=72057594037928017, b=65536, 10 targets, per-target fresh processes)</text>
+  <text x="60" y="135" font-size="12" fill="#333" font-family="monospace">200M budget: density 0.10 (1/10 found), every witness re-checked -- the safe operating point</text>
+  <text x="60" y="157" font-size="11.5" fill="#666">the 2^56 step requirements scale ~4x the 2^52 ones (336M-956M vs 84M-239M steps)</text>
+  <text x="60" y="177" font-size="11.5" fill="#666">500M budget: blocked by shared-machine memory -- machine at 74GB used / 16GB available</text>
+  <text x="60" y="197" font-size="11.5" fill="#666">  growth history (~136B/entry, ~29GB peak): 9/10 killed; pre-reserved one-table (~15GB): 10/10 killed</text>
+  <text x="60" y="217" font-size="11.5" fill="#666">  cgroup cap (44GB, peak 32.7GB) never binding -- the shared machine's pressure was</text>
+  <text x="60" y="237" font-size="11.5" fill="#666">named gaps: table arms (~1.9G-state left space) · phase-2 rebuild (~1.9G states) · 500M budget (load-conditional)</text>
+  <text x="60" y="257" font-size="11.5" fill="#666">pre-reserve fix verified: growth rehash doubled to ~29GB; one table stays ~15GB (tests 20/20, suite 0.23s)</text>
+  <text x="60" y="277" font-size="11.5" fill="#666">the 500M block is load-conditional, not infeasible in principle -- characterized, not hidden</text>
+  <text x="60" y="297" font-size="11.5" fill="#666">deterministic at fixed budget; wall times are practicality notes, not the metric</text>
+
+  <rect x="180" y="350" width="820" height="110" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3D">DECISION + NEXT</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">the mechanism ladder ends at 2^56 for this machine: density 0.10 at 200M, 500M characterized as blocked;</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">class: engineering -- frontier measurement plus two memory-structure characterizations; no new mechanism</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">next substantive gap: the rank closure at 2^32 (order counting feasible, e2e descent + rho comparison)</text>
+
+  <text x="590" y="490" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result-lean.json · REPORT.md · memory diagnosis in docs/session-logs/2026-12-13.md
+  </text>
+</svg>

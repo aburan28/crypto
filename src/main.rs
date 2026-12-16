@@ -16,6 +16,7 @@
 //!   pqc-fast <module> --op ...         — the speed-oriented implementations
 //!   mlwe    <attack>  ...              — ML-KEM / ML-DSA cryptanalysis
 //!   volcano <profile|level1|koblitz-step> — isogeny-volcano descent tools
+//!   summation-gb --p P --target-x T --domain X,... — split S4 reduced lex basis
 
 mod cli_aes;
 mod cli_aes_observed;
@@ -23,6 +24,7 @@ mod cli_hash_observed;
 mod cli_mlwe;
 mod cli_pqc;
 mod cli_pqc_fast;
+mod cli_summation_gb;
 mod cli_volcano;
 
 use clap::{Parser, Subcommand};
@@ -253,6 +255,14 @@ enum Cmd {
     Volcano {
         #[command(subcommand)]
         op: cli_volcano::VolcanoOp,
+    },
+    /// Compute the reduced lex S4 basis on a shared domain (up to 4096 roots).
+    SummationGb {
+        #[command(flatten)]
+        args: cli_summation_gb::SummationGbArgs,
+        /// Include the full basis and field-operation counts in JSON.
+        #[arg(long)]
+        json: bool,
     },
     /// Large files (factor bases, relation tables): push to, pull from, and index
     /// the object store. See docs/store/README.md.
@@ -993,6 +1003,14 @@ fn main() {
         Cmd::PqcFast { op } => cli_pqc_fast::run(op),
         Cmd::Mlwe { op } => cli_mlwe::run(op),
         Cmd::Volcano { op } => cli_volcano::run(op),
+        Cmd::SummationGb { args, json } => match cli_summation_gb::run(&args) {
+            Ok(report) if json => println!("{report}"),
+            Ok(report) => cli_summation_gb::display(&report),
+            Err(error) => {
+                eprintln!("summation-gb: {error}");
+                std::process::exit(1);
+            }
+        },
         Cmd::Store(args) => {
             if let Err(e) = crypto_lib::store::cli::run(&args) {
                 eprintln!("store: {e}");

@@ -1,0 +1,16 @@
+digraph checks {
+  graph [rankdir=LR, nodesep=0.28, ranksep=0.29, pad=0.09, bgcolor="white"];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", margin="0.14,0.11", color="#386287", fillcolor="#e6f1fc"];
+  edge [color="#55738d", arrowsize=0.7];
+  fixed [label="Keep K anchors\nDraw one fresh point"];
+  scan [label="Stop at first match\nMisses scan all K"];
+  fixedcost [label="At most half an extra\ntest per retained row", fillcolor="#fff0df",color="#a75d29"];
+  leaves [label="Keep one point per row\nDraw a fresh anchor"];
+  active [label="Test unfinished rows\nRetire every match"];
+  streamcost [label="Same per-row test law\nas direct sampling", fillcolor="#e5f4ed",color="#3c7658"];
+  fixed -> scan -> fixedcost;
+  leaves -> active -> streamcost;
+  {rank=same; fixed; leaves}
+  {rank=same; scan; active}
+  {rank=same; fixedcost; streamcost}
+}

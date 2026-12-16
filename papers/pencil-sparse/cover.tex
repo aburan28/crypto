@@ -1,0 +1,50 @@
+\page{07}
+\head{7. Many visible rows from one patch}
+Fix $\mathcal G$ and a mark in §4a at coarse origin $(i,j)$.
+The first rectangle runs from $0$ to $(i,j)$, and the second
+from $(i+1,j)$ to $(I,J')$. The first dimensions lie in
+$[4k,5k]$, the others in $[3k-1,5k]$. Thus both aspect bounds
+hold once $k\ge2$. By §6a the total crossing failure probability
+is less than $.0002$. The forced east step and final remainder
+need fewer than $4r$ dense coupons, so their total failure
+probability is at most $4e^{1-D}$. No independence is needed.
+
+\begin{center}
+\begin{tikzpicture}[scale=.51]
+\fill[sea!10] (0,0) rectangle (4,4);
+\fill[rust!10] (5,4) rectangle (9,8);
+\draw[gray!50] (0,0) grid (4,4);
+\draw[gray!50] (5,4) grid (9,8);
+\draw[very thick,sea,->] (0,0)--(1,0)--(1,2)--(3,2)--(3,4)--(4,4);
+\draw[line width=2pt,ink] (4,4)--(5,4);
+\draw[very thick,rust,->] (5,4)--(6,4)--(6,7)--(8,7)--(8,8)--(9,8);
+\draw[ink,dashed,->] (9,8)--(9.8,8);
+\node[anchor=west] at (10,8) {remainder};
+\node[below right] at (4,4) {forced east step};
+\end{tikzpicture}
+
+\small The coarse grid before physical expansion.
+\end{center}
+
+On success concatenate the crossings, forced step and remainder
+in travel order. Physical moves strictly increase the sum of
+physical coordinates. All black labels are distinct, as are
+the intervening whites. Section 4 excludes equality between sides.
+The route from $s$ to $t$ uses the specified site and has length
+\[
+ 2(x+y)\le 2((18k+1)r+9k)\le\sqrt{pr}\le P_*
+\]
+eventually, since $\sqrt r\le L^{1/4}=o(q^{2\beta/3})$ by §20.
+Thus each mark is visible with probability at least $.998$
+under either law in §6a, using that mark for the second law.
+
+\head{Simultaneous count and adaptive transfer}
+Let $V_0$ count marked rows visible within $\sqrt{pr}$ terms
+on the fixed ordinary prefixes. Then
+$\E[J-V_0\mid a,b,c]\le .002J$ on good triples. Markov gives
+$V_0\ge J/2$ with conditional probability at least $.996$.
+Since $J\ge p/10^4$ and $\Pp(\mathcal G)$ is bounded below,
+this proves §1. Presample extensions even on failures.
+Visibility can only grow with more receipts. Intersect with
+success by subtracting at most $\eta$, without assigning a fresh
+sampling law at a selected stopping time.
