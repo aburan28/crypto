@@ -1,6 +1,6 @@
 # When one surface has theta counts 1 and q+1
 
-16 December 2026 · T-894 · [Explicit divisor over 17](witness.md) · [Arithmetic](check.rs) · [Transcript](counts.txt) · [Proof map and replay](#proof-map-and-replay)
+16 December 2026 · T-894 · [Explicit divisor over 17](witness.md) · [Arithmetic](check.rs) · [Transcript](counts.txt) · [Proof map and replay](#proof-map-and-replay) · [One-page report](report.pdf)
 
 **Every odd prime power $q\ge17$ of characteristic other than three works.** Let $k=\mathbb F_q$ and $K=\mathbb F_{q^2}$. There is an ordinary elliptic curve $E/K$ of trace $t=3-2q$ for which the single underlying $k$-simple abelian surface $A=\operatorname{Res}_{K/k}E$ carries the following two principal polarizations over $k$.
 
@@ -34,7 +34,7 @@ When $b\ne0$ the second term alone exceeds 12. When $b=0$ the norm is a square. 
 
 ## A polarization directly on the Weil restriction
 
-For now let $E$ be **any** member of the trace class. Over $K$ write $A_K=E\times E^\sigma$, with $\sigma$ the nontrivial automorphism of $K/k$. The product principal polarization $\lambda_0$ descends, with theta the union of axes. The points of $A(k)$ are $(P,P^\sigma)$ with $P\in E(K)$, giving only the origin on the axes. Their total number is $q^2+1-t=q^2+2q-2$. Over $K$ the axes meet in just the origin, giving the first row of the table.
+For now let $E$ be **any** member of the trace class. Over $K$ write $A_K=E\times E^\sigma$, with $\sigma$ the nontrivial automorphism of $K/k$. The product principal polarization $\lambda_0$ descends, with theta the union of axes. The points of $A(k)$ are $(P,P^\sigma)$ with $P\in E(K)$, giving only the origin on the axes. The surface point count is $q^2+1-t=q^2+2q-2$. Over $K$ the axes meet in just the origin, giving the first row of the table.
 
 The surface is ordinary by the product description. Its $k$-Frobenius $\pi$ exchanges the axes and its square acts by the Frobenius maps of the two elliptic factors. Thus $P_\pi(T)=T^4-tT^2+q^2$. This polynomial has no real root. A factorization into monic integral quadratics must have opposite linear coefficients. If they vanish, the discriminant in $T^2$ must be nonnegative, contrary to $\Delta<0$. Otherwise the constant terms coincide and equal $\pm q$. The square of a linear coefficient must then equal $t+2q=3$ or $t-2q=3-4q<0$. Both are impossible. This gives irreducibility, hence simplicity over $k$.
 
@@ -61,7 +61,7 @@ $$
 2=\deg(2a+s^\dagger b)+\deg b=\deg a+\deg(sa+2b).
 $$
 
-A zero component gives even restriction degree. Either component of degree two is also impossible. For instance $\deg a=2$ would give $sa=-2b$ and hence $6=4\deg b$. Both maps must therefore be isomorphisms. In particular $E\simeq E^\sigma$ geometrically and composing $s$ with an inverse isomorphism would give an endomorphism of degree three. The choice $\mathbb Z[F]$ excludes this. For a second check, the triangular isogeny $g=\left(\begin{smallmatrix}1&-s^\dagger\\0&2\end{smallmatrix}\right)$ satisfies $g^\dagger H g=2$ and has kernel the graph of $s$ on $E[2]$. Since no geometric isomorphism $E\to E^\sigma$ exists for this order, the same conclusion follows from [Howe, Leprévost and Poonen, Proposition 3](https://math.mit.edu/~poonen/papers/large.pdf#page=7) applied to the graph of $s$ on two-torsion, as in the [explicit quotient over 17](witness.md#a-curve-upstairs-and-its-quotient).
+For a zero component the other contributes twice its degree. Otherwise both degrees are positive and at most two. Either component of degree two is also impossible. For instance $\deg a=2$ would give $sa=-2b$ and hence $6=4\deg b$. Both maps must therefore be isomorphisms. In particular $E\simeq E^\sigma$ geometrically and composing $s$ with an inverse isomorphism would give an endomorphism of degree three. The choice $\mathbb Z[F]$ excludes this. For a second check, the triangular isogeny $g=\left(\begin{smallmatrix}1&-s^\dagger\\0&2\end{smallmatrix}\right)$ satisfies $g^\dagger H g=2$ and has kernel the graph of $s$ on $E[2]$. Since no geometric isomorphism $E\to E^\sigma$ exists for this order, the same conclusion follows from [Howe, Leprévost and Poonen, Proposition 3](https://math.mit.edu/~poonen/papers/large.pdf#page=7) applied to the graph of $s$ on two-torsion, as in the [explicit quotient over 17](witness.md#a-curve-upstairs-and-its-quotient).
 
 By [Weil's classification, Howe–Nart–Ritzenthaler, Theorem 1.3](https://www.numdam.org/item/10.5802/aif.2430.pdf#page=3), a geometrically indecomposable principally polarized surface over $k$ is a polarized genus-two Jacobian **over $k$**. Thus $(A,\lambda_1)$ is the Jacobian of a smooth curve $C/k$. Its point counts are $q+1$ and $q^2+1-2t$ by the traces of $\pi$ and $\pi^2$ and [Milne, Jacobian Varieties, Theorem 11.1](https://www.jmilne.org/math/xnotes/JVs.pdf#page=35). Subtracting any of the $q+1$ rational points in the [Abel embedding](https://www.jmilne.org/math/xnotes/JVs.pdf#page=7) gives a smooth theta through the origin defined over $k$. The underlying surface has remained $A$ throughout.
 
@@ -75,7 +75,7 @@ The order of discriminant $-3$ is precisely the maximal Eisenstein order, equiva
 
 ### At j = 0 every principal polarization splits geometrically
 
-Suppose $j(E)=0$. Choose a geometric isomorphism $\phi:E\to E^\sigma$ and put $\alpha=\phi^{-1}s$. In the Eisenstein order there is a unit $u$ with $\operatorname{Tr}(\bar u\alpha)=-3$. Indeed the six norm-three elements are the six unit multiples of $(-3+\sqrt{-3})/2$. One checks this by solving $a^2+3b^2=12$ for the element $(a+b\sqrt{-3})/2$. On the graph $v=(1,\phi u)$ the degree of the restriction of $\lambda_1$ is
+Suppose $j(E)=0$. Choose a geometric isomorphism $\phi:E\to E^\sigma$ and put $\alpha=\phi^{-1}s$. In the Eisenstein order there is a unit $u$ with $\operatorname{Tr}(\bar u\alpha)=-3$. Indeed the six norm-three elements are the six unit multiples of $(-3+\sqrt{-3})/2$. One checks this by solving $a^2+3b^2=12$ for the element $(a+b\sqrt{-3})/2$. On the graph $v=(1,\phi u)$ the two diagonal entries each contribute two. Since $\phi^\dagger=\phi^{-1}$, the two remaining terms are conjugate. Thus the line bundle inducing $\lambda_1$ restricts with degree
 $4+\bar u\alpha+\bar\alpha u=1$.
 This gives a product decomposition geometrically. The adjoint of $v$ for $\lambda_1$ is a retraction since its composite with $v$ is one. Writing $w$ for this retraction, the inverse to addition from $E\times\ker w$ is $z\mapsto(wz,z-vwz)$. Hence the kernel is connected and the two factors are orthogonal. Their principal polarizations give the original one.
 
@@ -92,7 +92,7 @@ At $q=31$ one has $4q-3=11^2$. Take $K=\mathbb F_{31}[i]/(i^2+1)$. A norm charac
 | $0$ | $1+5i$ | $0$ | 1021 | $-3$ | impossible |
 | $1$ | $5+14i$ | $20+17i$ | 1021 | $-363$ | 32 rational points |
 
-The discriminants follow because 11 is prime and the only possible conductors divide 11. The two rows yield different surfaces by the classification above. In the second row both polarizations live on the same surface. Curve enumeration checks the input to the theorem, while the polarization and descent conclusions use the proof above.
+The discriminants follow because 11 is prime and the only possible conductors divide 11. The two rows yield different surfaces by the classification above. In the second row both polarizations live on the same surface. The two character sums check the input to the theorem, while the polarization and descent conclusions use the proof above.
 
 ## A 256-bit prime in the square case
 
@@ -102,7 +102,7 @@ Set $h=2^{31}3^{61}$ and $q=h^2+h+1$. Then $4q-3=(2h+1)^2$. The exact decimal pr
 74585225475768505275289058013357671337943615604052222282057042084890966753281
 ~~~
 
-Here is the whole primality argument. Put $B=5h$. The [checker](check.rs) checks $2^{255}\le q<2^{256}$, $B\mid q-1$, $B^2>q$ and
+Here is the whole primality argument. Put $B=5h$. The [integer replay](check.rs) checks $2^{255}\le q<2^{256}$, $B\mid q-1$, $B^2>q$ and
 
 $$
 13^{q-1}\equiv1\pmod q,\qquad
@@ -154,4 +154,10 @@ On 16 December 2026 the lab ecdb query found genus-two orders 285, 324 and 324 a
 SELECT genus, q, group_order FROM v_curve_summary
 WHERE (genus=2 AND q IN (17,31)) OR (genus=1 AND q IN (289,961))
 ORDER BY q, group_order;
+~~~
+
+[Editable diagram](counts.svg) · [Typst source](report.typ). From this directory with uv installed, rebuild the illustrated PDF with
+
+~~~sh
+uv run --no-project --with typst==0.15.2 python -c "import typst; typst.compile('report.typ', output='report.pdf', timestamp=1797408000)"
 ~~~

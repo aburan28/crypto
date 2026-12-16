@@ -80,7 +80,7 @@ by the chord law. With the displayed coefficients of $M$ as its matrix, reductio
 $$
 M T_u(r)=(12+2u+6ur+4r^2)\, T_{-u}(r')M .
 $$
-The same identity at the two conjugate roots follows by raising to powers of 289. This gives a small certificate for the choice of $M$. One can find the matrix by solving the intertwining equation for its four entries after fixing the scalar by the determinants. The checker checks the identity directly in the cubic field.
+The same identity at the two conjugate roots follows by raising to powers of 289. This gives a small certificate for the choice of $M$. One can find the matrix by solving the intertwining equation for its four entries by trying both square roots of the determinant ratio. The Rust replay checks the identity in the cubic field.
 
 The two branch sets are disjoint. In fact $M(\infty)$ is finite and $K$-rational, hence outside the second branch set. All four first branch points are translates of infinity by two-torsion, and the corresponding translations preserve the second branch set. The checker also substitutes all four values. It follows that $Z$ is smooth and geometrically connected. The two geometric quadratic function fields have distinct ramification and hence are linearly disjoint. The degree-four map to the line has eight branch values, each with two simple ramification points. Riemann–Hurwitz gives genus five.
 
