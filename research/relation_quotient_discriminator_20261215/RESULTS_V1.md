@@ -1,0 +1,19 @@
+# Retained quotient factorization: arithmetic lead
+
+All 288 complete coupled-crate constructors produced exactly the frozen historical proof bytes. The retained factorization meets the preregistered arithmetic criterion against dense zero skipping in all 72 configurations. This is an arithmetic lead; runtime improvement, lower solving degree and the original 15× goal remain unestablished. [pcc:unverified]
+
+The fixed six systems use primes 2147483647 and 9007199254740881, n=3/4/6, seed7 LAST-star. Four arms cover unchanged dense A/A, dense zero skipping and retained factorization, across packed/flat backends, sparse/DAG proof forms and kernel modes 103/231/487. No seed, mathematical input, old output, failure, resource cap or original gate changed.
+
+In the p31, n6, packed-DAG231 cell, complete-constructor modular products are 19750 (original), 19465 (zero skipping), and 18419 (retained factorization). Nontrivial inversions are 70, 70 and 53. Coefficient updates remain 11908. All 72 configurations and every query vector, column snapshot and dependence result are retained, including both controls. Counts include projection, coordinate construction, change-order, local verification, input/pair witnesses and wire export. These counters are neither a timing model nor a complete instruction/allocation ledger.
+
+The original run performs 864 separate Tree/Heap/Lazy replays and 2592 semantic refusals. A separate Rust process rereads all 288 records and performs another 864 replays and 2592 refusals. Four targeted unit tests pass; 97 unrelated tests were filtered. One separately executed timing/profile entry refuses before creating output. All executed source/reference guards and sampled original resource limits pass. Direct local execution is unsigned; no independent-host or mechanical-tier attestation is claimed.
+
+`ANALYSIS_V1.json` is the full Rust-produced table. `run-v1.rs` and `crates/certified-relations/src/quotient_discriminator.rs` are executed sources; `PLAN_V1.json`, `SOURCE_V1.sha256` and the initial `README.md` remain unchanged preregistration records. The reader's console says “72 records”; it actually loops over 72 configurations with four records each. The JSON and retained dataset record the correct 288 calls.
+
+The candidate retains normalized residual vectors and transforms into the original independent columns. It changes neither the power-basis quotient representation nor the canonical monomial order. A separate dense zero-skipping control isolates the effect of retaining factors. This is established incremental linear algebra, with no novelty claim. Prior review is pinned at e5a98f9efe4443cecc725c380586924c0f13c610; the research KB had no available tool.
+
+The entire coupled producer and checker crates were compiled offline under CPU0, jobs1 and the original caps. This is an unoptimized diagnostic context, not a Root application-call qualification. The production source 496897f946 and strongest qualified control f7d4e5ae90 remain immutable. No combined main source, historical profile, global suite or original full-call timing gate is promoted.
+
+The next discriminator should trace field work by complete construction/proof/export/replay phase before choosing further changes. Alternative quotient bases and generated family solvers remain untested. Root native checks, the strongest full-call controls, canonical timing protocol, closed degree space, augmented P/Q and scalar gates remain open. There are zero comparison clocks and no speedup or degree claim. [pcc:unverified]
+
+All preflight failures remain recorded: missing sparse materialization, absent research parent, ignored lock detected before compilation, and read-only commands outside their intended path. No compiler, unit, constructor, proof, A/A or sampled resource failure occurred in this scoped experiment.

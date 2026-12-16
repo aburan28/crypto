@@ -1,0 +1,45 @@
+\page{17}
+\head{17. Two affine destinations}
+Prepare all sums $a,b,c$ even on histories that stop early.
+Assume $u=b-a\ne0$, losing probability $1/p$. Use $d,f$ locally in §§17--20. Put
+\[
+ \lambda=(c-a)/u,\qquad d=(t-s)/u,\qquad f=(a-t-s)/u.
+\]
+Here $d$ is uniform nonzero and $\lambda,f$ are independent
+uniform field elements, independent of $d$. Indeed $u,a,c-a$
+are independent uniform before excluding zero.
+
+Starting from $s$, a walk in the full matchings alternates
+between labels
+\[
+ s+u(i+j\lambda)\qquad\text{and}\qquad
+ a-s-u(i+j\lambda).
+\]
+The pair starts at $(0,0)$. Going from the first type to the
+second subtracts $0,(1,0)$ or $(0,1)$ for sums $a,b,c$.
+Returning adds the corresponding vector. Thus after at most $r$
+steps we have $|i|+|j|\le r$, and reaching $t$ requires
+$i+j\lambda=d$ or $f$. We even permit a step at a fixed point.
+Such a stay can be dropped upon projection to the labels.
+
+\head{A short reference route with an inverse-square tail}
+Among $i+j\lambda=d$ with $i,j\ge0$ minimize $\max(i,j)$,
+using fixed tie-breaking. Let $G=2(i+j)$ for this choice.
+Every representation $i+j\lambda=d$ with $0\le i,j\le m$
+forces both chosen indices to be at most $m$, so $G\le4m$ by going out with $a$ and back with $b$ or $c$.
+For $4\le r\le p$ take $m=\lfloor r/4\rfloor$.
+Temporarily allow uniform $d$ including zero. Count solutions
+in this square. Each pair succeeds with probability $1/p$.
+For two distinct pairs, different $j$ values determine exactly
+one $(\lambda,d)$, and equal $j$ values make joint success
+impossible. The count therefore has
+\[
+ \text{mean }(m+1)^2/p,\qquad
+ \text{variance at most the mean}.
+\]
+Chebyshev and conditioning back on $d\ne0$ give
+$\Pp(G>r\mid u\ne0)\le32p/r^2$.
+Use the chosen pair to form a reference walk $\Gamma$ with
+$i$ moves along the first axis followed by $j$ along the second.
+Each move takes two steps. It has length $G$, allowing repeated
+edges, and depends only on the sums. On $u=0$ take $G=\infty$.

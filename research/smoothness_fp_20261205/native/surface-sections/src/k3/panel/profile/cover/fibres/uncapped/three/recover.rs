@@ -8,7 +8,7 @@ struct Need {
     n: Option<usize>,
     v: Label,
 }
-fn label(s: &str) -> Label {
+pub(super) fn label(s: &str) -> Label {
     s.split(',')
         .map(|x| x.parse().unwrap())
         .collect::<Vec<i32>>()

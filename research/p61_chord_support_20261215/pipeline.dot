@@ -1,0 +1,19 @@
+digraph support {
+  graph [rankdir=TB, nodesep=0.26, ranksep=0.3, pad=0.1, bgcolor="white"];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, margin="0.16,0.095", style="rounded,filled", color="#3b628c", fillcolor="#e9f3fc"];
+  edge [color="#687e8d", arrowsize=0.76];
+  goal [label="Nonzero target, no fixed prefix\nSymmetric base of at least four leaves"];
+  split [label="Two distinct partial sums\ncomplete the same split"];
+  count [label="Two distinct ordered words\nwith the target sum"];
+  mixed [label="At least one mixed word\nTwo different signed leaves"];
+  legal [label="Legal chord representation\nReplacement may be necessary",color="#347358",fillcolor="#e6f5eb"];
+  scope [label="A fixed prefix can break the equivalence\nTwo completions can both be illegal",color="#a3632e",fillcolor="#fff0e1"];
+  empty [label="No word or just one pure word\nNo legal chord representation",color="#a3632e",fillcolor="#fff0e1"];
+  goal -> count; goal -> split;
+  split -> mixed [dir=both]; count -> mixed [dir=both];
+  mixed -> legal [dir=both];
+  goal -> empty [style=dashed]; empty -> scope [style=invis];
+  {rank=same; split; count}
+  {rank=same; mixed; empty}
+  {rank=same; legal; scope}
+}

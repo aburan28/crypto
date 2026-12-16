@@ -5,7 +5,7 @@ pub(super) struct Solution {
     pub tie: usize,
     pub word: [i32; 3],
 }
-fn pack(x: &Label) -> i64 {
+pub(super) fn pack(x: &Label) -> i64 {
     assert!(x.iter().all(|v| v.abs() <= 30));
     x.iter().fold(0, |z, &u| 64 * z + i64::from(u))
 }

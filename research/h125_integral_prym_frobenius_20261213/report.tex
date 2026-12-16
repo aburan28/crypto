@@ -1,0 +1,109 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,urlcolor=blue!55!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcommand{\pcctag}{\texttt{[pcc:unverified]}}
+\begin{document}
+\begin{center}
+{\LARGE H125 integral cubic-twist Prym gate}\par
+\vspace{3pt}
+{\small Protocol H125-INTEGRAL-PRYM-FROBENIUS-001 · 13 December 2026}
+\end{center}
+
+\section*{Frozen question}
+For H124's target-tethered cyclic cubic Miller covers, H125 lifted the forced
+modulo-three residues to exact elementary symmetric functions of the three
+twist traces.  The frozen feature was
+\[
+ A_Q=(-e_2/3)\bmod 5,\qquad B_Q=e_3\bmod 5.
+\]
+Before any scalar-label stream could exist, every fresh curve had to exhibit
+two exact pairs, two reduced pairs, and at least one negation pair with unequal
+features.  No curve, threshold, feature, radix, or rule could be replaced.
+\pcctag
+
+\section*{Observed pre-label refusal}
+The first fresh curve was
+$E/\mathbf F_{157}:y^2=x^3+x+4$, with prime order $151$.  The native producer
+evaluated every one of its 150 affine targets in coordinate order.  The exact
+invariant took 16 values and the reduced feature took five values, so the
+integral trace triple is not forced solely by this curve's order.  However,
+the feature distinguished zero of 75 target-negation pairs.  The program
+exited nonzero at that frozen gate.  It did not create a label file, score a
+rule, shuffle labels, or continue to the other four curves. \pcctag
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Observation & value & required \\
+\midrule
+targets checked & 150 & complete curve \\
+distinct exact $(e_2,e_3)$ & 16 & at least 2 \\
+distinct reduced $(A_Q,B_Q)$ & 5 & at least 2 \\
+negation pairs distinguished & 0/75 & at least 1 \\
+scalar labels created & 0 & only after admission \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+An independently coded verifier enumerated the 150 affine points, reconstructed
+all count, trace, symmetric and reduction identities, and reproduced exactly
+the 16/5/75/0 summary.  Scale-2 and scale-3 model controls passed in the
+producer.  The retained feature and cost streams have SHA-256 prefixes
+\texttt{34dc9215} and \texttt{7a291454}.
+
+It also aligned and aggregated every cost row and refused six rebound
+mutations. Primary enumeration used 182700 field add/subtracts, 490050
+multiplications, 23550 inversions, 306150 powering multiplications, 150 group
+adds, 150 group doubles, 22500 base-point visits and 67050 cube-table probes.
+The two scale controls together used exactly twice each primary count. These
+are semantic operation counts, not timings or a speed comparison.
+
+\begin{center}
+\includegraphics[width=0.76\textwidth]{figure.png}
+\end{center}
+
+\section*{Arithmetic and proof boundary}
+For any zero-sum integer trace triple,
+\[
+ -2e_2=\tau_0^2+\tau_1^2+\tau_2^2.
+\]
+The common residue modulo three makes $3\mid e_2$, and both $e_2,e_3$ are
+unchanged by a cyclic twist permutation.  Lean 4.34.1 checked nine scoped
+declarations at mathlib \texttt{d13f23b...}: these integer identities, a
+conditional contradiction for any deterministic decoder supplied a
+negation-even feature and unequal labels, and radix-five recovery.  No
+\texttt{sorryAx} or trusted native decision appears.
+
+The cover-level claim that elliptic negation sends the $Q$ family to the
+$-Q$ family up to a cubic-twist permutation remains a geometric candidate,
+not a Lean theorem.  The native complete census proves only the measured
+negation invariance on this curve.  Kummer normalization, Riemann--Hurwitz,
+Prym existence, a scalar identity, uniform point counting, subgroup recovery,
+and cryptographic-size cost are not formalized or established.
+
+\section*{Interpretation and next obligation}
+H125 closes only this exact symmetric integral feature as a total digit route
+under its preregistered admission rule.  It does not close cyclic covers or
+Prym observables.  A successor must be chiral: it must retain an orientation
+under target negation while transforming equivariantly, not invariantly, when
+coordinate changes relabel cubic twists.  That action must be derived before
+labels are exposed. \pcctag
+
+\section*{Sources}
+\small
+\begin{enumerate}
+\item V. Miller, \emph{Short Programs for Functions on Curves} (1986),
+\url{https://crypto.stanford.edu/miller/miller.pdf}.
+\item R. Nakano, \emph{Cyclic Triple Covers of Elliptic Curves and a Hermitian
+Modular Fourfold I/II}, \url{https://arxiv.org/abs/2612.10122} and
+\url{https://arxiv.org/abs/2612.10128}.
+\item J. Pila, \emph{Frobenius maps of abelian varieties and finding roots of
+unity in finite fields}, Math. Comp. 55 (1990),
+\url{https://doi.org/10.1090/S0025-5718-1990-1023760-7}.
+\item Repository H116 chiral-Prym closure sequence and H124 cyclic-cubic
+protocol/result.
+\end{enumerate}
+\end{document}

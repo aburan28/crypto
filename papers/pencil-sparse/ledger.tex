@@ -1,0 +1,48 @@
+\page{33}
+\head{33. Precision and complete bill}
+Count unit operations on words holding addresses, counters or
+$O(\log p)$ bits. Include integer and field arithmetic, comparisons,
+branching, loads, stores and movement. Compare $h$ with integer
+multiples of $g$ exactly at unit price. Find
+$U=\lfloor h/g\rfloor$ by doubling and binary search in $O(\log p)$
+comparisons. Take $J$ to be the bit length of $\lfloor U/p\rfloor$.
+
+\head{Arithmetic at the new resolution}
+Truncate $U/p$ to $P=\lceil100(1+\beta)J\rceil$ fractional
+bits. The error in $q$ is less than $1/p+2^{-P}$.
+A floor-only value of $q$ could already lose order $1/q$
+in $L$, too large for $\beta>3$. Compute $T,\delta$ to error
+$o(\delta/J^3)$ by rational arithmetic. For fixed rational powers
+bisect using integer powers to $P$ fractional bits. For logarithms
+scale into $[1,2]$ and take $P$ terms of
+$2\sum_{i\ge0}u^{2i+1}/(2i+1)$ with $u=(v-1)/(v+1)$ for
+$\log v$, including $\log 2$. The tail is at most $3(1/3)^{2P+1}$.
+Rounding to the same grid gives errors $O(1/p+(J+1)2^{-P})$.
+Use $T+C\delta/2$ for the horizon and round up after multiplying
+by $p$. For $m,f$ add $1$ to the estimates of $B,F$ before
+taking ceilings. Rational operations require polynomially many
+bits and steps in $J$, fitting the word and $o(p)$ work.
+
+\head{Reference and output caps}
+Use the smallest integer $P_*$ with square at least
+$J_0^2p(U/p)^{4\beta/3}$. Raise both sides to the fixed denominator
+power and compare integers by doubling and binary search.
+All quantities have $O(\log p)$ bits, a constant number of words.
+This costs $O(\log p)$ steps and gives $(J_0+o(1))R_*$
+as $U/p=q+O(1/p)$.
+
+\head{All histories}
+Include installations and all receipts, even repeats and rejected
+roots. Range checks, product tests and flag updates take constant
+word work per draw between array rebuilds. The walks of §27
+use reflection and membership tests. Checking all candidate
+lengths costs $O(K^2)$, then $O(K)$ per second test.
+
+Charge $O(p+N)$ for recording, movement, setup, submission,
+clearing and verification by §§11--15. Charge $o(p)$
+for §§20 and 24 and $O(L)$ batch checks at $o(p)$ each. All local work is $O(pL)=o(gp\delta)$.
+Thus half the slack in §1 suffices after rounding the horizon,
+and local costs add $o(gp)$ in mean. Section 32 proves the bill
+in §25. Sampler flags take $O(p)$ bits. The search and list add
+$o(p)$ by §§24 and 34. Sections 11--15 count every
+remaining array including the archive and checker.

@@ -10,36 +10,7 @@ pub(super) fn write(
     solutions: &[split::Solution],
     out: &str,
 ) {
-    let mut catalog = String::from("id\tcap\theight\tpair\tlabel\tX\tY\tZ\n");
-    let mut samples = 0;
-    let mut data = BTreeMap::new();
-    for a in letters.iter().filter(|a| a.id > 0) {
-        let v = a.v;
-        let h = lat.height(&v);
-        let req = sections::Request {
-            s: 0,
-            q: label_at(g, e, &v, 0),
-            v,
-            h,
-            length: if a.cap == 0 { 1 } else { 2 },
-            extremal: false,
-        };
-        let p = sections::polynomial(g, e, &req);
-        samples += 2 * h + 3;
-        writeln!(
-            catalog,
-            "{}\t{}\t{h}\t{}\t{}\t{}\t{}\t{}",
-            a.id,
-            a.cap,
-            list(&a.pair),
-            list(&v),
-            list(&p[0]),
-            list(&p[1]),
-            list(&p[2])
-        )
-        .unwrap();
-        assert!(data.insert(a.id, (v, p)).is_none())
-    }
+    let (samples, data) = catalog(id, g, e, lat, letters, out);
     let mut ties = String::from("s\tx\ty\theight\told\tlabels\n");
     let mut lookup = String::from("s\tx\ty\theight\told\tcap\ttie\tword\n");
     let mut it = solutions.iter();
@@ -103,7 +74,7 @@ pub(super) fn write(
         }
     }
     assert!(it.next().is_none());
-    for (name, text) in [("catalog", catalog), ("ties", ties), ("lookup", lookup)] {
+    for (name, text) in [("ties", ties), ("lookup", lookup)] {
         std::fs::write(format!("{out}/{name}-{id}.tsv"), text).unwrap()
     }
     println!(
@@ -111,4 +82,46 @@ pub(super) fn write(
         data.len(),
         used.len()
     );
+}
+type Catalog = BTreeMap<i32, (Label, Triple)>;
+pub(super) fn catalog(
+    id: usize,
+    g: &Geometry,
+    e: Option<&Extra>,
+    lat: &Lattice,
+    letters: &[Letter],
+    out: &str,
+) -> (i32, Catalog) {
+    let mut catalog = String::from("id\tcap\theight\tpair\tlabel\tX\tY\tZ\n");
+    let mut samples = 0;
+    let mut data = BTreeMap::new();
+    for a in letters.iter().filter(|a| a.id > 0) {
+        let v = a.v;
+        let h = lat.height(&v);
+        let req = sections::Request {
+            s: 0,
+            q: label_at(g, e, &v, 0),
+            v,
+            h,
+            length: if a.cap == 0 { 1 } else if a.id >= 10000 { 3 } else { 2 },
+            extremal: false,
+        };
+        let p = sections::polynomial(g, e, &req);
+        samples += 2 * h + 3;
+        writeln!(
+            catalog,
+            "{}\t{}\t{h}\t{}\t{}\t{}\t{}\t{}",
+            a.id,
+            a.cap,
+            list(&a.pair),
+            list(&v),
+            list(&p[0]),
+            list(&p[1]),
+            list(&p[2])
+        )
+        .unwrap();
+        assert!(data.insert(a.id, (v, p)).is_none())
+    }
+    std::fs::write(format!("{out}/catalog-{id}.tsv"), catalog).unwrap();
+    (samples, data)
 }

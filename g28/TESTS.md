@@ -1,0 +1,9 @@
+# G28 · Hypothesis and falsifiers
+
+Parent [G27](../g27/README.md), commit 23be34c. The three parent replays passed on entry. The unshifted raw control for a fixed pattern has about 2b visible bits when m grows polylogarithmically. The current verifier has O(mb) edges. Investigate whether groups of interleaved address bits can be processed together without materializing m independent full-width points.
+
+**Test.** A local hierarchy can carry arbitrary mixed bits, nonlinear hidden witnesses, and even signed weights. If it cannot route the information required by an exact relation, prove an edge versus routing tradeoff and price an escape. Check that the result applies to actual compressed coordinates and fixed targets. Test whether many false positives, query specialization or arbitrary early ordering invalidates the inference.
+
+**Falsifiers.** Check for many close pairs on the true slice, empty or unusually small true slices, modular cancellation in a cut factorization, advice depending on the filters, uneven leaf populations, and layouts chosen after seeing all the data. Compare fixed-order recovery with an order chosen after fresh isolation. Look for a construction that beats the claimed cost and account for the degree limit and the whole cold search, including empty buckets.
+
+**Checks set before toy measurements.** Enumerate small affine populations, small modular factorizations and adversarial layouts, and compare prefix outcomes under exact and relaxed filters. For fresh public synthetic fixtures use the least primes ≥10007 and ≥16001, equation y²=x³+17x+c with least positive c giving a nonsingular nonanomalous prime-order curve, seeds 2800000+p. Use both four and six input unshifted patterns. Report all trials including empty ones. The catalogue returned HTTP 503 for its metadata query, so verify the toy parameters locally. These sizes check semantics and inequalities only.

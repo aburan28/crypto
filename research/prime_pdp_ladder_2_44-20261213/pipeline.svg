@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="600" viewBox="0 0 1180 600" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="600" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    The cold ladder reaches 2^44 and 2^48 — and the winner map grows a refinement
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-669 / PR #8083 · group-addition units · exact group law · [pcc:unverified] · cold lane: #8059 → #8082 → this
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">MEASUREMENTS (no order counting, density-1 Hasse-bound boxes, 10 matched targets per rung)</text>
+  <text x="60" y="135" font-size="12" fill="#333" font-family="monospace">2^44  b=8188   full 132529221   right-lazy 68184263*   both-lazy 71183767   winner: right-lazy   density 1.00, all verified</text>
+  <text x="60" y="157" font-size="12" fill="#333" font-family="monospace">2^48  b=16380  table arms: named gap (est ~118M states &gt; guard)   both-lazy 69947771   density 0.90 (deviation reported)</text>
+  <text x="60" y="184" font-size="11.5" fill="#666">2^44 refines PR #8059's uniform-winner framing: both-lazy is the uniform winner among FEASIBLE arms;</text>
+  <text x="60" y="204" font-size="11.5" fill="#666">right-lazy beats it once the table is constructible in memory (29.5M states, ~4GB, fits the compute cap)</text>
+  <text x="60" y="224" font-size="11.5" fill="#666">2^48: the 50M-step phase-1 budget finds 9/10; the 10th needs the phase-2 rebuild (~118M states, ~30GB peak),</text>
+  <text x="60" y="244" font-size="11.5" fill="#666">which the system-level OOM killer took under shared load (cgroup peak 30.5GB &lt; 44GB cap, oom events 0)</text>
+  <text x="60" y="264" font-size="11.5" fill="#666">per-rung fresh processes keep the allocator from carrying table memory across rungs; phase-2 caps bound the rebuild</text>
+  <text x="60" y="284" font-size="11.5" fill="#666">all returned decompositions re-checked by exact group law; 20/20 tests; deterministic at fixed budget and cap</text>
+  <text x="60" y="304" font-size="11.5" fill="#666">falsification as declared: density 1.00 at each new rung OR the deviation reported -- the 2^48 deviation is reported</text>
+
+  <rect x="180" y="350" width="820" height="130" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION + NEXT</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">the ladder extends to 2^48 without order counting; the winner map is size-dependent once tables fit memory</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">class: engineering -- scaling measurements plus one feasibility characterization; no new mechanism claimed</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">next recursive goal: lean phase 2 (index tuples instead of witness Vecs, ~half the footprint) plus a fresh</text>
+  <text x="196" y="452" font-size="11.5" fill="#333">process per target, to close the 2^48 density gap (10/10) -- the declared verification is density 1.00</text>
+  <text x="196" y="472" font-size="11.5" fill="#333">and byte-stability of the verified witnesses; if that lands, 2^52 is the next frontier</text>
+
+  <text x="590" y="540" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result-rung{0,1}.json · REPORT.md · OOM diagnosis in docs/session-logs/2026-12-13.md
+  </text>
+</svg>

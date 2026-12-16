@@ -112,8 +112,18 @@ point, as at n=73) needs `K` between 10⁹ and 10¹² — with:
 ## 3. The honest total-work verdict at n=131
 
 - **rho reference (measured here):** expected 2^60.9 ≈ 2.15·10¹⁸
-  iterations; the repo's RTX PRO 6000 client sustains 6.9·10⁹ it/s, i.e.
-  **≈ 10 GPU-years** on one card (the Certicom-scale effort).
+  iterations; the repo's RTX PRO 6000 client sustains 1.709·10¹⁰ it/s, i.e.
+  **≈ 4.0 GPU-years** on one card (still a Certicom-scale effort).
+  An earlier revision of this bullet used 6.9·10⁹ it/s for ≈ 10 GPU-years.
+  That rate is the superseded software-multiplier preset
+  ([`ecc2k130/FPGA-CEILING.md`](ecc2k130/FPGA-CEILING.md), line 19), not a
+  current measurement, so it was not "measured here": the measured rates are
+  17.090, 17.100 and 17.089 B/s
+  ([`ecc2k130/RTX-PRO6000.md`](ecc2k130/RTX-PRO6000.md), line 10), with 14.6 B/s
+  quoted elsewhere in FPGA-CEILING and 17.6 B/s its bitsliced instruction
+  *ceiling*. The correction moves the rho reference 2.5x cheaper, so every
+  IC-versus-rho ratio below that divides by it gets 2.5x worse for IC.
+  [pcc:unverified]
 - **Compact-orbit 4-sum IC total work** ≈ `K·(probes/relation)` ≈
   `K · r/(n²K²) = r/(n²K)` probes (this is what the table above uses:
   `6.6·10³¹` at K = 600 is `r/(n²K)`; an earlier version of this bullet

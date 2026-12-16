@@ -67,6 +67,26 @@ pub(super) fn reduces_to_zero(
         }
         steps += 1;
         stats.certification_term_steps += 1;
+        // BEGIN native symbolic observation: the original predicate runs once.
+        #[cfg(feature = "relation-native-symbolic-inventory")]
+        let selected = basis.iter().find(|g| divides(&g[0].0, &m));
+        #[cfg(feature = "relation-native-symbolic-inventory")]
+        if relation_native_symbolic_inventory::is_collecting() {
+            let choice = selected.map(|g| {
+                (
+                    basis.iter().position(|v| std::ptr::eq(v, g)).unwrap(),
+                    g.len() - 1,
+                )
+            });
+            relation_native_symbolic_inventory::record_lookup(&m, choice);
+        }
+        #[cfg(feature = "relation-native-symbolic-inventory")]
+        let Some(g) = selected
+        else {
+            return false;
+        };
+        // END native symbolic observation
+        #[cfg(not(feature = "relation-native-symbolic-inventory"))]
         let Some(g) = basis.iter().find(|g| divides(&g[0].0, &m)) else {
             return false;
         };
@@ -80,6 +100,8 @@ pub(super) fn reduces_to_zero(
             let Some(shifted) = shifted else {
                 return false;
             };
+            #[cfg(feature = "relation-native-symbolic-inventory")]
+            relation_native_symbolic_inventory::record_completed_shift();
             let v = work.coefficient_mut(shifted);
             *v = (*v + mulmod(p - c, *gc, p)) % p;
             stats.certification_multiplications += 1;
