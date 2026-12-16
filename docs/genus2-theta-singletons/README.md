@@ -1,5 +1,7 @@
 # When a smooth genus-two theta divisor has one rational point
 
+16 December 2026 · T-883 · [Illustrated report](report.pdf) · [Census output](census.txt)
+
 Over an odd prime field $\mathbb F_p$, a smooth geometrically irreducible
 genus-two theta curve can have exactly one rational point **precisely for
 $p=3,5,7,11$**. For example, over $\mathbb F_5$ the smooth completion of
@@ -82,4 +84,22 @@ work=$(mktemp -d)
 exp build -- rustc --edition 2021 --test -Dwarnings -O -C overflow-checks=yes \
     docs/genus2-theta-singletons/check.rs -o "$work/check"
 exp compute -- "$work/check" --nocapture
+```
+
+## Visual record
+
+![Counts by prime and the Abel image over five](counts.svg)
+
+T-883, 16 December 2026. The [five rows](census.txt) record the exhaustive
+counts for 552,519 equations on the shared CPU host. Rust 1.98.1 debug and
+optimized tests agreed. No sampling or timing comparison is involved.
+The earlier [audit](../genus2-theta-audit/README.md), curve diagrams, IC
+scoreboard and performance graphs have no series for these counts.
+[pcc:unverified]
+
+The [report source](report.typ) embeds the editable [SVG](counts.svg).
+From this directory, with the Typst 0.15.2 Python wheel installed, run
+
+```sh
+python3 -c "import typst; typst.compile('report.typ', output='report.pdf', timestamp=1797408000)"
 ```
