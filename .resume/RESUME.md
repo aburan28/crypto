@@ -1,67 +1,117 @@
-# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (p+1 as a source of smoothness, PR #6978)
+# Resume: crypto @ research/prime-correlated-la-followup-20261214 (is the ap_chain m=2 relation-matrix deviation an artifact?)
 
-<!-- Written for a fresh session with none of this conversation. The inherited
-     note of another lane (wave-7 E' engine check, PR #6956) was moved to the
-     session scratchpad; it is not this effort. -->
+<!-- Written for a fresh session holding none of this conversation. This single-slot checkpoint is per-worktree and is
+     replaced per branch (see git log .resume/RESUME.md); the previous content belonged to
+     research/prime-correlated-la-spectral-20261213 (PR #8148, merged 73e3f263d9) and stays in history there.
+     S3 is not to be relied on (owner, 2026-12-14): the pushed origin branch IS this checkpoint, and raw bytes over
+     the policy threshold go to the private Git store isogeny-labs/artifacts. -->
 
 ## Goal
-Owner request (2026-12-06): investigate p+1 as a source of smoothness for ECDLP over prime
-fields in index calculus. Deliverable: a research note that maps every place p+1 enters
-(norm-one torus mu_{p+1} and its Dickson fibres, supersingular auxiliary curves of order p+1,
-the quadratic twist, Cheon's d | n+1, Williams-style p+1 smoothness), audits the lab's record
-against each, states the obstruction lemmas, and runs one exact native controlled census
-(research/pplus1_smoothness_fp_ic_20261206/). No speed or breakthrough claim.
-
-## Lead / hypothesis
-Reading 1 (density): a base cut out by the p+1 structure has no more distinct m-fold sums on
-an ordinary prime-order E than a random base of the same size (upper bound C(n, m)); measured
-prediction: random-like within |z| <= 3 of 20 matched random arms. Reading 2 (cheap test):
-the PKM Dickson tower; its F4 record is saturated (torus = split Dickson, odd/mixed radix
-measured); standing recorded from the repository, nothing re-run. Reading 3 (homomorphic
-transfer): Lemma 1, gcd(N, p+1) = 1 kills every homomorphism to a p+1-structured group.
-Positive control: the same Dickson abscissa sets lifted to the nodal cubic y^2 = x^3 + nu x^2,
-whose group IS the torus, must show |F+F| <= d.
+Decide whether the `ap_chain` m = 2 relation-matrix deviation reported (outside its frozen falsifier) by
+isogeny-labs/crypto#8148 — lower rank over `F_r` than both nulls and a much smaller giant component of the signed
+relation graph, with no mechanism given — is an artifact of target ORDER, DUPLICATE targets, the AP CODE PATH,
+the STEP `T`, or factor-base COVERAGE, or survives all five controls. Draft PR
+https://github.com/isogeny-labs/crypto/pull/8170 is already open: extend it, never open another.
+No `PCC-*` id is minted (no coordinate-input evaluator); every number is `[pcc:unverified]`.
 
 ## Spec
-research/pplus1_smoothness_fp_ic_20261206/PROTOCOL.md (frozen before the census run;
-records/seed-manifest.json). Instrument native/pplus1-census (Rust, no dependencies);
-primes 69119, 1866239 (smooth p+1) and 65557, 1048681 (p+1 = 2q controls); master seeds
-0x0000000020261206 and 0x0000000020261207 (A/A).
+- Frozen before any measurement: `research/prime_correlated_la_ap_followup_20261214/PROTOCOL.md`
+  (sha256 9ccbbd3e4b7e10e6a75c875d527316f345ef8de482bde12059605fe82ffc9aa0) and `SEEDS.json`
+  (sha256 7581274dece93ae61fa0c74991bb984fb1c0b7a2cacfd27fdd264c68c42f3109; experiment-seeds/v1,
+  root 0x20261214AFC0DE01, A/A root 0x20261214AFC0DE0A, primary reps 0-9, confirm reps 10-19, density reps 0-4).
+- Instances: the four 14-20 bit curves of #8148, independently recomputed and asserted by the crate, plus a new
+  22-bit rung p = 4194301, b = 13, r = 4196809, G = (2, 6144).
+- Rust crate (zero dependencies): `research/prime_correlated_la_ap_followup_20261214/native/apctl/`.
+  `cargo test --release`; `cargo clippy --all-targets --release -- -D warnings`.
+- Arms: iid, iid_AA, er_null, ap_chain, ap_shuffled, ap_dedup, ap_nonconsec, ap_step_g, ap_step_2g, ap_step_fb,
+  planted_block. m = 2 only.
+- Key identity under test (identity I, char != 2): for weight-2 signed rows,
+  `rank = (# non-isolated columns) - (# balanced components containing an edge)`. The crate computes it two ways
+  (union-find + balance, and exact Gaussian elimination over `F_r`) and a mismatch VOIDS the cell.
+- Lean obligation: `research/prime_correlated_la_ap_followup_20261214/lean/` (v4.35.0, core only, 0 sorry),
+  closing the "iterated peeling to a fixpoint" gap #8148 recorded.
 
-## State (updated 2026-12-13)
-PR #6978 and workspace #424 were merged by the owner on 2026-12-06 with only the ACTIVE lines.
-Branch restarted from origin/main (lesson L-dbdd5a9d8530); ACTIVE line re-added alone and pushed;
-PROTOCOL.md + seed manifest frozen (81cb47e72d); 8 records run and committed with SHA256SUMS;
-run hash now rh1-f97d10594605d64f (effort medium). Per lesson L-c8247bd5ac36 the PR is opened
-only after ALL work is pushed (repo automation auto-merges draft PRs within a minute).
-Findings so far: all Dickson/union/interval arms |z| < 3 vs random at every m (P1 holds, first look);
-AP arms z = -190/-655 (P2 holds); nodal coset arms give exactly (m+1)d-1 distinct sums
-(P3 as WORDED said <= d: wording erratum, signed base spans m+1 cosets; intent holds; residue ok).
-Remaining: figures/analyze.py -> SUMMARY, make_figures.py, NOTE.md, README.md, REPORT.typ/pdf,
-PROTOCOL_ERRATA.md, session log docs/session-logs/2026-12-13.md, push, open PR, ready+auto-merge,
-workspace results record + ws check + PR.
+## Run
+    cd research/prime_correlated_la_ap_followup_20261214/native/apctl
+    CHECKPOINT_SKIP="<reason>" BENCHREC_SKIP="<reason>" exp compute -- taskset -c 20 \
+      ./target/release/apctl run --manifest ../../SEEDS.json --panel primary --out ../../results/primary --replay-check
+    # then --panel confirm, then --panel density
 
-## State (as of 2026-12-06)
-Draft PR #6978 open (ACTIVE line committed alone first). Instrument built and unit-tested;
-smoke run at p = 9791 (development check, not data). Next: freeze PROTOCOL.md, run the census
-(foreground, direct binary, ~minutes), write NOTE.md, figures, REPORT.pdf, session log,
-workspace results record (workspace PR #424).
+## State
+(updated 2026-12-15T17:55Z, after a second usage-limit stop at about 04:30Z on 2026-12-15)
+- Protocol and seeds FROZEN and pushed (`8a7353d641`), byte-identical since. Post-freeze additions are in
+  `PROTOCOL_ADDENDUM.md` (§1-6 written before the panels ran; §7 to be added for the post-hoc diagnostics).
+- Harness complete: all 14 arms, signed-graph statistics, Markowitz SGE, `consec_overlap`, exact `F_r` rank,
+  plain and negation-map rho, and `native/apctl/src/diag.rs` (post-hoc diagnostics, `apctl diag`).
+  `cargo test --release`: 38 pass. `cargo clippy --all-targets --release -- -D warnings`: clean.
+- ALL THREE PANELS RE-RUN with the committed code and `--replay-check` (2026-12-15T04:26-04:40Z):
+  `results/{primary,confirm,density}/` hold results-summary.json, cells.jsonl, the replay receipt and the
+  SVGs. Replay byte-identical; cells sha256 reproduce the store pointers exactly across the code revision
+  (primary 1fbd1d17..., confirm 1c59312a..., density 12b64ce5...). Receipts pin sources_sha256
+  05e86fd10e730729e6cf33fe11d4528635786f4709eb6de4c4557980e50e3a8d.
+- Decisions (primary): R replicated 4/4; A1 order is not the cause (ap_reorder), consecutiveness needed
+  (frozen text on ap_shuffled reads "order is the cause"); A2 exact form NOT met on primary (1 cell of 50 with
+  126 duplicate +-class probes), every duplicate-free cell deviates, ap_dedup matrices byte-identical to
+  ap_chain (statistical form vacuous); confirm panel: exact form met (0 duplicates); A3 clean 0/75; A4
+  step-independent; A5 not explained by coverage; frozen power rule met, addendum star rule not met (floor
+  effect on `components`). `decisions.overall.decision` = "survives the controls" on primary AND confirm.
+- Brief reading: the brief's falsifier statistics (2-core rows, SGE muls) show NO deviation (|d| <= 1.3);
+  the deviation lives on giant/components/rank. Mechanism (post hoc, `results/addendum/posthoc.json`):
+  rows come in complete bipartite blocks between step-orbit clusters of the factor base; 55-57% of
+  ap_chain rows are implied by another row via a weight-2 relation of [k]T (wrong-step control 0%).
+- Lean: `lean/SignedRelationGraph.lean` PASS, 23 theorems, 0 trusted, 0 sorry, `lean/lean-toolchain`
+  added (v4.35.0); receipt regenerated 2026-12-15.
+- NOT yet done: PROTOCOL_ADDENDUM.md §7, REPORT.md, README status line, session-log entry, docs/ACTIVE.md
+  tick, bench record close, PR body + ready + auto-merge + track.
 
-## Runs in flight
-None. The census is run in the foreground from the built binary
-(`native/pplus1-census/target/release/pplus1-census census ...`), output to records/.
+## Blockers (do not silently work around)
+- The S3 resume-checkpoint hook cannot upload on this host: no AWS profile `ecc-challenges-new`, no
+  `CHECKPOINT_UPLOAD_TOKEN`, no `/home/adamburan/.config/checkpoint/upload-token`. Same blocker the #8148 session
+  recorded. The pushed origin branch is the checkpoint; experiment launchers are run with an explicit
+  `CHECKPOINT_SKIP=<reason>` that names this, never with a silent bypass.
+- The repository-wide `bench-records` gate fails on ~161 older records not belonging to this branch (#8148's
+  session log); expect to need `BENCHREC_SKIP` on pushes for the same reason, and say so on the PR.
+- research-kb has no shared catalog at /home/adamburan/work/research-kb/data in this session.
 
 ## Stop and success conditions
-Done when: records for both seeds committed with SHA256SUMS, every exact check passes (or a
-failure is recorded), NOTE.md + figures + REPORT.pdf committed, PR #6978 ready for review with
-the run report, session log entry, workspace results record. Blocker to record: S3 checkpoint
-push impossible here (no AWS identity or upload token in the container).
+Done when: `results/{primary,confirm,density}/` hold results-summary.json, per-matrix cells.jsonl, the replay
+receipt and the SVGs; REPORT.md states one of the frozen decision words with the controls' verdicts and the
+matched negation-map rho reference with the §5a band; the Lean file builds with 0 sorry and an axiom receipt;
+raw files over the policy threshold are pointed at the isogeny-labs/artifacts store; a bench.record/v1 record is
+closed; the session log is appended; `docs/ACTIVE.md` line 62 is ticked; the PR body is lint-prose clean, the PR
+is ready with auto-merge, and it is tracked to merge.
+
+## Lead / hypothesis
+H_artifact: the #8148 ap_chain m = 2 fragmentation is produced by one of order / duplicates / code path / step /
+coverage, and vanishes under the matching control. H_structure: it survives all five. Pre-registered decision
+rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcomes are seen.
+
+## Open questions
+- Mechanism: #8148 guessed "a fixed difference T makes every pair of consecutive AP targets satisfy a 4-term
+  relation among factor-base points" but did not test it. Identity I says the rank deficit IS the fragmentation,
+  so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
 
 ## Next steps
-1. Freeze PROTOCOL.md and seed manifest; commit.
-2. Run census for the four primes at both seeds; sha256 the records.
-3. NOTE.md, figures (make_figures.py), REPORT.typ/pdf (make_report.py), README.md.
-4. Session log, ACTIVE.md tick, PR ready + auto-merge, workspace record + bin/ws check.
+1. PROTOCOL_ADDENDUM.md §7 (post-hoc additions, decide nothing), REPORT.md with the decision word
+   "reproduced adverse effect (open lead)" (= PROTOCOL.md "survives the controls"), SVG figures exist.
+2. Session log (docs/session-logs/2026-12-15.md, four headings), `docs/ACTIVE.md` line 62 tick
+   (`conductor check --scope path:docs/ACTIVE.md` first), bench record close, PR body (lint-prose),
+   `gh pr ready 8170`, `gh pr merge 8170 --auto --merge`, track to merge, `conductor task done T-738`.
 
-## State (updated 2026-12-13T01:40Z)
-All work landed: crypto PR #8030 (ready, auto-merge on, head a2d13f0e07), workspace PR #742 (ready, auto-merge not allowed, head 6cf74a2be9). Session subscribed to both; remaining: watch CI, merge #742 by hand when green if permitted, reply to reviews.
+## Lead / hypothesis
+H_artifact: the #8148 ap_chain m = 2 fragmentation is produced by one of order / duplicates / code path / step /
+coverage, and vanishes under the matching control. H_structure: it survives all five. Pre-registered decision
+rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcomes are seen.
+
+## Open questions
+- Mechanism: #8148 guessed "a fixed difference T makes every pair of consecutive AP targets satisfy a 4-term
+  relation among factor-base points" but did not test it. Identity I says the rank deficit IS the fragmentation,
+  so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
+
+## Next steps
+1. Run primary (with `--replay-check`), then confirm, then density. Keep every failure and censored cell.
+   If a cell is too slow on the shared host, re-run with `--max-p` and let the receipt record the censoring.
+2. REPORT.md with one of the frozen decision words; figures (SVG, then PNG/PDF via `rsvg-convert`;
+   `typst` is NOT installed here, so there is no combined PDF).
+3. Bench record (`tools/benchrec.py`), artifacts study for the two over-threshold cells.jsonl files,
+   session log, PR body + lint-prose + ready + auto-merge, track to merge, `conductor task done T-738`.

@@ -17,3 +17,11 @@ Candidate delta=K^* should be complementary to Gamma; qualify both actual pushfo
 Wrong-projection annihilation and complete setup costs are required negative controls; parameter-only algebra stays scratch and receives no standalone gate or claim.
 
 Resume from this queue and the newest journal entry. Do not rerun earlier14,641-sum/1,771,561-triple cohorts as replacement custody, or reopen merged tracking PRs. Locked VLT1/autoresearcher wrappers, paidSTOP and approved storage/EKS admissions remain unchanged. Generic formal geometry and independently signed verification stay open.
+
+## 2026-12-15 recovery from main dbe5280f
+
+This entry supersedes the status of rows 5–7 above. PR #5302 merged. G and K completed locally. [Whole output comparisons](reports/matches.sha256) cover eight C/E payloads and four J payloads. These are same-producer replays. The original RAM executables, qualifiers, build directories and unpublished report drafts are unavailable in this workspace. The FIRST inventories describe the previous environment. No regenerated file can establish original custody. [pcc:unverified]
+
+1. Finish fresh rendering and checks in #8348. Keep both claims unsigned. At dbe5280f the two claim files exist but neither literal ID occurs in pcc/ledger.jsonl. Refer reconciliation to the ledger maintainers.
+2. Pursue row 8 in cryptanalysis. Require a function-field equality, proper pole and branch charts, actual coordinate fibres and independent push comparisons. Reject a projection that kills the input. Keep extension-field kernel validation separate.
+3. Leave row 9 open until a genuine descent and a fully priced same-target comparison exist. Formal geometry and approved archival storage remain open.

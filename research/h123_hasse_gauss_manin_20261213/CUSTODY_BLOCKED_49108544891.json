@@ -1,0 +1,132 @@
+{
+  "schema": "isogeny-labs/h123-hasse-jets-custody-block/v1",
+  "protocol_id": "H123-TARGET-TETHERED-HASSE-JETS-001",
+  "custody_status": "BLOCKED_PRE_EXECUTION",
+  "qualified_scientific_result": false,
+  "replacement_fitted": false,
+  "workflow": {
+    "path": ".github/workflows/isolab-experiment.yml",
+    "workflow_id": 390723163,
+    "workflow_run_id": 49108544891,
+    "workflow_run_number": 429,
+    "workflow_run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "0f4b2b3199e8070cb8ac830dfedb6cd2a48e6e42",
+    "source_revision": "5df9f72e0e68a9ba2154d585c4ef7fa09b1e7d15",
+    "created_at": "2026-12-13T12:17:56Z",
+    "started_at": "2026-12-13T12:17:56Z",
+    "updated_at": "2026-12-13T12:27:52Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/49108544891"
+  },
+  "jobs": [
+    {
+      "id": 151062740102,
+      "name": "contracts",
+      "runner": "GitHub Actions 1000856346",
+      "started_at": "2026-12-13T12:18:00Z",
+      "completed_at": "2026-12-13T12:19:12Z",
+      "conclusion": "success"
+    },
+    {
+      "id": 151063111960,
+      "name": "build",
+      "runner": "GitHub Actions 1000856365",
+      "started_at": "2026-12-13T12:19:14Z",
+      "completed_at": "2026-12-13T12:26:04Z",
+      "conclusion": "success",
+      "h123_build_step": "success",
+      "artifact_upload_step": "success"
+    },
+    {
+      "id": 151065199361,
+      "name": "experiment",
+      "runner": "GitHub Actions 1000856397",
+      "started_at": "2026-12-13T12:26:05Z",
+      "completed_at": "2026-12-13T12:27:51Z",
+      "conclusion": "failure",
+      "h123_source_checkout_step": "success",
+      "build_artifact_download_step": "success",
+      "mode_exclusivity_step": "success",
+      "aws_oidc_step": "failure",
+      "h123_checkpoint_step": "skipped",
+      "h123_admission_step": "skipped",
+      "h123_image_step": "skipped",
+      "h123_request_step": "skipped",
+      "h123_launch_step": "skipped",
+      "h123_verify_step": "skipped",
+      "receipt_upload_step": "success_no_files"
+    },
+    {
+      "id": 151065733702,
+      "name": "rr5-replay",
+      "conclusion": "skipped"
+    }
+  ],
+  "failure": {
+    "class": "aws_oidc_assume_role_denied",
+    "step": "Obtain temporary AWS credentials",
+    "action": "aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708",
+    "audience": "sts.amazonaws.com",
+    "role": "arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D",
+    "error": "Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity",
+    "boundary": "before checkpoint, budget or pool admission, image publication, request preparation, EKS launch, producer execution, payload download, or verifier replay",
+    "owner_action": "An authorized AWS operator must read back and repair the deployed role trust for the exact main-branch GitHub OIDC subject and sts.amazonaws.com audience before any distinct successor dispatch.",
+    "automatic_retry_allowed": false
+  },
+  "retained_artifacts": [
+    {
+      "id": 16674585778,
+      "name": "isolab-build-49108544891-1",
+      "kind": "source_and_build_bundle",
+      "size_in_bytes": 14224487,
+      "digest": "sha256:1f404a507d6cde8946405052e30528f0473443a11ba03a1c9c5bfae737b0dc6d",
+      "created_at": "2026-12-13T12:26:01Z",
+      "expires_at": "2026-12-20T12:26:00Z",
+      "expired_when_inspected": false,
+      "archive_entries": 17,
+      "internal_manifest_entries": 16,
+      "internal_manifest_entries_verified": 16,
+      "source_manifest_byte_identical_to_merged_source": true,
+      "source_manifest_sha256": "ce5e42854d277e979a982f7cf5fbd2b766eb502e1c05763a3e92485223484bb0",
+      "build_info_sha256": "74cd34bc4942268e7c08ae47a9739ffa4afc34accc28c25253578d64f52d4ada",
+      "panel_sha256": "51dbd0f92a2535f124339cf46cbea69f3cad7bab92d44d9ffdc84bdcbb4bcffc",
+      "seed_manifest_sha256": "9c2669533f190a8306cc3d20ca043053980e8e26c4c7cf2b55ecd64bf2773be8",
+      "producer_binary_sha256": "c195f437112d68c2a84af015130c0a5ad5a34baafa1f3478041f5291e4b32b76",
+      "verifier_binary_sha256": "28a854064c9e17eb0c2dd904557e6992030fc555b75429be6473ac22bf825c77",
+      "mutator_binary_sha256": "bf13e5728122817a6a2bb8021ea1157dc922a917d77abdd16fe031ee220b168f",
+      "recorded_self_tests": {
+        "producer": "PASS",
+        "verifier": "PASS",
+        "mutator": "PASS"
+      },
+      "custody_replay_self_tests": {
+        "producer": "PASS",
+        "verifier": "PASS",
+        "mutator": "PASS"
+      },
+      "scientific_run_executed_in_build_info": false
+    }
+  ],
+  "artifact_inventory": {
+    "total_count": 1,
+    "experiment_receipt_artifact_created": false,
+    "experiment_receipt_upload_message": "No files were found with the provided path; no artifacts will be uploaded."
+  },
+  "scientific_execution": {
+    "executed": false,
+    "checkpoint_written": false,
+    "budget_or_pool_admission_executed": false,
+    "image_published": false,
+    "eks_job_launched": false,
+    "producer_executions": 0,
+    "verifier_executions": 0,
+    "mutation_executions": 0,
+    "panel_observations": 0,
+    "candidate_statistics_available": false,
+    "control_statistics_available": false,
+    "verdict_available": false
+  }
+}
