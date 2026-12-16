@@ -1,0 +1,51 @@
+\page{25}
+\head{25. A fixed startup suffices here}
+Recall $A=\log L$. Define
+\[
+ B=A-\log A,\qquad F=A-\tfrac12\log A,\qquad d=1.
+\]
+Here $d$ is a startup length in units of $p$ receipts, unrelated
+to the earlier local symbols in §§4 and 17. We keep all product
+hits in each stream, including during startup. For the risk
+analysis we can ignore the first $dp$ draws in each stream
+except for hits at the two prescribed endpoints.
+Call the draws after startup the suffix.
+
+\begin{center}
+\begin{tikzpicture}[x=.86cm,y=.82cm]
+\foreach \y/\w/\lab in {2/6.5/first,1/5.2/second,0/8/third}{
+\node[anchor=east] at (-.2,\y) {\lab};
+\fill[sea!20] (0,\y-.25) rectangle (1.5,\y+.25);
+\draw[ink] (0,\y-.25) rectangle (\w,\y+.25);
+\draw[ink] (1.5,\y-.25)--(1.5,\y+.25);
+\node at (.75,\y) {$p$};
+\node at (3.3,\y) {suffix};}
+\node[align=left,anchor=west] at (8.4,1) {All hits kept\\from draw one};
+\end{tikzpicture}
+
+\small Schematic allocation. Suffix boundaries are independent of the recording epochs.
+\end{center}
+
+\head{Budget}
+We will show
+\[
+ \E N\le p(F+B+O(1)),\qquad
+ W\le 3h+gp(2A-1.5\log A+O(1)).
+\]
+The upper bound includes the recorder and verifier. The path
+deadline leaves half the $C\delta$ margin in units of $gp$
+for all local operations, up to rounding. Section 33 checks
+this choice. Neither the reference search nor a local connectivity
+test uses a query to the recorder.
+
+\head{Verify the minimum exposure}
+In §27 both $m,f\ge A-\log A$ eventually, while
+$H/p\le A/2+D+1/p$. Thus both dense minima fit with diverging slack. Even the first timeout
+allocation has a positive fraction of the horizon on each tape.
+The second cutoff on a normal first exit is at least
+$3\tau/8-1/p$ in units of $p$ draws. The first third-color
+check is at $(d+b_0)p=1001p\ge Q$, using $b_0=D$.
+All timeouts leave room for this check eventually. Hence every
+success buys the required prefixes, with no need to compute
+$\log r$. The collector buys a dense third prefix even when
+$Q=o(p)$. Its constant cost is included. A guard abort fails.

@@ -1,0 +1,46 @@
+\page{12}
+\head{12. First-hit masks with a sequential decoder}
+On closing an epoch, scan products in order. For each one
+missing in the starting snapshot append its current presence bit.
+Copy the current bitmap as the next snapshot. Close partial epochs
+on switching or freezing. At a prefix within an epoch the two
+bitmaps already determine the pending mask. This can be finalized
+without reading any input again.
+
+\begin{center}
+\begin{tikzpicture}[x=.7cm,y=.78cm]
+\foreach \i/\k in {0/a,1/b,2/c,3/d,4/e,5/f,6/g}{
+\node at (\i+.5,1.5) {$\k$};}
+\foreach \i/\k in {0/1,1/0,2/1,3/0,4/0,5/1,6/0}{
+\draw[fill=sea!10] (\i,0) rectangle +(1,1);
+\node at (\i+.5,.5) {$\k$};}
+\foreach \i/\k in {1/0,3/1,4/0,6/1}{
+\draw[fill=sea!10] (\i,-1.3) rectangle +(1,1);
+\node at (\i+.5,-.8) {$\k$};}
+\foreach \i/\k in {1/1,4/0}{
+\draw[fill=sea!10] (\i,-2.6) rectangle +(1,1);
+\node at (\i+.5,-2.1) {$\k$};}
+\foreach \y/\lab in {.5/1010010,-.8/0101,-2.1/10}{
+\draw[->] (7.4,\y)--(8.65,\y);
+\node[anchor=west] at (9,\y) {\texttt{\lab}};}
+\end{tikzpicture}
+
+\small Schematic product columns. Each one removes a column from later masks.
+\end{center}
+
+Store the header, low array, then the masks concatenated in time
+order. The header gives sum, draw count, format and boundaries.
+Decode with one $p$-bit set of products still missing, initially
+all. At each epoch scan addresses in order. For every address
+still missing consume exactly one bit. If one, mark that address
+present and emit its first epoch with its low part. Induction
+on the epochs shows that the still-missing set agrees with the
+recorder's starting snapshot and the stream stays synchronized.
+Unresolved addresses are absent. This needs neither rank queries
+nor one epoch counter per address.
+
+The checker may keep a packed working copy of the low fields.
+At most three such arrays, the bitmaps, bounded mask arenas of
+§13, and a constant number of copies for freezing take $O(pU_w)$
+bits. Masks are bit contiguous. Headers and word padding add
+$O(\log p)$ bits per supported stream.

@@ -1,0 +1,48 @@
+\page{32}
+\head{32. Unconditional mean work}
+In units of $p$ draws, spending $\tau$ on every bad coefficient
+or first timeout in §30 contributes $o(1)$. Use unconditional
+bounds on good sums and fixed prefixes, without conditioning on
+successful completion of a block.
+
+For a list of at most $2K+2$ specified coupons fixed before that
+tape starts, the mean extra wait beyond $pm$ suffix draws divided by $p$
+is at most $(2K+2)e^{-m}=O(1)$. Sum the residual waits of the
+missing coupons, each with conditional mean $p$ draws.
+This covers the ordinary first test after $pf$ suffix draws and the
+ordinary second wait beyond its chosen minimum.
+
+\head{The extra minimum in ordinary access}
+On valid first two sums, let $k_0$ be the largest available
+common walk size using just the first $pf$ suffix draws of the first
+tape. Thus $k\ge k_0$ on ordinary first completion, since
+extra draws can only add options.
+For $1\le i<K$ the event $k_0\le i$ requires one endpoint to lack
+an $a$ edge in each option of size $i+1$. These lists are disjoint
+and have sizes $i,i+1$. Thus
+$\Pp(k_0\le i)\le2i(i+1)e^{-2f}$. The extra minimum is bounded
+in mean, allowing for rounding, by
+\[
+ 1/p+\tau\left(\E[1/k_0]-1/K\right)
+ =1/p+\tau\sum_{i=1}^{K-1}\frac{\Pp(k_0\le i)}{i(i+1)}
+ \le1/p+2\tau K e^{-2f}=O(1).
+\]
+Here $e^{2F}=L^2/A$. Checking in batches adds at most one unit. A cutoff saves draws.
+
+\head{Third receipts}
+For integer $r\ge b_0$, continuing past $pr$ third suffix draws requires
+local disconnection. By §23 that implies global disconnection
+except with probability $o(p^{-10})$ on good sums with a
+reference. Aborts shorten the schedule.
+Short separating circuits avoiding $c$ persist as closed polygons
+surrounding an endpoint through the cap, so their §30 bounds
+apply. For the rest use deterministic suffix prefixes $m,m,r$.
+For $m,r\ge b_0$ with $6e^{-b_0/4}<1$, even the two-copy
+estimate reserves $r/4$ from one third edge and leaves
+$b_0\ell/4$ in the exponent. Short circuits contribute
+$O(e^{-r/4})$, and long ones $O(p(6e^{-b_0/4})^R)$.
+Here $K=O(L/A)$ and $m\ge B$ with fixed startup $d=1$.
+Summing over $O(L)$ batches, charging early batches in full,
+gives $O(1)$ expected checks and $O(p)$ expected third suffix draws.
+Including startups gives at most $F+B+3d+O(1)$
+expected draws in units of $p$.
