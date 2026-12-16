@@ -406,6 +406,22 @@ if (ram_mixed_source.parent/'exit-code.txt').exists() and (ram_mixed_source.pare
         "Old modes0/1/2 and all corruption controls reject. Riemann--Roch reduces incomplete "
         "new poles to the canonical space,so four nulls close this whole ramification-supported "
         "pole family on old zero images. Other pole classes and image domains remain open.")
+theta_dir = ROOT/'evidence/theta-six-v1'
+if (theta_dir/'exit-code.txt').is_file() and (theta_dir/'exit-code.txt').read_text().strip() == '0':
+    theta = json.loads((theta_dir/'calls/full/stdout.json').read_text())
+    attempts['theta-six-v1'] = (
+        "For the P-192 kernel3 quartic, the sum required for a divisor in "
+        "$|3\\theta|$ differs from both signs of all eight prior nonzero targets. "
+        f"The two arithmetic streams agree on {theta['new_unordered_triples']:,} "
+        "unordered triples. The grouped and indexed joins agree. "
+        f"The joins produced {theta['distinct_weighted_rows']} distinct weighted rows. "
+        f"Full, auxiliary and closed ranks are {theta['full_rank']}, "
+        f"{theta['auxiliary_rank']} and {theta['closed_rank']}. "
+        "The exhaustive small fixture has weighted rank two. The isolated "
+        "unit row raises numerical rank but fails both elliptic checks. "
+        "No fixture entered the actual matrix. No theta divisor was constructed. "
+        "See [the native result](../../evidence/theta-six-v1/calls/full/stdout.json) "
+        "and [protocol](../../THETA_SIX_PROTOCOL.md).")
 if selected - attempts.keys():
     raise SystemExit('Unknown attempt selected')
 for name, outcome in attempts.items():
@@ -424,7 +440,7 @@ for name, outcome in attempts.items():
             if call.name.startswith('batch-'): return (2,int(call.name.removeprefix('batch-')))
             return (3,0)
         calls.sort(key=call_order)
-    if name in ('ramification-poles-v1','ramification-mixed-pole-v1'):
+    if name in ('ramification-poles-v1','ramification-mixed-pole-v1','theta-six-v1'):
         def pole_call_order(call):
             if call.name=='build': return (0,0)
             if call.name=='plan': return (1,0)
@@ -489,6 +505,35 @@ receipts and subject hashes are under ../../evidence/{name}/. A pre-build
 wrapper failure has no compiler,worker or later-stage sealing receipt.
 See ../../REPORT.md for controls, domain limits, primary references,
 interpretation and follow-up; no positive additional rank is established.
+'''
+    if name == 'theta-six-v1':
+        text = f'''# P-192 theta characteristics on the fixed cover
+
+{outcome} [pcc:unverified]
+
+![Each call ran once. The table gives the recorded wall times.](calls.pdf)
+
+| Call | Exit | Recorded wall seconds |
+|---|---|---|
+{table}
+
+The wrapper took {records['wrapper']['wall_seconds']} seconds on Linux 6.18.64 x86_64.
+The [resource limits](../../evidence/{name}/resource-envelope.txt) were one CPU,
+1 GiB of virtual memory, 300 seconds for the build and 600 seconds per worker.
+The inputs were fixed. A single execution gives no estimate of timing variation.
+
+The [source snapshot](../../evidence/{name}/source/) is tied to commit
+
+~~~
+{records['source_commit']}
+~~~
+
+The [execution assessment](../../cards/CARD-p192-theta-six-20261215-1.assessment.yaml)
+verified all eight output digests. The automated relay check flagged six lines
+because the saved receipt sorts paths alphabetically, while the live log uses
+the order in the task card. The original log matches the reconstructed live
+output byte for byte. The assessment covers execution only.
+See the [study report](../../REPORT.md) for the geometric scope and rank argument.
 '''
     (destination/'REPORT.md').write_text(text)
     pdf(destination/'REPORT.md')
@@ -662,11 +707,14 @@ for label, relative in [('Trace429','trace-v2/calls/augmented'),
                         ('Closed m5/m6','closed-residual-v1/calls/full'),
                         ('Ramification','ramification-v1/calls/full'),
                         ('Ram poles','ramification-poles-v1/calls/combine'),
-                        ('Ram mixed','ramification-mixed-pole-v1/calls/combine')]:
+                        ('Ram mixed','ramification-mixed-pole-v1/calls/combine'),
+                        ('Theta six','theta-six-v1/calls/full')]:
     source = ROOT/'evidence'/relative/'stdout.json'
     terminal = source.parent/'exit-code.txt'
     if terminal.exists() and terminal.read_text().strip() == '0':
         record=json.loads(source.read_text())
+        if label == 'Theta six' and ('theta-six-v1' not in attempts or record['distinct_weighted_rows']):
+            continue  # Image candidates must pass geometric verification before plotting.
         if label in ('Ram poles','Ram mixed') and record['distinct_candidate_rows']!=0:
             continue  # Required geometric realization precedes actual-rank plotting.
         if label in ('Mixed (derived)','Mixed /2,/3'):

@@ -52,6 +52,8 @@ fn is_univariate(f: &Poly, t: usize) -> bool {
 /// Reduce by xi-ri(t), then by a monic H(t). This is a terminating substitution
 /// order, not a grevlex normal form. Every subtraction propagates provenance.
 fn rewrite(mut row: Row, h: &Row, rules: &[Option<Row>], t: usize, p: u64) -> Result<Row, String> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase = crate::phase_ledger::enter("proof_rewrite");
     bounded(&row)?;
     let mut steps = 0;
     for (i, rule) in rules.iter().enumerate() {
@@ -296,6 +298,8 @@ fn coordinate_batch(
     Ok(Some(result))
 }
 fn qmul(a: &[u64], b: &[u64], h: &[u64], p: u64) -> Vec<u64> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase = crate::phase_ledger::enter("quotient_vector_multiply");
     let d = h.len() - 1;
     let mut out = vec![0; 2 * d - 1];
     for (i, a) in a.iter().enumerate() {
@@ -348,6 +352,8 @@ fn dependence(v: &[u64], columns: &[Vec<u64>], p: u64) -> Option<Vec<u64>> {
 }
 // The new path changes enumeration only; the original grid remains the reference.
 fn change_order(h: &Row, rules: &[Option<Row>], t: usize, p: u64) -> Result<Vec<Row>, String> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase = crate::phase_ledger::enter("change_order");
     if native_kernel_bits() & 64 != 0 {
         change_order_frontier(h, rules, t, p)
     } else {
@@ -398,6 +404,8 @@ impl MonomialFrontier {
     }
 }
 fn change_order_grid(h: &Row, rules: &[Option<Row>], t: usize, p: u64) -> Result<Vec<Row>, String> {
+    #[cfg(feature = "quotient-discriminator")]
+    let mut diagnostic = crate::quotient_discriminator::State::new();
     let n = rules.len();
     let d = degree(&h.poly);
     let mut hd = vec![0; d + 1];
@@ -434,7 +442,11 @@ fn change_order_grid(h: &Row, rules: &[Option<Row>], t: usize, p: u64) -> Result
                     v = qmul(&v, &coords[i], &hd, p);
                 }
             }
-            if let Some(coeffs) = dependence(&v, &columns, p) {
+            #[cfg(feature = "quotient-discriminator")]
+            let coefficients = diagnostic.query(&v, &columns, p, mul, inv, dependence);
+            #[cfg(not(feature = "quotient-discriminator"))]
+            let coefficients = dependence(&v, &columns, p);
+            if let Some(coeffs) = coefficients {
                 let mut f = BTreeMap::from([(m.clone(), 1)]);
                 for (b, c) in standards.iter().zip(coeffs) {
                     if c != 0 {
@@ -481,6 +493,8 @@ fn change_order_frontier(
     t: usize,
     p: u64,
 ) -> Result<Vec<Row>, String> {
+    #[cfg(feature = "quotient-discriminator")]
+    let mut diagnostic = crate::quotient_discriminator::State::new();
     let n = rules.len();
     let d = degree(&h.poly);
     let mut hd = vec![0; d + 1];
@@ -518,7 +532,11 @@ fn change_order_frontier(
                 v = qmul(&v, &coords[i], &hd, p);
             }
         }
-        if let Some(coeffs) = dependence(&v, &columns, p) {
+        #[cfg(feature = "quotient-discriminator")]
+        let coefficients = diagnostic.query(&v, &columns, p, mul, inv, dependence);
+        #[cfg(not(feature = "quotient-discriminator"))]
+        let coefficients = dependence(&v, &columns, p);
+        if let Some(coeffs) = coefficients {
             let mut f = BTreeMap::from([(m.clone(), 1)]);
             for (b, c) in standards.iter().zip(coeffs) {
                 if c != 0 {
