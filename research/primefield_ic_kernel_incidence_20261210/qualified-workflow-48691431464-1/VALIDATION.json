@@ -1,0 +1,63 @@
+{
+  "schema": "primefield-ic-kernel-incidence-result-validation/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "workflow_run_id": 48691431464,
+  "overall_status": "CENSORED",
+  "requirements": [
+    {
+      "requirement": "Issue one main-only workflow_dispatch for the exact merged source",
+      "status": "VERIFIED",
+      "evidence": ["ARTIFACTS.json#/run", "RESULT.json#/policy/dispatch_count_for_source_revision"]
+    },
+    {
+      "requirement": "Build and transport the exact frozen source closure",
+      "status": "VERIFIED",
+      "evidence": ["BUILD_AUDIT.json", "ARTIFACTS.json#/artifacts/0"]
+    },
+    {
+      "requirement": "Retain and independently inspect every available workflow artifact",
+      "status": "VERIFIED",
+      "evidence": ["ARTIFACTS.json", "receipts/oidc-claims.json", "BUILD_AUDIT.json"]
+    },
+    {
+      "requirement": "Pass the exact OIDC subject gate before credentials or spend",
+      "status": "FAILED_CLOSED",
+      "evidence": ["RESULT.json#/oidc", "receipts/oidc-claims.json"]
+    },
+    {
+      "requirement": "Run candidate A/A arms",
+      "status": "NOT_OBSERVED",
+      "evidence": ["RESULT.json#/arms/0", "RESULT.json#/arms/1"]
+    },
+    {
+      "requirement": "Run support-matched random A/A controls",
+      "status": "NOT_OBSERVED",
+      "evidence": ["RESULT.json#/arms/2", "RESULT.json#/arms/3"]
+    },
+    {
+      "requirement": "Run exhaustive toy A/A controls",
+      "status": "NOT_OBSERVED",
+      "evidence": ["RESULT.json#/arms/4", "RESULT.json#/arms/5"]
+    },
+    {
+      "requirement": "Independently verify scientific payload and compare deterministic profiles",
+      "status": "NOT_OBSERVED",
+      "evidence": ["RESULT.json#/execution/scientific_payload_created"]
+    },
+    {
+      "requirement": "Do not rerun or fit a replacement after the frozen dispatch",
+      "status": "VERIFIED",
+      "evidence": ["RESULT.json#/policy"]
+    }
+  ],
+  "admitted_claims": [
+    "Exact-source build custody passed.",
+    "The workflow stopped at an OIDC subject assertion before credentials, admission, image publication, launch, or scientific work.",
+    "Candidate, random-control, and toy-control invocation counts are all zero."
+  ],
+  "excluded_claims": [
+    "Any candidate-versus-control comparison.",
+    "Any timing, speed, complexity, subexponential, scalar-recovery, or ECDLP claim.",
+    "Any inference that an uninvoked arm passed or failed."
+  ]
+}

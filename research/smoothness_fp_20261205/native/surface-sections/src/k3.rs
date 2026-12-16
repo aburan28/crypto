@@ -8,6 +8,8 @@ use super::{
 use std::collections::HashMap;
 use std::fmt::Write;
 
+pub(crate) mod panel;
+
 const CAPS: [i64; 3] = [4, 6, 8];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,16 +90,16 @@ fn smooth(f: Fp, cubic: &PlaneCurve) -> bool {
     !singular(Proj { x: 1, y: 0, z: 0 })
 }
 
-struct Fixture {
-    seed: u64,
-    curve: Curve,
-    order: u64,
-    base: Vec<Pt>,
-    second: PlaneCurve,
+pub(super) struct Fixture {
+    pub(super) seed: u64,
+    pub(super) curve: Curve,
+    pub(super) order: u64,
+    pub(super) base: Vec<Pt>,
+    pub(super) second: PlaneCurve,
 }
 
 impl Fixture {
-    fn parse(line: &str) -> Self {
+    pub(super) fn parse(line: &str) -> Self {
         let fields: Vec<u64> = line.split('\t').map(|item| item.parse().unwrap()).collect();
         assert_eq!(fields.len(), 31);
         let [seed, p, a, b, order] = fields[..5].try_into().unwrap();
@@ -127,7 +129,7 @@ impl Fixture {
         }
     }
 
-    fn weierstrass(&self) -> PlaneCurve {
+    pub(super) fn weierstrass(&self) -> PlaneCurve {
         let Curve { f, a, b } = self.curve;
         let mons = monomials(3);
         let coef = mons
@@ -144,13 +146,13 @@ impl Fixture {
     }
 }
 
-struct Cover {
-    slope: u64,
-    residual: [Pt; 2],
+pub(super) struct Cover {
+    pub(super) slope: u64,
+    pub(super) residual: [Pt; 2],
     branch: [Option<u64>; 2],
 }
 
-fn plant(fixture: &Fixture) -> Cover {
+pub(super) fn plant(fixture: &Fixture) -> Cover {
     let f = fixture.curve.f;
     let weierstrass = fixture.weierstrass();
     let points: Vec<_> = fixture.base.iter().copied().map(pt_to_proj).collect();
@@ -244,7 +246,7 @@ fn plant(fixture: &Fixture) -> Cover {
     );
 }
 
-fn trace_class() -> Class {
+pub(super) fn trace_class() -> Class {
     let mut trace: super::Div = [0; 10];
     trace[0] = 1; // H
     trace[1] = -1; // minus E_1
@@ -255,7 +257,7 @@ fn trace_class() -> Class {
     section_from_phi(&trace)
 }
 
-fn inherited_point(fixture: &Fixture, class: &Class) -> Pt {
+pub(super) fn inherited_point(fixture: &Fixture, class: &Class) -> Pt {
     // O is a flex on the original target fibre, so the hyperplane class is 3O.
     class.m[..8]
         .iter()

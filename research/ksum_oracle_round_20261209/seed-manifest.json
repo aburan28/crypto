@@ -1,0 +1,207 @@
+{
+  "base_sizes": "dtable: round((18r)^(1/7)); fullprobe: round((1.5r)^(1/3)) at beta=1/3 and round(r^(1/5)) at beta=1/5 (PROTOCOL.md §3)",
+  "curves": [
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "16777291",
+      "r": "16773299",
+      "size_bits": 24
+    },
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "268436759",
+      "r": "268440979",
+      "size_bits": 28
+    },
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "4294967687",
+      "r": "4294939709",
+      "size_bits": 32
+    },
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "68719484831",
+      "r": "68719634611",
+      "size_bits": 36
+    },
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "1099511628359",
+      "r": "1099510541267",
+      "size_bits": 40
+    },
+    {
+      "b": "95",
+      "equation": "y^2 = x^3 - 3x + b (ladder fallback, amendment v2)",
+      "p": "17592186044399",
+      "r": "17592192476281",
+      "size_bits": 44
+    }
+  ],
+  "fixture_seed_derivation": "big-endian first 8 bytes of SHA-256('ksum-dtable/fixture/v1' || 0x00 || master32 || p u64 BE || k u8 || rep u8)",
+  "fixtures": [
+    {
+      "dtable_walk_seed": "14454179821929740634",
+      "fixture_seed": "14262123858291030619",
+      "fullprobe_walk_seed": "14454179821929740633",
+      "p": "16777291",
+      "replicate": 1,
+      "size_bits": 24
+    },
+    {
+      "dtable_walk_seed": "17259945591925775194",
+      "fixture_seed": "16356252456545212507",
+      "fullprobe_walk_seed": "17259945591925775193",
+      "p": "16777291",
+      "replicate": 2,
+      "size_bits": 24
+    },
+    {
+      "dtable_walk_seed": "17994774482273859756",
+      "fixture_seed": "17636370948837915565",
+      "fullprobe_walk_seed": "17994774482273859759",
+      "p": "16777291",
+      "replicate": 3,
+      "size_bits": 24
+    },
+    {
+      "dtable_walk_seed": "12276688278091311716",
+      "fixture_seed": "12044102129718618469",
+      "fullprobe_walk_seed": "12276688278091311719",
+      "p": "268436759",
+      "replicate": 1,
+      "size_bits": 28
+    },
+    {
+      "dtable_walk_seed": "7164068332937050281",
+      "fixture_seed": "7931212586675387304",
+      "fullprobe_walk_seed": "7164068332937050282",
+      "p": "268436759",
+      "replicate": 2,
+      "size_bits": 28
+    },
+    {
+      "dtable_walk_seed": "13552078964684527187",
+      "fixture_seed": "12783496020401214802",
+      "fullprobe_walk_seed": "13552078964684527184",
+      "p": "268436759",
+      "replicate": 3,
+      "size_bits": 28
+    },
+    {
+      "dtable_walk_seed": "14713059950904284816",
+      "fixture_seed": "13931318034261071249",
+      "fullprobe_walk_seed": "14713059950904284819",
+      "p": "4294967687",
+      "replicate": 1,
+      "size_bits": 32
+    },
+    {
+      "dtable_walk_seed": "13330720900221857694",
+      "fixture_seed": "13004862889480924319",
+      "fullprobe_walk_seed": "13330720900221857693",
+      "p": "4294967687",
+      "replicate": 2,
+      "size_bits": 32
+    },
+    {
+      "dtable_walk_seed": "15813230550165604680",
+      "fixture_seed": "15422946933690010185",
+      "fullprobe_walk_seed": "15813230550165604683",
+      "p": "4294967687",
+      "replicate": 3,
+      "size_bits": 32
+    },
+    {
+      "dtable_walk_seed": "17505504546408793321",
+      "fixture_seed": "18413734817596983272",
+      "fullprobe_walk_seed": "17505504546408793322",
+      "p": "68719484831",
+      "replicate": 1,
+      "size_bits": 36
+    },
+    {
+      "dtable_walk_seed": "8228224449716537482",
+      "fixture_seed": "9172204512524045195",
+      "fullprobe_walk_seed": "8228224449716537481",
+      "p": "68719484831",
+      "replicate": 2,
+      "size_bits": 36
+    },
+    {
+      "dtable_walk_seed": "13866034951242934833",
+      "fixture_seed": "14777643742455048496",
+      "fullprobe_walk_seed": "13866034951242934834",
+      "p": "68719484831",
+      "replicate": 3,
+      "size_bits": 36
+    },
+    {
+      "dtable_walk_seed": "13946590201569499759",
+      "fixture_seed": "14769145993086409070",
+      "fullprobe_walk_seed": "13946590201569499756",
+      "p": "1099511628359",
+      "replicate": 1,
+      "size_bits": 40
+    },
+    {
+      "dtable_walk_seed": "8807284567484934514",
+      "fixture_seed": "8593839250133936755",
+      "fullprobe_walk_seed": "8807284567484934513",
+      "p": "1099511628359",
+      "replicate": 2,
+      "size_bits": 40
+    },
+    {
+      "dtable_walk_seed": "9586369872215767185",
+      "fixture_seed": "9832221622992354192",
+      "fullprobe_walk_seed": "9586369872215767186",
+      "p": "1099511628359",
+      "replicate": 3,
+      "size_bits": 40
+    },
+    {
+      "dtable_walk_seed": "11880034671026004091",
+      "fixture_seed": "12224156378383950714",
+      "fullprobe_walk_seed": "11880034671026004088",
+      "p": "17592186044399",
+      "replicate": 1,
+      "size_bits": 44
+    },
+    {
+      "dtable_walk_seed": "3820901289146820752",
+      "fixture_seed": "4070164004148833169",
+      "fullprobe_walk_seed": "3820901289146820755",
+      "p": "17592186044399",
+      "replicate": 2,
+      "size_bits": 44
+    },
+    {
+      "dtable_walk_seed": "5240969341915658257",
+      "fixture_seed": "5026325303457921808",
+      "fullprobe_walk_seed": "5240969341915658258",
+      "p": "17592186044399",
+      "replicate": 3,
+      "size_bits": 44
+    }
+  ],
+  "frozen": "2026-12-09, before any solve run (v1); amendment v2 (2026-12-09) appends the 44-bit anchor curve and its three fixtures before their run — the v1 entries are unchanged",
+  "master_seed": "30391c1bf1eb81df4401770415c1012ed072a673742ccd63ca73ccb741edc33c",
+  "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/ksum-dtable/2026-12-09/v1'",
+  "protocol": "research/ksum_oracle_round_20261209/PROTOCOL.md",
+  "protocol_version": "v1",
+  "residual_streams": {
+    "declaration": "arm-specific independent streams (PROTOCOL.md §4); the target/d-sidecar seed is shared",
+    "dtable_walk_seed": "fixture ^ 0x0d7ab1e2a1b2c301",
+    "engine": "ec_ic_graph walk pattern: state = walk_seed ^ 0x9e3779b97f4a7c15; xorshift restarts; WALKS=2; BLOCK=1024; restart_every=16384",
+    "fullprobe_walk_seed": "fixture ^ 0x0d7ab1e2a1b2c302"
+  },
+  "study_id": "crypto-ksum-dtable-20261209",
+  "target_sidecar": "d_true = splitmix64(fixture) mod (r-1) + 1; Q = [d_true]G (validation-only)"
+}

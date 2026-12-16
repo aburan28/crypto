@@ -1,9 +1,11 @@
 # Complete-RCB selector SAT discriminator
 
-Status: prospective protocol with outcome-independent fixture corrections in
-`CONTROL_CURVE_AMENDMENT.md` and `STRUCTURAL_FIXTURE_AMENDMENT.md`. A
-parser/topology/native-control source checkpoint has merged; no candidate solver
-has been run under this protocol.
+Status: solver-free structural study with outcome-independent fixture
+corrections in `CONTROL_CURVE_AMENDMENT.md` and
+`STRUCTURAL_FIXTURE_AMENDMENT.md`. The frozen representative runner reproduced
+F5 and F7, then reached the 900-second static/toy ceiling at F13 without a
+report. This closes the frozen implementation as `STATIC_GATE_REJECTED`; no
+structural holdout or candidate solver has been run under this protocol.
 
 This study tests one materially different continuation of the Prime31 weighted
 selector campaign: retain the exact selector/sign predicate and its Mersenne
@@ -73,14 +75,27 @@ At F13, topology search saves 1,679 variables (1.70%) and 6,119 clauses
 is load-bearing for the encoding, but it is not solver-runtime evidence and
 does not pass the protocol's structural or solver promotion gates by itself.
 
+The exact representative width runner subsequently reproduced F5 and F7 twice
+with byte-identical reports. Minimum-fill induced widths for the historical
+baseline, tree 148 and tree 428 were respectively 60/44/49 at F5 and 89/65/68
+at F7. F13 run A consumed 900.038 wall seconds and 898.462 core-seconds, peaked
+at 615,669,760 bytes RSS, and was terminated by the frozen watchdog before it
+emitted a report. The empty report and stderr, process metrics, binary/source
+provenance and no-retry decision are bound by
+`native/artifacts/structural-width-f13-censor-20261210.json`.
+[pcc:unverified]
+
 At Prime31, the same five trees (`RCB-TREE-148`, `157`, `214`, `271` and
 `280`) minimize both variables and clauses for planted-00 and natural-00. On
 planted-00 they save 19,424 variables (3.53%) and 73,349 clauses (3.80%) versus
 the sequential tree, and use 61.71% of baseline variables and 62.00% of
 baseline clauses. The semantic/forbidden, size and two-clean-build components
-of the static gate pass. Development induced width and both structural
-holdouts remain pending, so the overall classification remains
-`STRUCTURAL_PENDING`; no solver run is authorized. [pcc:unverified]
+of the static gate pass, but the required F13 development report did not finish
+under the frozen cap. The protocol verdict for this implementation is therefore
+`STATIC_GATE_REJECTED`; all-429 width selection, both structural holdouts and
+every candidate solver rung remain closed. This is an implementation-scoped
+negative result, not a lower bound on RCB, SAT or index calculus.
+[pcc:unverified]
 
 The typed Boolean factor-hypergraph smoke matches every circuit variable,
 functional wire, AND/XOR gate and assertion count on six representative

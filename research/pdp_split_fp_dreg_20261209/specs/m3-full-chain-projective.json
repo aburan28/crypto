@@ -1,0 +1,86 @@
+{
+  "schema": "ecbench.spec/v2",
+  "label": "Split-PDP m=3: full S4 vs affine chain vs guarded projective chain",
+  "description": "Frozen 2026-12-10 before execution. One public target on the existing p=2393 prime-order fixture; same base, target stream, seed, linear algebra and resource envelope. Diagnostic cell for PROTOCOL section 10; no speedup claim without complete pricing and the band.",
+  "curve_policy": {
+    "mode": "diagnostic",
+    "off_panel_reason": "smallest existing pkm-semaev full-vs-chain E2E fixture; mechanism comparison, not a new curve claim"
+  },
+  "arms": [
+    {
+      "name": "rho-neg",
+      "role": "reference",
+      "method": {
+        "id": "rho.negation"
+      }
+    },
+    {
+      "name": "full-s4",
+      "role": "baseline",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "oracle": "pkm-semaev:m=3,mode=full,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "targets": "walk",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000"
+        }
+      }
+    },
+    {
+      "name": "affine-chain",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "oracle": "pkm-semaev:m=3,mode=chain,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "targets": "walk",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000"
+        }
+      }
+    },
+    {
+      "name": "projective-chain",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "oracle": "pkm-semaev:m=3,mode=projective,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "targets": "walk",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000"
+        }
+      }
+    }
+  ],
+  "measurement": {
+    "isolation_required": "L0",
+    "order": "alternate_measured",
+    "rounds": 1,
+    "seed": 20261210,
+    "algorithm_seed_round": "measured_index",
+    "timeout_seconds": 3600,
+    "warmup": 0
+  },
+  "workloads": {
+    "curves": [
+      {
+        "kind": "prime_explicit",
+        "p": 2393,
+        "a": 2390,
+        "b": 1614,
+        "group_order": 2377,
+        "r": 2377,
+        "gx": 0,
+        "gy": 80
+      }
+    ],
+    "target_kind": "public",
+    "target_seed": 20261210,
+    "targets_per_curve": 1
+  }
+}

@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={How many height-16 triples does K3 fixture 4 need?}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/041a03c18c05835079f37d61af9b55fa2e9a795e/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+\begin{document}
+\titleline{01 \quad RESULT}{Fixture 4 needs between 25 and 34 classes}
+
+The previous \source{smoothness_k3_top_20261212/README.md}{height-16 interval} was 15 to 37. The width falls from 22 to 9. The new \file{records/witness}{34-class dictionary} works on all 67,114,045 reachable points. The \file{verify.rs}{integer proof} excludes 24 or fewer classes. \textbf{The minimum remains open.}
+
+\head{How the four surfaces add up}
+These counts concern separate dictionaries on the four resolved fixtures. Each bar joins a rigorous lower bound to an explicit construction. The dot on fixture 8 marks its \source{smoothness_k3_eight_min_20261212/README.md}{exact minimum}. Fixtures 5 and 7 need no height-16 classes.
+
+\begin{center}
+\begin{tikzpicture}[x=.224cm,y=-.85cm,font=\small\sffamily]
+\foreach \x in {0,10,20,30,40,50}{
+ \draw[ink!16] (\x,0)--(\x,4.9);
+ \node[above,text=ink] at (\x,0) {\x};
+}
+\foreach \name/\y/\a/\b/\c in {4 earlier/.55/15/37/gray,4 now/1.5/25/34/sea,Total earlier/3.45/24/51/gray,Total now/4.4/38/47/sea}{
+ \node[left,text=ink] at (-1,\y) {\name};
+ \draw[line width=5pt,color=\c] (\a,\y)--(\b,\y);
+ \node[left,text=\c] at (\a-.2,\y) {\textbf{\a}};
+ \node[right,text=\c] at (\b+.2,\y) {\textbf{\b}};
+}
+\node[left,text=ink] at (-1,2.45) {8 now};
+\fill[sea] (13,2.45) circle(3.5pt);
+\node[right,text=sea] at (13.6,2.45) {\textbf{13}};
+\end{tikzpicture}
+
+{\small Signed classes counted once up to sign. The earlier total predates both updates.}
+\end{center}
+
+\head{The dictionary stays fixed across fibres}
+Keep the 272 original signed factors and all \source{smoothness_k3_pairfree_20261212/records/grid.tsv}{5,504 genuine triple classes through height 14}. Add no genuine pair classes. Each height-16 triple contributes both signs at unit cost. Words may use up to two letters, including repetition, and must preserve the minimum lift height. The 16,288 possible additions are indexed by slots 15504 through 31791 on \source{smoothness_k3_20261206/fixtures.tsv}{fixture 4 over $\F_{8191}$}.
+
+\head{Two rows force a choice}
+Only 4,274 signed targets on 39 finite fibres require new words. Negation gives 2,137 ordinary orbits. Rows 277 and 934 have the same 176 supports, each requiring two different top classes. Both rows have height 36. The selected signed slots $-31621,16705$ give points $(7756,3879)$ at parameter 163 and $(7385,1870)$ at 1415. Flipping both signs gives their negatives.
+
+{\footnotesize Finite computation. All numerical results are [pcc:unverified].}
+\newpage
+\titleline{02 \quad EXCLUSION}{A lower bound for every forced choice}
+
+\head{From words to a covering inequality}
+For each word, form the set of absolute height-16 slots that occur. Keep only inclusion-minimal sets. A removed superset contains a feasible support on the same row, so discarding it leaves the feasibility test unchanged. The \source{smoothness_k3_top_20261212/check.rs}{previous checker} retained every tied minimizing label and considered both signs, repeats and shorter words. It found 386,926 singleton and 356,240 joint minimal supports.
+
+For each ordinary row $i$ other than the forced two, make a list $R_i$ that intersects every support on that row. Include all singletons. For each joint support still unhit, the \file{project.rs}{constructor} chooses one endpoint using integer scores to balance loads. Thus any feasible dictionary $D$ intersects $R_i$. The converse can fail. The \file{verify.rs}{checker} tests this one-way implication on every support. All 16,288 slots remain in scope, including 128 absent from the minimal supports.
+
+\head{Conditioning on the two paid classes}
+Every feasible $D$ contains some forced pair $F=\{a,b\}$. These cases may overlap. For each of the 176 pairs, drop any row where $R_i$ meets $F$, even if the pair alone would not provide a word there. Call the remaining set $U_F$. Given the \file{records/weights}{nonnegative row weights}, compute
+\[
+ W_F=\sum_{i\in U_F}w_i,\qquad
+ M_F=\max_{j\notin F}\sum_{\substack{i\in U_F\\j\in R_i}}w_i .
+\]
+Each remaining row needs a slot from $D\setminus F$. Summing these slots' loads counts each weight at least once. Consequently
+\[
+ |D|\ \ge\ 2+\left\lceil W_F/M_F\right\rceil .
+\]
+The checker finds $M_F>0$ and $W_F>22M_F$ in \textbf{every} case. It uses 32-bit unsigned weights and 64-bit arithmetic, with $22\cdot2137\cdot(2^{32}-1)<2^{48}$.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Forced slots & Rows left & $W_F$ & $M_F$ & Bound\\ \midrule
+16589, 31296 & 1,915 & 2,220,839,602 & 100,000,003 & 25\\
+16705, 31621 & 1,815 & 2,266,325,614 & 100,000,002 & 25\\
+23765, 28907 & 1,870 & 2,332,809,029 & 100,000,002 & 26\\
+25207, 27799 & 1,872 & 2,313,059,840 & 100,000,002 & 26\\
+\bottomrule
+\end{tabular}
+\end{center}
+The \file{records/branches.tsv}{full table} gives 174 cases at 25 and two at 26. The smallest surplus $W_F-22M_F$ is 20,839,536, attained on the first row above. The second row is the new dictionary's choice. A global bound needs the minimum over all cases.
+
+\newpage
+\titleline{03 \quad CONSTRUCTION}{Replaying the signed witness}
+
+\head{Finding a cover}
+The \file{search.rs}{weighted tabu search} reserves the two endpoints of one randomly chosen forced support per restart. It scores single replacements against all remaining possibilities, including joint words whose other endpoint survives. It raises the weights of uncovered rows when progress stalls and periodically resets the dictionary. Seed 42 gives a complete cover at step 16,417, after 14 starts and 16,416 moves. Discovery only needs one feasible choice. The exclusion on page 2 accounts for all choices.
+
+\head{Checking actual words}
+The \file{upper.rs}{upper checker} filters every unordered signed word by the selected slots. Across the 2,137 representatives, 6,013 words are admissible. It prefers a word using just one top class, then accepts a joint word if necessary. Exactly the two forced orbits use two top classes. The checker evaluates both signed primitive polynomials, checks each letter against the section basis, adds on the original model and verifies the combined minimum label and its height.
+
+Deleting a slot loses precisely the targets on which every admissible word uses it. The \file{records/impact.tsv}{loss table} counts between 4 and 64 signed losses for each of the 34 slots. Slot 16705 serves 38 targets but only the four forced signed targets depend on it. These deletion counts apply to this particular dictionary.
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Operation or population & Count\\\midrule
+\source{smoothness_k3_top_20261212/run.txt}{Native probes} over 2,728 minimizing labels & 88,867,328\\
+Unordered words / signed specializations & 765,428 / 1,530,856\\
+\file{records/project.txt}{Projected incidences} & 734,578\\
+\file{records/verify.txt}{Conditional load additions} & 112,888,558\\
+\file{records/search.txt}{Replacement candidate visits} & 3,275,950,233\\
+\file{records/upper.txt}{Final signed polynomial sums} & 4,274\\
+\bottomrule
+\end{tabular}
+\end{center}
+\head{Population boundaries}
+The remaining reachable points use the earlier cap-14 reader. This includes infinity and fixed points. The 49,350 nonimages have no lift. Parameters 748, 1299, 3645 and 7888 are singular. Fixtures 1, 2, 3 and 6 remain unresolved. The \file{replay.sh}{replay script} checks discovery, bounds, signed tables and reader controls after the \source{smoothness_k3_top_20261212/replay.sh}{trace replay}.
+
+The next question is whether keeping more of the dependence between joint endpoints can exclude 25. A failed search for 33 cannot raise the lower bound. The measurements imply no general smoothness or speed guarantee.
+\end{document}

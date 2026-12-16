@@ -1,0 +1,35 @@
+# T3 obligation 6: engine-route end-to-end phase charging (MODEL-DERIVED, not runtime)
+# paper Theorem 4 algorithm, m = m*(L) (iteration-53 call-structure model);
+# per-call oracle cost 2^o(L) (Lean cc_spec — no closed-form constant: the H1/ETH gap)
+
+L  m*  log2_schoof  log2_factor  log2_facbase  log2_Nd(draws)  log2_linalg  log2_descent  log2_verify  dominant
+     16    2         12.0          2.0          16.0             28.2         28.2          12.0         12.0  relation-collection draws (x per-call 2^o(L), symbolic)
+     64    3         18.0          3.0          33.3             51.3         59.4          18.0         18.0  linear algebra
+    256    6         24.0          4.0          58.7             98.2        107.1          24.0         24.0  linear algebra
+   1024   11         30.0          5.0         113.1            190.5        212.8          30.0         30.0  linear algebra
+   4096   20         36.0          6.0         228.8            390.5        441.1          36.0         36.0  linear algebra
+  16384   38         42.0          7.0         459.2            812.1        898.7          42.0         42.0  linear algebra
+  65536   73         48.0          8.0         929.8           1690.8       1836.9          48.0         48.0  linear algebra
+ 262144  141         54.0          9.0        1895.2           3517.1       3764.7          54.0         54.0  linear algebra
+1048576  273         60.0         10.0        3880.9           7303.2       7733.1          60.0         60.0  linear algebra
+
+# composition (the T3 argument, exact):
+#   relation collection: Nd(m*) = 2^o(L) draws (iteration 53: log2(Nd)/L -> 0);
+#     per-call oracle cost 2^o(L) (Lean cc_spec/driver_subexp, given hT/H1) —
+#     no closed-form constant: the H1/ETH gap (native execution of ccCmd needs the
+#     edge network tabCnt mechanism — scoped, not yet built).
+#   linear algebra: 2^O(sqrt(L log L)) = 2^o(L) (m* f'2 with f' ~ 2^(L/m*)).
+#   Schoof/factoring/factor-base/descent/verification: poly(L) = 2^o(L).
+#   total = 2^o(L) (iteration-52 theorem engine_route_subexp: call structure o(L)
+#     + per-call 2^o(L) => total 2^o(L)).
+#   fixed-m reading: Nd(m) = 2^(L/m+O(1)) (positive exponent — the paper's m >= 5
+#     rho-beating reading); the subexponential total needs the growing-m model
+#     (uniformity, obligation 3, open).
+
+# obligation-6 status: relation collection connected (Nd draws x per-call oracle);
+# exact counting/decomposition = the oracle (Lean cc_spec); linear algebra charged;
+# descent/verification charged (placeholders); amplification = rounds (inside Nd).
+# remaining: the per-call closed-form constant (H1/ETH engine), uniformity (oblig. 3),
+# review (oblig. 7).
+
+All checks passed.

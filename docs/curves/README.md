@@ -59,25 +59,46 @@ proved direct-prime bindings, proof-range gaps, normalized targets,
 extension-field backends, and invalid catalog data in distinct buckets; it is
 not a catalog-wide Jacobian or solver claim.
 
-The tracked odd corpus covers 22,243 maps and 940 named bindings in 17,879,292
-bytes (SHA-256
-`1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268`).
-Clean producer commit `8c94831426fa35040fa7b38b1379299bf6e6d957`
+The tracked odd corpus covers 33,767 maps and 1,126 named bindings in
+26,139,014 bytes (SHA-256
+`585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08`).
+Clean producer commit `13a26504db9a45f1e8763ceddbdbd619d70e0d01`
 binds source digest
-`a5412b92e5e027b281d79c541cc34df130e16d9c71a7034f2065c6e181d8b3ef`
-across 29 source files. Its exact partition is 675 supported, 240 proof-range
-unsupported, 0 kernel-intersection unsupported, 15 Edwards
-normalized-backend unsupported, 9 extension-backend unsupported, 1 invalid
-generator, 0 other invalid, and 0 transfer-arithmetic failures. Seven
-Montgomery bindings now use the composed
-backend but remain proof-gated because their fields or declared orders lack an
-accepted certificate; they are not live-supported. Canonical
-same-implementation replay exits `1` because the unsupported and failed rows
-are retained; source-tree replay exits `0`. Neither receipt is catalog-wide
-independent evidence, a solver, or an advantage claim. [pcc:unverified]
+`6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b`
+across 33 ordered source blobs; source replay also checks the recorded Lean
+artifact. Its exact named-record partition is 850 supported, 259 proof-gated,
+16 higher-extension-backend unsupported, one invalid generator, and zero
+transfer-arithmetic failures. The inventory includes 73 exact-basis quadratic
+maps with 11 supported named bindings. All 1,351 higher-extension maps remain
+structured unsupported rows rather than failed searches or nonexistence
+results. Canonical same-implementation replay exits `1` because unsupported
+and failed rows are retained; source-tree replay exits `0`. Neither receipt is
+catalog-wide independent evidence, a solver, or an advantage claim.
+[pcc:unverified]
 
-The earlier 17,879,352-byte `7c60fc…` corpus from producer `e0ae0fe5…`, with
-partition 675/233/22/9/1, remains immutable historical evidence.
+The 33-path manifest is a curated transfer/replay closure, not the executable's
+full transitive compile closure. The newly merged 1,091,144-byte resultant
+module is compiled through a bound module export but lies outside that path
+set; the 10,391,664-byte executable is identified by SHA-256
+`0a20dd56c95c267553a7cba404cbcefd3c45e8e9a3b6d7e148be9dd7595162dd`.
+Immediate source-custody predecessor `f9f2d566` has the same S56 inventory and
+records: normalized-payload SHA-256 `36f91022…` and records-array SHA-256
+`f38509b9…` are identical to current `13a26504`. Earlier predecessor
+`16fc9335` also has that inventory; its focused suite passed 13 of 14 tests and
+exposed only a stale pre-S56 live-partition expectation, not an arithmetic
+failure. Producer `f9f2d566` changes only that fixture and source custody;
+producer `0eba829f` remains the immediate inventory predecessor.
+
+Producer `0eba829f08dc2d1406f92de5e2d88cda33fc69c3` is the immutable immediate
+inventory predecessor. The current corpus adds only the restored S56 map and
+its supported named binding; every predecessor record is unchanged. Producers
+`bd05bbb38754412533065c87a0f0401b8bc24999`,
+`216248adc2f097ec045323a65a0e5afa5157e19b`, and
+`7331422505ee752384d5a396d8535425915119e8` are older equal-inventory custody
+layers for that 33,766-map predecessor population. The 17,879,292-byte
+`1ecfabc…` corpus from producer `8c948314…`, and the earlier 17,879,352-byte
+`7c60fc…` corpus from producer `e0ae0fe5…`, remain older immutable historical
+inventories rather than current replay targets. [pcc:unverified]
 
 For the exact polynomial-basis F8 genus-three fixture with `a=1`, `b=3`, the
 [machine-readable order certificate](fixed-f8-genus3-order-certificate.json)

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1010" viewBox="0 0 1500 1010" role="img" aria-labelledby="title desc">
+  <title id="title">Cross-lane lead map: three clusters converging on the prime-field decomposition-oracle bottleneck, December 2026</title>
+  <desc id="desc">A conceptual map showing three independent programs - structural smoothness representations, descent/elliptic-quotient arithmetic geometry, and summation-polynomial structure - each with its measured wins and key negatives, converging on one missing primitive: a non-generic decomposition/smoothness oracle for prime fields. Open binding umbrellas gate the whole pure-IC program. Arrow labels identify missing bridges, not measured speedups.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#475569"/></marker>
+    <style>
+      .title{font:700 28px sans-serif;fill:#0f172a}.subtitle{font:15px sans-serif;fill:#475569}
+      .head{font:700 19px sans-serif;fill:#0f172a}.body{font:15px sans-serif;fill:#1e293b}.small{font:13px sans-serif;fill:#334155}
+      .neg{font:700 14px sans-serif;fill:#b91c1c}.chip{font:12px sans-serif;fill:#64748b}
+      .box{stroke-width:2;rx:16}.arrow{stroke:#475569;stroke-width:2.4;fill:none;marker-end:url(#arrow)}
+      .green{fill:#ecfdf5;stroke:#059669}.amber{fill:#fffbeb;stroke:#d97706}.red{fill:#fef2f2;stroke:#dc2626}.blue{fill:#eff6ff;stroke:#2563eb}.gray{fill:#f8fafc;stroke:#64748b}
+    </style>
+  </defs>
+  <rect width="1500" height="1010" fill="white"/>
+  <text x="750" y="42" text-anchor="middle" class="title">Three programs, one missing primitive</text>
+  <text x="750" y="70" text-anchor="middle" class="subtitle">Cross-lane lead map | 2026-12-10 | conceptual, not a measured performance chart | quoted lab results [pcc:unverified]</text>
+
+  <!-- Cluster A: structural smoothness representations -->
+  <rect x="30" y="100" width="460" height="250" class="box blue"/>
+  <text x="260" y="130" text-anchor="middle" class="head">Structural smoothness representations</text>
+  <text x="50" y="160" class="body">UFD (E-{O,G}), GJ Rosenlicht sections tau_d,</text>
+  <text x="50" y="184" class="body">Deuring/Frobenius 4D lattices, T2 Conjugation-NFS</text>
+  <text x="50" y="208" class="body">None has a verified construction-specific</text>
+  <text x="50" y="232" class="body">smoothness result; 1/d! is a fixed-degree</text>
+  <text x="50" y="256" class="body">large-field limit, not a Dickman probability</text>
+  <text x="50" y="288" class="neg">KEY NEG: point-count smoothness FAILS at 256-bit</text>
+  <text x="50" y="330" class="chip">workspace #482/#483 | abelian-smoothness #1/#2 | crypto #7613</text>
+
+  <!-- Cluster B: descent / arithmetic geometry -->
+  <rect x="520" y="100" width="460" height="250" class="box green"/>
+  <text x="750" y="130" text-anchor="middle" class="head">Descent / elliptic-quotient arith. geometry</text>
+  <text x="540" y="160" class="body">Elliptic quotients, 2-isogeny descent,</text>
+  <text x="540" y="184" class="body">rational-point classification</text>
+  <text x="540" y="208" class="body">BEST MEASURED WIN: weak-class cover route</text>
+  <text x="540" y="232" class="body">(Joux-Vitse/GHS genus-3 covers over F_{p^6})</text>
+  <text x="540" y="256" class="body">S/rho 0.003x at p=1823 - class membership only</text>
+  <text x="540" y="288" class="neg">Obstruction (#7619): no F_p-rational splitting</text>
+  <text x="540" y="330" class="chip">workspace #68 | lfd-summation #497-#521 | crypto #7619/#7622</text>
+
+  <!-- Cluster C: summation polynomials -->
+  <rect x="1010" y="100" width="460" height="250" class="box amber"/>
+  <text x="1240" y="130" text-anchor="middle" class="head">Summation-polynomial structure</text>
+  <text x="1030" y="160" class="body">DReg/FFD growth, rank-saturation (KN-OPEN-002)</text>
+  <text x="1030" y="184" class="body">Blocked on F_p: x^p-x has degree p, so the</text>
+  <text x="1030" y="208" class="body">last-fall machinery does not port (pdp_split_fp.rs)</text>
+  <text x="1030" y="232" class="body">Only measured invariant: #7622 rank growth</text>
+  <text x="1030" y="256" class="body">D_sol 5/10/&gt;12 - measured on the wrong object</text>
+  <text x="1030" y="288" class="neg">KN-LIT-7604 morphism-as-generator: unimplemented</text>
+  <text x="1030" y="330" class="chip">cryptanalysis #2561 | crypto #7622</text>
+
+  <!-- Converging arrows -->
+  <path d="M260 352 C300 400 400 410 470 438" class="arrow"/>
+  <path d="M750 352 L750 438" class="arrow"/>
+  <path d="M1240 352 C1200 400 1100 410 1030 438" class="arrow"/>
+
+  <!-- Bottleneck -->
+  <rect x="350" y="440" width="800" height="172" class="box red"/>
+  <text x="750" y="472" text-anchor="middle" class="head">ONE missing primitive</text>
+  <text x="750" y="502" text-anchor="middle" class="body">a non-generic decomposition / smoothness oracle for prime fields</text>
+  <text x="750" y="532" text-anchor="middle" class="small">pinned goal: r^(1/5) faster than k-SUM - rounds 1-2 found no mechanism</text>
+  <text x="750" y="556" text-anchor="middle" class="small">Three programs live in different repos, with different instruments, and no</text>
+  <text x="750" y="580" text-anchor="middle" class="small">charged comparison. Lead generation is outpacing the race to the same</text>
+  <text x="750" y="604" text-anchor="middle" class="small">goalpost. (REPORT.md sec. C.1)</text>
+
+  <path d="M750 612 L750 650" class="arrow"/>
+
+  <!-- Open umbrellas -->
+  <rect x="350" y="652" width="800" height="104" class="box gray"/>
+  <text x="750" y="682" text-anchor="middle" class="head">OPEN BINDING UMBRELLAS - gate the whole pure-IC program</text>
+  <text x="750" y="710" text-anchor="middle" class="body">pkm-tower m&gt;=8 - the $150/256GB decisive cell funded-unspent (workspace #470)</text>
+  <text x="750" y="734" text-anchor="middle" class="body">small-height-lift Theorem X</text>
+
+  <!-- Recommended next moves -->
+  <rect x="30" y="786" width="1440" height="196" class="box gray"/>
+  <text x="50" y="816" class="head">Recommended next moves (REPORT.md sec. D)</text>
+  <text x="50" y="846" class="small">(a) Freeze one shared toy-instance set; run the three-way charged comparison (structural vs descent vs generic k-sum oracle)</text>
+  <text x="50" y="872" class="small">- converts fragmentation into one ratchet.</text>
+  <text x="50" y="898" class="small">(b) Fix the S3 b!=0 normalization; re-measure rank saturation on the reduced system (unblocks the alpha program).</text>
+  <text x="50" y="924" class="small">(c) Resolve #6978: re-run the p+1 consolidation study or formally retire it.</text>
+  <text x="50" y="950" class="small">(d) Refresh the KB - owner action on the Mac required (launchd job broken since 2026-11-20; refresh cannot run on this host).</text>
+</svg>

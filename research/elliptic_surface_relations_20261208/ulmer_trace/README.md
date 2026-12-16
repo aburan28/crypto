@@ -50,12 +50,39 @@ cmp "$build_dir/center_descent.out" center_descent.expected
 cmp "$build_dir/adaptive_calibration.out" adaptive_calibration.expected
 "$build_dir/cofactor_pencil" forced-joins < cofactor_pencil.tsv > "$build_dir/forced_joins.out"
 cmp "$build_dir/forced_joins.out" forced_joins.expected
+"$build_dir/cofactor_pencil" branch-conditioned < cofactor_pencil.tsv > "$build_dir/branch_conditioned.out"
+cmp "$build_dir/branch_conditioned.out" branch_conditioned.expected
+"$build_dir/cofactor_pencil" recursive < cofactor_pencil.tsv > "$build_dir/recursive_pencils.out"
+cmp "$build_dir/recursive_pencils.out" recursive_pencils.expected
+"$build_dir/cofactor_pencil" kummer-lifts < cofactor_pencil.tsv > "$build_dir/kummer_lifts.out"
+cmp "$build_dir/kummer_lifts.out" kummer_lifts.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror embedding_panel.cpp -o "$build_dir/embedding_panel"
+"$build_dir/embedding_panel" < cofactor_pencil.tsv > "$build_dir/embedding_panel.out"
+cmp "$build_dir/embedding_panel.out" embedding_panel.tsv
+"$build_dir/cofactor_pencil" embedding-recursive < embedding_panel.tsv > "$build_dir/embedding_recursive.out"
+cmp "$build_dir/embedding_recursive.out" embedding_recursive.expected
+"$build_dir/cofactor_pencil" embedding-rank-null < embedding_panel.tsv > "$build_dir/embedding_rank_null.out"
+cmp "$build_dir/embedding_rank_null.out" embedding_rank_null.expected
+"$build_dir/cofactor_pencil" embedding-rank-witnesses < embedding_panel.tsv > "$build_dir/embedding_rank_witnesses.out"
+cmp "$build_dir/embedding_rank_witnesses.out" embedding_rank_witnesses.expected
+"$build_dir/cofactor_pencil" recentered-audit < cofactor_pencil.tsv > "$build_dir/recentered_audit.out"
+cmp "$build_dir/recentered_audit.out" recentered_audit.expected
+"$build_dir/cofactor_pencil" embedding-recentered-audit < embedding_panel.tsv > "$build_dir/embedding_recentered_audit.out"
+cmp "$build_dir/embedding_recentered_audit.out" embedding_recentered_audit.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
+"$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
+cmp "$build_dir/sparse_markings.out" sparse_markings.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror lift_selectors.cpp -o "$build_dir/lift_selectors"
+"$build_dir/lift_selectors" < cofactor_pencil.tsv > "$build_dir/lift_selectors.out"
+cmp "$build_dir/lift_selectors.out" lift_selectors.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sampler_cost.cpp -o "$build_dir/sampler_cost"
 "$build_dir/sampler_cost" < compatible.tsv > "$build_dir/cost.out"
 cmp "$build_dir/cost.out" cost.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror pairing_transfer.cpp -o "$build_dir/pairing_transfer"
 "$build_dir/pairing_transfer" < compatible.tsv > "$build_dir/transfer.out"
 cmp "$build_dir/transfer.out" transfer.expected
+"$build_dir/pairing_transfer" torus-control < compatible.tsv > "$build_dir/torus_control.out"
+cmp "$build_dir/torus_control.out" torus_control.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -309,3 +336,132 @@ additions, then the baseline's multiplications, reductions and group
 additions. The summary on standard error gives the panel totals and the
 transfer-to-baseline ratio on multiplications alone and with reductions
 priced at 0.1 and at 1 multiplication each.
+
+The weighted-block replay is an optional companion requiring GMP with
+64-bit limbs. From this directory, run
+
+```sh
+build_dir=$(mktemp -d)
+c++ -std=c++17 -O3 -Wall -Wextra -Werror weighted_blocks.cpp -lgmp -o "$build_dir/weighted_blocks"
+"$build_dir/weighted_blocks" < cofactor_pencil.tsv > "$build_dir/weighted_blocks.out"
+cmp "$build_dir/weighted_blocks.out" weighted_blocks.expected
+```
+
+It uses marking seed 20261208 and shifts 0, 1 and floor(r/2) on each
+cofactor fiber. Each row contains prime, parameter, subgroup order,
+block width, shift, and marking draws. Next come four reusable setup
+counts (group additions, extension multiplications, packed products
+and their combined input limbs), two direct query counts (additions
+and extension multiplications), and four corresponding blocked query
+counts. The final four fields give the exact weighted product in the
+quartic field basis. Setup is repeated across the three receipt rows
+for each fiber. The replay checks each unreduced result against a
+direct suffix product. It also verifies the weighted generator law
+and prints the nonidentity multiplier count.
+
+The sparse marking replay uses two calibrations per cofactor fiber,
+marking seed 20261208 and finite-field label seed 20261223. Each row
+gives the prime, parameter, subgroup order, calibration index, and
+arm (0 for a sparse product, 1 for the full index weights, and 2 for
+a minimum-support product). Remaining fields are exponent support,
+geometric branch count, maximum character correlation times 1,000
+rounded to an integer, exact character flag, the reduced label at
+the first shift, valuation at τ=1, and minimum support for a
+nonconstant character. The verifier enumerates the μ_r labels and
+checks every shift. For the two exact-character controls the
+maximum correlation is the subgroup order.
+
+The torus-control mode uses the same seeds and 72 synthetic fibers
+as the transfer replay. It forms a norm-one marking from a Miller
+function on each Frobenius eigenspace. Each row gives prime,
+parameter, subgroup order, arm (0 for the rational line and 1 for
+the complementary line), whether the divided divisor class is
+the identity, and the number of offsets checked. The final four
+fields give the reduced Tate value for the target, in the
+quartic field basis. Both offset ratios agree with that value
+after raising the torus label ratio to the fourth power.
+
+The lift selector replay uses marking and label seeds 20261208 and
+20261223. Each row gives prime, parameter, subgroup order, calibration
+index, marking draws, source genus, the shift c in w²=x−c, and geometric
+Kummer branch count. The remaining columns are targets with a lift,
+rational lifts over H, targets with distinct sheet labels, finite targets
+with a norm comparison, the best affine agreement using the smaller
+square root, the best agreement allowing either sheet, and whether
+the proved bound is strictly below r.
+
+The branch-conditioned mode uses marking seed 20261208 and
+the cofactor panel. After prime, parameter, subgroup order and
+cofactor, each row gives the arm (0 for residual-conditioned
+centers and 1 for fixed shifts), target count, split seed count,
+seed-only recoveries, marking draws, and common additions and
+root checks. The remaining fields are secondary pencils, line
+attempts, split lines, distinct new projected rows, fresh signed
+columns, total recoveries, recoveries beyond the seed system,
+and secondary additions and root checks. All targets and seeds
+match between the two arms.
+
+The recursive mode uses marking seed 20261208 and the cofactor panel.
+After prime, parameter, subgroup order and cofactor, each row gives
+arm (0 for fixed shifts, 1 for recursive centers and 2 for recentering),
+pencil-attempt budget, target count, split seeds, seed-only recoveries,
+marking draws, and shared setup, seed-query additions and seed root
+checks. The following two counts are baseline setup and query additions.
+Remaining fields give distinct centers, fallbacks, maximum dependency
+depth, line attempts, new rows, fresh signed columns, recoveries,
+recoveries after the seed, secondary additions, secondary root checks,
+and attempts and recoveries within the cold baseline addition cap.
+Shared setup and baseline counts repeat across arms and budgets.
+
+The kummer-lifts mode uses marking seed 20261208 and the existing
+cofactor panel. Each row gives prime, parameter, subgroup order,
+cofactor, selector arm, exponent, targets, admissions, shared
+admissions, marking draws, common setup and target additions,
+and baseline setup and query additions. The remaining fields are
+centers, line attempts, distinct rows, recoveries, shared-target
+recoveries, affordable centers and recoveries within the cold
+addition cap, arm additions, coordinate-lift field multiplications,
+root checks, the direct factor degree floor, and composite genus.
+
+The embedding panel builder uses seed 20261224. The rows contain the
+usual seven cofactor fixture fields, followed by embedding degree,
+pair index and arm (0 for the degree-four reference and 1 for the
+matched large-degree control). It counts points on both arms and
+checks the stated generators. The embedding-recursive mode uses the
+same receipt layout as recursive, with marking seed 20261208 plus
+the pair index. The replay checks the embedding degree independently.
+
+The embedding-rank-null mode uses the same panel and full logarithmic
+center budget. For each fiber, the four receipt rows give prime,
+parameter, subgroup order, cofactor, pencil arm (0 fixed shifts,
+1 recursive centers), conditioning flag (0 anchor and multiplicity,
+1 also known residual count), nonanchored targets, seeded targets,
+seed-only recoveries, distinct surface secondary rows, surface
+recoveries, total secondary rows shared with the surface across
+trials, transcript restarts, and 16 ordinary point-sum recovery
+counts. The random stream is keyed by the fiber using base seed
+20261226. The full subgroup lookup is used for the control only.
+
+The embedding-rank-witnesses mode preserves both matched-null random
+streams and audits recoveries from the surface and the stricter
+control. Each row gives prime, parameter, subgroup order, pencil arm,
+replication (-1 for the surface), recoveries, shortest witnesses of
+one fully known row, two rows on one undoubled column, two rows with
+a doubled column, two rows with two unknown columns, three rows,
+and four or more rows. The last fields give recoveries requiring the
+seed and the largest checked witness. Among equally short witnesses,
+the replay uses the first in lexicographic order of subgroup residues.
+Witnesses of up to three rows are shortest by exhaustive search.
+For larger ones, the replay checks an inclusion-minimal subset.
+
+The recentered-audit and embedding-recentered-audit modes replay
+the recentered arm on the original and matched panels. The columns
+are prime, parameter, subgroup order, cofactor, targets, seeded
+targets, seed-only recoveries, total distinct rows including the
+seed, rows with three unknown signed columns, remaining rows after
+private-column removal, remaining three-column rows, transcripts
+with an empty core, largest connected core row count, largest such
+count on a successful transcript, full recoveries, recoveries using
+rows with at most two unknown columns, recoveries using known
+corrections only, recoveries with isolated correction columns, and
+recoveries within the cold generic group-addition cap.

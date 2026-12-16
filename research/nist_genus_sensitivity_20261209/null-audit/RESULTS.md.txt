@@ -1,0 +1,63 @@
+# Endpoint-conditioned comparison for the fixed NIST genus search
+
+The new std-only Rust table audit independently reproduces the recorded
+28,560-rule search: 684 attainable count-preserving labelings out of 4,480,
+and one separator for the actual labels. Keeping each stream's final
+candidate published leaves 126 labelings; 22 admit a separator in this same
+family, exactly 11/63 (about 17.46%). This is an unsigned producer audit of
+recorded integers, not independent verification of all feature arithmetic.
+
+| Null constraint | Attainable labelings | Total labelings |
+|---|---:|---:|
+| Published count per stream fixed | 684 | 4,480 |
+| Counts and final published endpoints fixed | 22 | 126 |
+
+The endpoints are 192/6013, 224/7026, 239/3048 and 256/1842. The conditional
+population is C(4,2) C(3,0) C(7,2) C(1,0) = 126. The 384/521 examples have
+no omitted controls and supply no free labels to either null.
+
+Both calculations retain the exact old 35 metrics, all 136 contiguous
+windows inside d=0..15, three aggregations and two directions. Ties at a
+published/omitted boundary do not separate. All contributing conditional
+masks are retained in evidence001/reduce.stdout; mask positions follow
+(family,candidate) numeric order. The actual mask is 334101. Its only
+separator remains feature index1, whole-genus-3 full-three-torsion field
+degree, sum d=0..7, published-lower.
+
+This conditional result is a separate diagnostic, not a correction that
+makes 684/4480 false and not an imported 88/126 set-cover result from another
+researcher's different predicate family. The condition was specified from
+the documented endpoint-truncated observation design before this audit ran.
+It does not undo adaptive feature selection, earlier unrelated searches,
+or the absence of independent prediction controls. Neither fraction is a
+posterior probability of historical intent. No historical mechanism is
+identified by the arithmetic replay or this table audit.
+
+The 168 equation-level cover terms in PR7500 remain unchanged. The expanded
+search table contains other metrics and d=8..15 observations whose curve
+arithmetic is not independently established by this integer-table audit.
+Do not promote them to newly verified arithmetic. No frozen Python, point
+count, RNG, new curve, paid job or scientific upload was used.
+
+Reproduce using Rust1.85.1:
+
+    rustc --edition 2021 -D warnings --test reduce.rs -o tests
+    ./tests
+    rustc --edition 2021 -D warnings -O reduce.rs -o reduce
+    ./reduce cover-metrics.csv
+
+The recorded run used one CPU, 256MiB address-space limit and 60s deadline,
+with no automatic retries. Three tests cover strict ties/directions/constant
+shifts and malformed, noninteger, duplicate, missing and inconsistent-label
+input. Builds/tests/audit all exit0. Source snapshots, raw outputs and input
+hash are retained. No experiment worker ran.
+
+Source lead: Dan Shumow's exploratory follow-up at commit
+cede36edf99b41b0a252352f8ee82760936e03af, notes/cm-hypothesis.md section6.21,
+https://github.com/shumow/ECDSA-Origins-Revealed-Followup/blob/cede36edf99b41b0a252352f8ee82760936e03af/notes/cm-hypothesis.md.
+Its endpoint-conditioned set-cover calculation uses a different library.
+No code from that repository was executed.
+
+This local result is not yet published. PR7500 is ready/frozen and its one
+conflict resolver is pending, so no new research or conflicted-file edit was
+pushed there. Preserve this source/result pair for safe lane integration.

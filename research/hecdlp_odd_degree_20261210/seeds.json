@@ -1,0 +1,32 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_odd_degree_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "8a47593587be80f88464c147f5e0a8be7aa6c4195e6a432264fbfa44af7f1ab2",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "2110025fdba3b9164d9c689d173cdadc6a2b9d69a0bb40f7032a0de53e8cf3f6",
+      "stream_u64": "2382406813609081110",
+      "role": "lex-first odd quintic in each no-Δ=0 no-even-sextic split class"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "e807c2207f3397342a06d0bf67092ca1173ede74550ea71b1c8be441694a6742",
+      "stream_u64": "16719545586465085236",
+      "role": "lex-last odd quintic in the same class"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "c6c4ef4b6246f00459f0e7b4394e5612f3912926c6765e93f9832a8733fb11ee",
+      "stream_u64": "14322835821995421700",
+      "role": "largest (t,s) no-Δ=0 no-even-sextic split class at p=13; not used to restrict the enumeration"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "primes": [5, 7, 11, 13]
+}

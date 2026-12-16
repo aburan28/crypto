@@ -1,0 +1,17 @@
+Build: lake env lean Iteration21PolyLayer.lean
+Toolchain: leanprover/lean4:v4.35.0 (lean-toolchain); mathlib rev v4.35.0 (lakefile.toml);
+.lake symlinked to research/prime_cube_threshold_20261207/upstream_fast_ecdlp/lean/.lake
+Date: 2026-12-10 (host: local, iteration 21 of the prime-field IC loop)
+Output:
+'eval_rowPoly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lhsPoly_expanded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'natDegree_uX' depends on axioms: [propext, Classical.choice, Quot.sound]
+No sorryAx, no user axioms, no native_decide.
+Symbolic layer (verified over ZZ with sympy, 2026-12-10):
+  lhs coeffs c0..c4: [xR*z^2-a*z-2b, -(z^2+2*xR*z+a), xR-z, 0, 0]
+  coeff4(lhs^2) = (xR-z)^2 ; coeff3(lhs^2) = 2*c1*c2
+  coeff4(4*u(z)*u(X)) = 0 ; coeff3(4*u(z)*u(X)) = 4*u(z)
+  lhs(xR,.): coeffs [-a*xR-2b+xR^3, -a-3*xR^2, 0]; vanishing forces
+    a = -3*xR^2, b = 2*xR^3 (unique solution), giving 4a^3+27b^2 = 0
+  (a,b)=(2,3): 4a^3+27b^2 = 275 != 0 mod 17, 97, 193
+Numeric: f(xR=5,.) on mu_4 (t=2, p=17) = [7,1,3,11,3,4,0,1] (not identically zero).

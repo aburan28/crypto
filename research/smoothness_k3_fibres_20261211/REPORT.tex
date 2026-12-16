@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={When three factors fail on elliptic K3 fibres}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/ff5f2f1d3169c16633d99796d6c22644ebf254e9/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_fibres_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIBRES \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\begin{document}
+\titleline{01 \quad CENSUS}{When three factors fail}
+On the eight \source{smoothness_k3_20261206/fixtures.tsv}{frozen surfaces}, 177,875,891 rational fibre points have a section of height at most 18. Among them, exactly \textbf{5,473 need four factors} to attain the minimum, even with the extra generator allowed. All other covered points need at most three. The eight fibres at zero miss every exception.
+
+\head{Failures by surface}
+The pure dictionary contains all signed height-four sections. The augmented dictionary adds $\pm S$ on IDs 2 and 7. ID 1 already has $S$ at height four. Pure misses count covered points where pure words of \emph{any} length cannot attain the minimum. The last column counts smooth fibres containing a four-factor point.
+\begin{center}\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & $p$ & Smooth & Points & Pure misses & Four factors & Fibres\\
+\midrule
+1&1021&1,022&1,052,881&0&0&0\\
+2&2039&2,040&4,178,181&152,892&291&46\\
+3&4093&4,094&16,798,216&0&0&0\\
+4&8191&8,188&67,163,395&0&0&0\\
+\midrule
+5&1021&1,020&1,050,813&0&0&0\\
+6&2039&2,040&4,182,298&0&0&0\\
+7&4093&4,094&16,803,044&375,400&5,182&689\\
+8&8191&8,190&67,161,969&0&0&0\\
+\midrule
+All&&30,688&178,390,797&528,292&5,473&735\\
+\bottomrule
+\end{tabular}\end{center}
+
+\head{At which minimum do four factors first matter?}
+\begin{center}\small\sffamily
+\begin{tabular}{@{}rlr@{}}
+Height & \textcolor{ink}{ID 2}\qquad\textcolor{sea}{ID 7} & Points\\
+\midrule
+12 & \textcolor{ink}{\rule{10.74pt}{8pt}} &179\\
+14 & \textcolor{ink}{\rule{6.06pt}{8pt}}\textcolor{sea}{\rule{255.12pt}{8pt}} &4,353\\
+16 & \textcolor{ink}{\rule{0.54pt}{8pt}}\textcolor{sea}{\rule{33.48pt}{8pt}} &567\\
+18 & \textcolor{ink}{\rule{0.12pt}{8pt}}\textcolor{sea}{\rule{22.32pt}{8pt}} &374\\
+\bottomrule
+\end{tabular}\end{center}
+Bars are linear in the number of points, including both signs. ID 2 contributes 179, 101, 9 and 2 respectively. The rest come from ID 7. See the \file{run.txt}{transcript} and \file{EXPORTS.sha256}{export digests}. A point is counted with its fixture and base parameter. No sampling was used.
+
+{\small K3-fibres-v1. Producer replay only \texttt{[pcc:unverified]}. Results concern the indicated rational sections and the height-18 ball.}
+\newpage
+\titleline{02 \quad CRITERION}{Minimize length over the entire first shell}
+Let $\pi_s:M\to E_s(\F_p)$ specialize the section lattice at a smooth fibre. Assume the torsion-free lattice has positive definite height $h$. Let $L\subset M$ be saturated. Suppose each nonzero projection of $M$ perpendicular to $L$ has squared norm greater than the cap $H$. Then $h(v)\le H$ forces $v\in L$. Zero projection puts $v$ in the rational span, and saturation puts it in $L$. In full rank use $L=M$.
+
+Here $H=18$. The \source{smoothness_k3_covering_20261211/REPORT.pdf}{saturation and projection certificates} give lower bounds $39,2318/78,359/8,167/8$ on IDs 1, 2, 3, 6 respectively. On IDs 4, 5, 7, 8 the known lattice has full rank. The \source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile.rs}{enumerator} checks the strict bound and exhausts the ball by completing squares. It uses the pinned \source{smoothness_k3_panel_20261211/REPORT.pdf}{rank data}.
+
+\head{The exact coset test}
+For $Q$ reached in the ball, take the smallest represented height $m$. Put
+\[
+ C_s(Q)=\{v\in L:\ \pi_s(v)=Q,\ h(v)=m\}.
+\]
+For a symmetric dictionary $D$, let $B_D(k)$ be all sums of at most $k$ entries, with repetitions. The exact factor count is
+\[
+ \min\{k:C_s(Q)\cap B_D(k)\ne\varnothing\},
+ \qquad \min\varnothing=\infty .
+\]
+Every admissible word has a sum in this intersection. Conversely each element of the intersection has such a word. Thus three suffice precisely when some minimizing label survives the length-three test, even if another minimizing label is longer.
+
+\head{How to decide membership}
+The signed height-four atoms generate the inherited lattice and $N$, since the two line sections give $T=N+N'$. On ID 1 they also include $S$. On IDs 2 and 7 all atoms have extra coordinate $j=0$. Writing $v=u+jS$, the pure length is infinite for $j\ne0$, and the augmented length is $|j|+\ell_{\rm pure}(u)$. Cancellation removes opposite copies of $S$, and the remaining atoms must sum to $u$. Concatenation attains this bound.
+
+The \rust{cover/words.rs}{word search} checks sums in the lattice. An \rust{cover/fibres/verify.rs}{independent enumeration} tests every sorted triple of atoms padded by zero. This decides residual lengths up to three. For each absent residual a checked four-letter word proves equality. On ID 2, 56 signed labels need five factors at height 18. None forces five in a minimum coset.
+
+In this census three fail exactly when every first-shell label has $|j|=1$ on ID 2 or 7 and every residual is absent from the pure pair table. Indeed no pure minimum needs four, no larger $|j|$ occurs on these balls, and a residual of length at most two gives a word of length at most three.
+\newpage
+\titleline{03 \quad SPECIALIZATION}{Where the counterexamples occur}
+Use $s=0,\ldots,p-1$ followed by $s=\infty$. Evaluate homogeneous forms at infinity by their coefficient of the prescribed top degree. The discriminant excludes eight singular parameters across the panel. Each surface has two smooth rational branch parameters, found by the repeated root of
+$\alpha(s)\beta(X)-\beta(s)\alpha(X)$ and checked by $N(s)=N'(s)$. All 16 are included.
+
+\head{Composite orders and independent evaluation}
+On 11,960 smooth fibres the order is divisible by three. Use the integral basis $E_1,\ldots,E_7,T,N$ and, if available, $S$. With inherited numerators $k_i$ all equal modulo three, subtract $k_8 T$ using the vector $(-2,1,1,1,1,1,1,1)$ for $T$. This clears the last entry and makes the others multiples of three. Divide these integers before specialization. The \rust{cover/fibres/evaluate.rs}{evaluator} checks $3T=-2E_1+E_2+\cdots+E_8$ in the fibre.
+
+One pass adds two partial sums in these integral coordinates. A second evaluates the height-four polynomial sections, then adds the factors of each word. Both passes share field arithmetic and the curve law. A reverse reduction compares the lexicographic minima of (height, length) for both dictionaries with the decoded records. At zero, all 30,686 points also match the earlier independent calculation.
+
+\head{First failures in increasing parameter and coordinate order}
+\begin{center}\small
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+ID & $s$ & $x$ & $y$ & Height & Signed ID & Word\\
+\midrule
+\file{records/first-2.tsv}{2} & 1 &124&988&12&6369&$A_{250}+A_{236}+A_{13}+S$\\
+\file{records/first-7.tsv}{7} & 1 &305&1383&14&$-9263$&$-A_{215}-A_{209}-A_{22}-S$\\
+\bottomrule
+\end{tabular}\end{center}
+Here $A_i$ uses the current lexicographic atom ordering. On ID 2 the fibre has 2,128 points and 16 points on the fibre require four factors. A separate regression evaluates every label through height 12 on this target by the original group law. The two witnesses in the table are linked through their fixture IDs.
+
+For all 2,745 exceptional negation orbits, reconstruct $X/Z^2,Y/Z^3$ from $2h+3$ finite nonpole samples. The degrees of $X,Y,Z$ are bounded by $h,3h/2,h/2-2$. Normalize the first nonzero coefficient of $Z$ to one, allowing poles at zero. The \rust{cover/witness.rs}{verifier} checks the polynomial identity, coprimality including infinity and sample values. Evaluate again at the target. Seventeen points have $y=0$ and are counted once.
+\newpage
+\titleline{04 \quad LIMITS AND COSTS}{A missing point has two possible explanations}
+The \rust{cover/fibres/scan.rs}{subgroup computation} begins at the origin. For each basis image $v$, append successive translates of the current subgroup $K$ until $nv\in K$ for the first positive $n$. The translates are then disjoint and exhaust $K+\Z v$. Membership by $x$ is sound because $K$ is closed under negation. Membership is updated only after the whole extension.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+ID & Proper images & Inside, $h>18$ & Outside & & Outside status\\
+\midrule
+1&0&0&0&&---\\
+2&8&0&8,312&&Unresolved\\
+3&4&11,440&8,060&&Unresolved\\
+4&12&185,058&49,350&&Impossible\\
+5&0&0&0&&---\\
+6&2&120&2,720&&Unresolved\\
+7&2&3,136&4,158&&Impossible\\
+8&12&193,594&48,958&&Impossible\\
+\midrule
+All&40&393,348&121,558&&\\
+\bottomrule
+\end{tabular}\end{center}
+Inside $\pi_s(L)$ a missed point has a section and its minimum exceeds 18. Outside, 102,466 points are impossible because $L=M$. The remaining 19,092 may be reachable in missing directions. The 40 proper images have index two on 38 fibres and three on two. The factor theorem here addresses only covered points.
+
+\head{Matched operation and storage counts}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & Orbits & Setup adds & Image adds & Word checks & Queries & Export bytes\\
+\midrule
+1&94840&104560820&1053600&288457456&1052881&16846096\\
+2&58110&127412280&4171315&364017600&4178181&66850896\\
+3&36634&163497984&16792907&422148716&16798216&268771456\\
+4&36634&326995968&67119606&844297432&67163395&1074614320\\
+5&36634&40734720&1051482&105176280&1050813&16813008\\
+6&36634&81469440&4180982&210352560&4182298&66916768\\
+7&48982&217067974&16801732&593580872&16803044&268848704\\
+8&36634&327075840&67118606&844503660&67161969&1074591504\\
+\bottomrule
+\end{tabular}\end{center}
+{\small Orbits count stored label representatives per surface. Setup counts group additions for the partial sums and their joins, image adds count subgroup construction, and word checks count additions in the second evaluation. Both dictionaries share a table of $p+1$ slots. Each signed point needs one logical lookup and a sign adjustment, with 16 output bytes. The scan shares a lookup for opposites. The \file{run.txt}{transcript} separately lists triple tests and polynomial samples. These counts exclude geometry, rank data preparation, basis evaluation, field tables, I/O and allocation. They imply no speedup. The \file{replay.sh}{replay} and \file{read.rs}{reader} use stable Rust.}
+\end{document}
