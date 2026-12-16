@@ -1,0 +1,10 @@
+# G20 · Test criteria
+
+Parent [G19](../g19/README.md) at 5ccfa52. Remove the restriction to one fixed weight multiset. Treat m input words, at most g signed binary group additions per witness and free routing as a specific representation model. Account for that routing separately in the Boolean predicate. Aim for a polynomial saving in the independent draw count with O(mb) contracted edges, and a converse measuring the attainable number of coefficient assignments.
+
+1. Count coefficient **multisets** modulo the group order r, weighting each by the reciprocal of its multiplicity factorial product. Test recursive positive addition chains and iterated permuted prefix sums, including an incomplete layer and equal-weight runs. Decode each witness from its multiset where no wraparound occurs. Check the count against direct signed program enumeration, including cancellations and small fields that alias weights.
+2. Extend the bucketed-list coverage proof and the one-witness lower bound to a family. Check same-support collisions, accidental sums, repeated positions, neutral tag projections and arithmetic in the actual field by independent small exhaustive tests. Use adversarial fixed codes and address the cost of avoiding collapsed buckets.
+3. Check the local sliced routing predicate against direct group sums, including tampering and fanout. Price control bits, seeds, membership, edge degrees, field operations, output enumeration, rank, memory, verification and failed trials. Distinguish local predicate cost from ordinary small-fanin wiring.
+4. Hold out the previously recorded p=3329 fixture with fresh RNG seed 2003329. Use at least 12 hash tables and matched independent streams at m=3. Compare fixed unequal weights, the chain and a permutation layer at sizes chosen before the runs from the predicted density. Display finite variation and failures. No scalar recovery.
+
+A failure of the proposed assignment count, degree budget, coverage inequality or acquisition argument under its stated assumptions falsifies the corresponding claim. Neither a count of control encodings nor an uncharged witness selector establishes a saving.
