@@ -1,4 +1,4 @@
-# Spec A rows: 16 (8 f4, 8 dreg)
+# Spec A rows: 18 (10 f4, 8 dreg)
 
 primes: [786433]; m: [3]; kinds: ['kummer']
 
@@ -13,6 +13,8 @@ primes: [786433]; m: [3]; kinds: ['kummer']
 | f4_fp | 4 | 12 | 13 | 14 | 6 | 6 | 2 | 12896 | 12314 | 12314 | 19 | 1 | 2311 | refutation | no |
 | f4_fp | 4 | 12 | 13 | 14 | 6 | 6 | 2 | 12896 | 12314 | 12314 | 19 | 1 | 2299 | refutation | no |
 | f4_fp_tower | 4 | 12 | 13 | 14 | 6 | 6 | 2 | 5601 | 5019 | 5019 | 18 | 1 | 2617 | refutation | no |
+| f4_fp_tower | 5 | 15 | 16 | 17 | 7 | 8 | 2 | 52129 | 35617 | 31397 | 31 | 18 | 268783 | solve | no |
+| f4_fp_tower | 5 | 15 | 16 | 17 | 7 | 7 | 2 | 52129 | 31397 | 31397 | 24 | 1 | 255433 | refutation | no |
 | f4_fp_tower | 5 | 15 | 16 | 17 | 7 | 8 | 2 | 52129 | 35617 | 31397 | 31 | 18 | 302954 | solve | no |
 
 ## Bound arm (--engine dreg): Hilbert function, D_reg, syzygy first fall degree

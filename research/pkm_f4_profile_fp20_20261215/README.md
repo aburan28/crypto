@@ -1,6 +1,8 @@
 # Spec A — pinning the PKM `m = 3` F4 wall on both axes at `fp20`
 
-Status: **pre-registered, running.** This section was written before any
+Status: **complete, with §7 amending §6 after an independent review.** Read
+§7 alongside §6: it withdraws §6.4's verdict and qualifies several readings.
+This section was written before any
 outcome of this directory's runs (`docs/experiment-seeds.md`, policy
 `isogeny-labs/experiment-seeds/v1`). Results and the verdict are appended
 below it, never substituted for it.
@@ -119,7 +121,7 @@ From Spec A, applied to what `m = 3` actually admits:
   `m = 3` there is no `D_reg`, so "at the bound" is read against the syzygy
   first fall degree measured on the same prime.
 - **"Implementation gap"** if the observed degree runs above that bound, or
-  the attainment is far below peak.
+  the attainment is far below peak. `[pcc:unverified]`
 - Either verdict is a valid recorded outcome. Neither is an improvement over
   rho, and neither licenses a claim about the full pipeline.
 
@@ -321,7 +323,7 @@ The practical consequence for the lead, and the honest limit of it: the
 sparse tower engine buys **one more tower level** at `m = 3` on this host:
 `t = 5` completes on it inside a 13.5 GB cap in 303 s, where dense F4 cannot
 allocate at all. (Its own peak memory was not recorded — `--trace` was off
-for that run; the `t = 4` trace peaks at 112 MB.) One level is worth having
+for that run; the `t = 4` trace peaks at 112 MB.) `[pcc:unverified]` One level is worth having
 and is not a change in the exponent. Nothing here beats, or
 bears on, matched negation-map Pollard rho; nothing here is a pipeline
 result; no `S` is reported.
@@ -342,3 +344,184 @@ In the order a following session should take them, given what is now known:
    attainment interval rather than a point.
 5. Raise `--hky-cmax` above 14 at `t = 5` to decide `D_reg` there instead of
    bounding it.
+
+## 7. Review response and interpretation qualifications (2026-12-15, post-outcome)
+
+Appended after an independent protocol review on PR #8423
+(comment 7753100934, pinned at `0c7a8ac0d3`). §1–6 above are left as
+written, including the parts this section corrects; the corrections live
+here so the frozen record and its amendment stay separable. The review's
+points are taken in order, each checked rather than accepted. Everything
+below is `[pcc:unverified]`.
+
+### 7.1 The decision rule was wrong, and §6.4's verdict with it — sustained
+
+The review holds that a syzygy first fall degree is **not** a bound on the
+terminating solving degree, so a gap between them licenses no conclusion. It
+gives a counterexample; I reproduced it independently in a CAS rather than
+taking it on trust. With inputs `x²`, `x² + y`, `a² − b`, `ab − 1` in
+degree-compatible grevlex (`a` before `b`), the reduced basis is
+
+    {a² − b,  ab − 1,  b² − a,  x²,  y}
+
+`x²` and `x² + y` drop to `y` at degree **2**, so the first fall is 2; but
+`b² − a` arises only from `b(a² − b) − a(ab − 1) = a − b²`, a degree-**3**
+combination, and no degree-2 Macaulay row combination produces a leading
+monomial `b²`. So first fall 2, solving degree 3, with nothing wrong with the
+solver. The inference is invalid in general, and §6.4's
+
+> "Not 'already at the bound': the terminating degree runs 1–3 above the
+> syzygy first fall degree"
+
+does **not** establish that the wall is not fundamental. **§6.4's verdict is
+withdrawn and replaced by: Axis 1's fork is _inconclusive_.** The kill rule
+needs an upper bound on the solving degree; at `m = 3` no `D_reg` exists to
+supply one, and `ffd_syz` cannot stand in for it. Deciding the fork needs a
+genuine upper bound (a Hilbert-series or geometric certificate), which this
+directory does not have.
+
+What survives untouched is the measurement, which is what the review itself
+says it does not dispute: **`D_obs` = 5, 6, 6, 7 at `t` = 2, 3, 4, 5** on the
+Kummer arm at `p = 786433`, seed 1347112276, with `t = 2, 3` reproducing the
+committed A2 rows and both engines agreeing at `t = 4`. The §6.1 claim that
+the degree grows with tower height rests on those four numbers, not on the
+`ffd` comparison, and §7.5 qualifies how far it generalises.
+
+### 7.2 The Hilbert-function plateau is evidence, not proof — sustained
+
+§6.1 called `t ≤ 4` "positive-dimensional at infinity". A finite non-zero
+Hilbert function through `d = 14` does not prove non-vanishing at every
+higher degree; that needs a Hilbert-series or geometric certificate, which
+was not computed. `[pcc:unverified]` What is true is narrower: by Amendment 36's own
+pre-registered reading rule ("reads *no D_reg* where `HF` does not reach 0
+and is non-decreasing over its last three degrees"), these cells read as
+no `D_reg`. That is a **reading rule applied to a bounded computation**, not
+a theorem. Read every "none" in §6.1's `D_reg` column that way. The `t = 5`
+cell was already reported as a bound, which §7 leaves as the correct
+treatment.
+
+### 7.3 Axis 2's reference arm does not meet the spec — sustained
+
+Spec A asks for a reference-solver op-count "on the byte-identical **Macaulay
+matrix**". `--export-magma-rows` rebuilds the *polynomial system* from the
+row's parameters and emits a Magma `GroebnerBasis` script
+(`examples/pkm_tower_pilot.rs` header lines 79–85, implementation ≈4075–4142).
+It does not export an F4 round matrix. So `magma/` is a **system-level**
+reference, not the matrix-level reference the spec names, and even executed
+off-host it would not discharge that requirement. §6.3 called it "the
+byte-identical system", which is accurate for what it is and was the wrong
+thing to offer against a requirement written about the matrix. Recorded as
+**not met**, with no substitute claimed.
+
+### 7.4 The attainment figure is indicative, not a verified %-of-peak — sustained in part
+
+The counted operations and the wall time are both measured, and the ceiling
+is measured by `tools/optlevel/run.sh calibrate`, so 40.3% is not inferred
+"from wall time alone". But the step that maps the instrument's counter onto
+the `muladd_u64` kernel class is an **inference from reading
+`f4_fp_tower::sub`**, not a verified equivalence: the counter increments by
+the row length, and whether each such increment costs one of optlevel's
+`muladd_u64` operations is not established. `[pcc:unverified]` With no PMU, one cell, one run
+and no interval, treat 40.3% as **indicative of order, not a verified
+attainment figure**. It is not strong enough to carry the ">50% of peak"
+half of the kill rule in either direction — which §7.1 has already made moot.
+
+### 7.5 A sibling arm reports a different degree at the same cell — important
+
+Not raised in the review; found while checking it, and it bears directly on
+§6.1. `research/prime_field_pkm_tower_m3_n21_20261214/` (PR #8313,
+2026-12-14) ran `examples/pkm_symmetric_tower --p 786433 --m 3 --t-min 5
+--t-max-m3 5 --random 2 --arms symmetric` — the **same prime, same `m`, same
+`t`, same `N` = 15** — and recorded `D = 6, 6` on two targets with
+`max_cols = 10,532`. This directory's Kummer arm records `D = 7` with
+`max_cols = 35,617`.
+
+These are different systems (the symmetric arm versus the Kummer tower
+presentation), so both can be correct, and the Dec-14 report frames the
+lab's open question as precisely "`D = 6` (bounded) against `D = 7` (the
+staircase continues)". Three things follow, and they narrow §6.1:
+
+- The ladder 5, 6, 6, 7 is **arm-specific**. It is the Kummer tower arm's
+  ladder, not "the PKM solving degree".
+- A sibling arm at the same cell sits at 6, so this directory must not be
+  read as having settled that question for the lead as a whole.
+- The two runs also differ in draw count (two targets there, one here) and
+  in satisfiability (their `t = 5` draws against this one, which is a
+  consistent system, §6.2's stated confound).
+
+A second Kummer draw at `t = 5` was run to separate the draw-count factor;
+its outcome is in §7.6.
+
+### 7.6 Second `t = 5` draw: `D = 7` holds, and the satisfiability confound closes
+
+`tower-m3-fp20-t5-r2.jsonl`, same prime, same seed stream, `--random 2`:
+
+| draw | `D_obs` | `D_reached` | `max_rows` | `max_cols` | `basis_len` | kind | ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **7** | 8 | 52129 | 35617 | 18 | consistent (solve) | 268783 |
+| 2 | **7** | 7 | 52129 | 31397 | 1 | inconsistent (refutation) | 255433 |
+
+Two things close here.
+
+- **The draw count was not the explanation.** Both draws give `D = 7`, and
+  draw 1 reproduces the earlier `--random 1` row exactly (`D = 7`, reached 8,
+  `max_cols` 35617, `basis_len` 18), as the shared seed stream requires. So
+  the `D = 6` the symmetric arm records at the same `(p, m, t)` (§7.5) is not
+  a one-draw artefact of this directory; the two arms differ because they are
+  different systems.
+- **§6.2's stated confound is resolved at `t = 5`.** The degree is 7 for a
+  consistent solve *and* for a refutation, so the ladder's top rung does not
+  depend on which kind of target was drawn. (`t = 2, 3, 4` here remain
+  refutations; the committed A2 rows give the same degree for planted and
+  inconsistent targets at those heights.)
+
+This does not revive §6.4's withdrawn verdict — §7.1 withdrew it on the
+decision rule, which more draws cannot repair. It strengthens only the
+measured ladder, and only for the Kummer arm.
+
+### 7.7 Seed discipline is weaker than the pre-registration claimed — sustained
+
+§2 cites `docs/experiment-seeds.md`. What was actually done is narrower: the
+instrument's **default** master seed (`0x504B4D54`, source line 3310) with a
+per-cell seed derived as an XOR of kind, `m`, `t` and `g`
+(lines ≈3708–3713), and one `StdRng` supplying tower, curve, targets and
+system construction sequentially (≈3713–3754). That is reproducible and it
+is recorded (1347112276 on every row), but it is **not** the policy's
+domain-separated per-replicate/instance/phase streams, and this directory
+demonstrates no independent replicate panel, no canonical paired-input
+hashes and no independent replay. A recorded default seed does not by itself
+establish matched workload equality. Recorded as a **gap**; the §2 citation
+was too strong.
+
+### 7.8 Scope: this is `fp20`, and it does not carry to M31 — sustained
+
+`p = 786433` is a historical 20-bit diagnostic rung, not M31. The Kummer
+construction needs `2^t | p − 1`, and `v₂(2³¹ − 1 − 1) = 1` (checked), so it
+reaches only `t ≤ 1` at M31 and this ladder does not transfer there. Nothing
+in this directory substitutes for M31-lane work or licenses replacing that
+lane's field.
+
+### 7.9 This does not reopen the stopped PKM route — acknowledged
+
+The review notes an owner stop on the PKM route recorded 2026-12-01
+(`crypto-autoresearcher#3577`), a repository outside this session's access,
+so the record was not read directly and is taken as stated. This directory is
+a stage diagnostic of the solver axis run under Spec A of an already-landed
+dispatch card; it reports no `S`, prices no pipeline, and is **not** a
+resumption of that route. Nothing here should be read as reopening it.
+
+### 7.10 What §6 should now be read as claiming
+
+- **Stands:** the four measured Kummer-arm degrees and their Macaulay shapes;
+  the engine agreement at `t = 4`; the reproduction of the committed `t = 2, 3`
+  rows; the `t = 5` row, where dense F4 cannot allocate and the sparse engine
+  completes, with its memory-cap control; the counted-operation totals. The
+  `t = 5` degree is now two draws, one consistent and one refutation, both 7
+  (§7.6), which also closes §6.2's satisfiability confound at that height.
+- **Qualified:** the degree-growth reading (arm-specific, §7.5); the `D_reg`
+  "none" entries (a reading rule, §7.2); the 40.3% figure (indicative,
+  §7.4); seed discipline (§7.7); scope (§7.8).
+- **Withdrawn:** §6.4's verdict that neither branch of the kill rule holds.
+  The fork is **inconclusive** on this evidence, and §6.5's next steps should
+  be read with an upper-bound certificate added as the item that would
+  actually decide it.
