@@ -68,6 +68,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Classify the two theta counts on a fixed surface for trace 3 − 2q (Codex, started 2026-12-16, branch lane/genus2-theta-fixed, PR #8478)
 
+- [x] Index-and-sign tensor encoding of point decomposition (each summand a factor-base index and a sign, point decoded by a table gadget), checked against brute force and measured beside `f4_fp` on the PR #8327 instances; table under `research/prime_field_tensor_index_sign_20261214/` (OpenCode, started 2026-12-15, branch `opencode/prime-field-tensor-index-sign-20261214`, PR #8350)
 - [x] Compare rational theta loci and determine the minimum isogeny degree over 17 (Codex, started 2026-12-16, branch lane/genus2-theta-isogeny, PR #8475)
 
 - [x] Explain the quadratic descent exception to the smooth theta singleton cutoff (Codex, started 2026-12-16, branch lane/genus2-theta-descent, PR #8471)
