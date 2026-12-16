@@ -1,0 +1,76 @@
+{
+  "correctness": {
+    "cases_completed": {
+      "cells": 3
+    },
+    "cases_planned": {
+      "cells": 3,
+      "closure_records": 9,
+      "null_bases": 270
+    },
+    "controls_passed": "all recorded controls pass (planted alias, planted non-alias, B=0, sign dedup, label permutation, oracle agreement)",
+    "mismatches": 0,
+    "outcome": "weakens the lead: expected alias-only; upper bound <= 1.05 at 2 of 3 cells, T211 inconclusive; positive gate not met"
+  },
+  "cost_evidence": {
+    "cells": [
+      {
+        "R_cell": 0.9066620402498264,
+        "bound_high": 0.9134682484298674,
+        "bound_low": 0.0,
+        "fixture": "T101",
+        "negative_upper_bound_le_1_05": true,
+        "null_bases": 90,
+        "positive_lower_bound_gt_1_0": false
+      },
+      {
+        "R_cell": 0.3152880235969567,
+        "bound_high": 1.5316093940860585,
+        "bound_low": 0.0,
+        "fixture": "T211",
+        "negative_upper_bound_le_1_05": false,
+        "null_bases": 90,
+        "positive_lower_bound_gt_1_0": false
+      },
+      {
+        "R_cell": 0.8827334899744163,
+        "bound_high": 0.994593369552745,
+        "bound_low": 0.587820292817222,
+        "fixture": "T1009",
+        "negative_upper_bound_le_1_05": true,
+        "null_bases": 90,
+        "positive_lower_bound_gt_1_0": false
+      }
+    ],
+    "charged_unit": "W_work = field_adds + field_muls + field_invs + group_adds + hash_probes + rank_elimination_ops (frozen in PRERUN.md before the run)",
+    "cpu_secs": null,
+    "rss_bytes": null,
+    "timing_admission_gate_ran": false,
+    "wall_secs": null,
+    "yield_endpoint": "Y = independent_non_alias_informative_rows / W_work"
+  },
+  "independent_verification": {
+    "accepted_cases": 7135,
+    "coverage": 1.0,
+    "independent_replay_cases": 7135,
+    "mismatches": 0,
+    "receipt": "L3/replay-receipt.json",
+    "target_coverage": 1.0
+  },
+  "lane": "L3",
+  "protocol_integrity": {
+    "deviations": [
+      {
+        "deviation": "R_cell confidence bounds taken from the record's order-statistic method; the replay re-derives the point estimates"
+      }
+    ],
+    "holdout_note": "same frozen fixtures as the PR #8319 run (protocol-prescribed); the charging ledger re-freeze is the fix, not new fixtures",
+    "holdout_reused": true,
+    "post_hoc_changes": 0,
+    "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+    "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+    "protocol_sha256": "5344e8bc9decac295e0371e77240518a6e5c18454b7d9cfade7d632b5da64402",
+    "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+    "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+  }
+}

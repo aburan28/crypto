@@ -1,0 +1,47 @@
+\page{06}
+\head{6. The price of reverse steps}
+Let $d'$ be the length of the dual path and $j$ its number of
+north or west steps, called charged. With start $x$ and end $y$,
+\[
+ d'+y_2+x_1=2j+x_2+y_1,\qquad x_1-y_1\le j,\qquad y_2-x_2\le j.
+\]
+For bottom to left or right to top, $d'\le2j$.
+For bottom to top, $j\ge n+1$ and $d'\le2j+m-n\le3j$.
+The right to left case interchanges dimensions. Thus always
+$d'\le3j$. In the first two cases the start is within $d'$ sites
+of the respective southwest or northeast corner. For opposite
+sides the whole starting side has at most $2d'$ sites.
+There are at most $4d'$ possible starts in total.
+
+\head{Pack the charged steps}
+Take a dual arc with tail $(i,j)$, in §5 indices.
+A north arc crosses the coarse east step from $(i-1,j)$.
+A west arc crosses the coarse north step from $(i-1,j-1)$.
+Thus their strip uses, relative to the southwest corner, are
+\[
+\begin{array}{c|cc}
+ & \text{block} & \text{physical rows}\\ \hline
+ \text{north arc}&i+j-1 &j\\
+ \text{west arc}&i+j-2 &j-1,\ j
+\end{array}
+\]
+The translation adds fixed offsets to the block and row indices.
+The formulas hold also on the exterior layer for these directions.
+
+Group charged arcs by direction and parity of their tail's
+second coordinate. Choose a largest direction group, then a
+largest parity group in it, with fixed tie breaks. This keeps
+at least $d'/12$ arcs. The chosen steps have disjoint strips.
+Indeed, a shared physical row forces equal second coordinates
+by parity, and then a common block forces equal first coordinates.
+The tail cannot repeat.
+Different strips use disjoint coupons by §4a, even if two steps
+touch at a black vertex.
+
+\head{Formal scope}
+\src{proof/Packing.lean}{\texttt{Packing.packing}} derives a simple
+trail, the start bound and such a disjoint selection given unit
+arcs, §5's balance identity and the aspect ratios. It records
+membership in the actual directed trace. The probability estimate
+below uses only the trail to make the selection, before observing
+any missing-coupon explanations.

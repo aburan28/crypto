@@ -1,0 +1,43 @@
+\page{09}
+\head{9. A prefix that may disagree with its state}
+For bare acceptance fix a triple in $\mathcal G$ and private
+coins, including recorder and checker tapes. Use the state
+transfer idea in
+\href{https://arxiv.org/abs/1509.06257}{Roughgarden, proof of Theorem 1.10}.
+Take the cut after the first $p$ draws of the first color before
+the next purchase. A history not reaching this cut fails by
+§2. The point of fixing even the unrevealed sums is to identify
+the $J$ possible marks. The policy has no preview.
+
+Partition reaching first words by the entire combined state.
+Include all control, offsets, timing and channels. An extended
+word has probability $p^{-p}$ before testing whether it reaches
+the cut. Future receipts on all three tapes remain fresh given
+the word. Exact randomized judgments can be fixed simultaneously
+outside null sets, since at fixed parameters there are finitely
+many receipt histories and proposals.
+
+\head{Small states with many common hits are rare}
+Put $m=\lfloor J/5\rfloor$. The number of marks present on a
+fixed first word has mean $J(1-(1-1/p)^p)$ and variance at
+most $J$ by §3. Thus fewer than $2m$ are present with
+probability $O(1/J)$.
+
+Call a mark common in a cell if every reaching word in that
+cell contains it. The probability a word contains $m$ specified
+marks is at most $(1-(1-1/p)^p)^m\le(2/3)^m$ eventually.
+Indeed conditioning on absence of the last product can only
+increase the chance of all previous hits, by replacing each
+copy by a fresh uniform different product. Conditioning on its
+presence can therefore only decrease that chance. Iterate.
+
+For each cell with $m$ common marks select $m$ of them before
+counting. Summing over states of length at most $b=m/4$ costs
+at most $p^{O(1)}2^{b+1}(2/3)^m=o(1)$.
+
+\head{The remaining words}
+For a reaching word $x$ with at least $2m$ marks in a cell
+with fewer than $m$ common, choose $m$ present noncommon
+marks. For each choose a reaching word $y_e$ in the same cell
+missing that mark. These words may differ with $e$. They are
+all chosen before continuing any tape.

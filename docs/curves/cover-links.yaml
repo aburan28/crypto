@@ -356453,6 +356453,29 @@
         "schema_version": "hyperelliptic-model/v1"
       }
     },
+    "urn:hc-model:1:sha256:7315453596bc1401a5ce105be228a1c854ca309f4a4e0a318d20bfc62278fb59": {
+      "cover_id": "HC1G2h7315453596bc",
+      "cover_uid": "urn:hc-model:1:sha256:7315453596bc1401a5ce105be228a1c854ca309f4a4e0a318d20bfc62278fb59",
+      "record": {
+        "f": [
+          "0x27f5075e7c5b02",
+          "0x0",
+          "0xff00010000fffc",
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x1"
+        ],
+        "field": {
+          "label": "fp-71776123356250111",
+          "p": "71776123356250111"
+        },
+        "form": "v^2+h(u)*v=f(u)",
+        "genus": 2,
+        "h": [],
+        "schema_version": "hyperelliptic-model/v1"
+      }
+    },
     "urn:hc-model:1:sha256:7316c08febf389c4f334ec654c1ecdc315c6377aebaa0759b99c590fbb1ce61b": {
       "cover_id": "HC1G2h7316c08febf3",
       "cover_uid": "urn:hc-model:1:sha256:7316c08febf389c4f334ec654c1ecdc315c6377aebaa0759b99c590fbb1ce61b",
@@ -1435556,6 +1435579,57 @@
     {
       "cover_links": [
         {
+          "cover_uid": "urn:hc-model:1:sha256:7315453596bc1401a5ce105be228a1c854ca309f4a4e0a318d20bfc62278fb59",
+          "direction": "H -> E",
+          "map_uid": "urn:curve-cover-map:1:sha256:fc4e261d023d5b10eb78a381da1f7a3649887c44525f66eb21e9c24edcbade06"
+        }
+      ],
+      "icv1_identity": {
+        "full": "ICV1:fp-71776123356250111:-132906245:71776123489156357:51515385884595611:unk:unk:r:e876a6ea11f2",
+        "slug": "icv1-fp56-tm132906245-e876a6ea"
+      },
+      "model_json": "{\"a\":\"71776123356250108\",\"b\":\"11246936090499842\",\"field\":\"fp-71776123356250111\",\"form\":\"y^2=x^3+a*x+b\",\"p\":\"71776123356250111\",\"v\":\"1\"}",
+      "model_sha256": "e876a6ea11f2a373e78da2ae2abe47e3ec269ea132cdfe05d6b9ccf7a151e2e0",
+      "representations": [
+        {
+          "curve": {
+            "coefficients": [
+              0,
+              0,
+              0,
+              71776123356250108,
+              11246936090499842
+            ],
+            "cofactor": 1,
+            "generator": [
+              "0x3",
+              "0x1daf3b905eafec"
+            ],
+            "model": "short Weierstrass",
+            "subgroup_order": "71776123489156357",
+            "target_group": "prime-order subgroup"
+          },
+          "curve_uid": "urn:ec-record:1:sha256:89d1f28a8527f4709853f99bf350944571bc333dfb4a726fc254f9034079b5d9",
+          "ec1": "EC1P56Cfph89d1f28a8527",
+          "field": {
+            "characteristic": 71776123356250111,
+            "degree": 1,
+            "element_encoding": "hex integer modulo the characteristic",
+            "representation": "prime"
+          },
+          "subgroup_transport": {
+            "evidence_ref": null,
+            "status": "not_tested"
+          }
+        }
+      ],
+      "standard_names": [],
+      "standards_provenance": null,
+      "status": "verified_over_declared_field"
+    },
+    {
+      "cover_links": [
+        {
           "cover_uid": "urn:hc-model:1:sha256:2f4e9a07ad79cfd3732bf449a0752afb46db4e5ab729ce5bbcfe3367acbb817f",
           "direction": "H -> E",
           "map_uid": "urn:curve-cover-map:1:sha256:0a0be279383b2599ca79d6fd406316d4aa7a4489031630fe585c225f8121faea"
@@ -2358081,6 +2358155,32 @@
       },
       "verification_status": "verified_over_declared_field"
     },
+    "urn:curve-cover-map:1:sha256:fc4e261d023d5b10eb78a381da1f7a3649887c44525f66eb21e9c24edcbade06": {
+      "field_check": "20_fixed_base_probable_prime_screen; primality remains an input assumption",
+      "map_id": "CV1D2hfc4e261d023d",
+      "map_uid": "urn:curve-cover-map:1:sha256:fc4e261d023d5b10eb78a381da1f7a3649887c44525f66eb21e9c24edcbade06",
+      "proof_refs": [
+        "docs/curves/COVERS.md"
+      ],
+      "record": {
+        "degree": 2,
+        "schema_version": "curve-cover-map/v1",
+        "source_cover_uid": "urn:hc-model:1:sha256:7315453596bc1401a5ce105be228a1c854ca309f4a4e0a318d20bfc62278fb59",
+        "target_model_json": "{\"a\":\"71776123356250108\",\"b\":\"11246936090499842\",\"field\":\"fp-71776123356250111\",\"form\":\"y^2=x^3+a*x+b\",\"p\":\"71776123356250111\",\"v\":\"1\"}",
+        "target_model_map": null,
+        "target_model_sha256": "e876a6ea11f2a373e78da2ae2abe47e3ec269ea132cdfe05d6b9ccf7a151e2e0",
+        "x": [
+          "0x0",
+          "0x0",
+          "0x1"
+        ],
+        "y_0": [],
+        "y_v": [
+          "0x1"
+        ]
+      },
+      "verification_status": "verified_over_declared_field"
+    },
     "urn:curve-cover-map:1:sha256:fc542307a36a696009aeb33450b5c83e52a2f6cfd51db61d9042fc4d9e25594d": {
       "field_check": "20_fixed_base_probable_prime_screen; primality remains an input assumption",
       "map_id": "CV1D2hfc542307a36a",
@@ -2369812,6 +2369912,6 @@
       "verification_status": "verified_over_declared_field"
     }
   },
-  "registry_sha256": "d8a449f88032529bf852b24920ed105398f8eb274c1aca0b0436a45fed89abe9",
+  "registry_sha256": "4d05f2a381fac7f4e9a79ab2f42257410af0e4c62414498c973f9a381ab5c2f9",
   "schema_version": "curve-cover-graph/v1"
 }

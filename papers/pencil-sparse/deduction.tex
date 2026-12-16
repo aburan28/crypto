@@ -1,0 +1,44 @@
+\page{19}
+\head{19. Charge rare long routes to the right budget}
+Take §3 with the stated path cap and $n=\lfloor p(T+C\delta)\rfloor$.
+Let $U$ denote good endpoint sums (none equals $2s,2t,s+t$)
+and at least one endpoint untouched at depth $n$, including
+padding. For each fixed such triple and each private tape, §3's
+named branches give exactly
+\[
+ u_n=2(1-1/p)^n-(1-2/p)^n
+     =\eta-C\eta\delta+o(\eta\delta).
+\]
+Thus $\Pp(U)=u_n+O(1/p)$. Only a success with fewer than
+three installations can escape on $U$, costing $O(p^{-1/4})$.
+It follows that
+\[
+ \Pp(\text{failure outside }U)\le (C+o(1))\eta\delta . \tag{8}
+\]
+
+\head{No independence between failure and distance}
+The event $E_r$ uses only sums. Some of these sums might fail
+the endpoint test, but for every triple
+$\Pp(U\mid a,b,c)\le u_n$. Hence, uniformly on §18's range,
+\[
+ \begin{aligned}
+ \Pp(Z>r)&\ge\Pp(S>r)\\
+ &\ge \Pp(E_r\setminus U)-\Pp(\text{failure outside }U)\\
+ &\ge (1-u_n)c_*p/r^2-(C+o(1))\eta\delta .
+ \end{aligned}\tag{9}
+\]
+The error does not grow with the number of radii. No selected
+stopping length is assigned an independent uniform tape.
+
+Put $R_*=\sqrt{p/(\eta\delta)}=\sqrt p\,q^{2\beta/3}$.
+It lies between $\sqrt p$ and $p/64$ eventually.
+For a sufficiently small fixed $c>0$, (9) is at least
+$c_*p/(4r^2)$ throughout
+$\lceil\sqrt p\rceil\le r\le cR_*$. At the left endpoint
+this forces $\E S=\Omega(\sqrt p)$. At the right endpoint
+it forces a worst-case support cap of order at least $R_*$
+by strictly positive probability, however small.
+
+Subtracting the entire failure allowance from the geometric
+tail would only reach scale $\sqrt{p/\eta}$. Equation (8) uses
+the path deadline, including for histories that stop voluntarily.

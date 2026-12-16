@@ -1,0 +1,59 @@
+{
+  "schema": "crypto.seed-manifest/notes-v1",
+  "study_id": "prime_field_pkm_tower_m3_n21_20261214",
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "lead": "LEAD-ICP-pkm-tower-algebraic-oracle",
+  "written_before_outcomes": true,
+  "instrument": {
+    "path": "examples/pkm_symmetric_tower.rs",
+    "origin_main_commit": "674767f815dd5de5638e99614d7360d0a233712c",
+    "sha256": "eaca1d1cd2ac943e4cf166d475cc0e160cb411e262f601137b6d5cb195967a7d",
+    "seed_argument": null,
+    "note": "The instrument takes no seed argument; its generator state is fixed by the constants below."
+  },
+  "prng": {
+    "name": "the instrument's own Rng (SplitMix64 output mixer), examples/pkm_symmetric_tower.rs:231-244",
+    "state_width_bits": 64,
+    "state_increment_hex": "0x9E3779B97F4A7C15",
+    "constants_hex": ["0xBF58476D1CE4E5B9", "0x94D049BB133111EB"],
+    "state_encoding": "unsigned 64-bit little-endian integer, wrapping arithmetic",
+    "reduction": "below(n) = next() % n"
+  },
+  "streams": [
+    {
+      "id": "instance-and-targets:m=3:t=5",
+      "role": "stage 1 identity check (recorded N = 15 cell)",
+      "init": "0x504B4D53 XOR (3 << 32) XOR 5",
+      "master_seed_hex": "0x00000003504B4D56",
+      "kind": "frozen by the instrument; reused from the recorded study on purpose"
+    },
+    {
+      "id": "instance-and-targets:m=3:t=7",
+      "role": "stage 2, the N = 21 cell",
+      "init": "0x504B4D53 XOR (3 << 32) XOR 7",
+      "master_seed_hex": "0x00000003504B4D54",
+      "kind": "frozen by the instrument; the seed the recorded sweep command would use at t = 7"
+    }
+  ],
+  "draw_order_per_stream": [
+    "zeta: repeat h = 2 + below(p - 2) until h is a quadratic non-residue; zeta = h^((p - 1) / 2^t)",
+    "curve a = below(p)",
+    "curve b = 1 + below(p - 1)",
+    "g = 2 + below(p - 2)",
+    "planted decomposition: draws of distinct base indices, until one chain gives an x_R (at most 200000 tries)",
+    "target x_R, replicate 0 = below(p)",
+    "target x_R, replicate 1 = below(p)"
+  ],
+  "replicates": [
+    {"id": "t7-target-0", "stream": "instance-and-targets:m=3:t=7"},
+    {"id": "t7-target-1", "stream": "instance-and-targets:m=3:t=7"}
+  ],
+  "fields": {"p": 786433, "m": 3, "t": 7, "N": 21, "arm": "symmetric", "engine": "f4_fp grevlex"},
+  "entropy_sources": "none: no wall clock, process id, host identity or thread count enters any draw",
+  "scheduling": "one process, targets measured in sequence, so worker identity cannot change an input",
+  "pairing": "not applicable: one arm, no A/B or speedup claim",
+  "replay": "the commands in PROTOCOL.md section 2, with the binary whose hash is in manifest.build.json",
+  "gaps": [
+    "The instrument does not print the drawn instance (zeta, a, b, g) or the target abscissae, so their values are not listed here."
+  ]
+}

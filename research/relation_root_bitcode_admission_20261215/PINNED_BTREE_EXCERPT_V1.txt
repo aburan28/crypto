@@ -1,0 +1,35 @@
+rust-lang/rust@0ef1bc386059596dada8fb65b50425aab2ea637a
+library/alloc/src/collections/btree/map.rs
+Git blob: 6b74024613deee198d60eb787ccad0e237a0f3b2
+Excerpt begins at line 937; retrieved with GitHub connector.
+Source excerpt (not a Root runtime result):
+    /// Removes and returns the last element in the map.
+    /// The key of this element is the maximum key that was in the map.
+    ///
+    /// # Examples
+    ///
+    /// Draining elements in descending order, while keeping a usable map each iteration.
+    ///
+    /// ```
+    /// use std::collections::BTreeMap;
+    ///
+    /// let mut map = BTreeMap::new();
+    /// map.insert(1, "a");
+    /// map.insert(2, "b");
+    /// while let Some((key, _val)) = map.pop_last() {
+    ///     assert!(map.iter().all(|(k, _v)| *k < key));
+    /// }
+    /// assert!(map.is_empty());
+    /// ```
+    #[stable(feature = "map_first_last", since = "1.66.0")]
+    pub fn pop_last(&mut self) -> Option<(K, V)>
+    where
+        K: Ord,
+    {
+        self.last_entry().map(|entry| entry.remove_entry())
+    }
+
+    /// Returns `true` if the map contains a value for the specified key.
+    ///
+    /// The key may
+

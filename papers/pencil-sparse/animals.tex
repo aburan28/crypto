@@ -1,0 +1,53 @@
+\page{23}
+\head{23. Control every later check at once}
+Fix the sums on the good geometry of §21. On each independent tape take
+$b_0p$ draws immediately after a deterministic startup of $dp$
+draws, where $b_0=D=1000$ and $d$ is §25's design integer.
+Use just these suffixes, before observing any stopping event.
+Fix §17's reference walk. For any $k$ distinct lifted edges,
+the probability all are closed on these prefixes is at most
+\[
+                       e^{-b_0 k/2}.
+\]
+A stay makes closure impossible. Otherwise at least $k/2$
+distinct color-constant pairs must be absent, since each opens
+at most two lifted edges. For $j$ distinct constants of one
+color the cost is $(1-j/p)^{b_0p}\le e^{-b_0j}$.
+This proves the bound without independence of neighboring edges.
+
+A closed component of size at least $R$ contains a connected
+set of exactly $R$ closed edges. Root it at any of at most $3p$
+edges. A spanning tree tour of $2(R-1)$ near steps visits it,
+so the probability is at most $3p\,10^{2R}e^{-500R}$.
+This excludes long chains reaching an artificial boundary.
+Excluding only long circuits would leave such chains untreated.
+
+\head{Counting connected sets attached to the route}
+Take $k=G+R$. If $|\mathcal B|\ge k$, choose exactly $k$ of
+its edges by growing from closed roots on $\Gamma$ and then
+along near edges. Their union with $\Gamma$ is connected in the
+graph of edges joined when near or sharing a primal vertex.
+Its maximum degree is at most $10+4=14$.
+
+The union has size at most $G+k\le2k$ and contains the first
+edge of $\Gamma$. A connected set of size $j$ containing that
+edge is visited by a rooted traversal of a spanning tree of length
+$2(j-1)$. Thus at most $14^{2(j-1)}$ sets are possible.
+Mark an arbitrary subset to specify the closed witnesses,
+allowing overlap with $\Gamma$. The probability in question is
+at most
+\[
+ e^{-500k}\sum_{j=1}^{2k}14^{2(j-1)}2^j\le e^{-30k}.
+\]
+
+\head{Uniform implication}
+Both exceptions together have probability $o(p^{-10})$.
+All later observations can only open more edges, shrinking
+$\mathcal B$ and preserving the component bound.
+At \emph{every} later globally connected check, even an adaptively
+selected first connection, §22 gives
+\[
+                        D_{\rm loc}\le 11G+10R . \tag{11}
+\]
+This is conditional on the sums alone. It does not assert that
+the short prefixes themselves connect the two endpoints.

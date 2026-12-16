@@ -1,0 +1,18 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=20mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,lmodern,hyperref}
+\definecolor{ink}{HTML}{193750}
+\definecolor{sea}{HTML}{00746C}
+\hypersetup{colorlinks=true,urlcolor=sea}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\newcommand{\startpage}[2]{\begin{document}
+{\color{sea}\small\bfseries CM19  /  CHAINED TRANSFERS \hfill #1}\par
+{\color{ink}\LARGE\bfseries #2}\par}
+\newcommand{\sectionline}[1]{\par{\color{sea}\large\bfseries #1}\par}
+\newcommand{\plot}[1]{\par\includegraphics[width=\linewidth]{#1.pdf}\par}
+\newcommand{\src}[2]{\href{https://github.com/isogeny-labs/crypto/tree/dbe5280f038e00574179594cfd299f105bd84492/research/chained_cubic_coordinate_20261127/#1}{#2}}
+\newcommand{\finishreport}[2]{\vfill\hrule\small
+\src{#1}{Archived records} $\cdot$ \src{#1/CONTEXT.json}{Host and source context} $\cdot$ \texttt{#2}\par
+Cloud workspace, Rust 1.99.1. One worker, 2 GiB virtual memory and 120 seconds per bounded phase. No certified host isolation or admitted timing. Fresh rendering, 15 December 2026. Same producer, unsigned.\end{document}}

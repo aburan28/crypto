@@ -1,0 +1,16 @@
+{
+  "action": "check that every arm's membership lookups are charged in that unit before reading a winner from it: a BTreeMap/BTreeSet/HashMap get() charges nothing in a hand-rolled counter, so an arm using one reports a cost independent of its table size while an arm doing a linear scan pays per element; price them with one charged structure or report no number in that unit",
+  "created": "2026-12-13T03:06:01Z",
+  "evidence": [
+    "research/pdp_cold_unit_resolution_20261213/REPORT.md",
+    "research/pdp_cold_unit_resolution_20261213/records/SUMMARY.md"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "controlled-experiment",
+    "validator"
+  ],
+  "trigger": "comparing mechanisms in a 'point comparisons' or similar operation-count unit when the arms use different membership structures",
+  "why": "PR #7923 reported its cold winner unresolved across units with full split at exactly 3 point comparisons per median query at every rung while its left table grew 60,936 to 227,528 states; pricing every arm's membership the same way cut the cross-unit inversion from 7.8e6x to about 2x"
+}
