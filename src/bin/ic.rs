@@ -339,7 +339,7 @@ fn start_binary_hash() {
             let _ = tx.send(compute_binary_hash());
         })
         .is_ok();
-    let _ = BINARY_HASH_WORKER.set(rx);
+    let _ = BINARY_HASH_WORKER.set(SyncReceiver(rx));
     if !spawned {
         // `tx` went with the failed spawn; the receiver will disconnect,
         // so resolve the receipt on this thread.
