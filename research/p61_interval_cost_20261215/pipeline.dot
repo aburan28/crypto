@@ -1,0 +1,20 @@
+digraph cost {
+  graph [rankdir=TB, bgcolor="white", pad=0.12, nodesep=0.25, ranksep=0.24];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, margin="0.15,0.095", color="#42698b", fillcolor="#e9f3fc"];
+  edge [color="#657482", arrowsize=0.74];
+  root [label="P-61 interval count\nvalid affine point, prefix of 0 to 70 bits"];
+  formal [label="Formal program\nedge length <= 376"];
+  native [label="Native references\nevaluate a count on demand", color="#5c5688", fillcolor="#f1ecfa"];
+  tree [label="Unshared lookup syntax\n(2^(7T) - 1) / 127 answer leaves",color="#a46233",fillcolor="#fff0df"];
+  dispatch [label="Descending selector and probes\n3T + 32 times length + 1 steps"];
+  output [label="Output conversion and length scan\n6T + 1 iterations each, even on zero"];
+  lookup [label="Lookup callback\n123 wrong counts in 127 toy cases",color="#a46233",fillcolor="#fff0df"];
+  guarded [label="Guarded reference\n127 correct counts in 127 toy cases",color="#32715b",fillcolor="#e7f5ed"];
+  inserts [label="Literal P-61 square table\n16 EiB minus 8 bytes for values alone",color="#a46233",fillcolor="#fff0df"];
+  root -> formal -> tree -> dispatch -> output;
+  root -> native; native -> lookup; native -> guarded; guarded -> inserts;
+  {rank=same; formal; native}
+  {rank=same; tree; lookup}
+  {rank=same; dispatch; guarded}
+  {rank=same; output; inserts}
+}

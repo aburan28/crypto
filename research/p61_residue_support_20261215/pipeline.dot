@@ -1,0 +1,11 @@
+digraph residue {
+ graph [rankdir=TB,nodesep=0.22,ranksep=0.24,pad=0.10,bgcolor="white"];
+ node [fontname="DejaVu Sans",fontsize=14,shape=box,style="rounded,filled",margin="0.15,0.09",color="#386287",fillcolor="#e6f1fc"];
+ edge [color="#55738d",arrowsize=0.72];
+ left [label="Six-sum collision estimate\nLower bound for support"];
+ right [label="Translated character sums\nUpper bound if a sign is missing"];
+ mid [label="Support exceeds the missing-sign threshold",color="#3c7658",fillcolor="#e5f4ed"];
+ rule [label="Both signs occur on legal targets\nA single sign cannot exclude either class"];
+ limit [label="Pairs need a separate test\nSmall examples have missing pairs",fillcolor="#fff0df",color="#a75d29"];
+ left -> mid; right -> mid; mid -> rule; mid -> limit;
+}

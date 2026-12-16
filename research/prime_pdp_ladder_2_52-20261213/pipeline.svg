@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    The frontier moves to 2^52: density 0.90 at 200M, 1.00 reachable at 400M
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-671 / PR #8088 · cold lane: #8059 → #8082 → #8083 → #8087 → this · group-addition units · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">2^52 (p=4503599627370517, b=32764, 10 targets, 200M-step phase-1 budget)</text>
+  <text x="60" y="135" font-size="12" fill="#333" font-family="monospace">density 0.90 (9/10) -- every found witness re-checked by exact group law; deviation reported per the declared target</text>
+  <text x="60" y="157" font-size="11.5" fill="#666">target 6 exhausted the budget (599975672 adds, 205.2s, no hit) -- phase 2 skipped (est ~472M states &gt; 60M cap)</text>
+  <text x="60" y="177" font-size="11.5" fill="#666">budget frontier (fresh process): target 6 FOUND at 400M budget -- 717223835 adds (~239M steps) -- density 1.00 reachable</text>
+  <text x="60" y="197" font-size="11.5" fill="#666">lean scanned-right history: one HashMap&lt;Pt, u64&gt;, packed indices (~48B/entry vs ~136B) -- 200M history ~10GB, safe</text>
+  <text x="60" y="217" font-size="11.5" fill="#666">the first attempt (~136B/entry, ~30GB history) was killed by the system-level OOM under shared load</text>
+  <text x="60" y="237" font-size="11.5" fill="#666">(cgroup peak 30.5GB &lt; 44GB cap, oom events 0); semantics unchanged: same history, same check, same adds</text>
+  <text x="60" y="257" font-size="11.5" fill="#666">named gaps: table arms (~472M-state left space) · phase-2 rebuild (~38-45GB even lean) · on-demand scan budget</text>
+  <text x="60" y="277" font-size="11.5" fill="#666">winner at this rung: both-lazy (the only feasible arm) -- 20/20 tests; deterministic at fixed budget</text>
+  <text x="60" y="297" font-size="11.5" fill="#666">hard checks: PASS (measured rungs 1, deviations 1 reported, no-construction wins true)</text>
+
+  <rect x="180" y="350" width="820" height="120" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION + NEXT</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">the frontier moves to 2^52 with an honest 0.90 at 200M and a characterized 400M frontier; class: engineering --</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">a memory-footprint change (lean history) plus frontier measurement; no new mechanism claimed</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">next recursive goal: close the 2^52 density at the full 400M budget (or a leaner phase 2);</text>
+  <text x="196" y="452" font-size="11.5" fill="#333">declared verification: density 1.00 and per-target stability for the phase-1 targets</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json · REPORT.md · per-target table in the report · OOM diagnosis in docs/session-logs/2026-12-13.md
+  </text>
+</svg>

@@ -1,0 +1,43 @@
+name = "interval_rate"
+packagesDir = "../p61_compiler_20261215/.lake/packages"
+defaultTargets = ["IntervalRate"]
+
+[[require]]
+name = "compiler_cost"
+path = "../p61_compiler_20261215"
+
+[[lean_lib]]
+name = "ECDLPv2"
+srcDir = "../p61_compiler_20261215/.lake/packages/ECDLP/v2/lean"
+
+[[lean_lib]]
+name = "IntervalRate"
+roots = ["Wire", "MachineTime", "FamilyRate", "RateChecks"]
+
+[[lean_lib]]
+name = "Interval"
+srcDir = "../p61_interval_expectation_20261215"
+
+[[lean_lib]]
+name = "Tails"
+srcDir = "../p61_interval_tails_20261215"
+
+[[lean_lib]]
+name = "Moments"
+srcDir = "../p61_interval_moments_20261215"
+
+[[lean_lib]]
+name = "Flow"
+srcDir = "../p61_interval_flow_20261215"
+
+[[lean_lib]]
+name = "Adaptive"
+srcDir = "../p61_interval_flow_20261215"
+
+[[lean_lib]]
+name = "Population"
+srcDir = "../p61_interval_population_20261215"
+
+[[lean_lib]]
+name = "Charges"
+srcDir = "../p61_interval_population_20261215"
