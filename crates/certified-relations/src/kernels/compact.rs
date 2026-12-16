@@ -109,6 +109,8 @@ fn verify_impl(
     product: bool,
     definition_cap: usize,
 ) -> bool {
+    #[cfg(feature = "phase-ledger")]
+    let _phase = crate::phase_ledger::enter("final_certificate_verification");
     if !admitted(inputs, n, p)
         || certificate.definitions.len() > definition_cap
         || certificate.basis.is_empty()
@@ -165,6 +167,8 @@ struct Chain {
 }
 impl Chain {
     fn push(&mut self, row: Row) -> Result<Row, String> {
+        #[cfg(feature = "phase-ledger")]
+        let _phase = crate::phase_ledger::enter("definition_local_identity");
         let (work, _) = row_shape(&row, &self.generators, self.n, self.p)
             .ok_or("compact: invalid local identity shape/reference/budget")?;
         if self.definitions.len() >= self.definition_cap
@@ -257,9 +261,13 @@ fn solve_impl(
     product: bool,
     dag: bool,
 ) -> Result<Output, String> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase = crate::phase_ledger::enter("compact_construct");
     if !admitted(inputs, n, p) {
         return Err("compact: unsupported prime/input shape".into());
     }
+    #[cfg(feature = "phase-ledger")]
+    let _phase_projection = crate::phase_ledger::enter("projection");
     let mut root_definitions = Vec::new();
     let (root_row, root, projection_work, pairs) = if dag {
         let pairs = cheap::pair_metadata(inputs, n, p);
@@ -312,6 +320,8 @@ fn solve_impl(
                 .collect(),
         )
     };
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_projection);
     let t = root.variable;
     let root_projection_definitions = root_definitions.len();
     let mut chain = Chain {
@@ -333,6 +343,8 @@ fn solve_impl(
     let mut parents = vec![None; n];
     let mut depths = vec![0; n];
     known[t] = true;
+    #[cfg(feature = "phase-ledger")]
+    let _phase_coordinates = crate::phase_ledger::enter("coordinates");
     let mut batch_groups_attempted = 0usize;
     let mut batch_groups_completed = 0usize;
     let mut coordinates_batched = 0usize;
@@ -416,6 +428,10 @@ fn solve_impl(
             return Err("compact: disconnected graph or nonunit subresultant".into());
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_coordinates);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_containment = crate::phase_ledger::enter("original_containment");
     let bare = |row: &Row| Row {
         poly: row.poly.clone(),
         proof: Proof::new(),
@@ -429,6 +445,8 @@ fn solve_impl(
             return Err("compact: original input not in representation".into());
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_containment);
     let basis =
         change_order(&h, &rules, t, p).map_err(|e| format!("{e}; compact phase=change-order"))?;
     let certificate = Certificate {
@@ -444,6 +462,8 @@ fn solve_impl(
     }) {
         return Err("compact: final chain/basis verification or budget failed".into());
     }
+    #[cfg(feature = "phase-ledger")]
+    let _phase_metadata = crate::phase_ledger::enter("certificate_metadata");
     let mut bounds: Vec<_> = inputs.iter().map(degree).collect();
     let mut generators = inputs.to_vec();
     let mut max_local = 0;
