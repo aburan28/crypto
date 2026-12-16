@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    PDP split-state table: construction below the DP state space
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-218 / PR #7887 · toy tier · exact group law · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="540" height="200" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="300" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">MECHANISM</text>
+  <text x="46" y="133" font-size="11.5" fill="#333">m-coordinate problem cut into two half-depth DP state tables</text>
+  <text x="46" y="150" font-size="11.5" fill="#333">each half: one canonical witness per reachable partial sum</text>
+  <text x="46" y="167" font-size="11.5" fill="#333">query: scan right table, subtract, look up complement in left,</text>
+  <text x="46" y="184" font-size="11.5" fill="#333">re-check full prefix-sum rule chain, verify by exact group law</text>
+  <text x="46" y="207" font-size="11.5" fill="#333">stored states drop from |G| to ~b^k per half; query pays the scan</text>
+  <text x="46" y="230" font-size="11.5" fill="#333">p=4093 (n=3967), b=30, m=4: DP 3966 states / 94080 adds</text>
+  <text x="46" y="247" font-size="11.5" fill="#333">vs split 404+404 states / 1680 adds (4.9x fewer states, 56x fewer adds)</text>
+  <text x="46" y="267" font-size="11" fill="#666">holds on every fixture; no fixture actually saturates its halves (p=101: 24 of 90 points)</text>
+
+  <rect x="610" y="85" width="540" height="200" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="880" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">CORRECTNESS</text>
+  <text x="626" y="133" font-size="11.5" fill="#333">every returned witness re-summed by exact group law: all pass</text>
+  <text x="626" y="153" font-size="11.5" fill="#333">found-set equality with the DP table on both fixtures:</text>
+  <text x="626" y="170" font-size="11.5" fill="#333">p=1019: 1043/1043, misses 0 · p=4093: 3966/3966, misses 0</text>
+  <text x="626" y="190" font-size="11.5" fill="#333">split found set verified a subset of the DP found set by test</text>
+  <text x="626" y="210" font-size="11.5" fill="#333">query deterministic (same target, same witness) by test</text>
+  <text x="626" y="233" font-size="11.5" fill="#333">14/14 cargo tests; repeated runs byte-identical raw JSON</text>
+  <text x="626" y="253" font-size="11" fill="#666">regression: fixed double-count of the last witness point in the rule chain</text>
+
+  <rect x="180" y="320" width="820" height="150" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="590" y="344" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">MATCHED WORKLOAD (construction + queries, same LCG targets)</text>
+  <text x="196" y="368" font-size="11.5" fill="#333">split total below DP at every measured N: ratios 0.023 (N=32) to 0.303 (N=2048) at p=4093;</text>
+  <text x="196" y="385" font-size="11.5" fill="#333">0.046 to 0.728 at p=1019. Found rate 100% both arms. Split wins at w=0,0.1 in every measured cell;</text>
+  <text x="196" y="402" font-size="11.5" fill="#333">(p=1019, N=2048) unresolved at w=1 — DP arm wins there (26390 vs 32526 priced ops, w* ~ 0.52).</text>
+  <text x="196" y="419" font-size="11.5" fill="#333">derived (labeled) flips beyond the measured range: w=0 at N ~ 2852 / ~ 7057; w=1 at N ~ 1623 / ~ 3820</text>
+  <text x="196" y="436" font-size="11.5" fill="#333">rank control: no full-rank cell on the batch curves — the table stays a relation diagnostic</text>
+  <text x="196" y="450" font-size="11.5" fill="#333">units: group additions only; roots, hashing, memory, witness clones unpriced and shared</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json · construction/overlap/workload/rank panels · prior art: PR #7876, benchmarks 20261012-pdp-root-finder
+  </text>
+</svg>
