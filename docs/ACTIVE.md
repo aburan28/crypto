@@ -67,6 +67,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [ ] Fast exact kernels for the elliptic-net L[1/2] ECDLP port (OpenCode, started 2026-12-16 UTC, branch opencode/elliptic-net-lhalf-fast-20261216): generic F_{p^m} field arithmetic (characteristics 2 and 3), O(1)-amortized elliptic-net evaluation along index lines, the closed-form support gate from the telescoping proposition, and the Section 4 end-to-end order and least-logarithm solver in Rust, differential-tested against the merged module and brute force; the theta/Gaussian-sum acceleration stays open.
+- [ ] Switch rust-all-targets concurrency to ref-grouped cancel-in-progress so superseded main pushes cancel instead of piling up on the 1-CPU wrx90 runner (OpenCode, started 2026-12-16, branch opencode/rust-all-targets-concurrency, PR #8501)
+
 - [x] Import Zhang elliptic-net L[1/2] ECDLP preprint and implement the regularized elliptic-net gate and toy search in Rust (opencode, started 2026-12-16 UTC, branch research/ecdlp-net-lhalf-import-20261216): research/elliptic_net_lhalf_20261216/, src/cryptanalysis/elliptic_net_lhalf.rs (PR #8444)
 
 - [x] Restore the display equations in the theta coset proof (Codex, started 2026-12-16, branch lane/genus2-theta-cosets-render, PR #8495)
