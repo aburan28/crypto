@@ -1,0 +1,186 @@
+{
+  "correctness": {
+    "cases_completed": {
+      "ladder_recoveries": 18,
+      "toy_cells": 9
+    },
+    "cases_planned": {
+      "ladder_recoveries": 18,
+      "toy_cells": 9
+    },
+    "controls_passed": "5/5 on all 3 toys (recorded; replayed planted quadruples)",
+    "mismatches": 0,
+    "toy_parity_cells_exact": 9
+  },
+  "cost_evidence": {
+    "charged_unit": "group additions/doublings (as L1)",
+    "cost_note": "deterministic counters only",
+    "cpu_secs": null,
+    "ratio_to_matched_rho": [
+      {
+        "fixture": "T16",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 27.10574018126888,
+          "rho_gae": 331,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 9.72809667673716
+        },
+        "seed": 0
+      },
+      {
+        "fixture": "T16",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 1.029275808936826,
+          "rho_gae": 649,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 8.939907550077042
+        },
+        "seed": 1
+      },
+      {
+        "fixture": "T16",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 1.6483790523690771,
+          "rho_gae": 401,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 79.46882793017457
+        },
+        "seed": 2
+      },
+      {
+        "fixture": "T20",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 11.014268727705112,
+          "rho_gae": 841,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 56.166468489892985
+        },
+        "seed": 0
+      },
+      {
+        "fixture": "T20",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 8.06694560669456,
+          "rho_gae": 717,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 38.68619246861925
+        },
+        "seed": 1
+      },
+      {
+        "fixture": "T20",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 39.03386809269162,
+          "rho_gae": 561,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 47.22638146167558
+        },
+        "seed": 2
+      },
+      {
+        "fixture": "P24a",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 25.303830061152237,
+          "rho_gae": 3107,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 41.44512391374316
+        },
+        "seed": 0
+      },
+      {
+        "fixture": "P24a",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 3.0569091838473335,
+          "rho_gae": 5869,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 7.334298858408587
+        },
+        "seed": 1
+      },
+      {
+        "fixture": "P24a",
+        "ratios": {
+          "balanced_capped": false,
+          "balanced_gae_over_rho_gae": 8.81560807483998,
+          "rho_gae": 4062,
+          "unequal_capped": false,
+          "unequal_gae_over_rho_gae": 31.690546528803544
+        },
+        "seed": 2
+      }
+    ],
+    "rss_bytes": null,
+    "slope_fits": [
+      {
+        "profile": "balanced",
+        "seed_id": 0,
+        "slope_log_p": 0.4131507766669658,
+        "slope_se": 0.16399145332157936
+      },
+      {
+        "profile": "balanced",
+        "seed_id": 1,
+        "slope_log_p": 0.5686607642785975,
+        "slope_se": 0.1828609229017761
+      },
+      {
+        "profile": "balanced",
+        "seed_id": 2,
+        "slope_log_p": 0.6658155065220593,
+        "slope_se": 0.40211010366070327
+      },
+      {
+        "profile": "unequal_4_2_1_1",
+        "seed_id": 0,
+        "slope_log_p": 0.6301832480486768,
+        "slope_se": 0.2593880277786956
+      },
+      {
+        "profile": "unequal_4_2_1_1",
+        "seed_id": 1,
+        "slope_log_p": 0.33949687737127054,
+        "slope_se": 0.16248094326832424
+      },
+      {
+        "profile": "unequal_4_2_1_1",
+        "seed_id": 2,
+        "slope_log_p": 0.27135835086691296,
+        "slope_se": 0.14743839336569436
+      }
+    ],
+    "timing_admission_gate_ran": false,
+    "wall_secs": null
+  },
+  "independent_verification": {
+    "accepted_cases": 468,
+    "coverage": 1.0,
+    "independent_replay_cases": 468,
+    "mismatches": 0,
+    "receipt": "L4/replay-receipt.json",
+    "target_coverage": 1.0
+  },
+  "lane": "L4",
+  "protocol_integrity": {
+    "deviations": [
+      {
+        "deviation": "matched rho as in L1 (no frozen walk seed); PRERUN limit #4"
+      }
+    ],
+    "holdout_note": "frozen protocol fixtures, not tuning data",
+    "holdout_reused": false,
+    "post_hoc_changes": 0,
+    "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+    "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+    "protocol_sha256": "58f2b4bd3a83d4d070e9927cac7637d1c2c3b2be978feddcbfcf9465884a4f94",
+    "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+    "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+  }
+}
