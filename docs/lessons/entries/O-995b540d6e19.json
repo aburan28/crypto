@@ -1,0 +1,18 @@
+{
+  "applied": [
+    "L-77b44d3fe205",
+    "L-1e09e78e395f",
+    "L-5b42b657f746"
+  ],
+  "created": "2026-12-16T23:40:31Z",
+  "evidence": [
+    "cryptanalysis:ecdlp-ideas/elliptic-net-performance-20261216/REPORT.md",
+    "cryptanalysis:benchmarks/records/20261216T2238Z-elliptic-net-perf.json"
+  ],
+  "kind": "outcome",
+  "note": "L-5b42b657f746 applied by quantising the PNGs to 256 colours instead of deleting them: all four figures are under 64 KB and the two 150-dpi benchmark renders as well. L-1e09e78e395f applied: fetched origin/main before appending to the shared session log, which conflicted in docs/ACTIVE.md and the log and was resolved keeping both sides. L-77b44d3fe205 applied late: the PR body was linted after it was first posted and one claim word needed a [pcc:unverified] tag, which was then patched in.",
+  "result": "success",
+  "schema": "crypto.lesson/v1",
+  "scope": "research-visuals",
+  "task": "Measure the performance of the elliptic-net implementation for ECDLP: per-unit and per-solve cost of zhang_sphere_sum and eds_residue against the matched ca-ic rho reference; frozen protocol, four controls, bench record, report with diagram, graphs and inspected PDF (cryptanalysis PR #2974)"
+}
