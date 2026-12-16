@@ -997,6 +997,7 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [x] Bound the fixture 4 dictionary by integer class partitions (Codex, started 2026-12-12, branch codex/k3-partition-20261212, PR #7948)
 - [ ] Sync the crypto IC curve mirror with cryptanalysis main and restore the lost S56 registry record (OpenCode, started 2026-12-12, branch research/mirror-ecdb-lab-curves-20261211, PR #7902): paired follow-up to cryptanalysis PR #2626 (merged); byte-identical docs/curves/ic/curves.yaml + mirror-lock.json update, restore the s56 registry record, sources and docs lost in the 2026-11-23 merge, regenerate covers.json/cover-links.yaml and browser data.json, sync the drifted validate_semantics.py/test pair with cryptanalysis main, session-log entry [pcc:unverified]
 - [x] Integrate S4 fiber interpolation into crypto, ic and the Semaev example (Codex, started 2026-12-12, branch codex/s4-fiber-cli-20261212, PR #7911)
+- [x] Improve the genus-three class bound using directional harmonic decay (Codex, started 2026-12-12, branch lane/quartic-flux-20261212, PR #7976)
 - [x] Count exceptional symplectic returns in the genus-three class bound (Codex, started 2026-12-12, branch lane/quartic-mixing-20261212, PR #7981)
 - [x] Bound the weight-seven contribution in the genus-three trace (Codex, started 2026-12-12, branch lane/quartic-siegel-20261212, PR #7957)
 - [x] Localize genus-three incidence near extreme trace (Codex, started 2026-12-12, branch lane/quartic-extreme-20261212, PR #7967)
