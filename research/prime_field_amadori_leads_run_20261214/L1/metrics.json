@@ -1,0 +1,185 @@
+{
+  "correctness": {
+    "cases_completed": {
+      "ladder_recoveries": 9,
+      "toy_cells": 9
+    },
+    "cases_planned": {
+      "controls_per_fixture": 5,
+      "ladder_rungs": 9,
+      "toy_cells": 9
+    },
+    "controls_passed": "5/5 on all 3 toys (recorded all_pass; replayed planted tuples)",
+    "mismatches": 0,
+    "toy_parity_cells_exact": 9
+  },
+  "cost_evidence": {
+    "censored_cases": 0,
+    "charged_unit": "group additions/doublings; scalar products charged by prime_fast::combine_ops (REPORT limits #2)",
+    "cost_note": "deterministic counters only; exp ran the runs but per-run wall/CPU/RSS were not recorded (REPORT Commands section)",
+    "cpu_secs": null,
+    "ratio_to_baseline": null,
+    "ratio_to_matched_rho": [
+      {
+        "anchored_over_rho_gae": 20.818731117824772,
+        "anchored_over_standard_gae": 1.7133267031327697,
+        "capped": false,
+        "fixture": "T16",
+        "seed": 0,
+        "standard_native": true
+      },
+      {
+        "anchored_over_rho_gae": 21.001540832049308,
+        "anchored_over_standard_gae": 1.694009445687298,
+        "capped": false,
+        "fixture": "T16",
+        "seed": 1,
+        "standard_native": true
+      },
+      {
+        "anchored_over_rho_gae": 17.044887780548628,
+        "anchored_over_standard_gae": 1.6814268142681428,
+        "capped": false,
+        "fixture": "T16",
+        "seed": 2,
+        "standard_native": true
+      },
+      {
+        "anchored_over_rho_gae": 170.45184304399524,
+        "anchored_over_standard_gae": 14.93851604835348,
+        "capped": false,
+        "fixture": "T20",
+        "seed": 0,
+        "standard_native": false
+      },
+      {
+        "anchored_over_rho_gae": 33.38075313807531,
+        "anchored_over_standard_gae": 2.495464497966844,
+        "capped": false,
+        "fixture": "T20",
+        "seed": 1,
+        "standard_native": false
+      },
+      {
+        "anchored_over_rho_gae": 42.54545454545455,
+        "anchored_over_standard_gae": 2.476961394769614,
+        "capped": false,
+        "fixture": "T20",
+        "seed": 2,
+        "standard_native": false
+      },
+      {
+        "anchored_over_rho_gae": 53.66398455101384,
+        "anchored_over_standard_gae": 8.70992007522332,
+        "capped": false,
+        "fixture": "P24a",
+        "seed": 0,
+        "standard_native": false
+      },
+      {
+        "anchored_over_rho_gae": 28.41625489861987,
+        "anchored_over_standard_gae": 2.92556923832579,
+        "capped": false,
+        "fixture": "P24a",
+        "seed": 1,
+        "standard_native": false
+      },
+      {
+        "anchored_over_rho_gae": 41.04652880354505,
+        "anchored_over_standard_gae": 8.776701584460705,
+        "capped": false,
+        "fixture": "P24a",
+        "seed": 2,
+        "standard_native": false
+      }
+    ],
+    "rss_bytes": null,
+    "sizes": [
+      {
+        "fixture": "T16",
+        "seed": 0
+      },
+      {
+        "fixture": "T16",
+        "seed": 1
+      },
+      {
+        "fixture": "T16",
+        "seed": 2
+      },
+      {
+        "fixture": "T20",
+        "seed": 0
+      },
+      {
+        "fixture": "T20",
+        "seed": 1
+      },
+      {
+        "fixture": "T20",
+        "seed": 2
+      },
+      {
+        "fixture": "P24a",
+        "seed": 0
+      },
+      {
+        "fixture": "P24a",
+        "seed": 1
+      },
+      {
+        "fixture": "P24a",
+        "seed": 2
+      }
+    ],
+    "slope_fits": [
+      {
+        "seed_id": 0,
+        "slope_log_p": 0.5247891878857459,
+        "slope_se": 0.3702849841950516
+      },
+      {
+        "seed_id": 1,
+        "slope_log_p": 0.4623162030839834,
+        "slope_se": 0.08162242704522968
+      },
+      {
+        "seed_id": 2,
+        "slope_log_p": 0.5751305067811953,
+        "slope_se": 0.004741230512684514
+      }
+    ],
+    "timing_admission_gate_ran": false,
+    "wall_secs": null
+  },
+  "independent_verification": {
+    "accepted_cases": 37,
+    "coverage": 1.0,
+    "independent_replay_cases": 37,
+    "mismatches": 0,
+    "receipt": "L1/replay-receipt.json",
+    "target_coverage": 1.0
+  },
+  "lane": "L1",
+  "protocol_integrity": {
+    "deviations": [
+      {
+        "deviation": "toy anchored-base/standard-aps-base streams derived with the manifest's generic child-stream formula (manifest lists them only for the ladder fixtures); flagged in PRERUN.md limit #3 and in every record"
+      },
+      {
+        "deviation": "matched rho uses RhoConfig::tuned (seed 1, one thread, negation map): no frozen walk seed in the manifest; PRERUN.md limit #4"
+      },
+      {
+        "deviation": "standard-APS comparator at T20/P24a is a labelled non-native substitute (native solver bound p <= 65,521); records mark standard_native: false; REPORT limits #1"
+      }
+    ],
+    "holdout_note": "frozen protocol fixtures, not tuning data",
+    "holdout_reused": false,
+    "post_hoc_changes": 0,
+    "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+    "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+    "protocol_sha256": "07efa92d0915589d0cc3c83f7f7737cb557dde3f61f3987c99e8c3f9c1093dc0",
+    "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+    "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+  }
+}
