@@ -1,138 +1,160 @@
-# Resume: crypto @ aburan28/laughing-carson-2blaef
+# Resume checkpoint — PKM Kummer t = 6, consistent (solvable) draw
 
-<!-- Written for a fresh session with none of this conversation. -->
+Branch `aburan28/laughing-carson-2blaef`, draft PR
+https://github.com/isogeny-labs/crypto/pull/8508, base commit
+`91ababa066a81bf34cbd4dc2937d4dc83a262982`.
+Run hash `rh1-6057df903b09c044` (claude-opus-5, xhigh), session
+`session_01TCbLHA41nDQhuSSHR5mS4x`.
 
 ## Goal
 
-Re-run the PKM `m = 3` `fp20` Kummer **`t = 6`** cell with more memory and the
-nonzero guard lifted. Owner request, verbatim: "run t=6 again with more
-memory". Tracking: `docs/ACTIVE.md` (bottom of Active items), draft PR #8490,
-evidence dir `research/pkm_tower_t6_memory_20261216/`.
-
-Predecessor: `research/pkm_tower_t6t7_fp20_20261216/` (PR #8443, merged),
-where `t = 6` and `t = 7` both censored at `D >= 7`.
+Close the satisfiability confound at `t = 6` on the PKM `m = 3` `fp20` Kummer
+ladder by running the **consistent (solvable)** draw of that cell, so the
+terminating solving degree there is known to be a property of the tower height
+rather than of refutation draws. Owner request: "run the consistent draw at
+t=6". One cell, one number. No `S`, no pipeline price, no claim against
+matched rho, no leaderboard row.
 
 ## Lead / hypothesis
 
-Lead: the PKM / radical-symmetric tower solving-degree question - does the F4
-solving degree plateau or grow with tower height `t`?
+The PKM Kummer-tower factor base (`V = {x : L(x) = 0}`, `|V| = 2^t`) is a lead
+for prime-field ECDLP only if the F4 solving degree `D(m, t)` of the `m`-term
+summation system stays bounded as the tower height `t` grows. The terminating
+cells measured so far give `D = 5, 6, 6, 7, 7` at `t = 2, 3, 4, 5, 6`, which the
+pre-registered fit `D = 4 + ceil(t/2)` reproduces exactly. The fit's next
+falsifiable call is `D = 8` at `t = 7` (untested; needs materially more memory
+than this host).
 
-Merged Kummer-arm evidence at `p = 786433`, `m = 3`, seed 1347112276
-`[pcc:unverified]`: `D_obs` = 5, 6, 6, 7 at `t` = 2, 3, 4, 5, then censored
-lower bounds `D >= 7` at both `t = 6` and `t = 7`. The syzygy first fall
-degree is flat at 4 across `t = 2..7` and is **not** an upper bound on the
-terminating degree, so it predicts nothing here. No `D_reg` exists at `m = 3`
-to supply one.
-
-Hypothesis under test: the fit `D_obs = 4 + ceil(t/2)`, which reproduces the
-four terminating cells and predicts exactly **7 at `t = 6`**. This run can
-falsify it (by reaching degree 8) but, on the sizing below, probably cannot
-confirm it.
-
-## The point, and the thing a fresh reader must not get wrong
-
-**Memory was not the binding constraint last time.** The merged `t = 6` run
-stopped at `--max-nnz` with 987,620,989 nonzeros while holding only 9.19 GB
-of a 12.87 GB cap. The cap was never reached. Raising memory alone reproduces
-the identical stop at the identical step. Both knobs have to move:
-
-| | merged run | this run |
-|---|---|---|
-| `ulimit -v` | 13,500,000 KB | **14,500,000 KB** |
-| `--max-nnz` | 2,000,000,000 | **4,000,000,000** |
-
-With the guard above what the cap can hold, memory binds, which is what was
-asked for.
-
-**This does not replace the merged censored cell.** That cell stands as
-recorded. This is a new, differently-specified cell.
-
-## Pre-registered expectation, fixed before the run
-
-At the large end of the previous trace the engine holds 9.9-13.1 bytes per
-nonzero, so a 13.83 GiB cap tops out near **1.2-1.5e9 nonzeros**, about
-1.2-1.5x the 987.6M already reached. Step 22 alone grew nonzeros 4.4x, so a
-further step of that kind needs ~2.5e9. **Termination is unlikely**; expect a
-second censored cell, this time at the address-space cap.
-
-The informative question is **whether it reaches degree 8 before stopping**:
-`D >= 8` **falsifies** the fit `D_obs = 4 + ceil(t/2)` (which predicts exactly
-7 at `t = 6`); another stop at degree 7 leaves it untested.
-
-A censored cell is retained and reported with its stop reason verbatim, never
-re-rolled.
+The confound this run addresses: the `t = 6` cell that terminated (PR #8490) was
+a **refutation** draw — `inconsistent: true`, basis `{1}`, i.e. F4 showed that
+draw had no solution `[pcc:unverified]`. At `t = 5` both a consistent solve and
+a refutation gave `D = 7`, and that agreement is what closed the confound there.
+At `t = 6` only the refutation exists. Hypothesis under test: `D(t = 6) = 7` is
+a property of the height, so the consistent draw gives 7 as well.
 
 ## Spec
 
-Same binary as the merged study (release build of 2026-12-15T23:24:55Z), so
-the cells are comparable:
+Frozen before the run, launched from `/home/user/crypto`:
 
 ```
-ulimit -v 14500000
-target/release/examples/pkm_tower_pilot --p 786433 --kinds kummer --m 3 \
-  --controls tower --t-min 6 --max-t-m3 6 --planted 0 --random 1 \
-  --ladder-t none --verify --budget 18000 --engine tower --trace \
-  --max-nnz 4000000000 \
-  --out research/pkm_tower_t6_memory_20261216/tower-m3-fp20-t6-mem.jsonl
+ulimit -v 15000000
+CHECKPOINT_SKIP=s3-upload-impossible-no-aws-cli-no-token-see-PR-8423-section-4 \
+timeout 37800 ./target/release/examples/pkm_tower_pilot \
+  --engine tower --kinds kummer --m 3 --controls tower --p 786433 \
+  --t-min 6 --max-t-m3 6 --planted 1 --random 0 --verify --trace \
+  --max-nnz 6000000000 --budget 36000 \
+  --out research/pkm_tower_t6_consistent_20261216/tower-m3-fp20-t6-consistent.jsonl
 ```
 
-Budget is deliberately generous (18000 s, against 2577.8 s for the merged
-cell) so that **memory** binds rather than the clock; a budget stop would
-muddy the result.
+Caps: `ulimit -v` 15,000,000 KB = 14.31 GiB (up from 13.83), `--max-nnz` 6e9 (up
+from 4e9, so memory and not the nonzero guard binds), `--budget` 36,000 s.
 
-## Next steps
+`--planted 1` is the mechanism: it plants a known solution before the system is
+built, so the instance is consistent by construction, and it makes `planted_ok`
+a real check — `!inconsistent && every basis element vanishes at the planted
+solution` (`examples/pkm_tower_pilot.rs:2730`). That also repairs the vacuous
+`--verify` recorded against PRs #8443 and #8490, where `--planted 0` made
+`planted_violations: 0` trivially true and left `planted_ok: None`.
 
-1. Launch the cell with the command in "Spec" above, under
-   `CHECKPOINT_SKIP=<reason>` (the S3 push cannot run here; see the blocker
-   below).
-2. Watch for the stop reason. The three it can be: the address-space cap
-   (expected), `--max-nnz` again (would mean 4e9 was still too low), or
-   termination (would be the informative surprise).
-3. Record the row, compare the degree reached against 7 - `D >= 8` falsifies
-   the fit - and tabulate alongside the merged cell with the same tabulator.
-4. Figure, report, session log, tick `docs/ACTIVE.md`, mark PR #8490 ready,
-   enable auto-merge, track to merge.
+Comparability, read from the source rather than assumed: at `t = 6`, `|V| = 64`,
+so `need = cell.m.max(2) = 3` on **both** the planted and the random branch
+(`pkm_tower_pilot.rs:3724-3745`), `target_curve` therefore draws identically
+from the same cell seed, and `--planted-max-t` defaults to `usize::MAX`. This
+cell differs from the merged refutation cell **in the target alone**.
 
-## Runs in flight
+### Pre-registered prediction and capacity risk
 
-None at the time of writing. The cell launches next; its log goes to the
-session scratchpad and its row to
-`research/pkm_tower_t6_memory_20261216/tower-m3-fp20-t6-mem.jsonl`. Rows are
-appended only when a system terminates or is stopped, so an empty row file
-means the cell is still running.
+Prediction, fixed before the run: `D = 7`, with `inconsistent: false`,
+`basis_len > 1` and `planted_ok: true`. A different degree means the ladder is
+draw-type-dependent at this height and breaks the fit for consistent instances.
+Either outcome is reported.
 
-## Correction carried by this task
-
-PR #8443 (README section 7.6, its PR body, the ACTIVE.md tick) quotes a
-trace-to-RSS ratio of 1.26 "at the same instant". That compared step 22's
-trace figure with an RSS sample taken during step 23. Peak to peak it is
-trace 9498 MB against max observed RSS 9195 MB, ratio **0.97**: the counter
-does not undercount. Conclusion unchanged, number corrected.
+Capacity risk: the refutation peaked at 12,699 MB of a 14,164 MB cap (90%), and
+at `t = 5` the consistent draw was about 13% wider in columns (`max_cols` 35,617
+vs 31,397) and reached degree 8 rather than 7. This cell may not fit even at the
+raised cap. A censored cell is retained and reported as a lower bound, **never
+re-rolled**: the seed is fixed by the spec above.
 
 ## State
 
-Branch fast-forwarded to `origin/main` at `133090125d`. ACTIVE.md line
-committed alone at `a2c571f64d` and pushed; draft PR #8490 opened. Run not
-yet launched at the time this file was written.
+- Instrument: `examples/pkm_tower_pilot`, release build of 2026-12-15T23:24:55Z,
+  19,984,672 bytes, **unchanged** through every cell in PRs #8423, #8443, #8490
+  and this one. Do not rebuild it: comparability across cells depends on it.
+- Merged evidence: `research/pkm_f4_profile_fp20_20261215/` (t = 2..5),
+  `research/pkm_tower_t6t7_fp20_20261216/` (t = 6, 7 both censored at `D >= 7`),
+  `research/pkm_tower_t6_memory_20261216/` (t = 6 terminating, `D = 7`,
+  refutation draw).
+- This effort's directory: `research/pkm_tower_t6_consistent_20261216/`.
+- Host: 16,087 MB total RAM, ~15.7 GB free at launch; no `perf`, `msolve` or
+  Magma.
+
+## Runs in flight
+
+The single cell above. Log:
+`/tmp/claude-0/s/004980741579/scratchpad/t6-consistent.log`; row written to
+`research/pkm_tower_t6_consistent_20261216/tower-m3-fp20-t6-consistent.jsonl`
+on completion. Expect roughly 2.5-4 h of wall time (the refutation at this
+height took 8,750.96 s and the consistent draw is expected larger).
+
+A fresh session resuming this: check whether the row file exists and whether
+the process is alive (`pgrep -af pkm_tower_pilot`). If the container was
+reclaimed mid-run the log restarts from step 1 — relaunch the spec verbatim,
+unchanged, and say in the report that it was relaunched.
+
+## Next steps
+
+1. Hold the session active in the foreground while the cell runs. The container
+   suspends when the session idles: 30 min idle advanced the previous run 59 s,
+   while 570 s of held foreground advanced it 594 s, and an earlier ~10 h idle
+   gap had the container reclaimed and the run restarted from step 1. Maximum
+   foreground wait per Bash call is 600,000 ms, so chain `until`-loop waiters.
+2. On termination, record `solving_degree_max`, `degree_reached`,
+   `last_productive_degree`, `basis_len`, `inconsistent`, `zero_dim`,
+   `planted_ok`, `timed_out`, `max_cols`, `max_rows`, `steps`, `ms` and the
+   per-step nonzero/memory trace. `timed_out: false` is the authoritative
+   termination field; a `solving_degree_max` off a stopped run is only a lower
+   bound.
+3. Write `research/pkm_tower_t6_consistent_20261216/{README.md,TABLES.md,
+   figure.py,ladder.svg,ladder.pdf}`. `figure.py` reads the three prior
+   evidence directories and must keep censored cells hollow with an up-arrow
+   and a `>=` label, never drawn as measurements. PNGs stay out of Git (the
+   `artifacts` check fails a `.png` under 64 KiB or over 1 MiB).
+4. Append the four-heading session-log entry to
+   `docs/session-logs/2026-12-16.md`, tick the `docs/ACTIVE.md` line (bottom of
+   Active items; the top of that file is conflict-hot), run
+   `python3 tools/pcc/pcc.py lint-prose` on every prose file and on the PR
+   body, run `python3 tools/artifacts/artifacts.py check origin/main HEAD`,
+   then mark PR #8508 ready for review
+   (`gh api -X POST repos/isogeny-labs/crypto/pulls/8508/ccr/ready_for_review`)
+   and enable auto-merge
+   (`gh api -X PUT repos/isogeny-labs/crypto/pulls/8508/ccr/auto_merge
+   -f merge_method=merge`). Track the PR until it merges.
+5. Then: `t = 7`, where the fit predicts 8 and can be falsified. It needs
+   materially more memory than this host's 16 GB — owner-gated.
 
 ## Stop and success conditions
 
-This container only; no cloud spend. Success = a recorded outcome for the
-cell, terminating or censored, with its stop reason, degree reached, steps,
-`max_cols`, nonzeros and peak memory, read against the pre-registered
-expectation. A censored cell is a result.
+- **Stop on termination**: `timed_out: false` in the written row. That is the
+  measurement, whatever degree it reports.
+- **Stop on censoring**: the run hits `--max-nnz 6000000000`, the `ulimit -v`
+  cap, or `--budget 36000` / the `timeout 37800` wrapper. Report the cell as a
+  lower bound `D >= degree_reached` and retain the partial trace. Do **not**
+  re-roll the seed, widen the caps and re-run inside this task, or substitute a
+  smaller `t`.
+- **Success**: the cell is reported either way, with the pre-registered
+  prediction above left in the record verbatim whether or not it held, and the
+  satisfiability confound at `t = 6` either closed (consistent draw agrees with
+  the refutation) or shown to be real (it does not).
+- **Not success**: any outcome reported without the row file; a replaced or
+  re-rolled seed; a rebuilt binary; a claim that the result bears on matched
+  rho, on `S`, or on the pipeline cost.
 
-Standing: stage diagnostic of the solver axis only. No `S`, no pipeline
-price, no claim against matched negation-map Pollard rho, no `benchmarks/`
-row, no leaderboard change. Every figure `[pcc:unverified]`. Authorized
-scope: public/toy synthetic 20-bit curves only.
+## Blockers
 
-## Recorded blocker, carried forward
-
-`scripts/checkpoint.sh push|gate` cannot upload in this container: no
-`CHECKPOINT_UPLOAD_TOKEN`, no `/root/.config/checkpoint/upload-token`, and no
-`aws` executable. This file is therefore committed to Git as the durable
-medium, and the run carries a recorded `CHECKPOINT_SKIP`, which appends a
-bypass entry to `pcc/ledger.jsonl` so the skip is never invisible.
-
-<!-- checkpoint: complete -->
+`scripts/checkpoint.sh push|gate` cannot upload: no `CHECKPOINT_UPLOAD_TOKEN`,
+no `/root/.config/checkpoint/upload-token`, no `aws` binary (ambient `AWS_*` are
+the agent proxy's `proxy-…` placeholders; S3 is not a proxy-authenticated host).
+The same missing `aws` blocks `tools/artifacts/artifacts.py push`. Mitigation:
+this file is committed to Git, and launchers carry
+`CHECKPOINT_SKIP=s3-upload-impossible-no-aws-cli-no-token-see-PR-8423-section-4`,
+which appends a bypass entry to `pcc/ledger.jsonl`.
