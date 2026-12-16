@@ -123,6 +123,42 @@
       "spread": null,
       "unit": "cycles_per_op",
       "value": 3217000000.0
+    },
+    {
+      "baseline": 1.082,
+      "better": "lower",
+      "n": 5,
+      "name": "n31_workflow_process_wall_round3",
+      "note": "ic-merged-round3 (startup binary hash off the critical path, mmap + worker thread, digest pinned identical by two tests); median of 5 interleaved rounds, rho off; below the baseline's whole spread [0.998, 1.334]; paired ratios 0.72-0.97, 5/5 wins",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.968
+    },
+    {
+      "baseline": 1.395,
+      "better": "lower",
+      "n": 5,
+      "name": "n41_workflow_process_wall_round3",
+      "note": "same A/B; median 1.385 vs 1.395, 4/5 rounds win",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 1.385
+    },
+    {
+      "baseline": 5.422,
+      "better": "lower",
+      "n": 5,
+      "name": "n53_workflow_process_wall_round3",
+      "note": "same A/B; co-tenant bursts make walls noisy (base 3.16-7.49 s); 5/5 rounds win; mechanism is the deterministic startup hash",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 3.013
     }
   ],
   "problem": "kernel:ic_e2e_vfilter_admission",
@@ -167,6 +203,20 @@
       "path": "research/ic_e2e_perf_20261215/round2/ab_candidate.sh",
       "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fc/fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
       "sha256": "fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
+      "uploaded": false
+    },
+    {
+      "bytes": 684,
+      "path": "research/ic_e2e_perf_20261215/round3/ab-binary-hash.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/88/88984489e131914bb4bf4e0b710e6cd804b8fe1df55ff7c16f1d3ddb168bae45",
+      "sha256": "88984489e131914bb4bf4e0b710e6cd804b8fe1df55ff7c16f1d3ddb168bae45",
+      "uploaded": false
+    },
+    {
+      "bytes": 2064,
+      "path": "research/ic_e2e_perf_20261215/round3/ab_binary_hash.py",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/81/81bd20a399992e6a2e2aa186c4890265e5de2b356812d3fd4cd273c6c4d11bc0",
+      "sha256": "81bd20a399992e6a2e2aa186c4890265e5de2b356812d3fd4cd273c6c4d11bc0",
       "uploaded": false
     }
   ],
