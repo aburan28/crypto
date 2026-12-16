@@ -1,0 +1,12 @@
+# One proof for the fixed four cases
+
+15 December 2026 · [PR #8390](https://github.com/isogeny-labs/crypto/pull/8390) · Written before the new checks
+
+Use the two fixed panels and the smaller-y orientation of the [Rust calculation in #8385](../p61_dickson_coefficients_20261215/coefficients.rs). Verify the **total number of matching indexed pairs** from the pooled four translated triple lists and the common positive quadruple list. Retain repetitions, signed triple order by nondecreasing indices, and the 61-bit all-ones infinity tag. The prior [diagnostics](../p61_dickson_coefficients_20261215/diagnostics.txt) give expected totals 49 for the first four axes and 2 for all 486. This is an arithmetic verification task. No external point, scalar, challenge input or search interface. [pcc:unverified]
+
+## Checks and falsifiers
+
+- Derive the exact aggregation rule including duplicate targets, field wrap and what must accompany the total to certify decisions. A counterexample invalidates the rule. Charge the proof, the list generation, the checks and all missing stages separately. [pcc:unverified]
+- Extend the [streaming test of #8389](../p61_dickson_inverse_20261215/REPORT.md#what-fits-in-984-prover-bytes) with grouped calculations. Use bit positions 0 through 60, least significant first. At zero-based round i set the fixed challenge to (i+2)^7+20261215 in the P-61 field. In the four-axis control instead use 0 at i mod 5 = 0 and 1 at i mod 5 = 1. Use these rules for deterministic testing only. A public challenge schedule has no interactive soundness guarantee. [pcc:unverified]
+- Emit the two compressed coefficients for each round. Group the first 32 bits in blocks of 11, 11 and 10. For the full panel aim to fold the final 29 bits densely. Check the small messages independently, including the zero and one challenges. Use a second language and coordinate construction to recompute the final stream evaluations directly. Check both totals and every transition. Keep mismatches and resource failures visible. [pcc:unverified]
+- Use at most four workers and a 14 GiB address-space bound per executable, with one large executable at a time and a safety timeout of 1,800 seconds per full calculation. Check the small controls in optimized and checked builds. Test an invalid proof and no-wrap arithmetic. Only fixed source, tiny tables, mathematical receipts and hashes belong in Git. No S3 or online input required. No time or solver claim. [pcc:unverified]

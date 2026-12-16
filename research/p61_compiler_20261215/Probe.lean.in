@@ -1,0 +1,23 @@
+import FactoringAux.SProg.Lib
+import Frames
+import Controls
+import Unary
+open Factoring.Aux Factoring.Aux.SProg
+example (a b : ℕ) (h : a ≠ b) (s : Stacks) :
+    1 + (move a b).cost s = 1 + (2*(s a).length+1) :=
+  congrArg (1 + ·) (cost_move a b h s)
+example (p q : SProg) (s : Stacks) :
+    p.cost s ≤ (seq p q).cost s := by
+  rw [cost_seq]
+  exact Nat.le_add_right _ _
+
+open Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+example (p : Cmd) (k : ℕ) (xs : List Bool) :
+    CostBridge.sourceFee p (St.init xs) ≤
+    (Sim.fullP (wrapFn p k)).cost (initStacks xs) :=
+  le_trans (CostBridge.wrapper p k xs) (CostBridge.run _ xs)
+
+example : CostBridge.minimum = __MINIMUM__ := rfl
+example : CostBridge.threshold = __THRESHOLD__ := rfl
+example : CostBridge.total (CostBridge.threshold + 1) = Unary.pot (Unary.threshold + 1) ∧
+    CostBridge.minimum = Unary.minimum := by decide
