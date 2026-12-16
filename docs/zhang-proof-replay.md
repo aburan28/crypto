@@ -1,5 +1,11 @@
 # Zhang's elliptic-net result and the limits of proof replay
 
+**The exported proof passed local replay.** The con-leche checker shipped
+with Lean 4.36.0 accepted 78,383 declarations in verified mode, exactly
+the count predicted for this version. This checks the linked search and
+single-tape theorems with an unspecified positive constant. It supplies
+no measurement of the algorithm on a curve. [pcc:unverified]
+
 **Does the release demonstrate practical key recovery on P-256?** No. The
 [formal statement](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/Expected.lean)
 covers a uniform machine on valid inputs. Its bound holds eventually, for
@@ -97,7 +103,7 @@ All counts below concern the linked stream unless labeled raw. [pcc:unverified]
 | --- | ---: | --- |
 | Declaration records | 78,387 | 61,392 theorems + 15,689 definitions + 1,242 inductive blocks + 57 opaque + 4 quotient + 3 axioms |
 | Expanded constants | 81,097 | Each block has one type here. Add 1,466 constructors and 1,244 recursors. |
-| Older checker prediction | 78,383 | The older parser folds four quotient records and one axiom into one record. |
+| Local 4.36.0 replay | 78,383 | The older parser folds four quotient records and one axiom into one record. |
 | [Raw log](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/logs/raw.log) | 78,373 | The raw stream has two fewer definitions and eight fewer theorems. |
 
 Compare the [old census](https://github.com/leanprover/con-leche/blob/b46cb0e6/scripts/stream-census.py)
@@ -126,8 +132,20 @@ Run the following with the matching checker and decompressed stream.
 exp build -- con-leche --verified --jobs=1 solve.ndjson
 ```
 
-Local checker verdict pending. The reported independent results above
-come from the linked issue.
+The local process exited with status 0 on 2026-12-15 Pacific time.
+The following line records its verdict. [pcc:unverified]
+
+```text
+con-leche: accepted 78383 declarations (--verified)
+```
+
+The checker separately reported modeling one inductive block,
+`Lean.Syntax`, in process. It checked 30 generated records as declarations
+and excluded them from the file count. The stream and checker digests
+above were checked again after the run. This was a replay of the published
+export. The from-source rebuild and the other kernels described in
+[issue 2](https://github.com/kzoacn/math/issues/2) remain third-party
+results here. [pcc:unverified]
 
 ## Two other uses of the sixth root in lab comparisons
 
