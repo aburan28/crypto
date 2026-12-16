@@ -1,0 +1,77 @@
+name = "interval_targets"
+packagesDir = "../p61_compiler_20261215/.lake/packages"
+defaultTargets = ["IntervalTargets"]
+
+[[require]]
+name = "compiler_cost"
+path = "../p61_compiler_20261215"
+
+[[lean_lib]]
+name = "ECDLPv2"
+srcDir = "../p61_compiler_20261215/.lake/packages/ECDLP/v2/lean"
+
+[[lean_lib]]
+name = "SetupCost"
+srcDir = "../p61_setup_cost_20261215"
+roots = ["Parity","OrderSize","Preparation","ChargesSplit","Families","SetupChecks","Synthesis"]
+
+[[lean_lib]]
+name = "Charges"
+srcDir = "../p61_interval_population_20261215"
+
+[[lean_lib]]
+name = "IntervalRate"
+srcDir = "../p61_interval_rate_20261215"
+roots = ["Wire", "MachineTime", "FamilyRate"]
+
+[[lean_lib]]
+name = "LastCoordinate"
+srcDir = "../p61_last_coordinate_20261215"
+roots = ["Width","Order","SumRoots","Local","Bound","Jets","Signs","Compare","Prefix","Slots","Controls","PopulationLink","Separation"]
+
+[[lean_lib]]
+name = "WordEnergy"
+srcDir = "../p61_word_energy_20261215"
+roots = ["Words","Pairing","Coverage","Energy","Growth","Rule","Weights","Model","Examples","Lifts","Residual","Assemble","Joint","Two","Projection","Certificate"]
+
+[[lean_lib]]
+name = "LiftMean"
+roots = ["Cubics","Pullback","Reciprocal","PointTrace","Mean","MeanPopulation"]
+srcDir = "../p61_lift_mean_20261215"
+
+[[lean_lib]]
+name = "Fibers"
+srcDir = "../p61_excluded_fibers_20261215"
+
+[[lean_lib]]
+name = "Projective"
+roots = ["Orders","Ceiling"]
+srcDir = "../p61_projective_degree_20261215"
+
+[[lean_lib]]
+name = "Interval"
+srcDir = "../p61_interval_expectation_20261215"
+
+[[lean_lib]]
+name = "Tails"
+srcDir = "../p61_interval_tails_20261215"
+
+[[lean_lib]]
+name = "Moments"
+srcDir = "../p61_interval_moments_20261215"
+
+[[lean_lib]]
+name = "Flow"
+srcDir = "../p61_interval_flow_20261215"
+
+[[lean_lib]]
+name = "Adaptive"
+srcDir = "../p61_interval_flow_20261215"
+
+[[lean_lib]]
+name = "Population"
+srcDir = "../p61_interval_population_20261215"
+
+[[lean_lib]]
+name = "IntervalTargets"
+roots = ["RangeLabels","ChordWords","TargetScale","RootPredicate","SignedPoints","TargetTable","TargetFamily","ExactClock","TrueCollisions"]
