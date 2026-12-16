@@ -1,0 +1,120 @@
+{
+  "generated_utc": "epoch 1797319442",
+  "reports": [
+    {
+      "accepted_cases": 92,
+      "checks_passed": 3,
+      "checks_total": 3,
+      "coverage": 1.0,
+      "independent_replay_cases": 92,
+      "lane": "integrity",
+      "limitations": [],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": []
+    },
+    {
+      "accepted_cases": 37,
+      "checks_passed": 79,
+      "checks_total": 79,
+      "coverage": 1.0,
+      "independent_replay_cases": 37,
+      "lane": "L1",
+      "limitations": [
+        "L1 standard-arm oracle completeness (no omitted tuples) is not re-derived from the frozen streams: the toy standard base is not recorded with labels, so the replay verifies each recorded oracle set is a genuine zero-sum and that the recorded parity flags hold, but not that the exhaustive enumeration missed nothing."
+      ],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": []
+    },
+    {
+      "accepted_cases": 327,
+      "checks_passed": 39,
+      "checks_total": 39,
+      "coverage": 1.0,
+      "independent_replay_cases": 327,
+      "lane": "L2",
+      "limitations": [],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": [
+        "L2/T101/seed0: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T101/seed1: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T101/seed2: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T211/seed0: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T211/seed1: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T211/seed2: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T1009/seed0: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T1009/seed1: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead",
+        "L2/T1009/seed2: l2_solutions roots not replayed as accepted - the record's own parity flags report the solver below parity (instrument defect); the oracle and the native arms are replayed instead"
+      ]
+    },
+    {
+      "accepted_cases": 7135,
+      "checks_passed": 765,
+      "checks_total": 765,
+      "coverage": 1.0,
+      "independent_replay_cases": 7135,
+      "lane": "L3",
+      "limitations": [
+        "L3 R_cell confidence bounds (order-statistic CIs) are taken from the record, not re-derived: the point estimates are independently recomputed from the replayed Y values."
+      ],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": []
+    },
+    {
+      "accepted_cases": 468,
+      "checks_passed": 210,
+      "checks_total": 210,
+      "coverage": 1.0,
+      "independent_replay_cases": 468,
+      "lane": "L4",
+      "limitations": [],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": []
+    },
+    {
+      "accepted_cases": 0,
+      "checks_passed": 1,
+      "checks_total": 1,
+      "coverage": 1.0,
+      "independent_replay_cases": 0,
+      "lane": "L5",
+      "limitations": [],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": [
+        "L5: no accepted relations or scalars exist (gate not passed); the two ePrint PDFs (HTTP 403) and the audited 2026/3020 copy remain the blocking source gap."
+      ]
+    },
+    {
+      "accepted_cases": 52,
+      "checks_passed": 80,
+      "checks_total": 80,
+      "coverage": 1.0,
+      "independent_replay_cases": 52,
+      "lane": "L6",
+      "limitations": [
+        "L6 treewidth proxy and the hashed encoding as an emitted graph were not produced by the run (vertex cap; crate budget); the replay checks the recorded formulas and the affine truth, not those constructions."
+      ],
+      "mismatch_details": [],
+      "mismatches": 0,
+      "uncovered": [
+        "L6/truth/T101/m3: the Boolean circuit's indicator bytes are not re-evaluated independently (the network builder is the instrument); the affine ground truth, the accepted set, A/B and scalar recovery are replayed, and the record's indicator-byte SHA-256 is carried into the metrics",
+        "L6/truth/T101/m4: the Boolean circuit's indicator bytes are not re-evaluated independently (the network builder is the instrument); the affine ground truth, the accepted set, A/B and scalar recovery are replayed, and the record's indicator-byte SHA-256 is carried into the metrics",
+        "L6/truth/T211/m3: the Boolean circuit's indicator bytes are not re-evaluated independently (the network builder is the instrument); the affine ground truth, the accepted set, A/B and scalar recovery are replayed, and the record's indicator-byte SHA-256 is carried into the metrics",
+        "L6/truth/T211/m4: the Boolean circuit's indicator bytes are not re-evaluated independently (the network builder is the instrument); the affine ground truth, the accepted set, A/B and scalar recovery are replayed, and the record's indicator-byte SHA-256 is carried into the metrics"
+      ]
+    }
+  ],
+  "schema": "amo-replay-summary/v1",
+  "totals": {
+    "accepted_cases": 8111,
+    "checks": 1177,
+    "coverage": 1.0,
+    "independent_replay_cases": 8111,
+    "mismatches": 0
+  }
+}
