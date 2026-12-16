@@ -81,6 +81,8 @@ impl M {
 type Poly = BTreeMap<M, u64>;
 fn put<const P: u64>(out: &mut Poly, m: M, c: u64) {
     let old = out.get(&m).copied().unwrap_or(0);
+    #[cfg(feature = "phase-ledger")]
+    crate::phase_work::charge(2);
     let sum = old + c;
     let value = if sum >= P { sum - P } else { sum };
     if value == 0 {
@@ -159,6 +161,8 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
             }
             let mut stream = g.iter();
             if let Some((m, c)) = stream.next() {
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(0);
                 let product = u128::from(*c) * u128::from(t.coefficient);
                 heap.push(Reverse((m.product(shift)?, index, product)));
             }
@@ -182,6 +186,8 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
             }
             match pending.as_mut() {
                 Some((last, sum)) if *last == m => {
+                    #[cfg(feature = "phase-ledger")]
+                    crate::phase_work::charge(3);
                     *sum = sum.checked_add(c).ok_or("lazy accumulation overflow")?;
                 }
                 _ => {
@@ -196,6 +202,8 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
             }
             let (stream, shift, coefficient) = &mut streams[index];
             if let Some((next, value)) = stream.next() {
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(0);
                 let product = u128::from(*value) * u128::from(*coefficient);
                 heap.push(Reverse((next.product(*shift)?, index, product)));
             }
@@ -253,6 +261,10 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
             }
             let mut stream = g.iter();
             if let Some((m, c)) = stream.next() {
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(0);
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(1);
                 let product = ((u128::from(*c) * u128::from(t.coefficient)) % u128::from(P)) as u64;
                 heap.push(Reverse((m.product(shift)?, index, product)));
             }
@@ -267,6 +279,8 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
         while let Some(Reverse((m, index, c))) = heap.pop() {
             match pending.as_mut() {
                 Some((last, sum)) if *last == m => {
+                    #[cfg(feature = "phase-ledger")]
+                    crate::phase_work::charge(3);
                     let value = *sum + c;
                     *sum = if value >= P { value - P } else { value };
                 }
@@ -281,6 +295,10 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
             }
             let (stream, shift, coefficient) = &mut streams[index];
             if let Some((next, value)) = stream.next() {
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(0);
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(1);
                 let product =
                     ((u128::from(*value) * u128::from(*coefficient)) % u128::from(P)) as u64;
                 heap.push(Reverse((next.product(*shift)?, index, product)));
@@ -336,6 +354,10 @@ impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
                 return Err("packed product work budget".into());
             }
             for (m, c) in g {
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(0);
+                #[cfg(feature = "phase-ledger")]
+                crate::phase_work::charge(1);
                 let product = ((u128::from(*c) * u128::from(t.coefficient)) % u128::from(P)) as u64;
                 put::<P>(&mut out, m.product(shift)?, product);
             }
@@ -379,6 +401,8 @@ fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -
     {
         return Err("packed original field/shape".into());
     }
+    #[cfg(feature = "phase-ledger")]
+    let _phase_originals = crate::phase_ledger::enter("original_decode");
     let mut originals = Vec::new();
     for f in input.polynomials {
         if f.len() > 32 {
@@ -396,6 +420,8 @@ fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -
             originals.push(out);
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_originals);
     if originals.is_empty()
         || w.version != if dag { 2 } else { 1 }
         || w.definitions.len() > if dag { 512 } else { n }
@@ -414,11 +440,17 @@ fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -
         stats: Stats::default(),
     };
     let mut generators = originals.clone();
+    #[cfg(feature = "phase-ledger")]
+    let _phase_definitions = crate::phase_ledger::enter("definition_identities");
     for row in w.definitions {
         let f = math.member(&row, &generators)?;
         generators.push(f);
         math.stats.definitions += 1;
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_definitions);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_basis = crate::phase_ledger::enter("basis_identities");
     let mut basis = Vec::new();
     let mut leads = Vec::new();
     for row in w.basis {
@@ -430,6 +462,10 @@ fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -
         leads.push(*lm);
         basis.push(f);
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_basis);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_reduced = crate::phase_ledger::enter("reducedness");
     for (i, f) in basis.iter().enumerate() {
         if f.keys().any(|m| {
             leads
@@ -440,9 +476,17 @@ fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -
             return Err("packed nonreduced basis".into());
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_reduced);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_inputs = crate::phase_ledger::enter("input_identities");
     for (f, proof) in originals.iter().zip(&w.input_reductions) {
         math.identity(f, proof, &basis, None)?;
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_inputs);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_pairs = crate::phase_ledger::enter("spair_identities");
     let mut next = 0;
     for right in 0..basis.len() {
         for left in 0..right {
@@ -474,6 +518,10 @@ fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -
             math.identity(&s, &pair.proof, &basis, Some(lcm))?;
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_pairs);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_output = crate::phase_ledger::enter("output_conversion");
     math.stats.basis_rows = basis.len();
     Ok(Checked {
         basis: basis
@@ -508,6 +556,8 @@ pub fn verify_dag_json_heap(input: &[u8], wire: &[u8]) -> Result<Checked> {
     verify_wire::<true>(input, wire, true)
 }
 fn verify_wire<const HEAP: bool>(input: &[u8], wire: &[u8], dag: bool) -> Result<Checked> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase_decode = crate::phase_ledger::enter("decode_schema");
     if input.len() > 4 * 1024 * 1024 || wire.len() > 16 * 1024 * 1024 {
         return Err("packed input/wire byte cap".into());
     }
@@ -515,6 +565,8 @@ fn verify_wire<const HEAP: bool>(input: &[u8], wire: &[u8], dag: bool) -> Result
         serde_json::from_slice(input).map_err(|e| format!("packed input JSON:{e}"))?;
     let witness: Witness =
         serde_json::from_slice(wire).map_err(|e| format!("packed witness JSON:{e}"))?;
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_decode);
     match input.prime {
         2147483647 => verify::<2147483647, HEAP>(input, witness, dag),
         9007199254740881 => verify::<9007199254740881, HEAP>(input, witness, dag),
@@ -789,6 +841,8 @@ pub fn lazy_work() -> LazyWork {
     LAZY_WORK.with(|v| v.get())
 }
 fn lazy_reduce<const P: u64, const TRACE: bool>(sum: u128) -> u64 {
+    #[cfg(feature = "phase-ledger")]
+    crate::phase_work::charge(1);
     let result = (sum % u128::from(P)) as u64;
     if TRACE {
         LAZY_WORK.with(|v| {
@@ -840,6 +894,8 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
     {
         return Err("packed original field/shape".into());
     }
+    #[cfg(feature = "phase-ledger")]
+    let _phase_originals = crate::phase_ledger::enter("original_decode");
     let mut originals = Vec::new();
     for f in input.polynomials {
         if f.len() > 32 {
@@ -857,6 +913,8 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
             originals.push(out);
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_originals);
     if originals.is_empty()
         || w.version != if dag { 2 } else { 1 }
         || w.definitions.len() > if dag { 512 } else { n }
@@ -875,11 +933,17 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
         stats: Stats::default(),
     };
     let mut generators = originals.clone();
+    #[cfg(feature = "phase-ledger")]
+    let _phase_definitions = crate::phase_ledger::enter("definition_identities");
     for row in w.definitions {
         let f = math.member(&row, &generators)?;
         generators.push(f);
         math.stats.definitions += 1;
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_definitions);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_basis = crate::phase_ledger::enter("basis_identities");
     let mut basis = Vec::new();
     let mut leads = Vec::new();
     for row in w.basis {
@@ -891,6 +955,10 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
         leads.push(*lm);
         basis.push(f);
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_basis);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_reduced = crate::phase_ledger::enter("reducedness");
     for (i, f) in basis.iter().enumerate() {
         if f.keys().any(|m| {
             leads
@@ -901,9 +969,17 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
             return Err("packed nonreduced basis".into());
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_reduced);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_inputs = crate::phase_ledger::enter("input_identities");
     for (f, proof) in originals.iter().zip(&w.input_reductions) {
         math.identity(f, proof, &basis, None)?;
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_inputs);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_pairs = crate::phase_ledger::enter("spair_identities");
     let mut next = 0;
     for right in 0..basis.len() {
         for left in 0..right {
@@ -935,6 +1011,10 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
             math.identity(&s, &pair.proof, &basis, Some(lcm))?;
         }
     }
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_pairs);
+    #[cfg(feature = "phase-ledger")]
+    let _phase_output = crate::phase_ledger::enter("output_conversion");
     math.stats.basis_rows = basis.len();
     Ok(Checked {
         basis: basis
@@ -949,6 +1029,8 @@ fn verify_lazy<const P: u64, const TRACE: bool>(
     })
 }
 fn verify_lazy_wire<const TRACE: bool>(input: &[u8], wire: &[u8], dag: bool) -> Result<Checked> {
+    #[cfg(feature = "phase-ledger")]
+    let _phase_decode = crate::phase_ledger::enter("decode_schema");
     if input.len() > 4 * 1024 * 1024 || wire.len() > 16 * 1024 * 1024 {
         return Err("packed input/wire byte cap".into());
     }
@@ -956,6 +1038,8 @@ fn verify_lazy_wire<const TRACE: bool>(input: &[u8], wire: &[u8], dag: bool) -> 
         serde_json::from_slice(input).map_err(|e| format!("packed input JSON:{e}"))?;
     let witness: Witness =
         serde_json::from_slice(wire).map_err(|e| format!("packed witness JSON:{e}"))?;
+    #[cfg(feature = "phase-ledger")]
+    drop(_phase_decode);
     match input.prime {
         2147483647 => verify_lazy::<2147483647, TRACE>(input, witness, dag),
         9007199254740881 => verify_lazy::<9007199254740881, TRACE>(input, witness, dag),

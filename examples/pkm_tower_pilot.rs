@@ -532,9 +532,14 @@ fn root_of_unity(p: u64, t: usize, rng: &mut StdRng) -> u64 {
     }
 }
 
-fn kummer(p: u64, t: usize, rng: &mut StdRng) -> Tower {
+/// `coset_g` pins the coset representative `g`, so `--coset-g 1` makes the
+/// factor base the subgroup `μ_{2^t}` itself rather than a coset of it. The
+/// random draw happens either way, so the RNG stream is identical with and
+/// without the flag and a pinned-`g` cell differs from the default in `g` alone.
+fn kummer(p: u64, t: usize, rng: &mut StdRng, coset_g: Option<u64>) -> Tower {
     let zeta = root_of_unity(p, t, rng);
-    let g = rng.gen_range(2..p);
+    let drawn = rng.gen_range(2..p);
+    let g = coset_g.unwrap_or(drawn);
     let v: Vec<u64> = (0..1u64 << t)
         .map(|k| mulm(g, powm(zeta, k, p), p))
         .collect();
@@ -1291,9 +1296,9 @@ impl CoverMap {
     }
 }
 
-fn build_tower(kind: Kind, p: u64, t: usize, rng: &mut StdRng) -> Tower {
+fn build_tower(kind: Kind, p: u64, t: usize, rng: &mut StdRng, coset_g: Option<u64>) -> Tower {
     let tower = match kind {
-        Kind::Kummer => kummer(p, t, rng),
+        Kind::Kummer => kummer(p, t, rng, coset_g),
         Kind::Dickson => dickson(p, t, rng),
         Kind::Isogeny => isogeny(p, t, rng),
         Kind::DicksonTorus => dickson_torus(p, t, rng),
@@ -3028,6 +3033,11 @@ struct Args {
     /// large `N` that tail, not the solve, exhausts memory.
     planted_max_t: usize,
     random: usize,
+    /// `--coset-g G`: pin the Kummer tower's coset representative to `G`
+    /// (`--coset-g 1` makes the factor base the subgroup `μ_{2^t}` itself).
+    /// Unset keeps the random draw, so every committed command line runs what
+    /// it ran.
+    coset_g: Option<u64>,
     /// `--null-chain`: run the null control at `m ≥ 3` too, with every `S₃`
     /// link of the chain given random coefficients on its own support (off
     /// by default, so every committed command line runs what it ran).
@@ -3292,6 +3302,7 @@ fn parse_args() -> Args {
         planted: 3,
         planted_max_t: usize::MAX,
         random: 3,
+        coset_g: None,
         null_chain: false,
         null_width: None,
         cover: None,
@@ -3451,6 +3462,7 @@ fn parse_args() -> Args {
             "--planted" => a.planted = v.parse().expect("--planted"),
             "--planted-max-t" => a.planted_max_t = v.parse().expect("--planted-max-t"),
             "--random" => a.random = v.parse().expect("--random"),
+            "--coset-g" => a.coset_g = Some(v.parse().expect("--coset-g")),
             "--budget" => a.budget = v.parse().expect("--budget"),
             "--seed" => a.seed = v.parse().expect("--seed"),
             "--ladder-t" => a.ladder_ts = list(&v),
@@ -3699,7 +3711,7 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
         ^ ((cell.t as u64) << 16)
         ^ (cell.g as u64);
     let mut rng = StdRng::seed_from_u64(cell_seed);
-    let mut tower = build_tower(cell.kind, p, cell.t, &mut rng);
+    let mut tower = build_tower(cell.kind, p, cell.t, &mut rng, a.coset_g);
     if let Some(kind) = a.cover {
         // Drawn after the tower, so no draw of a run without the flag moves.
         tower.cover = Some(CoverMap::draw(kind, p, &mut rng));
@@ -4390,7 +4402,7 @@ mod tests {
                 let mut rng = StdRng::seed_from_u64(0x7031 ^ t as u64);
                 // `build_tower` runs `Tower::check`, and `dickson_torus`
                 // runs `check_torus`: both panic on a wrong tower.
-                let tower = build_tower(Kind::DicksonTorus, p, t, &mut rng);
+                let tower = build_tower(Kind::DicksonTorus, p, t, &mut rng, None);
                 assert_eq!(tower.v.len(), 1 << t);
                 let mut s = tower.v.clone();
                 s.sort_unstable();
@@ -4414,7 +4426,7 @@ mod tests {
         let p = TORUS_PRIMES[0];
         let t = 8;
         let mut rng = StdRng::seed_from_u64(5);
-        let tower = build_tower(Kind::DicksonTorus, p, t, &mut rng);
+        let tower = build_tower(Kind::DicksonTorus, p, t, &mut rng, None);
         for &y in &tower.v {
             let d = subm(mulm(y, y, p), 4, p);
             assert_eq!(powm(d, (p - 1) / 2, p), p - 1);
@@ -4444,7 +4456,7 @@ mod tests {
         let p = TORUS_PRIMES[1];
         let t = 6;
         let mut rng = StdRng::seed_from_u64(9);
-        let tower = build_tower(Kind::DicksonTorus, p, t, &mut rng);
+        let tower = build_tower(Kind::DicksonTorus, p, t, &mut rng, None);
         let ring = tower_ring(&tower, 2, p);
         let n = 2 * t;
         for i in 0..2 {
@@ -4458,7 +4470,7 @@ mod tests {
     fn chain_null_keeps_planted_zero() {
         let p = TORUS_PRIMES[1];
         let mut rng = StdRng::seed_from_u64(11);
-        let tower = build_tower(Kind::DicksonTorus, p, 3, &mut rng);
+        let tower = build_tower(Kind::DicksonTorus, p, 3, &mut rng, None);
         let (curve, on) = target_curve(p, &tower, 3, &mut rng);
         let target = loop {
             if let Some(tg) = plant(&curve, &tower, 3, &on, &mut rng) {
@@ -4520,7 +4532,7 @@ mod tests {
     fn multiples_cell(m: usize, t: usize, seed: u64) -> (Tower, PrimeCurve, Target, StdRng) {
         let p = BB_PRIME;
         let mut rng = StdRng::seed_from_u64(seed);
-        let tower = kummer(p, t, &mut rng);
+        let tower = kummer(p, t, &mut rng, None);
         let (curve, on) = target_curve(p, &tower, m, &mut rng);
         let target = loop {
             if let Some(tg) = plant(&curve, &tower, m, &on, &mut rng) {
@@ -4587,7 +4599,7 @@ mod tests {
         for m in [2usize, 4] {
             let p = BB_PRIME;
             let mut rng = StdRng::seed_from_u64(0x77 + m as u64);
-            let tower = kummer(p, 3, &mut rng);
+            let tower = kummer(p, 3, &mut rng, None);
             let (curve, _) = target_curve(p, &tower, m, &mut rng);
             let target = random_target(&curve, &mut rng);
             let (tw, _, _, _) = system(
@@ -4708,7 +4720,7 @@ mod tests {
     fn target_curve_rejects_more_summands_than_base_points() {
         let p = BB_PRIME;
         let mut rng = StdRng::seed_from_u64(20261121);
-        let tower = kummer(p, 2, &mut rng);
+        let tower = kummer(p, 2, &mut rng, None);
         target_curve(p, &tower, 5, &mut rng);
     }
 
@@ -4719,7 +4731,7 @@ mod tests {
     fn target_curve_rejects_cover_image_with_too_few_points() {
         let p = BB_PRIME;
         let mut rng = StdRng::seed_from_u64(20261122);
-        let mut tower = kummer(p, 3, &mut rng);
+        let mut tower = kummer(p, 3, &mut rng, None);
         tower.cover = Some(CoverMap::draw(CoverKind::Square, p, &mut rng));
         assert_eq!(tower.cover.as_ref().unwrap().image(&tower.v, p).len(), 4);
         target_curve(p, &tower, 5, &mut rng);

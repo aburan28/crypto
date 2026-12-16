@@ -1,0 +1,80 @@
+{
+  "schema": "isogeny-labs/h123-hasse-jets-result-custody/v1",
+  "protocol_id": "H123-TARGET-TETHERED-HASSE-JETS-001",
+  "source_revision": "5df9f72e0e68a9ba2154d585c4ef7fa09b1e7d15",
+  "workflow_revision": "fdcab34a48b2c203149277344bcbf556baac7e79",
+  "bridge": {
+    "run_id": 49117342187,
+    "attempt": 1,
+    "artifact_id": 16677456708,
+    "artifact_zip_sha256": "ee00b339db7cdf58f774c0c230a0242fd01be350b618bc4bc01464c0bfbae293",
+    "downstream_dispatch_count_before": 0,
+    "downstream_run_id": 49117356295
+  },
+  "run": {
+    "id": 49117356295,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "head_sha": "fdcab34a48b2c203149277344bcbf556baac7e79",
+    "jobs": [
+      {"id": 151090585300, "name": "admission", "conclusion": "success"},
+      {"id": 151090586659, "name": "source-qualification", "conclusion": "skipped"},
+      {"id": 151090680117, "name": "build", "conclusion": "success"},
+      {"id": 151090861249, "name": "run", "conclusion": "failure"},
+      {"id": 151091122627, "name": "verify-artifacts", "conclusion": "failure"}
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 16678085089,
+      "role": "first-dispatch-admission",
+      "bytes": 614,
+      "zip_sha256": "62739fdfc373b5789f5571c9d7d4daccbd25b709fd3d32403436de994bad66de"
+    },
+    {
+      "id": 16677039482,
+      "role": "exact-qualified-build",
+      "bytes": 14235995,
+      "zip_sha256": "bae1e70aab6d5dafaa6975e94e0d17897576098ef75a3cebd873e09ebde29edd",
+      "internal_manifest_sha256": "fdcc592b46c62dd2bae21ab4b6bce6c81883630fd16295b10aa1dec098e7e23e"
+    },
+    {
+      "id": 16677272550,
+      "role": "scientific-evidence",
+      "bytes": 3947068,
+      "zip_sha256": "3f1cee616dc2d6b2dcc78c79995ef50073b52e699dc362f678f30fd82742fe65",
+      "internal_manifest_sha256": "e6128e3bc9eb7d34b70cdb16c27d5e542020cb4ff13a30e063fbfcf249f10083"
+    }
+  ],
+  "execution": {
+    "producer_executions_completed": 2,
+    "producer_replay_byte_identical": true,
+    "verifier_executions_started": 1,
+    "verifier_executions_completed": 0,
+    "mutation_executions": 0,
+    "scientific_retries": 0,
+    "entrypoint_exit": 1,
+    "terminal_receipt_finalized": true
+  },
+  "result": {
+    "verdict": "CALIBRATED_NONEXACT",
+    "curves": 6,
+    "targets": 566,
+    "pairs": 283,
+    "result_sha256": "e916fdc222419d4aff70e85b7cbc1fc43e7965f460ed62b57f35d9bc18242839",
+    "ledger_sha256": "a64559efcc0d039408aa6d1cca57915280808efb98126052cd4ba83e753e0e36",
+    "calibration_sha256": "519b3f42438cbf7eea84948670de7c91c95d0c1fb6a90cc7f6cd2a0e8f136e4c",
+    "seed_streams_sha256": "13830afd0d050d77de30eb407e42ec7de334daa073a2c3073a1df796807391f8",
+    "costs_sha256": "e5fb17c10b5f9862c9c97ab25495bb4bc4827d74602f706654b57d6090de521c"
+  },
+  "verification": {
+    "status": "refused",
+    "message": "H123 verifier refusal: costs.tsv semantic mismatch",
+    "accepted_before_refusal": ["ledger.tsv", "calibration.tsv", "seed-streams.tsv"],
+    "first_unaccepted_file": "costs.tsv",
+    "result_json_comparison_reached": false,
+    "root_cause": "producer charges affine y1+y2 before x1==x2; verifier short-circuits it behind x1==x2",
+    "replacement_fitted": false,
+    "rerun_permitted": false
+  }
+}
