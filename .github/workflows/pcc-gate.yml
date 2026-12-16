@@ -24,7 +24,13 @@ on:
 
 jobs:
   gate:
-    runs-on: wrx90
+    # 2026-12-15: was wrx90. The gate job is pure Python (canary + ledger
+    # verify) with no wrx90-specific dependency; wrx90 hung busy 90+ min with
+    # zero queue rotation and stalled every PR merge behind it. Hosted runners
+    # are anticipated by this workflow (see the sparse-checkout note below).
+    # The sign job stays on wrx90: it re-verifies Lean claims and needs the
+    # keyring environment there. Reverts cleanly if the owner prefers.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read

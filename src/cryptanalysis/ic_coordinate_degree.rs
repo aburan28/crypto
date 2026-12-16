@@ -311,6 +311,11 @@ struct MatchedFixture {
     left: Point,
     right: Point,
     target: Point,
+    /// The factor base; `[`Self::left`], [`Self::right`]` in the default
+    /// fixture, more points in a [`SweepSpec`] instance.
+    factor_points: Vec<Point>,
+    /// The target of the unsatisfiable control.
+    negative_target: Point,
 }
 
 impl MatchedFixture {
@@ -326,12 +331,115 @@ impl MatchedFixture {
             left,
             right,
             target,
+            factor_points: vec![left, right],
+            negative_target: curve.scalar_mul(37, generator),
         }
     }
 
-    fn factor_points(&self) -> [Point; 2] {
-        [self.left, self.right]
+    /// Build the same relation on `v^2 = u^3 + a*u^2 + u` over `F_p` with a
+    /// larger factor base `{[s]G : s in spec.base_scalars}`.
+    ///
+    /// The planted relation stays `[9]G + [27]G = [36]G`, so `9` and `27`
+    /// must be in the base.  `G` is the first lifted point for which every
+    /// point used is affine and non-exceptional for the Montgomery--Edwards
+    /// map, and the base points have distinct `u`, `w` and Edwards `y`
+    /// coordinates (square-free factor-base polynomials).  The control target
+    /// is the first `[s]G`, `s >= 37`, that no (unordered, sign-identified)
+    /// pair of base points sums to, so the control is inconsistent by
+    /// enumeration.  No subgroup is selected: this is an input generator for
+    /// size sweeps, not a qualification fixture.
+    fn at(spec: &SweepSpec) -> Self {
+        let p = spec.p;
+        assert!(p >= 101 && p % 2 == 1, "sweep prime must be odd and at least 101");
+        assert!(spec.a % p != 2 && spec.a % p != p - 2, "curve is singular");
+        assert!(spec.base_scalars.iter().any(|&s| s == 9) && spec.base_scalars.iter().any(|&s| s == 27),
+            "the base must contain [9]G and [27]G");
+        let curve = MontgomeryCurve {
+            p,
+            a: spec.a % p,
+            b: 1,
+            capital_b: 1,
+        };
+        let ordinary = |point: Point| -> bool {
+            match point {
+                Point::Affine { x, y } => x != 0 && y != 0 && add_mod(x, 1, p) != 0,
+                Point::Infinity => false,
+            }
+        };
+        let mut generator = None;
+        for x in 1..p {
+            let Some(candidate) = curve.lift_x(x) else {
+                continue;
+            };
+            let base: Vec<Point> = spec.base_scalars.iter().map(|&s| curve.scalar_mul(s, candidate)).collect();
+            if !base.iter().copied().all(ordinary)
+                || ![9, 27, 36].iter().all(|&s| ordinary(curve.scalar_mul(s, candidate)))
+            {
+                continue;
+            }
+            let distinct = |project: fn(&MontgomeryCurve, Point) -> u64| -> bool {
+                let mut values: Vec<u64> = base.iter().map(|&point| project(&curve, point)).collect();
+                values.sort_unstable();
+                values.dedup();
+                values.len() == base.len()
+            };
+            let w_of = |c: &MontgomeryCurve, point: Point| c.w(point);
+            let y_of = |c: &MontgomeryCurve, point: Point| affine(c.to_twisted_edwards(point)).1;
+            let u_of = |_: &MontgomeryCurve, point: Point| affine(point).0;
+            if distinct(u_of) && distinct(w_of) && distinct(y_of) {
+                generator = Some(candidate);
+                break;
+            }
+        }
+        let generator = generator.expect("no sweep generator on this curve");
+        let left = curve.scalar_mul(9, generator);
+        let right = curve.scalar_mul(27, generator);
+        let target = curve.add(left, right);
+        let factor_points: Vec<Point> = spec.base_scalars.iter().map(|&s| curve.scalar_mul(s, generator)).collect();
+        // x-only and y-only coordinates identify P and -P, so the control is
+        // inconsistent exactly when no pair of base points has x or y equal
+        // to the control's.
+        let mut negative_target = None;
+        for s in 37.. {
+            let candidate = curve.scalar_mul(s, generator);
+            let sums_match = factor_points.iter().any(|first| {
+                factor_points.iter().any(|second| {
+                    let sum = curve.add(*first, *second);
+                    match (sum, candidate) {
+                        (Point::Affine { x, .. }, Point::Affine { x: other, .. }) => x == other,
+                        _ => true,
+                    }
+                })
+            });
+            if !sums_match {
+                negative_target = Some(candidate);
+                break;
+            }
+        }
+        Self {
+            curve,
+            generator,
+            left,
+            right,
+            target,
+            factor_points,
+            negative_target: negative_target.expect("control target"),
+        }
     }
+
+    fn factor_points(&self) -> Vec<Point> {
+        self.factor_points.clone()
+    }
+}
+
+/// Parameters of a size-sweep instance of [`degree_cas_systems`]'s nine
+/// systems: the prime, the coefficient `a` of `v^2 = u^3 + a*u^2 + u`, and
+/// the scalars of the factor-base points `[s]G`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct SweepSpec {
+    pub p: u64,
+    pub a: u64,
+    pub base_scalars: Vec<u64>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -938,7 +1046,7 @@ fn matched_systems(fixture: &MatchedFixture) -> Vec<CoordinateSystem> {
             fixture,
             "montgomery-u-unsatisfiable-control",
             "negative_control",
-            fixture.curve.scalar_mul(37, fixture.generator),
+            fixture.negative_target,
             ExpectedOutcome::Inconsistent,
         ),
     ]
@@ -1345,8 +1453,17 @@ pub struct DegreeCasSystem {
 /// Return the exact matched systems used by [`run_degree_study`] without
 /// invoking the solver.
 pub fn degree_cas_systems() -> Vec<DegreeCasSystem> {
-    let fixture = MatchedFixture::new();
-    matched_systems(&fixture)
+    to_cas_systems(matched_systems(&MatchedFixture::new()))
+}
+
+/// The nine systems of [`degree_cas_systems`] on the curve and factor base
+/// of `spec`.  Input-only, like [`degree_cas_systems`].
+pub fn sweep_cas_systems(spec: &SweepSpec) -> Vec<DegreeCasSystem> {
+    to_cas_systems(matched_systems(&MatchedFixture::at(spec)))
+}
+
+fn to_cas_systems(systems: Vec<CoordinateSystem>) -> Vec<DegreeCasSystem> {
+    systems
         .into_iter()
         .map(|system| DegreeCasSystem {
             name: system.name,
@@ -1654,6 +1771,55 @@ mod tests {
             .map(CoordinateSystem::input_degree)
             .collect();
         assert_eq!(degrees, vec![4, 4, 4, 3, 4, 16, 4, 2]);
+    }
+
+    #[test]
+    fn sweep_instances_keep_the_planted_relation_and_the_control() {
+        for (p, base) in [
+            (1_019_u64, vec![9, 27]),
+            (4_099, vec![9, 27, 1]),
+            (8_209, vec![9, 27, 1, 2, 3, 4, 5, 6]),
+            (16_427, vec![9, 27, 1, 2]),
+        ] {
+            let spec = SweepSpec { p, a: 5, base_scalars: base };
+            let fixture = MatchedFixture::at(&spec);
+            assert_eq!(fixture.factor_points.len(), spec.base_scalars.len());
+            assert_eq!(fixture.target, fixture.curve.scalar_mul(36, fixture.generator));
+            let systems = matched_systems(&fixture);
+            assert_eq!(systems.len(), 9);
+            for system in systems.iter().filter(|s| s.expected_outcome == ExpectedOutcome::PlantedSolution) {
+                assert!(system.validates_known_solution(), "{} at p={p}", system.name);
+                // a degree-B square-free factor-base polynomial in each coordinate
+                let b = spec.base_scalars.len() as u32;
+                assert!(system.equations[..2].iter().all(|e| e.degree() == b), "{} at p={p}", system.name);
+            }
+            let control = &systems[8];
+            assert_eq!(control.name, "montgomery-u-unsatisfiable-control");
+            assert_eq!(control.expected_outcome, ExpectedOutcome::Inconsistent);
+            // enumeration: no (u1, u2) over the base satisfies the control
+            let target_u = affine(fixture.negative_target).0;
+            for first in fixture.factor_points.iter() {
+                for second in fixture.factor_points.iter() {
+                    assert_ne!(affine(fixture.curve.add(*first, *second)).0, target_u);
+                }
+            }
+            assert_eq!(control.known_solution, None);
+        }
+    }
+
+    #[test]
+    fn sweep_at_the_fixture_base_is_not_the_qualification_fixture() {
+        // the sweep generator needs no subgroup, so its F_1019 instance is a
+        // different input from degree_cas_systems() even at base size two
+        let systems = sweep_cas_systems(&SweepSpec { p: FIXTURE_P, a: FIXTURE_A, base_scalars: vec![9, 27] });
+        let fixture = degree_cas_systems();
+        assert_eq!(systems.len(), fixture.len());
+        for (sweep, fixture) in systems.iter().zip(&fixture) {
+            assert_eq!(sweep.name, fixture.name);
+            assert_eq!(sweep.variable_names, fixture.variable_names);
+            assert_eq!(sweep.input_monomials, fixture.input_monomials);
+            assert_eq!(sweep.max_input_degree, fixture.max_input_degree);
+        }
     }
 
     #[test]
