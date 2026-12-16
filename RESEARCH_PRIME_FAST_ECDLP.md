@@ -94,7 +94,14 @@ is one of the unit tests).
 Below ~36 bits the fast wall is set-up (building the 1024-entry table costs
 2048 scalar multiplications with one inverse each, plus thread start), not
 walking; the step counts match `√(πn/4)` (2.6e8 at 56 bits vs 2.4e8
-predicted), so the negation map is delivering its √2. The 56-bit rate of
+predicted). That is the **undiscounted** rho expectation, so the negation
+map is not visible in these counts: with the map delivering its √2 the
+prediction is `√(πn/8)`, which is 1.68e8 at 56 bits. Measured steps sit
+above the discounted prediction in ten of the eleven rows — ratios 1.20,
+1.35, 1.99, 1.20, 0.63, 2.80, 1.43, 1.79, 2.38, 2.31, 1.55, geometric mean
+1.57 — so on this evidence the √2 is not being realised. An earlier
+revision read the agreement with `√(πn/4)` as confirming it, which has the
+comparison the wrong way round. [pcc:unverified] The 56-bit rate of
 1.3e7 steps/s under load is far below what §1's 106 ns batched add implies
 (≈1e8/s on 14 idle threads); the gap is contention plus the per-step
 bookkeeping (hash for branch index and DP test, `mod n` coefficient updates,
