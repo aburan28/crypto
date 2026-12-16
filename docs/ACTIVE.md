@@ -70,6 +70,32 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compare the two degree thresholds for Boolean graph presentations (Codex, started 2026-12-12, branch lane/boolean-presentation-regularity, PR #7879)
 - [x] Didactic end-to-end Semaev/Gaudry-Diem PDP + index-calculus reference demo in Sage (examples/semaev_pdp_index_calculus.sage): summation polynomials by the resultant recursion with a self-test, Weil restriction to F_q with field equations, pdp_solve by Groebner variety with sign resolution, and a full relation-collection / linear-algebra / discrete-log driver run on a toy E(F_{p^n}) fixture; teaching artifact only, not a performance result, and the header states plainly that at these parameters index calculus is far slower than rho (Claude Code, started 2026-12-13, branch claude/semaev-pdp-sage-demo-20261213), PR #8128, done 2026-12-14: SageMath 10.10 installed from conda-forge onto SSD990-2 and the demo ran end to end on three fixtures, each recovering and verifying a discrete log -- p=13/seed 20261213 k=1098 (9 relations, 65 PDP attempts, p_obs=0.1385, 18.32 s), p=11/seed 777 k=995 (6, 74, 0.0811, 11.62 s), p=17/seed 20261213 k=4304 (12, 40, 0.3000, 29.99 s); all six flagged Sage-specific call sites worked unmodified, the two defects found were invocation-shell bugs (a `__future__` import fatal under the preparser, and a `__main__` guard that never fired because `sage file.sage` runs the body as `sage.all`, failing silently with exit 0 and no output); observed decomposition probability 0.081..0.300 against the textbook 1/m!=0.1667; teaching artifact only, every number [pcc:unverified]
 
+- [x] Test trace-constrained Ulmer markings for additional target rank (Cloud, started 2026-12-15, branch lane/elliptic-surface-trace-split) — PR #8338
+
+- [x] Test all joint-count digit rules on complete ternary intervals (Cloud, started 2026-12-15, branch lane/elliptic-surface-interval-counts) — PR #8337
+
+- [x] Interpolate the joint Ulmer center divisor on the quotient (Cloud, started 2026-12-15, branch lane/elliptic-surface-joint-interpolation) — PR #8335
+
+- [x] Bound common markings for two forced Ulmer lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-joint-centers) — PR #8334
+
+- [x] Classify exceptional quotient projections on Ulmer subgroup lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-exceptional-quotient) — PR #8333
+
+- [x] Count active Ulmer centers on ternary candidate lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-center-count) — PR #8332
+
+- [x] Bound and construct rank from prescribed Ulmer seed splits (Cloud, started 2026-12-13, branch lane/elliptic-surface-prescribed-splits) — PR #8064
+
+- [x] Measure rank gained by pooling opposite Ulmer markings (Cloud, started 2026-12-13, branch lane/elliptic-surface-paired-seed-rank) — PR #8062
+
+- [x] Determine exact target support for arbitrary one-seed Ulmer completion (Cloud, started 2026-12-13, branch lane/elliptic-surface-seed-support) — PR #8061
+
+- [x] Test the 2-isogeny pencil center and fixed tower on matched synthetic fibers (Cloud, started 2026-12-10, branch lane/elliptic-surface-quotient-center) — PR #7740
+
+- [x] Test exact active-center descent and cold seed cost (Codex, started 2026-12-10, branch lane/elliptic-surface-active-center, PR #7739)
+- [x] Compare subfield calibration signs and priced seed-to-rank replay (Codex, started 2026-12-10, branch lane/elliptic-surface-subfield-calibration, PR #7735)
+
+- [x] Compare incremental Ulmer point-bank growth with restarted prefix completion (Codex, started 2026-12-10, branch lane/elliptic-surface-bank-growth, PR #7732)
+
+- [x] Compare direct completion of Ulmer point banks with a matched bank (Codex, started 2026-12-10, branch lane/elliptic-surface-point-bank, PR #7726)
 - [x] Audit complete dependency archive metadata correspondence and recorded diagnostic link-input identity (Codex, started 2026-12-16, branch codex/relation-root-link-closure-20261216, PR #8432; scoped static audit complete,35payload matches/27historical archives equal/8local differences, full link unqualified; static only, no builds/numerical work/clocks/capacity; original15× active/unachieved). [pcc:unverified]
 - [x] Audit immutable production/control source and dependency closures plus original compiler/resource budget for whole-library opt0-bitcode final linking (Codex, started 2026-12-15, branch codex/relation-root-bitcode-admission-20261215, PR #8420; source/budget audit completed, two failed Root contexts retained, ordered native work-map and owned-conversion hypotheses unimplemented; original15× active/unachieved; no clocks/newcapacity; Conductor/checkpoint/S3 waived). [pcc:unverified]
 - [x] Correct two arithmetic errors in research documents found by the 2026-12-12 audit, both independently recomputed: `RESEARCH_IC_LEADS_ASSESSMENT_20261018.md:36` states the free-oracle margin as `2^5.71` where `60.81 - 56.46 = 4.35` (2.57x overstatement); `RESEARCH_PRIME_FAST_ECDLP.md:97` reads agreement with `sqrt(pi n/4)` as the negation map "delivering its sqrt2", but that is the undiscounted rho expectation -- the discounted one is `sqrt(pi n/8)`, and measured steps sit above it in ten of eleven rows (geometric mean 1.57) (Claude Code, started 2026-12-13, branch claude/research-doc-accuracy-20261213) [pcc:unverified]
