@@ -16,6 +16,16 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+H124 cyclic cubic Miller-cover diagnostic (outside admitted performance
+results): [frozen five-curve toy run, 2026-12-13](20261213-h124-cyclic-cubic-miller-prym/README.md).
+First-pass component readings on a shared five-vCPU AMD EPYC container were
+27.758 ms producer wall, 526.193 ms independent-verifier wall and 154.262 ms
+scorer wall; peak child RSS was 8,704 KiB. These are one-shot custody
+diagnostics with no before/after, speedup `[pcc:unverified]`, scaling, matched-rho or leaderboard
+claim `[pcc:unverified]`. [Run report](20261213-h124-cyclic-cubic-miller-prym/RUN_REPORT.pdf) ·
+[result report](20261213-h124-cyclic-cubic-miller-prym/RESULTS.pdf) ·
+[study](../research/h124_cyclic_cubic_miller_prym_20261213/).
+
 Prime-field rootfinder v1-vs-v2 isolated paired A/B (diagnostic, outside
 admitted performance results): [frozen p31 control, 2026-12-10](20261210-rootfind-v1-v2-p31-isolated/README.md).
 The formal run of the same two arms as the pinned entry above, under

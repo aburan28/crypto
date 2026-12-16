@@ -1,0 +1,35 @@
+H125 integral invariant/even-feature proof receipt
+date: 2026-12-13 UTC
+toolchain: Lean 4.34.1 (commit 5045d0056413266e57c625dcd7c365b10e377c52)
+mathlib: d13f23b723b8a846827a245b89c10fc7d3f11612
+command: direct lean with LEAN_PATH bound to cached packages at the exact pinned mathlib revision
+exit: 0
+declarations: 9
+sorryAx: absent
+trusted native decision: absent
+axioms observed: propext; Quot.sound; Classical.choice only
+
+Formalized scope:
+- zero-sum square identity for the exact second symmetric function;
+- divisibility by three from supplied common-residue divisibility premises;
+- cyclic invariance of the exact symmetric pair;
+- a deterministic decoder contradiction from a supplied negation-even feature
+  and unequal labels;
+- radix-five reconstruction, digit bound, strict descent and recovery.
+
+Not formalized:
+- the Miller divisor or Kummer normalization;
+- the cover-level Q-to-minus-Q pullback/isomorphism;
+- Prym existence or point counting;
+- a scalar-digit identity.
+
+Printed axiom audit:
+'H125IntegralPrymFrobenius.neg_two_e2_eq_sum_squares' depends on axioms: [propext, Classical.choice, Quot.sound]
+'H125IntegralPrymFrobenius.three_dvd_e2_of_common_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'H125IntegralPrymFrobenius.integral_pair_rotate' depends on axioms: [propext]
+'H125IntegralPrymFrobenius.decoder_equal_of_even_feature' does not depend on any axioms
+'H125IntegralPrymFrobenius.no_decoder_of_even_feature_and_unequal_labels' does not depend on any axioms
+'H125IntegralPrymFrobenius.radixFive_reconstruct' depends on axioms: [propext, Quot.sound]
+'H125IntegralPrymFrobenius.radixFive_digit_lt' depends on axioms: [propext, Quot.sound]
+'H125IntegralPrymFrobenius.radixFive_strict_descent' depends on axioms: [propext, Quot.sound]
+'H125IntegralPrymFrobenius.recover_of_correct_radixFive_digit' depends on axioms: [propext, Quot.sound]

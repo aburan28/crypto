@@ -1,67 +1,91 @@
-# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (p+1 as a source of smoothness, PR #6978)
+# Resume: crypto @ aburan28/charming-clarke-qfc2gp
 
-<!-- Written for a fresh session with none of this conversation. The inherited
-     note of another lane (wave-7 E' engine check, PR #6956) was moved to the
-     session scratchpad; it is not this effort. -->
+<!-- Written for a fresh session with none of this conversation. A reader must
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
-Owner request (2026-12-06): investigate p+1 as a source of smoothness for ECDLP over prime
-fields in index calculus. Deliverable: a research note that maps every place p+1 enters
-(norm-one torus mu_{p+1} and its Dickson fibres, supersingular auxiliary curves of order p+1,
-the quadratic twist, Cheon's d | n+1, Williams-style p+1 smoothness), audits the lab's record
-against each, states the obstruction lemmas, and runs one exact native controlled census
-(research/pplus1_smoothness_fp_ic_20261206/). No speed or breakthrough claim.
 
-## Lead / hypothesis
-Reading 1 (density): a base cut out by the p+1 structure has no more distinct m-fold sums on
-an ordinary prime-order E than a random base of the same size (upper bound C(n, m)); measured
-prediction: random-like within |z| <= 3 of 20 matched random arms. Reading 2 (cheap test):
-the PKM Dickson tower; its F4 record is saturated (torus = split Dickson, odd/mixed radix
-measured); standing recorded from the repository, nothing re-run. Reading 3 (homomorphic
-transfer): Lemma 1, gcd(N, p+1) = 1 kills every homomorphism to a p+1-structured group.
-Positive control: the same Dickson abscissa sets lifted to the nodal cubic y^2 = x^3 + nu x^2,
-whose group IS the torus, must show |F+F| <= d.
+Settle the first unchecked `docs/ACTIVE.md` item: **re-measure the prime-field
+fast-rho step rate on an idle host, and settle whether the negation map pays.**
+Tracking: `docs/ACTIVE.md` line 76 and draft PR #8439. Branch
+`aburan28/charming-clarke-qfc2gp`, based on `main` @ `57f7cdc974`.
 
-## Spec
-research/pplus1_smoothness_fp_ic_20261206/PROTOCOL.md (frozen before the census run;
-records/seed-manifest.json). Instrument native/pplus1-census (Rust, no dependencies);
-primes 69119, 1866239 (smooth p+1) and 65557, 1048681 (p+1 = 2q controls); master seeds
-0x0000000020261206 and 0x0000000020261207 (A/A).
+This is the prime-field rho *reference* every IC comparison divides by, so its
+true cost is upstream of every prime-field IC claim.
 
-## State (updated 2026-12-13)
-PR #6978 and workspace #424 were merged by the owner on 2026-12-06 with only the ACTIVE lines.
-Branch restarted from origin/main (lesson L-dbdd5a9d8530); ACTIVE line re-added alone and pushed;
-PROTOCOL.md + seed manifest frozen (81cb47e72d); 8 records run and committed with SHA256SUMS;
-run hash now rh1-f97d10594605d64f (effort medium). Per lesson L-c8247bd5ac36 the PR is opened
-only after ALL work is pushed (repo automation auto-merges draft PRs within a minute).
-Findings so far: all Dickson/union/interval arms |z| < 3 vs random at every m (P1 holds, first look);
-AP arms z = -190/-655 (P2 holds); nodal coset arms give exactly (m+1)d-1 distinct sums
-(P3 as WORDED said <= d: wording erratum, signed base spans m+1 cosets; intent holds; residue ok).
-Remaining: figures/analyze.py -> SUMMARY, make_figures.py, NOTE.md, README.md, REPORT.typ/pdf,
-PROTOCOL_ERRATA.md, session log docs/session-logs/2026-12-13.md, push, open PR, ready+auto-merge,
-workspace results record + ws check + PR.
+## Key decomposition (the main analytical result so far)
 
-## State (as of 2026-12-06)
-Draft PR #6978 open (ACTIVE line committed alone first). Instrument built and unit-tested;
-smoke run at p = 9791 (development check, not data). Next: freeze PROTOCOL.md, run the census
-(foreground, direct binary, ~minutes), write NOTE.md, figures, REPORT.pdf, session log,
-workspace results record (workspace PR #424).
+The item bundles two questions with different dependencies:
 
-## Runs in flight
-None. The census is run in the foreground from the built binary
-(`native/pplus1-census/target/release/pplus1-census census ...`), output to records/.
+- **(A) Does the negation map pay its √2?** This is a question about **step
+  counts**, which are **host-independent**. It does NOT need an idle host. It
+  is settled by an A/B of step counts with the map on vs off on identical
+  curves and seeds, compared as a *ratio* (expected 1/√2 ≈ 0.707 if the map
+  pays). The ratio form also sidesteps the literature's constant-convention
+  ambiguity (√(πn/4) vs √(πn/2) for "the rho expectation") entirely.
+- **(B) Why is the 56-bit rate 1.3e7 steps/s when §1's 106 ns batched add
+  implies ~1e8/s?** This is a question about **steps per second** and does
+  need an idle, uncontended host.
 
-## Stop and success conditions
-Done when: records for both seeds committed with SHA256SUMS, every exact check passes (or a
-failure is recorded), NOTE.md + figures + REPORT.pdf committed, PR #6978 ready for review with
-the run report, session log entry, workspace results record. Blocker to record: S3 checkpoint
-push impossible here (no AWS identity or upload token in the container).
+## State of the evidence
 
-## Next steps
-1. Freeze PROTOCOL.md and seed manifest; commit.
-2. Run census for the four primes at both seeds; sha256 the records.
-3. NOTE.md, figures (make_figures.py), REPORT.typ/pdf (make_report.py), README.md.
-4. Session log, ACTIVE.md tick, PR ready + auto-merge, workspace record + bin/ws check.
+Verified against primary sources this session, all `[pcc:unverified]`:
 
-## State (updated 2026-12-13T01:40Z)
-All work landed: crypto PR #8030 (ready, auto-merge on, head a2d13f0e07), workspace PR #742 (ready, auto-merge not allowed, head 6cf74a2be9). Session subscribed to both; remaining: watch CI, merge #742 by hand when green if permitted, reply to reviews.
+1. `RESEARCH_PRIME_FAST_ECDLP.md:97` on `main` still reads "the step counts
+   match `√(πn/4)` ... so the negation map is delivering its √2".
+2. **PR #8045, which `docs/ACTIVE.md` says corrected that line, is OPEN and
+   UNMERGED.** The correction is not on `main`.
+3. That file's last touch is `1e85fdf181` "Restore main content deleted by
+   sparse branch merges" — the same commit `docs/ACTIVE.md` item 78 blames for
+   the `reproduction.lock.json` mismatches.
+4. Recomputed the table's own 11 rows independently (deterministic
+   Miller–Rabin for `p`, `p` = largest prime below `2^bits` with `p ≡ 3 mod 4`;
+   `n ≈ p` within Hasse, which matters only at 16–20 bits). Reproduces
+   `docs/ACTIVE.md`'s figures exactly: **10/11 rows above the discounted
+   `√(πn/8)`, geometric mean 1.574**.
+5. Sharper than the item states: restricted to the **walk-dominated rows**
+   (≥ 36 bits, per the doc's own set-up caveat) the geometric mean is
+   **1.98× the discounted prediction and 1.40× the undiscounted one** — i.e.
+   on exactly the rows where walking dominates, step counts sit ~40% *above*
+   plain rho, the opposite of a √2 gain.
+6. Outlier to explain: the **32-bit row** is the only one below both
+   predictions (0.448 undiscounted / 0.633 discounted) — it would beat plain
+   rho by 2.2×, which no correct implementation should.
+
+## Hypothesis under test
+
+The negation map as implemented does not pay its √2; the most likely mechanism
+is **fruitless cycles** (the map's known pathology — Bernstein–Lange–Schwabe)
+plus the cost of the "deterministic fruitless-2-cycle escape" the doc mentions,
+which together can exceed the √2 the map buys.
+
+Discriminating test (host-independent, arm 3 isolates the mechanism):
+an independent from-scratch r-adding walk, three arms on identical curves and
+seeds — **plain**, **negation-naive** (no escape), **negation-escape** —
+reporting step-count ratios and a fruitless-cycle counter.
+
+## Where the work is
+
+- `research/prime_rho_negation_audit_20261216/` (evidence dir for this task).
+- Scratch analysis script reproducing item 4/5:
+  `/tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/rho_out.txt`
+  (regenerable; the script is inlined in the session log entry).
+
+## Blockers
+
+- **Native Rust A/B is not runnable in this container.** The full `crypto_lib`
+  build needs ~1.5 GB of target/; this container has ~0.9 GB free (97% full).
+  The same wall stopped the g3 round-2 run. A native map-on/map-off A/B of the
+  repo's own `rho_parallel` needs a disk-capable host.
+- **(B), the steps/s re-measure, needs an idle host** and, per CLAUDE.md §9a,
+  the `isolab-eks` route with an owner-frozen task card. Not authorized here;
+  loading instructions alone does not authorize an experiment.
+- S3 checkpoint push may fail: `pcc/README.md` records the credentials as
+  invalid since 2026-11-25 (`docs/ACTIVE.md` item 79).
+
+## Next step
+
+Run the three-arm step-count A/B locally in pure Python (no timing claim, no
+`benchmarks/` row, no leaderboard row — a local development check), at bit
+sizes where it is cheap (24/28/32 bits, many seeds), and report the measured
+map-on/map-off ratio against the 0.707 the √2 claim predicts.

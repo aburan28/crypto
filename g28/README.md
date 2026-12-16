@@ -1,0 +1,51 @@
+# G28 · How much information must a grouped sum check carry?
+
+**Result pending independent review.** On the actual unshifted affine pools of [G27](../g27/README.md), a binary hierarchy with bounded mean wire reach and at most ceil(√b) visible pins per leaf requires **Θ(b log b) bit edges** for an exact reusable sum check. Here b=ceil(log₂ r), m→∞ and m=O(log b), including the optimizing arities. The lower bound permits mixed slots, arbitrary nonlinear operations, hidden witnesses, signed weights and a graph chosen after seeing the target and filters. Routing the exact point verifier gives a matching upper bound. A more general estimate charges the tree distance of each connection, capped at the number of relevant levels.
+
+**No strict time improvement was established.** Direct long wires escape the local bound. The unrestricted O(mb)-edge construction still yields the existing conditional 2^O(b/(log b)^(1/4)) order under the cited arithmetic and contraction results. There is no general Ω(mb) claim for arbitrary Boolean networks or lower bound on contraction time.
+
+[Hypothesis and falsifiers](TESTS.md) · [True slice](SLICE.md) · [Cuts with cancellation](CUTS.md) · [Hierarchy, grid and upper constructions](ROUTING.md) · [First candidates and specialized queries](SEARCH.md) · [Cold costs](COSTS.md) · [Replay](replay.sh)
+
+## Where the cost enters
+
+One G27 pattern has m affine image words and one fixed signed target. For the unshifted construction their total width is (2+o(1))b bits. The number of true tuples is 2^(b+o(b)) with high probability over the filters. Most of those tuples have no other true tuple within b/32 bits. This remains true for ordinary compressed point codes including parity and infinity. It uses no randomness of the coding function.
+
+If a partition separates the graph into cells holding at most b/64 visible bits each up to rounding, roughly b bits of information have to cross between cells. Equalities and weighted cancellations are allowed. This estimate holds even when retaining only a subpower fraction of true tuples and admitting a subpower factor of extra words. The precise constants and definitions are in [the partition proof](CUTS.md).
+
+* For a hierarchy of branching f with B visible bits per leaf, at least b/3 wires cross at each of h=1+floor(log_f(floor(b/32)/(2B))) levels for B≤floor(b/32)/2. Thus the sum of wire distances capped at h is at least bh/3. For B≤b^0.95 and bounded branching, even o(b) arbitrary bypass wires leave Ω(b log b) distance for the rest. An o(mb)-edge proposal at m of order (log b)^(1/4) would need mean capped reach ω((log b)^(3/4)).
+* A d-dimensional grid with O(s^0.9) visible bits per site, O(s) edges and bounded mean Manhattan jump requires s=Ω(b^((d+1)/(d+0.9))). This includes ordered stages with exponent 20/19. Cycles, arbitrary crossings and unlimited computation within a site are allowed.
+* A relaxed prefilter violating the partition bound has probability at most 2^(−b/4096+o(b)) of finding a true word among the first 2^o(b) survivors of a fresh G27 hash in a prechosen prefix order. A subpower menu of orders can be selected after seeing the hash. This covers fresh attempts chosen adaptively using past results. An unrestricted order depending on the new hash is outside this proof.
+* Even without a locality condition, a library of 2^o(b) fixed bodies with polynomially many vertices and degree Δ must allow at least (1−o(1))b/(Δ+O(log b)) edited vertices to realize the family of isolated answers by local replacement. A small open boundary cannot expose enough distinct sparse outputs. This is a statement about the family of response tensors. It does not charge that many fresh contractions or preclude compressed updates.
+
+## Audit and relation to earlier work
+
+The [joint verifier](../joint/COST.md) charged full point interfaces between groups. The [earlier separator theorem](../connected/SEPARATORS.md) used a variable target and independent binary weights. The [parity](../g13/WITNESSES.md) and [quadratic](../g14/README.md) branches restricted summaries or surviving witness freedom. Here the target is fixed, the labels are unknown and the estimate uses the truth table of the compressed affine sum itself. The proof does not assume explicit partial points on any internal wire.
+
+1. **Close pairs.** For the first accepted tuple expose only its own m images. At most one further distinct image per filter is needed in an ordered pair calculation. Two words with j different positions have at most r^(j−1) choices for the second tuple given the first. This saves a full factor r against the low-weight Hamming volume. Conditioning first on the full list would invalidate the probability step.
+2. **Modular cancellation.** A nonzero minor need not be a unit over the contractor's truncated ring. The sparse-column proof uses generation of a finite abelian 2-group by selected columns. It allows a fixed additive readout and explicitly charges the truncation length. A free nonlinear decoding of a vector of answers has no such justification.
+3. **False positives.** The entropy proof combines small cells into a constant number of larger parts so the false-positive overhead is charged only constantly many times per scale. The early-order argument bounds all true outputs inside a cheap initial segment and uses pairwise independence for the number of survivors there. An expected false count alone would give no such guarantee.
+4. **Query order.** After full hash specialization a relation can have just one true word. The distance theorem alone then gives no width lower bound. The separate edit argument counts the possible locations of changed vertices as well as their boundary wires. It leaves substantial freedom to change the whole circuit or to answer scalar questions without representing a pinned language.
+5. **Cold comparison.** The [ledger](COSTS.md) checks the parent density, actual bit widths, graph descriptions, empty answers, rank, retries and all table costs. It takes the [arithmetic encodings](https://opencryptology.org/2026/3187.pdf#page=12) and [contraction theorem](https://github.com/openai/math/blob/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/build/quantitative-reduction.tex#L21-L43) as stated. The [published prime-field comparison](https://opencryptology.org/2026/3187.pdf#page=27) covers a broader input class. The [APS single-relation setting](https://opencryptology.org/2017/609/text) starts with known coefficient pairs and has a different truth table. G28 does not settle its search cost.
+
+## Checks
+
+Run `exp compute -- bash g28/replay.sh` from the repository root. All three programs compare regenerated evidence byte for byte.
+
+* [Exhaustive affine and prefix checks](exact28.py) · [results](exact28.txt). All 24,000 seed and target cases over the uneven three-point code matched an independent exact distance histogram. The ordering test covered 12,240 nonempty three-bit filters with bit permutations and polarities. Among 1,369 hash choices an order supplied with a true survivor could obtain one in 280 cases versus 224 for the fixed first order. The oracle example illustrates the dependence issue only.
+* [Modular and layout checks](routing28.py) · [results](routing28.txt). Enumerated 8,448 small matrices over rings including zero divisors, examining sparse output unions for both full and final-coefficient readout. Tested 26,332 small cuts on an independent distance-eight linear code, 384 mixed layouts and 2,304 shifted line partitions.
+* [Held-out curve panels](panel28.py) · [results](panel28.txt). The ecdb metadata endpoint returned HTTP 503. Counted and verified public synthetic curves locally. For each field and arity use twelve independent filtered patterns and 64 fresh hashes per pattern. Alternate expected pool sizes near 8 and 20 at m=4 or 4 and 8 at m=6. Validate every inverse code and compare actual point sums, including a separate toy order-two case. The radius-two diagnostic below uses a larger radius than the asymptotic lemma would give at these bit lengths.
+
+| Field p | Order r | Arity | True tuples | Empty patterns | Words with a neighbor within two bits | Nonempty exact buckets | Singleton buckets |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10007 | 9929 | 4 | 116 | 3 | 2 | 136 | 119 |
+| 10007 | 9929 | 6 | 324 | 6 | 0 | 87 | 73 |
+| 16001 | 16007 | 4 | 45 | 5 | 0 | 94 | 84 |
+| 16001 | 16007 | 6 | 115 | 6 | 0 | 85 | 78 |
+
+The finite oracle enumerates half sums on small public points. It uses H=max(1,2|T|) from observed counts for isolation, unlike the proof's deterministic threshold. Of 6,815,719 valid input tuples, 600 summed to the designated targets. The exact predicate had 402 nonempty buckets in 3,072 trials. A deliberately weak relaxation accepting all valid points regardless of sum returned a false first candidate in all 3,072 trials. Repeated physical points were counted separately, with none among the 600 true tuples. These are finite observations, with no contractor benchmark or inference about practical crossover.
+
+## Ranked successors
+
+1. **G29, compile after choosing the hash.** Challenge the reusable-language premise. Study amortization across pinned prefix queries after isolation and across many fresh buckets. Let the hash affect the whole network, with charged uniform descriptions and state, and test whether partial contractions, a scalar decision family or a small collection of common intermediates can avoid the O(mb) decision cost. A new barrier should allow more than the small local edits already treated here.
+2. **Independent algebraic route.** Test a direct identity on compressed curve coordinates or a low-degree representation of the sum fiber that avoids a distributed verifier. Require explicit degree, coefficient access and evaluation cost under the actual list law, and an adversarial identity holding on the full group to distinguish nontrivial progress.
+3. **A nonlocal construction.** Try highly connected layouts with long cross-group links, retaining bounded degree. An expander that meets the cut thresholds alone does not verify the curve sum. A positive result must implement the arithmetic or an equivalent support predicate.

@@ -1,0 +1,166 @@
+==========================================================================
+ The Four Faces of Lifting for the ECDLP -- Global Nontorsion Lifts
+ (slides 16-23, reproduced in SageMath)
+==========================================================================
+
+E : Y^2 = X^3 + 23X + 11  over F_257      #E(F_p) = 249
+S = (7, 1)  of order 83
+T_easy = (110, 15)  of order 83
+T_hard = (140, 71)  of order 83
+check:  T_hard = 5*S   (ECDLP answer for the Hard Lift example: m = 5)
+check:  T_easy = 59*S
+
+==========================================================================
+ 1. The Easy Lifting Method -- An Example   (slide 17)
+==========================================================================
+
+Write a lift of E as
+      E_hat : Y^2 = X^3 + (23 + 257*alpha) X + (11 + 257*beta).
+Substituting S = (7,1) and T = (110,15) gives two equations -- in fact two
+LINEAR equations -- for alpha and beta.
+
+alpha = -5186/103     beta = 36096/103
+E_hat : Y^2 = X^3 + (-1330433/103) X + (9277805/103)
+matches the slide:  E_hat : Y^2 = X^3 - (1330433/103) X + 9277805/103
+E_hat = E (mod 257) in the 257-adic sense:  c4 - 23, c6 - 11 in 257*Z_p
+Shat = (7, 1) = S (mod p),   That = (110, 15) = T (mod p)
+
+-- Are Shat and That dependent in E_hat(Q)?  (canonical heights) --
+h(Shat)  = 6.69821124995402
+h(That)  = 7.34718009104105
+Gram matrix of height pairings:
+[   6.69821124995402 3.41988854524189e-6]
+[3.41988854524189e-6    7.34718009104105]
+det = 49.2129643412377   (= regulator of the two points)
+=> det > 0: Shat and That are LINEARLY INDEPENDENT in E_hat(Q).
+   (Un)fortunately the easy method cannot solve the ECDLP for S, T here.
+   Masser's theorem explains why: lifted points are dependent only on a
+   density-0 set of curve parameters (probability < 1/p).
+   (a positive-definite Gram matrix also proves rank E_hat(Q) >= 2)
+
+==========================================================================
+ 2. The Easy Lifting Method in General   (slide 18)
+==========================================================================
+
+ * lift many random linear combinations  Q_i = a_i*S - b_i*T,  i = 1,...,r;
+ * if a linear relation  n_1 Q_1 + ... + n_r Q_r = O  is found among the
+   lifts, then  (n_1 a_1 + ... + n_r a_r) S = (n_1 b_1 + ... + n_r b_r) T
+   in E(F_p), which (usually) solves the ECDLP;
+ * the coefficients of the Weierstrass equation are indeterminates:
+   up to 5 points are handled by pure linear algebra ("substitute up to 5
+   points and solve");
+ * a general cubic F(X,Y,Z) = 0 has 10 coefficients, so linear algebra
+   lifts E together with up to 9 points;
+ * if rank E_hat(Q) <= 8, descent / height methods find a relation.
+
+
+-- Demo A: Weierstrass-indeterminate lift of 5 random combinations --
+   Q_i = a_i*S - b_i*T_easy (mod 257), lifted with the same coordinates;
+   relation search via group operations + canonical-height Gram matrix.
+
+seed  2: lift found;  Gram determinant = 5.15221276757490e6
+   => lifted points independent (rank E_hat(Q) >= 5):
+      Masser's obstacle -- the ECDLP is not solved this way.
+seed  3: lift found;  Gram determinant = 1.24727881788312e6
+   => lifted points independent (rank E_hat(Q) >= 5):
+      Masser's obstacle -- the ECDLP is not solved this way.
+seed  4: lift found;  Gram determinant = 6.01217478688556e6
+   => lifted points independent (rank E_hat(Q) >= 5):
+      Masser's obstacle -- the ECDLP is not solved this way.
+seed  5: lift found;  Gram determinant = -4.19095158576965e-9
+   => Gram matrix singular: the lifted points ARE dependent;
+      searching for the relation...
+   relation found: n = [0, 0, -1, -1, 0]
+   check on E_hat(Q): sum n_i Qhat_i = (0 : 1 : 0)
+   ECDLP step:  (-256) S = (-183) T_easy  in E(F_p)
+   => T_easy = 59 * S   (ECDLP solved, m = 59)
+
+-- Demo A': the ECDLP pipeline with a constructed relation --
+   The Hard Lift example gives T_hard = 5*S.  Take the combinations
+   Q_1 = S = 1*S - 0*T_hard   and   Q_2 = T_hard = 0*S - (-1)*T_hard;
+   the relation  -5*Q_1 + Q_2 = O  then drives the ECDLP step:
+   relation n = [-5, 1]  verified in E(F_p):  -5*S + T_hard = O
+   ECDLP step:  (-5) S = (-1) T_hard
+   => m = 5 :  T_hard = 5*S, as the Hard Lift example says
+
+-- Demo B: 10-coefficient cubic lift through 9 random combinations --
+
+seed  1: unique cubic lift F = 0 found;  coefficients
+   c = [4427108705120512575729, -16421763829390520494582, 1730061182451162994045547, 5878243279574878990589, 2938329324925578080092939, -685355900737167140996050126, -8431361212237682322045, 3324544261395775681540601, -585784005517148604879457072, 48345894221104066937408561400]
+   c mod 257 = [1, 0, 0, 0, 0, 23, 0, 256, 0, 11] = E's cubic form (p-adic deformation verified)
+   smooth cubic -> Weierstrass model E' : Y^2 = X^3 + (-924424354855694445552075858147203325508501028676451676680677670734080632647100062432322973452639202983804563430299253776528432891445079629844633356211776039695193066407692942900293365478515625/722374947782761378167482715830686761854930441313261933970806718194571079761142313346955718152123298725941185361567375008495319906508195106874038883189137755073751099497046286124719977074720993186971193981155199729006135075829214074152671018917535264750618225841349762900787239799378509548723) X + (1604805817845147943864392615016603115499376855168425231081465756786692973363902078918319035107356686918340263107561084849159587751416021029325031057983624528708826875308984406150121789650629056760355517554632192040020281207016862673497217892057658175212657951658678162645246315002441406250/100884836897540871383254132667982124824039256193451599811597942848826462891987198329873732334599026270054163662609414066273619558613500347556539521592220368745970889865251484505237700325954348610885749167821681529530004834258978007317927093996408697180008008703091249417122676308136643887761627020520074149796797614798260430400409225275684091826051411308079702273356963045733758763693532279698236977142714248658514576246398074255191900803)
+   all 9 lifted points map into E'(Q);  phi(Q1) = O: True
+   (slide: if rank E'(Q) <= 8, a relation among Q1..Q9 exists)
+   Gram determinant (height pairings of Q2..Q9) = 4.33110730014720e13
+   => lifted points independent: Masser's obstacle --
+      the ECDLP is not solved this way.
+
+==========================================================================
+ 3. The Hard Lifting Method -- An Example   (slides 20-21)
+==========================================================================
+
+Lift E and ONE point S to get  E_hat(Q)  of rank 1 with
+E_hat(Q) mod p = E(F_p).  Then some lift T_hat of T satisfies
+T_hat = m * S_hat  (here m = 5).  Finding T_hat is the hard part:
+there is no known algorithm to find it without knowing m.
+
+E_hat : Y^2 = X^3 + 23X - 503,   Shat = (7, 1) in E_hat(Q)
+reduction: -503 = 11 - 2*257, so E_hat = E (mod 257)
+That (the slide's huge point) is on E_hat(Q):  verified
+check:  That = 5 * Shat   (the slide says T_hat = 5 S_hat)
+That reduced mod 257:  (140, 71)
+= T_hard = (140, 71)  -- and indeed (140,71) = 5*(7,1) = 5*S in E(F_p)
+
+h(Shat) = 2.10548088552125
+h(That) = 52.6370221380312
+h(That) / h(Shat) = 25.0000000000000  = 5^2  =>  m = 5
+
+==========================================================================
+ 4. The Obstacle: heights and bit lengths   (slide 22)
+==========================================================================
+
+h(That) = h(m Shat) = m^2 h(Shat).  Writing down That takes O(h(That))
+bits, i.e. O(p^2) bits for m = O(p).  For cryptographic p ~ 2^160 this is
+infeasible -- and there is no known way to find That without knowing m.
+
+That = ( 62394310869880049863559 / 8736078981416085105625 ,
+       4130665692373765369756729240437877 / 816535042394749261677147624171875 )
+bits to write down That.x: numerator 76 bits, denominator 73 bits
+bits to write down That.y: numerator 112 bits, denominator 110 bits
+h(That) = 52.6370221380312 nats  =>  about 76 bits of 'information'
+
+-- the slide's m = 53 remark: 'coordinates would have thousands of digits' --
+53*Shat has x-numerator with 2569 digits and x-denominator with 2567 digits
+   (h(53*Shat) = 53^2 * h(Shat) = 5914.29580742919;  measured: 5914.29580742919)
+
+-- scaling to cryptographic size --
+for p ~ 2^160 and m = O(p):  h(That) = m^2 h(Shat) = O(p^2) nats,
+so writing down That takes O(p^2) bits ~ O(2^320) bits: infeasible.
+
+==========================================================================
+ 5. Summary -- the four faces of lifting for the ECDLP   (slide 23)
+==========================================================================
+
+ Global Nontorsion Lifts
+ -----------------------
+ Local-Nontorsion:  lift to nontorsion points in E_hat(Q_p)
+     Fails because we lose the relationship  That = m Shat.
+
+ Local-Torsion:  lift to torsion points in E_hat(Q_p)_tors
+     That = m Shat is true, but we cannot determine m.
+
+ Global-Torsion:  lift to points in E_hat(Q)_tors or E_hat(K)_tors
+     Fails since E(Q)_tors is too small and [K : Q] is too large.
+
+ Global-Nontorsion:  lift to nontorsion points in E_hat(Q)
+     Easy Lift Method:
+         Fails because the lifted points are independent
+         (Masser: dependent only on a density-0 set of parameters).
+     Hard Lift Method:
+         Fails because no method is known to lift points
+         (writing down That already takes O(p^2) bits).
+
+==========================================================================
+ Done.  All claims on slides 16-23 verified in SageMath.
+==========================================================================
+EXIT:0
