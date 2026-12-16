@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="580" viewBox="0 0 1180 580" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="580" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    Bigger prime fields: the cold-mechanism ladder beyond 2^22
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-293 / PR #7923 · group-addition units · exact group law · [pcc:unverified] · cold lane: #7898 → #7899 → #7910 → this
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">DENSITY-1 CELLS (box B = 4 n^{1/4}, 50 LCG targets per cell)</text>
+  <text x="60" y="135" font-size="11.5" fill="#333" font-family="monospace">p= 16777259 (2^24) n= 16773749  B=252  split 60936st/122016+   cold: full 122529  lazy 63101  on-demand 261370  both-lazy 20454*</text>
+  <text x="60" y="155" font-size="11.5" fill="#333" font-family="monospace">p= 67108879 (2^26) n= 67116523  B=360  split 117612st/235296+  cold: full 236207  lazy 124115  on-demand 1118449  both-lazy 48730*</text>
+  <text x="60" y="175" font-size="11.5" fill="#333" font-family="monospace">p=268435459 (2^28) n=268420639  B=508  split 227528st/455056+  cold: full 455987  lazy 236385  on-demand 2125195  both-lazy 87641*</text>
+  <text x="60" y="202" font-size="11.5" fill="#666">(* = winner)  density 1.00 in every cell; both-lazy is 5.9x / 4.8x / 5.2x below the full table — the 2^22 winner transfers</text>
+  <text x="60" y="222" font-size="11.5" fill="#666">DP skipped at all three rungs — named gap: level-3 states ~n and level-4 transitions ~n*B exceed feasible memory/time;</text>
+  <text x="60" y="242" font-size="11.5" fill="#666">derived analytic bound carries the claim: split states 32*sqrt(n) &lt; n for n &gt; 1024</text>
+  <text x="60" y="262" font-size="11.5" fill="#666">DP-comparison cell beyond 2^22 (p=2^24, B=126, density 0.54): DP 8513280st/48192560+ vs split 16640st/33280+ — below-DP 512x / 1448x;</text>
+  <text x="60" y="282" font-size="11.5" fill="#666">winner there is right-lazy (31679 vs full 36262): the map's density cutoff moves with the box, as the crossover study predicted</text>
+  <text x="60" y="302" font-size="11.5" fill="#666">split construction continues to scale ~B^2 (122K..455K+) while group sizes grow 16x per rung; on-demand never wins</text>
+
+  <rect x="180" y="350" width="820" height="120" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">cold-mechanism conclusions extend to bigger fields at every measured cell: density-1 winner both-lazy across 2^24..2^28;</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">below-DP confirmed where measurable (2^24) and bounded analytically where not — every infeasibility a named gap</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">class: engineering — scaling measurements of existing mechanisms; no new mechanism claimed</text>
+  <text x="196" y="455" font-size="11.5" fill="#333">20/20 tests; deterministic runs; runtime dominated by the exact O(p) curve-discovery enumeration</text>
+
+  <text x="590" y="530" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json · REPORT.md · falsification: density-1 no-construction wins 3/3, below-DP 1/1
+  </text>
+</svg>

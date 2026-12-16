@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="300" viewBox="0 0 940 300" role="img" aria-labelledby="title description">
+  <title id="title">Literal charges when the threshold is five and the length is three</title>
+  <desc id="description">The guard costs 40 transitions. Descending to 4 costs 28 and reaching 3 costs 18. The strict comparison fails at equality, so 2, 1 and 0 are skipped. The sum is 86.</desc>
+  <rect width="940" height="300" fill="white"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#12334b">
+    <text x="22" y="35" font-size="26" font-weight="bold">Threshold 5, frame length 3</text>
+    <text x="914" y="35" text-anchor="end" font-size="22">Both gates pass</text>
+    <path d="M22 55H918" stroke="#9eb2be" stroke-width="2"/>
+    <g fill="none" stroke="#176664" stroke-width="4">
+      <path d="M211 139H252m-10 -10 10 10-10 10M441 139H482m-10 -10 10 10-10 10"/>
+    </g>
+    <g text-anchor="middle" font-size="23">
+      <rect x="22" y="78" width="188" height="123" rx="8" fill="#12334b"/>
+      <rect x="257" y="78" width="184" height="123" rx="8" fill="#176664"/>
+      <rect x="487" y="78" width="184" height="123" rx="8" fill="#176664"/>
+      <g fill="white">
+        <text x="116" y="111">Guard 5</text><text x="349" y="111">Test 4</text><text x="579" y="111">Test 3</text>
+        <g font-size="27" font-weight="bold">
+          <text x="116" y="148">3 &lt; 5</text><text x="349" y="148">3 &lt; 4</text><text x="579" y="148">3 = 3</text>
+        </g>
+        <text x="116" y="184">40 steps</text><text x="349" y="184">28 steps</text><text x="579" y="184">18 steps</text>
+      </g>
+      <path d="M695 78V201" stroke="#ae5519" stroke-width="5"/>
+      <rect x="719" y="78" width="198" height="123" rx="8" fill="#e8eef1"/>
+      <text x="818" y="111">Skipped</text><text x="818" y="148" font-size="27" font-weight="bold">2, 1, 0</text>
+      <text x="818" y="184">0 steps</text>
+    </g>
+    <text x="22" y="246" font-size="24" font-weight="bold">Literal charges</text>
+    <text x="918" y="246" text-anchor="end" font-size="25" font-weight="bold">40 + 28 + 18 = 86 steps</text>
+    <text x="22" y="282" font-size="22">Equality stops the descent after the machine writes 3.</text>
+  </g>
+</svg>
