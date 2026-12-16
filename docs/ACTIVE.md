@@ -67,7 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Explain the quadratic descent exception to the smooth theta singleton cutoff (Codex, started 2026-12-16, branch lane/genus2-theta-descent, PR #8471)
+- [x] Explain the quadratic descent exception to the smooth theta singleton cutoff (Codex, started 2026-12-16, branch lane/genus2-theta-descent, PR #8471)
 
 - [x] Count smooth genus-two theta divisors with one rational point over odd prime fields (Codex, started 2026-12-16, branch lane/genus2-theta-singletons, PR #8467)
 
