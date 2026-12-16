@@ -1,0 +1,23 @@
+\documentclass[10pt]{article}
+\usepackage[margin=15mm]{geometry}
+\usepackage{fontspec,graphicx,hyperref,booktabs}
+\setmainfont{DejaVu Sans}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\pagestyle{empty}
+\sloppy
+\begin{document}
+\begin{center}{\Large Whole-source compiler admission and native-checker leads}\\[3pt]
+PR \#8420, 2026-12-16; descriptive compiler outcomes, not performance qualification
+\end{center}
+\noindent Two complete maintained f7 libraries emitted bitcode. Neither Root context produced a complete library or executable. The first timed out; the second used metadata-only externs where linking required complete libraries. Source/cache guards passed. All failures and the entire temporary Root metadata are retained. No comparison clocks were collected.
+\begin{center}\includegraphics[width=\linewidth]{report-v1/mechanism.pdf}\end{center}
+\noindent\textbf{Source and scope.} Strongest control \texttt{f7d4e5ae90c2}; production \texttt{496897f94649}. Full snapshot: 4528 files, 283078459 logical bytes. The application adds two entry files, retains the entire original module prefix and existing qualification worker, and has the same 1236 original source dependencies except the entry. This is source inclusion, not public-function runtime coverage. CPU0/one thread; no new capacity. Root AS10GiB, physical14GiB, target1.5GiB, file/free1GiB limits retained. Root timeout240s plus10s grace. Signed host/model-tier attestation absent.
+
+\newpage
+\begin{center}{\Large Source-supported leads and remaining qualification}\end{center}
+\noindent\textbf{Untested leads.} (1) Native \texttt{reuse::reduces\_to\_zero} scans all pending keys to find the next monomial at every step. A map ordered by the existing comparator could select the same maximum directly; both native policies use this reducer. Keep every check, zero, first-divisor choice, counter and cap. (2) Native conversion creates owned exponent vectors, then normalization clones them. Transfer ownership to the same existing helper; keep normalization and accounting. (3) The earlier monic-unit guard remains unimplemented and requires accounting-safe admission. Reject any candidate on changed literals, proofs, stats, refusals or full-call regression. No component estimate establishes a full-call benefit.
+
+\medskip\noindent\textbf{Outstanding gates.} All35 direct sibling rlibs exist, but transitive identity/final-link compatibility remains unqualified. Corrected compilation has not run. Original reservations total3487/3600 seconds; 113 remain, no reset/refund. Full control and candidate qualification, fixed six cases (p2147483647/9007199254740881, n3/4/6, seed7 LAST-star), strongest matched controls, parent/proof/failure/closed-degree-space/augmented-PQ/scalar gates remain required. Timing protocol remains encrypted. No solving-degree or regularity observation. Original15\(\times\) application-call goal remains unachieved.
+
+\medskip\noindent\textbf{Evidence and sources.} See README.md, SOURCE\_LEADS\_V1.json, ROOT\_CONTROL\_FAILURE\_V1.json, ROOT\_APP\_FAILURE\_V1.json and run-custody-v1/INDEX.json beside this report. Preregistered source \texttt{067252df3e} (library), \texttt{e0e0a2f843}/\texttt{61ba127258} (application). Pinned Rust \texttt{0ef1bc3860}: default collection was already lazy; executable reachability supports the distinct context. Pinned BTreeMap \texttt{pop\_last} removes the maximum key. KB unavailable (MCP absent/wrapper127); frozen source and primary compiler review only, no novelty claim. Existing performance and degree graphs unchanged. No comparable application measurements exist; the figure is an outcome diagram.
+\end{document}
