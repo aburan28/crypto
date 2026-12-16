@@ -27,7 +27,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # The verifiers read base-tree blobs; they do not need every branch
+          # and tag in this 500k-file repository. Keep the PR merge parents,
+          # then fetch the named base ref explicitly without tags below.
+          fetch-depth: 2
+          fetch-tags: false
+      - name: Fetch pull-request base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
       - name: Lessons tool tests
         run: python3 tools/test_lessons.py
       - name: Autonomy tool tests and records

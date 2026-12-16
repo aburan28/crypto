@@ -1,0 +1,54 @@
+{
+  "schema": "primefield-ic-fraction-free-schur-control-result/v1",
+  "created_at_utc": "2026-12-10T17:08:09Z",
+  "protocol_id": "PRIMEFIELD-IC-FRACTION-FREE-SCHUR-018",
+  "scope": "p31-n5-fresh chart-0 realized-support-matched random attribution",
+  "source_commit": "986935b92d8ac310806b1a2ab10214da41163050",
+  "decision": "RANDOM_CONTROL_TIMEOUT",
+  "replicates": [
+    {
+      "name": "A",
+      "exit_status": 124,
+      "wall_seconds": 900.054,
+      "peak_sampled_process_tree_rss_kib": 290564,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "scientific_json_emitted": false
+    },
+    {
+      "name": "B",
+      "exit_status": 124,
+      "wall_seconds": 900.044,
+      "peak_sampled_process_tree_rss_kib": 290740,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "scientific_json_emitted": false
+    }
+  ],
+  "replicate_diagnostics": {
+    "wall_seconds_absolute_difference": 0.010,
+    "sampled_peak_rss_kib_absolute_difference": 176,
+    "raw_stdout_sha256_equal": true,
+    "raw_stderr_sha256_equal": true,
+    "valid_scientific_pair_exists": false
+  },
+  "inherited_candidate_a": {
+    "exit_status": 124,
+    "wall_seconds": 900.09,
+    "max_rss_kib": 256600,
+    "scientific_json_emitted": false,
+    "rss_measurement_not_directly_comparable": true
+  },
+  "bounded_conclusion": "Both frozen matched-random replicates also exceed the 900-second wall, so the observed chart-0 timeout is not unique to the curve-derived coefficient instance under this solver and resource envelope.",
+  "full_protocol_advanced": false,
+  "candidate_pair_repaired": false,
+  "independent_verifier_invocations": 0,
+  "not_concluded": [
+    "the candidate or random chart has no solutions",
+    "a generic lower bound for Schur-chart or MinRank solvers",
+    "failure under a different solver or unrestricted resources",
+    "scalar recovery or a complete ECDLP algorithm",
+    "subexponential ECDLP complexity"
+  ],
+  "pcc": "unverified"
+}

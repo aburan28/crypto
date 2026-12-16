@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Build the frozen H123 coordinate-only experiment from an exact published revision.
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR SOURCE_REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1")
+revision=$2
+output=$3
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+[[ ! -e "$output" ]] || { echo "output already exists: $output" >&2; exit 2; }
+test "$(git -C "$source_dir" rev-parse HEAD)" = "$revision"
+
+study="$source_dir/research/h123_hasse_gauss_manin_20261213"
+manifest="$study/SOURCE_MANIFEST.json"
+shared="$source_dir/src/hash/sha256.rs"
+mkdir -p "$output"
+
+jq -e '
+  .schema=="isogeny-labs/h123-hasse-jets-source-manifest/v1"
+  and .protocol_id=="H123-TARGET-TETHERED-HASSE-JETS-001"
+  and .panel_sha256=="51dbd0f92a2535f124339cf46cbea69f3cad7bab92d44d9ffdc84bdcbb4bcffc"
+  and .seed_manifest_sha256=="9c2669533f190a8306cc3d20ca043053980e8e26c4c7cf2b55ecd64bf2773be8"
+  and .scientific_run_executed==false
+  and .rust_toolchain=="1.100.0 (0ef1bc386 2026-11-09)"
+  and .resources=={cpu:2,memory:"4Gi",seconds:1800,retries:0,attempt_cap_usd:2}
+  and (.files|length)==10' "$manifest" >/dev/null
+
+jq -r '.files[] | [.sha256,.path] | @tsv' "$manifest" |
+  while IFS=$'\t' read -r expected relative; do
+    printf '%s  %s\n' "$expected" "$source_dir/$relative" | sha256sum -c -
+  done
+
+rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+  --target x86_64-unknown-linux-musl "$study/h123_hasse_jets.rs" -o "$output/producer"
+rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+  --target x86_64-unknown-linux-musl "$study/h123_hasse_jets_verify.rs" -o "$output/verifier"
+rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+  --target x86_64-unknown-linux-musl "$study/h123_hasse_jets_mutate.rs" -o "$output/mutator"
+for binary in producer verifier mutator; do
+  readelf -h "$output/$binary" | grep -q 'Advanced Micro Devices X86-64'
+  if readelf -l "$output/$binary" | grep -q INTERP; then
+    echo "$binary must be statically linked" >&2
+    exit 2
+  fi
+  "$output/$binary" --self-test > "$output/$binary-self-test.txt"
+done
+
+install -m644 "$study/PANEL.json" "$output/panel.json"
+install -m644 "$study/PROTOCOL.md" "$output/protocol.md"
+install -m644 "$study/REGISTRATION.md" "$output/registration.md"
+install -m644 "$study/seed-manifest.json" "$output/seeds.json"
+install -m644 "$manifest" "$output/source-manifest.json"
+install -m644 "$shared" "$output/sha256.rs"
+for source in h123_hasse_jets.rs h123_hasse_jets_verify.rs h123_hasse_jets_mutate.rs; do
+  install -m644 "$study/$source" "$output/$source"
+done
+
+producer_sha=$(sha256sum "$output/producer" | cut -d' ' -f1)
+verifier_sha=$(sha256sum "$output/verifier" | cut -d' ' -f1)
+mutator_sha=$(sha256sum "$output/mutator" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg producer "$producer_sha" \
+  --arg verifier "$verifier_sha" --arg mutator "$mutator_sha" \
+  '{schema:"isogeny-labs/h123-hasse-jets-build/v1",source_revision:$revision,
+    producer_binary_sha256:$producer,verifier_binary_sha256:$verifier,
+    mutator_binary_sha256:$mutator,rust_toolchain:"1.100.0",
+    target:"x86_64-unknown-linux-musl",scientific_run_executed:false}' \
+  > "$output/build-info.json"
+(cd "$output" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' |
+  sort -z | xargs -0 sha256sum > SHA256SUMS)

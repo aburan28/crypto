@@ -1,0 +1,77 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded itoa v1.0.18
+  Downloaded serde_json v1.0.151
+  Downloaded serde_core v1.0.229
+  Downloaded memchr v2.8.3
+  Downloaded zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.151
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.3
+   Compiling isolab-eks-mcp v0.1.0 (/workspace/crypto/taskq/deploy/eks-karpenter/mcp)
+    Finished `release` profile [optimized] target(s) in 6.96s
+     Running unittests src/lib.rs (taskq/deploy/eks-karpenter/mcp/target/release/build/isolab-eks-mcp/34fc8ba9c43f9fb3/out/isolab_eks_mcp-34fc8ba9c43f9fb3)
+
+running 5 tests
+test tests::old_deployed_fixture_remains_supported ... ok
+test tests::phase_shape_is_checked_without_asserting_panel_admission ... ok
+test tests::original_three_curve_specs_pass_unchanged ... ok
+test tests::measurement_and_control_requirements_are_preserved ... ok
+test tests::policy_cannot_be_omitted_or_relabelled_as_legacy ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/isolab-ecbench-spec-gate.rs (taskq/deploy/eks-karpenter/mcp/target/release/build/isolab-eks-mcp/b52f372231db3a4f/out/isolab_ecbench_spec_gate-b52f372231db3a4f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (taskq/deploy/eks-karpenter/mcp/target/release/build/isolab-eks-mcp/4a2767e0e13287b2/out/isolab_eks_mcp-4a2767e0e13287b2)
+
+running 9 tests
+test tests::benchmark_build_is_bound_to_commit_binary_and_repository ... FAILED
+test tests::benchmark_requires_auditable_controls_and_keeps_spec_literal ... FAILED
+test tests::literal_argv_and_resource_bounds ... ok
+test tests::malformed_input_does_not_corrupt_stdio ... ok
+test tests::terminal_state_requires_conditions_not_failed_attempt_count ... ok
+test tests::frozen_k13_admission_spec_passes_argument_gate_without_submission ... FAILED
+test tests::v2_spec_requires_a_build_and_preserves_the_original_policy ... FAILED
+test tests::names_cannot_be_cli_options_or_paths ... ok
+test tests::lifecycle_and_protocol_errors ... ok
+
+failures:
+
+---- tests::benchmark_build_is_bound_to_commit_binary_and_repository stdout ----
+
+thread 'tests::benchmark_build_is_bound_to_commit_binary_and_repository' (2349) panicked at src/main.rs:824:43:
+called `Result::unwrap()` on an `Err` value: "command arguments must be strings of at most 8192 bytes without NUL"
+
+---- tests::benchmark_requires_auditable_controls_and_keeps_spec_literal stdout ----
+
+thread 'tests::benchmark_requires_auditable_controls_and_keeps_spec_literal' (2350) panicked at src/main.rs:731:43:
+called `Result::unwrap()` on an `Err` value: "command arguments must be strings of at most 8192 bytes without NUL"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::frozen_k13_admission_spec_passes_argument_gate_without_submission stdout ----
+
+thread 'tests::frozen_k13_admission_spec_passes_argument_gate_without_submission' (2351) panicked at src/main.rs:802:43:
+called `Result::unwrap()` on an `Err` value: "command arguments must be strings of at most 8192 bytes without NUL"
+
+---- tests::v2_spec_requires_a_build_and_preserves_the_original_policy stdout ----
+
+thread 'tests::v2_spec_requires_a_build_and_preserves_the_original_policy' (2357) panicked at src/main.rs:779:43:
+called `Result::unwrap()` on an `Err` value: "command arguments must be strings of at most 8192 bytes without NUL"
+
+
+failures:
+    tests::benchmark_build_is_bound_to_commit_binary_and_repository
+    tests::benchmark_requires_auditable_controls_and_keeps_spec_literal
+    tests::frozen_k13_admission_spec_passes_argument_gate_without_submission
+    tests::v2_spec_requires_a_build_and_preserves_the_original_policy
+
+test result: FAILED. 5 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin isolab-eks-mcp`

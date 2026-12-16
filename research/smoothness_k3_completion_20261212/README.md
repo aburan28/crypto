@@ -1,0 +1,30 @@
+# At least three zero-coordinate classes must change
+
+[Report and chart](REPORT.pdf) · [Replay](replay.sh) · [Nine-slot search](nine.rs) · [Component bounds](many.rs)
+
+**Every dictionary of at most 33 classes shares at most 23 zero-coordinate classes with each of the 22 signed witnesses.** The [eleven seeds and their reflections](../smoothness_k3_tripleswap_20261212/records/seeds.tsv) each contain 26 such classes. The restriction allows all eight other classes to change simultaneously. It applies in particular to the six conditional optima from [the fixed subsets](../smoothness_k3_overlap_20261212/). [pcc:unverified]
+
+Fixture 4 stays **28–34**. A solution of size 28 would still need [18–21 zeros](../smoothness_k3_folded_20261212/), so this result targets the upper end. With 13 on fixture 8 and zero on 5 and 7, the resolved sum for separate dictionaries stays **41–47**. Fixtures 1, 2, 3 and 6 remain unresolved. No general smoothness or speed claim. [pcc:unverified]
+
+## Reduction
+
+A zero means a paid class with ninth coordinate zero. Pad a smaller cover to 33 with unused nonzeros. Suppose it retains at least 24 seed zeros. Fix any 24 of them and let d count additional zeros. The reflections have identical zero sets, checked directly. [pcc:unverified]
+
+Use the [trace-derived table](../smoothness_k3_top_20261212/check.rs) with 272 signed factors, 5,504 genuine triple classes through height 14, no genuine pair additions and one paid dictionary up to sign across all fibres at height 16. Keep minimum lift heights, up to two letters with repetition, all signs and all 2,728 tied minimizing labels for 2,137 residual orbits of 4,274 targets. The table contains 386,926 singleton and 356,240 joint supports. Keep fixed points, infinity, singular fibres and nonimages separate. [pcc:unverified]
+
+[The reader](search.rs) extracts 24 pure rows whose singleton options all have absolute ninth coordinate one. Their union of endpoints A contains 418 singleton classes, both ends of 1,432 zero pairs and both ends of one nonzero pair. Each joint option hits two rows. No seed zero set contains a pure pair. One, two and three singleton classes hit at most 10, 16 and 20 pure rows. [pcc:unverified]
+
+Split the twelve mixed rows in table order into halves of six. Their two pools of 398 classes are disjoint and have no zeros. Even granting every class of A simultaneously, one external class per half is insufficient. Thus at least four nonzeros outside A are necessary, d is at most five, and at most 5 − d further nonzeros are available. These tests preserve every forced pair on rows 277 and 934 and both mixed counts. No particular pair or count is fixed. [pcc:unverified]
+
+## Exhaustion
+
+- **24 zeros.** Three pure singletons plus the exceptional pair hit at most 22 rows. Four singletons and two external classes per half leave one spare. [Search](nine.rs) allocates it to the first half, second half, pure singleton set or remainder. For the pure singletons use minimum set cover on the 12 distinct singleton lists. For the halves enumerate external pairs or triples while granting all eligible internal classes. A branch adds both endpoints of a support on a still-unmet row. Reject capacity overflow, a partial external set absent from all completions, or an impossible pure minimum. The original row options are restored before branching. The [ledger](records/nine.tsv) covers 325 deletion choices per seed per allocation. [pcc:unverified]
+- **25 zeros.** Either remove one seed zero, or remove two and insert one of 8,614 outsiders. Across eleven seeds this gives [30,795,336 cases](records/totals.tsv), counting repeats. The zero pairs hit [14 possible masks](records/masks.tsv). For each mask the reader rules out three singletons or two with the exceptional pair. Enumerate every admissible quartet and both external pairs. Grant the union of eligible classes for a first screen. Of 20,848 survivors, none completed. One search extends partial subsets using option catalogs. A second search starts with whole tuples and restricts all three domains on each failed row. They used 62,459 and 44,989 calls respectively. They share the screen and catalogs of full options. [pcc:unverified]
+- **26–29 zeros.** [Enumerate connected sets](many.rs) of outsiders in the pure zero-pair graph, starting at the least vertex. Grant all links to all 26 seed zeros. Combine masks by union over partitions of d, allowing overlaps. An isolated zero mask permits fewer outsiders. For each mask try all unions of up to 5 − d singleton masks. Buying the exceptional pair consumes two slots and cannot suffice even at the maximum row count. At d ≥ 3 no mask survives. [pcc:unverified]
+- **26 zeros in detail.** At most one outsider cannot suffice. For two, enumerate actual pairs and recompute their seed links and mutual edge. Only [263 pairs](records/components.tsv) allow three pure singletons. Try the three-singleton and two-pair search granting all 26 seed zeros. For the 16 surviving cases, restore the two deletions in all 5,200 ways. Keeping the optimistic option lists can only enlarge the set searched. No completion survives. [pcc:unverified]
+
+## Replay
+
+Run `bash replay.sh` here, optionally with an empty `EXPORT_DIR`. For incremental replay set `PRIOR_DIR` to the intact [signed three-exchange export](../smoothness_k3_tripleswap_20261212/replay.sh). The script checks hashes of all signed witnesses and the trace-derived input, rebuilds the Rust reader with overflow checks, recomputes all four ledgers and tests removal of a seed class and a ledger row. Both eight-slot searches and each nine-slot capacity search must accept the full seed zeros as positive controls. [pcc:unverified]
+
+Construction took 126.1 seconds and clean incremental replay took 125.9 seconds including compilation. The preceding signed regression took 170.0 seconds from its checked parent. Upstream costs are additional. Of 9,178,063 calls across 2,961 surviving nine-slot cases, 9,177,819 calls involved the spare in the remainder. [pcc:unverified]

@@ -1,0 +1,162 @@
+{
+  "schema": "ecbench.plan/v1",
+  "spec_id": "ECS1h46b2232ad372",
+  "curve_policy": {
+    "mode": "diagnostic",
+    "off_panel_reason": "smallest existing pkm-semaev full-vs-chain E2E fixture; mechanism comparison, not a new curve claim"
+  },
+  "arms": [
+    {
+      "name": "rho-neg",
+      "role": "reference",
+      "method": {
+        "id": "rho.negation",
+        "family": "rho",
+        "params": {
+          "cap_multiple": "64"
+        },
+        "method_id": "ECM1hefea4e0ebe79",
+        "method_sha256": "efea4e0ebe79dadfedeb75106dab92e25fc26bfe282155ee0326380d4184e995",
+        "entry": "ic_boundary::rho_walk_with(NegationClasses, RhoWalk::negation())"
+      }
+    },
+    {
+      "name": "full-s4",
+      "role": "baseline",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,mode=full,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h325fcc96ce58",
+        "method_sha256": "325fcc96ce58b073a054d40520d94ca44bdb1a48c5fa9cd46de380b0374b1cf3",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "affine-chain",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,mode=chain,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h322947756bf0",
+        "method_sha256": "322947756bf014559c8305e08f45b2de85c9e1914e0601315ac02847ab4b64cd",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "projective-chain",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,mode=projective,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h5ad12e09d8bc",
+        "method_sha256": "5ad12e09d8bcc5d9601f1c36ea1cf45b7756419e5f65281a3cbc937282a4c485",
+        "entry": "ic_framework::run_pipeline"
+      }
+    }
+  ],
+  "workloads": [
+    {
+      "workload_id": "Wd727fee4844d",
+      "workload_sha256": "d727fee4844d4bd2ac5240f558a443c2a512c1d1d152fbd325f98e9de222082d",
+      "curve_spec": {
+        "kind": "prime_explicit",
+        "p": 2393,
+        "a": 2390,
+        "b": 1614,
+        "group_order": 2377,
+        "r": 2377,
+        "gx": 0,
+        "gy": 80
+      },
+      "curve": {
+        "slug": "icv1-fp12-t17-938453d1",
+        "icv1": "ICV1:fp-2393:17:2377:1953:unk:unk:r:938453d1c9a0",
+        "family": "prime",
+        "construction": "PrimeCurve { p: 2393, a: 2390, b: 1614 } (explicit)",
+        "field_degree": null,
+        "field_bits": 12,
+        "group_order": 2377,
+        "r": 2377,
+        "cofactor": 1,
+        "generator": [
+          "0x0",
+          "0x50"
+        ],
+        "automorphisms_available": 2,
+        "registered": true,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "hash_to_subgroup_v1",
+      "target_seed": 20261210,
+      "target_index": 0,
+      "target": [
+        "0x507",
+        "0x4e7"
+      ],
+      "planted": null,
+      "target_counter": 2
+    }
+  ],
+  "executions": [
+    {
+      "seq": 0,
+      "round": 0,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 87518613341389522
+    },
+    {
+      "seq": 1,
+      "round": 0,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 87518613341389522
+    },
+    {
+      "seq": 2,
+      "round": 0,
+      "warmup": false,
+      "arm": 2,
+      "workload": 0,
+      "algorithm_seed": 87518613341389522
+    },
+    {
+      "seq": 3,
+      "round": 0,
+      "warmup": false,
+      "arm": 3,
+      "workload": 0,
+      "algorithm_seed": 87518613341389522
+    }
+  ]
+}

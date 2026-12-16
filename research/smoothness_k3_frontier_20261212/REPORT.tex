@@ -1,0 +1,127 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and its size-28 restrictions}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/d0c7365121fae6a1a0ed83ace55fe756529b2052/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_frontier_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{HEIGHT 16 \quad / \quad COUNT RESTRICTIONS}{A cover of size 28 has at most 21 zeros}
+\textbf{The minimum for fixture 4 remains 28--34.} Write $z$ for the
+number of paid classes with a zero ninth coordinate, and $m$ for the
+number belonging to the twelve mixed rows. A cover of size 28 requires
+$17\le z\le21$. At $m=4$ it also needs $z\ge18$. Existence at these
+counts remains open. \tagged
+
+\head{Counts still possible under these tests}
+\begin{center}
+\begin{tikzpicture}[x=1.06cm,y=.83cm,font=\small\sffamily]
+\foreach \j in {16,...,23} \node at (\j,3) {\j};
+\foreach \y/\label in {2/Earlier range,1/Exactly four,0/Five or more}{
+\node[anchor=east] at (15.3,\y) {\label};
+\foreach \j in {16,...,23}{
+\fill[black!5,rounded corners=2pt] (\j-.45,\y-.40) rectangle (\j+.45,\y+.40);}}
+\foreach \j in {17,...,22} \fill[ink!45,rounded corners=2pt] (\j-.45,1.60) rectangle (\j+.45,2.40);
+\foreach \j in {18,...,21} \fill[sea,rounded corners=2pt] (\j-.45,.60) rectangle (\j+.45,1.40);
+\foreach \j in {17,...,21} \fill[sea,rounded corners=2pt] (\j-.45,-.40) rectangle (\j+.45,.40);
+\foreach \x/\y in {17/1,22/1,22/0}{\node[amber,font=\large] at (\x,\y) {$\times$};}
+\end{tikzpicture}
+\end{center}
+{\small Gray-blue shows the \source{smoothness_k3_partition_20261212/README.md}{prior range}.
+Teal cells survive the new necessary tests. Orange crosses mark newly excluded counts.
+See the \file{records/11-cases.tsv}{low} and \file{records/22-cases.tsv}{high} case ledgers. \tagged}
+
+\head{How the exclusions work}
+Row 277 requires one of 176 disjoint pairs $F$. Row 934 is identical.
+The \source{smoothness_k3_joint_20261212/subsets.rs}{mixed-row check}
+forces $m\ge4$. If $m=4$, only 124 of the 796 mixed classes are available.
+This rules out 46 choices of $F$. Both count tests check every other
+choice under equality and all 176 under $m\ge5$. \tagged
+
+At $m=4$, eleven or more nonzeros give a contradiction. At $m\ge5$
+the prior cutoff of twelve still applies. The
+\source{smoothness_k3_counts_20261212/README.md}{prior implication at 22 zeros}
+left 96 choices open. The new records eliminate every one of them.
+The \file{threshold.patch}{reader} checks the low threshold by case and
+the same high threshold for both. \tagged
+
+\head{Finite model}
+Keep 272 signed factors and 5,504 genuine triples through height 14.
+There are no genuine pair additions. Buy each height-16 triple class up to sign
+once across all fibres. Use at most two letters, allowing repetition at the
+original minimum lift height. The
+\source{smoothness_k3_top_20261212/check.rs}{support reconstruction}
+includes all signs and ties, 2,728 labels and 2,137 orbits of 4,274 targets.
+Fixed points, infinity, singular fibres and nonimages remain separate. \tagged
+
+\newpage
+\titleline{INTEGER REPLAY}{How to check every branch}
+\head{Paying for hits}
+A projected list contains all singletons and at least one endpoint of
+each joint support. Add three list demands and halve the result. Rounding
+up gives demand two, with a contribution of $\lceil h/2\rceil$ from a
+block hitting $h$ lists. The two classes in $F$ form one incidence block.
+Count constraints charge both endpoints individually.
+
+Weight the demands and add the mixed and coordinate counts.
+Only the equality on $m$ may have a negative weight. After paying for $F$
+and all positive decisions, let $R$ be the remaining demand, $b$ the
+remaining slots and $M$ the largest available charge. Feasibility
+requires $R\le bM$. Each leaf has a strictly positive surplus $R-bM$.
+The \file{select.rs}{selector} requires both signs at every split. The
+\source{smoothness_k3_partition_20261212/disjunction.rs}{integer reader}
+reconstructs all charges and checks complete partitions independently.
+
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+\file{records/verify.txt}{Verification costs} & Nonzero cutoff & Zero cutoff\\
+\midrule
+Certificates &14&658\\
+Terms &15,964&359,009\\
+Rounded triples &5,742&120,095\\
+Support inspections &8,545,831&151,498,918\\
+Load additions &7,611,848&133,961,675\\
+Leaves &306&756\\
+Least surplus &1,598&378\\
+Positive leaves without rounding &0&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The unrounded control keeps the same weights. It does not optimize over
+all unrounded proofs. The \file{regenerate.sh}{discovery} used 150 LP
+optimizations at the low end and 3,633, 2,757 and 929 in the three additional
+high-end runs. The \file{replay.sh}{replay} needs no numerical optimizer. \tagged
+
+\head{An independent symmetry check}
+For ninth coordinate $n$ subtract $n(2,-1,-1,-1,-1,-1,-1,-1,2,0)$
+from the label and normalize sign. The \file{reflection.rs}{check} maps
+all 386,926 singleton and 356,240 joint supports, preserving row
+multiplicity. It \file{records/reflection.tsv}{fixes 96 forced choices}
+and exchanges 40 pairs. The proof uses the full set of choices. \tagged
+
+The resolved sum for separate dictionaries remains 41--47, including
+\source{smoothness_k3_eight_min_20261212/README.md}{13 on fixture 8}
+and zero on 5 and 7. Fixtures 1, 2, 3 and 6 remain unresolved. No general
+smoothness or speed claim follows. \tagged
+\end{document}

@@ -85,9 +85,8 @@ reason the defect did not reach the ledger.
   gap **grows** with p: the table scan costs ~p^{0.52} while the budget is
   p^{0.167}.
 
-No rho comparison is appended: this is a verification artifact of the
-cube-root regime, not a speed evaluation (AGENTS.md reporting rule), and no
-matched-rho protocol was run for this study.
+The four fixtures check end-to-end correctness. A matched-rho comparison was
+outside the timing protocol for this study.
 
 ## B-policy ratchet (2026-12-06, same session): distance reduced, measured
 
@@ -119,7 +118,7 @@ ledgers exactly (asserted), so the comparison is same-harness, same-seed.
 
 Every v2 run re-verified: `kG == Q` and scalar equality true at all sizes.
 
-### Fitted exponents over 2^20..2^32 (4 points each)
+### Fitted exponents over 20–32-bit fields (4 points each)
 
 - Cold pipeline, EC adds: **0.682 → 0.586**. w=1 (EC adds + field ops at
   weight 1): **0.665 → 0.589**.
@@ -143,7 +142,7 @@ is unchanged).
 
 ### Limits of this ratchet (stated, not hidden)
 
-- The policy is a 4-point fit over 2^20..2^32; extrapolation beyond is
+- The policy is a 4-point fit over 20–32-bit fields; extrapolation beyond is
   untested. Memory grows with the table: 1.77M entries (~43 MB) at b32 vs
   216k before; ~p^{0.66} asymptotically. The band prices operations, not
   bytes, but the space half of the cube-root objective (p^{o(1)}) is moved
@@ -247,7 +246,7 @@ gap to the p^{1/6} cube-root budget: 148x-2,780x (v1) → 49x-195x (v2/v3) →
 
 ### Honest exponent note (the fit went UP, and why)
 
-Fitted exponents over 2^20..2^32: w=1 0.584 → 0.591; EC adds 0.586 → 0.613.
+Fitted exponents over 20–32-bit fields: w=1 0.584 → 0.591; EC adds 0.586 → 0.613.
 The v3 fit was pulled down by the p^{0.52}-ish scan term; the shuffle removed
 that term, so the fit is now build-dominated (~B^3/6). At the model-optimal
 B ~ n^{1/5} this family floors at ~n^{3/5} asymptotically; the policy fit
@@ -296,15 +295,30 @@ metric is reported beside it. (3) Rank-full relation counts vary run to run
 order changes the dependent-relation trajectory); +-4-8% noise on the w=1
 surface is why per-size theta fitting was rejected.
 
-Fitted exponents over 2^20..2^32: w=1 0.591 → **0.573**; EC adds 0.613 →
+Fitted exponents over 20–32-bit fields: w=1 0.591 → **0.573**; EC adds 0.613 →
 **0.583**. Cumulative v1 → v5 at b32: **8.3x (w=1), 11.6x (EC adds)**.
 Misses 0, rank full, seed 20261206 throughout; selftest green (theta path
 exercises the b20 e2e).
 
+The four final-version records contain one elapsed time and one unit-weight
+operation count per field size. An ordinary least-squares fit of log cost
+against log subgroup order `n` gives **0.6083** for `t_total_s` and **0.573**
+for `total_ops_w1`. The stored times are 0.002,
+0.009, 0.052 and 0.308 seconds. Against field prime `p`, the respective
+slopes are **0.6083** and **0.573**. Leaving out each
+size in turn gives elapsed-time slopes of 0.5875–0.6371 against `n`.
+This range measures sensitivity to the four sizes. With one time per size,
+there is no within-size estimate of timing variation. The largest measured
+field is 32 bits. These observations do not establish cube-root scaling or
+an S59 runtime. [20-bit record](results_native_v5_b20.json) ·
+[24-bit record](results_native_v5_b24.json) ·
+[28-bit record](results_native_v5_b28.json) ·
+[32-bit record](results_native_v5_b32.json)
+
 ## Findings (including negative and inconclusive)
 
-1. **Verified**: the cube-root regime runs end to end, natively, at all four
-   sizes. FB logs are uniquely determined by B + O(1) known-log anchor
+1. **Correctness on four native fixtures.** The native records report successful
+   end-to-end checks at all four field sizes. FB logs are uniquely determined by B + O(1) known-log anchor
    relations (full rank, no zero columns), and the target scalar is recovered
    and exactly verified (`kG == Q`, scalar equality) on every instance. The
    anchor-relation formulation (equations with known right-hand side r) needs

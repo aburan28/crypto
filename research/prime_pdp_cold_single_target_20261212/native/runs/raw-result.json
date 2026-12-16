@@ -1,0 +1,8 @@
+{
+  "schema": "prime-pdp-cold-single-target/v1",
+  "tier": "toy",
+  "hard_ok": true,
+  "panels": [{"fixture":"p=4093,b=30,m=4","targets":200,"split_construction":1680,"split_query_median":9,"split_found":200,"lazy_construction":840,"lazy_query_median":25,"lazy_found":200,"ondemand_query_median":378,"ondemand_found":200,"bothlazy_query_median":303,"bothlazy_found":200,"direct_query_median":24798,"direct_found":200,"cold_total_full":1689,"cold_total_lazy":865,"cold_total_ondemand":378,"cold_total_bothlazy":303,"verified":true},{"fixture":"p=4093,b=10,m=3","misses":190,"lazy_miss_query_median":160,"split_miss_query_median":40,"bothlazy_miss_query_median":180,"lazy_construction":0,"split_construction":80}],
+  "falsification": {"lazy_beats_full_on": 200, "of": 200, "passed": true},
+  "notes": ["cold single-target PDP decomposition cost; construction charged per arm, query per target", "matched LCG targets, seed 0x20261212; all returned decompositions re-checked by exact group law", "group-addition units only; box construction, root work, hashing, memory unpriced and shared", "direct k-SUM baseline: combinations with repetition in lexicographic index order"]
+}

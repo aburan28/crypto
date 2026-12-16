@@ -1,0 +1,29 @@
+// pkm_kummer_p786433_m3_t4_x151379: PKM's Kummer tower system (m = 3, t = 4, N = 12, 13 unknowns, 14 equations)
+// from research/pkm_f4_profile_fp20_20261215/f4-m3-fp20-t4.jsonl; written by examples/pkm_tower_pilot.rs --export-magma-rows.
+// Ours (that row): engine f4_fp, 2311.4136630000003 ms, inconsistent = true, timed out = false.
+K := GF(786433);
+P := PolynomialRing(K, 13, "grevlex");
+AssignNames(~P, ["y0_0", "y0_1", "y0_2", "y0_3", "y1_0", "y1_1", "y1_2", "y1_3", "y2_0", "y2_1", "y2_2", "y2_3", "u0"]);
+F := [P |
+  510833 + 596631*P.13 + 149423*P.5 + 38220*P.5*P.13 + 684949*P.5^2*P.13^2 + 149423*P.1 + 38220*P.1*P.13 + 760214*P.1*P.5 + 202968*P.1*P.5*P.13^2 + 621764*P.1*P.5^2*P.13 + 684949*P.1^2*P.13^2 + 621764*P.1^2*P.5*P.13 + 662121*P.1^2*P.5^2,
+  17097 + 149106*P.13 + 516887*P.13^2 + 67222*P.9 + 657225*P.9*P.13 + 464199*P.9*P.13^2 + 107225*P.9^2 + 728428*P.9^2*P.13 + 684949*P.9^2*P.13^2,
+  1*P.2 + 786432*P.1^2,
+  1*P.3 + 786432*P.2^2,
+  1*P.4 + 786432*P.3^2,
+  1 + 786432*P.4^2,
+  1*P.6 + 786432*P.5^2,
+  1*P.7 + 786432*P.6^2,
+  1*P.8 + 786432*P.7^2,
+  1 + 786432*P.8^2,
+  1*P.10 + 786432*P.9^2,
+  1*P.11 + 786432*P.10^2,
+  1*P.12 + 786432*P.11^2,
+  1 + 786432*P.12^2
+];
+I := ideal<P | F>;
+t0 := Cputime(); G := GroebnerBasis(I); tg := Cputime(t0);
+unit := G eq [P | 1];
+printf "RESULT-GB name=pkm_kummer_p786433_m3_t4_x151379 p=786433 magma_gb_s=%o basis_len=%o unit=%o ours_inconsistent=true\n", tg, #G, unit;
+if not unit and Dimension(I) eq 0 then
+  t1 := Cputime(); V := Variety(I); printf "RESULT-VAR name=pkm_kummer_p786433_m3_t4_x151379 magma_variety_s=%o magma_solutions=%o\n", Cputime(t1), #V;
+end if;

@@ -12,8 +12,7 @@
 
 #block(fill: rgb("#f3f3f3"), inset: 7pt, radius: 4pt, width: 100%)[
   *Scope.* A literature assessment of one external preprint. Every statement
-  below about the paper is attributed to the paper; this note carries no
-  independent verification and runs no experiment. `[pcc:unverified]`
+  about the method is attributed to the paper. The 2026-12-09 update checks Table 5, its cost inequality and S59 arithmetic. No solver was timed. `[pcc:unverified]`
 ]
 
 *Source.* Kaarel Kaarelson, _"A Fast Algorithm for Elliptic-Curve Discrete
@@ -59,22 +58,33 @@ paper argues (its §9) this refutes a prior conjecture that any succinct
 sqrt(p)-size factor base needs p^(1/2−o(1)) per decomposition -- i.e. that interval
 factor bases over F_p are not inherently useless.
 
-== The constants: no instantiable curve is affected
+== What Table 5 measures
+
+The paper compares its model at _m_ = 5 with a square-root field-size reference. The field coordinate is log₂ L, where L = ⌈log₂ p⌉. The leading exponent of Theorem 1 equals 1/3 at _m_ = 6. Table 5 gives no measurement at that exponent.
 
 #figure(image("crossover-thresholds.svg", width: 92%),
-  caption: [Crossover thresholds from the paper's Table 5 against a real 256-bit
-  key (values transcribed, not recomputed).])
+  caption: [Table 5 model thresholds and input status. The vertical line marks a 256-bit prime field.])
 
-The paper is explicit (§10) that nothing bears on P-256, secp256k1, Curve25519
-or any instantiable curve. The one row that is a Lean theorem end-to-end (edge
-network) places the crossover at log2 log2 p about 6.8·10^16; the lowest row buys
-about 10^7 only under a hand-audited assumption (R1), a numeric network value and a
-free schedule. So p must have far more than 2^(10^8) bits. Against the lab's
-success criterion (measured progress over the IC baseline, reported as gap to
-matched rho), this is *not a success-criterion row*: an asymptotic existence
-result with galactic constants and no measured arm. The paper's own m=3 index
-calculus loses to rho with the negation map at every size 10-40 bits --
-consistent with the program's instantiable-size negatives.
+The 6.292·10⁷ paper-schedule row uses the assumptions of the 2.52·10⁸ row without (R1). The 4.372·10⁷ free-schedule row adds (R1). Both rely on numerical V8x checks and a paper base-case lemma. Lean checks the schedule arithmetic. In the edge-network row the network value and size bounds are Lean theorems.
+
+Equation (3) on p. 22 upper-bounds log₂ of engine work. On p. 50 a lower bound is attributed to (3). The upper bound alone cannot establish the stated necessary condition. These model thresholds give no observed crossover or lower bound on work at smaller fields. #link("https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/v2/paper.pdf#page=50")[Paper, pp. 22 and 50–51.]
+
+#block(breakable: false)[
+=== The two S59 fixtures
+
+Both curves have p = 288230445959117953. The exact Table 5 coordinate is log₂ 59 ≈ 5.882643. The approximation log₂(log₂ p) is 5.857981. The largest prime subgroup orders r give different comparison scales.
+
+#table(columns: (auto,auto,auto,auto,auto), align: (left,right,right,right,right),
+  table.header([Fixture], [r], [p^(1/3)], [r^(1/3)], [√r]),
+  [Rosetta], [263904811], [660,562], [641], [16,245],
+  [Archived F4], [313634869916971], [660,562], [67,942], [17,709,739],
+)
+
+]
+
+The ratio p^(1/3)/√r is 40.6621 on Rosetta and 0.03730 on archived F4. Comparing p² with r³ gives the same ordering using integers. These powers have unit coefficient and are rounded. They carry no implementation costs or timings. The study supplies no measured S59 exponent. #link("https://github.com/isogeny-labs/crypto/blob/4dd24595565799f9a9d9b7506338a646f5111246/research/generalized_jacobian_degree_two_census_20261208/RESULTS.md")[S59 fixture orders.] `[pcc:unverified]`
+
+The paper's own small-field comparison reports that at _m_ = 3 its measured method lost to rho with negation at the reported sizes from 10 to 40 bits.
 
 == Provenance and review
 
