@@ -130,15 +130,40 @@ reported), memory, and the accelerated evaluation, which is not implemented.
   the `p` candidates, not by Semaev's logarithmic differential. Exact; cost
   `O(sqrt(p))` field group operations per digit.
 - `Fq` represents extension degrees up to 8.
-- Sections 5-10 and Appendix A of the preprint were not read for this change
-  beyond the introduction's summary.
+- The accelerated evaluation is not implemented; the next section maps it.
+
+## The unimplemented layer (a plan; nothing here is built)
+
+The `L[1/2]` bound comes from evaluating the sphere sums without enumerating
+their terms. Reading of the preprint (Section 5, Appendix A in full; Sections
+6, 7 and 9 in part; Section 8 by its headings) gives the layers below in
+dependency order. The last column names the upstream finite check that can
+serve as the oracle for each; none of them is an end-to-end check.
+
+| Layer | Section | What it computes | Upstream check |
+|:--|:--|:--|:--|
+| G. Lattice Gaussian sums | Appendix A, 8-9 | `sum_{z in Z^s} exp(-pi ‖z - a‖^2_A) e(Q(z))` to error `2^{-P}` in time `2^{O(s)} (N + P)^{O(1)}`: linear-phase sums by the doubling identity after Voronoi-cell closest-vector preprocessing (LLL, then one shortest vector per class of `L_0 / 2 L_0`); quadratic phases by one recursive call per level, with the Gram entries from Poisson summation in rank `2s`; interval constraints by dyadic smoothing (Theorem 9.1). | `check_gaussian.py` |
+| A. Common degeneration | 5.1 | One parameter `S` moves the curve and all points to the nodal curve `y^2 + xy = x^3`; the change of coordinates `(gamma, w, r, z, t)` as series in `S`; the parameters `U_j(S)` and the ordinate branches. | `check_tate.py` |
+| B. Net on every branch | 5.2-5.3 | `W_v` and `C_{b,v}` on each of the `2^s` branches by the integral Tate formulas, with `Theta(Z, t) = sum_l (-1)^l t^{T_l} Z^l`, `Lambda(t) = prod_a (1 - t^a)^3` and `H_b = Theta(Z^b, t) / Theta(Z, t)`. | `check_tate.py` (900 comparisons modulo `t^8` over six fields, including characteristics 2 and 3) |
+| C. Signed cones | 5.4, 6.2 | `Lambda H_b` as a triple sum carrying indicator differences, paired by reflection and split by slope. | `check_cones.py` |
+| D. Common weights | 6.1 | Lemma 6.1: rational `c_j` with `sum_j c_j a_j(z) = 1` for every residue label, in `(B + h)^{O(1)}` bit operations; Example 6.2 (`A = 2`, `h = 2`: `c_0 = 1`, `c_2 = -15`, `c_66 = 1/3`). | `check_cones.py` |
+| E. Lifting and interpolation | 7 | `R = (Z / M_0 Z)[t_0] / (f~)` with `M_0 = p^{e+1}`; one common lift of the units in `R[t] / (t^{K+1})`; cleared weights; interpolation at `N <= Y^2 D_*` nodes. | `check_lift.py` |
+| F. Data at a node | 8, 10 | Integer reconstruction, damped congruences for several constraints at once, signed CRT; a node receives evaluated data only. | `check_locality.py` |
+
+A first slice that can be checked on its own: layer G as a native numerical
+kernel, against the four identities of `check_gaussian.py`; then layers A and
+B over the `Field` and `Fq` types of this change, against `check_tate.py`. The
+exact path of this change is the oracle for the first end-to-end comparison
+on a toy instance once all layers exist.
 
 ## Sources checked
 
 - Primary: the preprint's TeX (upstream tag `ec-dlog-sqrt12-v1`): abstract,
   introduction, `nets.tex` (Section 3) and `search.tex` (Section 4) read in
-  full; the upstream root and experiments READMEs (table of the seven finite
-  checks).
+  full; `tate.tex` (Section 5) and `gaussian.tex` (Appendix A) read in full
+  for the plan above; `shells.tex`, `lifting.tex` and `windows.tex` read in
+  part and `arithmetic.tex` by its headings; the upstream root and
+  experiments READMEs (table of the seven finite checks).
 - This repository: #8444 (the baseline module and its toy notes), #8445
   (`docs/zhang-proof-replay.md`, on the limits of practical evidence for the
   result), the open #8446, #8447 and #8448 (cost frontier, genus-2

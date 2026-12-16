@@ -6,19 +6,19 @@
 //! most four use the confluent determinant (3.2); larger ones use the Ward
 //! halving recursion of Section 4.3, memoized.
 //!
-//! [`Net::line`] adds an evaluator for an affine family `m w + a` of index
-//! vectors.  Ward's cyclic identity (3.7), on `(m w + a, w, 2 w)`, reads
+//! [`Net::line`] adds an evaluator for an affine family `k w + a` of index
+//! vectors.  Ward's cyclic identity (3.7) on the triple `(k w + a, w, 2 w)`
+//! gives, with `W_{-x} = -W_x`,
 //!
 //! ```text
-//! W_{(m+2)w+a} W_{m w+a} W_{2w}^2
-//!   = W_{(m+1)w+a} W_{(m-1)w+a} W_{2w}^2 + W_{3w} W_{-w} W_{m w+a}^2 ...
+//! W_{(k+2)w+a} W_{(k-2)w+a} W_w^2
+//!   = W_{(k+1)w+a} W_{(k-1)w+a} W_{2w}^2 + W_{3w} W_{-w} W_{k w+a}^2 ,
 //! ```
 //!
-//! and advances the family by two steps with a fixed number of field
-//! operations per point once four seeds are known.  (The exact statement is in
-//! the code; it is the classical elliptic-divisibility-sequence recurrence
-//! `W_{m+2} W_{m-2} = W_{m+1} W_{m-1} W_2^2 - W_3 W_1 W_m^2` with `w` for `1`
-//! and a shift `a`.)
+//! which advances the family by two steps with a fixed number of field
+//! operations per point once four seeds are known.  For `w = 1` and `a = 0`
+//! it is the classical elliptic-divisibility-sequence recurrence
+//! `W_{k+2} W_{k-2} = W_{k+1} W_{k-1} W_2^2 - W_3 W_1 W_k^2`.
 
 use std::collections::HashMap;
 
