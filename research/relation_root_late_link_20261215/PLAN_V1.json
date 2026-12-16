@@ -1,0 +1,47 @@
+{
+  "schema": "whole-fixture-late-link-probe-plan/v1",
+  "question": "Can installed LLVM23.1.5 compile an entire opt3/no-prepopulate/plugin library to bitcode and standard-link optimize it, retaining metadata and both prelink functions?",
+  "not_production": "This is a complete synthetic compiler fixture, no production cryptanalysis source or numerical experiment. No Root/source/profile/speed qualification.",
+  "primary_review": "PRIMARY_REVIEW_V1.json; pinned full sources; no novelty claim",
+  "source_before_execution": "SOURCE_V1.sha256 must be committed and pushed before compile/test/probe",
+  "commands": "COMMANDS_V1.json, source-embedded actual childargv retained per stage",
+  "supervisor": {
+    "image": "/dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/native-monitor",
+    "source_ref": "c69e8325c60384edabcf2695257cbdb922fc2954:research/relation_phase_ledger_20261215/native-monitor-frozen-v1.rs",
+    "target": "/dev/shm/relation-native-symbolic-inventory-Root-20261215-v2",
+    "native_only": true,
+    "prelaunch_bytes": 6442450944,
+    "physical_bytes": 15032385536,
+    "growth_bytes": 6442450944,
+    "persistent_free_floor_bytes": 1073741824,
+    "tmpfs_free_floor_bytes": 1073741824
+  },
+  "stricter_fixture_caps": {
+    "CPU": 0,
+    "LLVM_threads": 1,
+    "LLD_threads": 1,
+    "ThinLTO_jobs": 1,
+    "AS_bytes": 2147483648,
+    "file_bytes": 134217728,
+    "per_command_seconds": 120,
+    "fresh_fixture_directory_bytes": 67108864,
+    "attempts": 1
+  },
+  "success_conditions": [
+    "all whole-library .o members actualLLVMbitcode withmetadata",
+    "both fixture functions present in complete prelink IR",
+    "loop present and no optnone atopt3/no-prepopulate",
+    "opt0negativecontrolactuallyhasoptnone",
+    "standard final link passes using exactbundledLLVM",
+    "all8edgecase outputs correct",
+    "postlinkidentity<=8instructions/no loop orcall",
+    "unreachable fixture function absent finalsymboltable",
+    "6specificparser/header/controltests pass"
+  ],
+  "failure": "Retain every actualsource/argv/log/output/refusal, no retry/profile correction without separately versioned preregistration and new evidence; never Root behind native monitor.",
+  "Root_profile_admitted": false,
+  "Root_builds": 0,
+  "source_or_function_extraction": false,
+  "comparison_clocks": 0,
+  "original15x_achieved": false
+}

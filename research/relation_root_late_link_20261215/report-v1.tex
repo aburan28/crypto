@@ -1,0 +1,45 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\begin{document}
+\begin{center}
+{\Large Deferred whole-library optimization}\par
+Compiler capability probe, 15 December 2026; PR \#8416
+\end{center}
+Two complete synthetic library contexts pass standard final linking with the
+installed LLVM 23.1.5. The result supports a build hypothesis: an opt0 frontend
+can supply bitcode that the standard final linker optimizes. This may avoid
+the failed opt3 frontend and pre-link optimization route. Root feasibility
+has not been tested by this fixture.
+
+\includegraphics[width=\linewidth]{report-v1/mechanism.png}
+
+\textbf{Failure preserved.} V1 stopped before linking because the harness
+incorrectly expected global opt0 to emit the LLVM \texttt{optnone} attribute.
+The pinned compiler implementation adds that attribute for an explicit
+\texttt{DoNotOptimize} directive. V2 reuses all V1 library bitcode, verifies all
+23 predecessor files, and performs the previously unreached link. V3 tests a
+fresh opt0 frontend with assertions and overflow checks off. Six actual
+archive/header refusal tests pass; every old source, failure and output remains.
+
+\textbf{Limits and next discriminator.} The fixture has two functions and is
+not the production library. The inspected existing 256-object diagnostic Root
+context used \texttt{embed-bitcode=no}; it cannot provide a complete embedded
+bitcode shortcut. A production trial still requires immutable source and
+dependency closures, original resource and compiler-budget admission, strongest
+matched controls, complete application-call proofs and failure checks. No
+monic-normalization fast path was implemented. No numerical speed or solving
+degree claim is made.
+
+All work used CPU0, one LLVM/linker thread and the frozen native-only supervisor;
+no new compute or comparison clocks. These are unsigned direct Codex results,
+not an independent host or model-tier attestation. Canonical timing remains
+pending. Original 15x remains active and unachieved.
+
+\small Sources: pinned Rust commit \texttt{0ef1bc386059}, codegen options,
+linker-plugin LTO, LLVM wrapper and attributes implementation; exact primary
+receipts and every raw result accompany \texttt{RESULTS.md}.
+\end{document}
