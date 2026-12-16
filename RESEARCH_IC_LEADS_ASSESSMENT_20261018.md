@@ -33,7 +33,8 @@ Companion notes this one builds on: `RESEARCH_IC_LEADS_AND_CONNECTIONS_20261010.
    result and the clearest case of a lead ruled out by an instrument artefact.
 3. **It still does not reach rho on ECC2K-130 at any degree.** The free-oracle
    floor of the chain model at `m = 4` is `2^56.46` against rho's `2^60.81`,
-   leaving `2^5.71` group operations per oracle call; a degree-2 Macaulay matrix
+   leaving `2^4.35` group operations per oracle call (an earlier revision
+   said `2^5.71`, which is 2.57x the actual margin: 60.81 - 56.46 = 4.35); a degree-2 Macaulay matrix
    already costs `2^16` column touches. The `(m−2)·n` intermediate unknowns of
    the chain make `m = 5` no better. On the current formulations the ECC2K-130
    question is a scientific one (what is `D`?) and not an attack route.

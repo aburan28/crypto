@@ -1,149 +1,91 @@
-# Resume: crypto @ opencode/aps-equal-core-20261214
+# Resume: crypto @ aburan28/charming-clarke-qfc2gp
 
 <!-- Written for a fresh session with none of this conversation. A reader must
-     be able to continue the work from this file and the checkpoint alone.
-     Replace every placeholder line below; keep it current as the work moves. -->
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
 
-Execute the same-target equal-core APS versus rho comparison protocol
-(crypto#5176, research/aps_parallel_equal_core_20261124/PROTOCOL.md) on the
-31-bit prime-field one-relation APS implementation. The protocol was specified
-and merged on 2026-11-24/25 together with a registered V2 held-out panel
-(research/prime31_aps_parallel_20261125/HELDOUT_V2_REGISTRATION.md); the
-implementation, A/B development panels and runners were built in the same
-window. What remains open (ACTIVE.md line "Execute the equal-core APS versus
-rho protocol ... PR #8268") is the admitted same-host A/A control, the host
-isolation evidence, the 720-call held-out run, and the frozen analysis.
+Settle the first unchecked `docs/ACTIVE.md` item: **re-measure the prime-field
+fast-rho step rate on an idle host, and settle whether the negation map pays.**
+Tracking: `docs/ACTIVE.md` line 76 and draft PR #8439. Branch
+`aburan28/charming-clarke-qfc2gp`, based on `main` @ `57f7cdc974`.
 
-## Lead / hypothesis
+This is the prime-field rho *reference* every IC comparison divides by, so its
+true cost is upstream of every prime-field IC claim.
 
-Lead: prime31 APS one-relation method (Amadori–Pintore–Sala FFA 2018 style,
-m=3 S3 pair search, generic MITM-equivalent per the example's own header) run
-on 4 physical cores against 4-core folded negation rho on the same public
-target, at equal core budget and equal 2 GiB memory ceiling.
+## Key decomposition (the main analytical result so far)
 
-Hypothesis under test: queued APS cold wall is below folded shared-DP rho cold
-wall on the registered 48-target V2 panel, with the paired geometric-mean
-rho/APS wall ratio above 1 (95% cluster bootstrap over the 48 cases). The
-archived development baseline (protocol PROTOCOL.md) says the S3 query phase
-is 57.65% of serial cold time, so a perfect N-way split gives an idealized
-floor; the measured run decides whether real overheads leave a win. A loss or
-unresolved ordering is a valid recorded outcome.
+The item bundles two questions with different dependencies:
 
-## Spec
+- **(A) Does the negation map pay its √2?** This is a question about **step
+  counts**, which are **host-independent**. It does NOT need an idle host. It
+  is settled by an A/B of step counts with the map on vs off on identical
+  curves and seeds, compared as a *ratio* (expected 1/√2 ≈ 0.707 if the map
+  pays). The ratio form also sidesteps the literature's constant-convention
+  ambiguity (√(πn/4) vs √(πn/2) for "the rho expectation") entirely.
+- **(B) Why is the 56-bit rate 1.3e7 steps/s when §1's 106 ns batched add
+  implies ~1e8/s?** This is a question about **steps per second** and does
+  need an idle, uncontended host.
 
-- Protocol: research/aps_parallel_equal_core_20261124/PROTOCOL.md (design
-  draft; this host is an amendment: 32 physical cores Threadripper PRO 9975WX,
-  local dedicated window instead of EKS).
-- Runbook: research/prime31_aps_parallel_20261125/HELDOUT_V2_RUNBOOK.md
-  (frozen commands, SHA-256 pins of runner/analyzer/A-A scripts, verified
-  equal to this worktree at cba4ef10e1).
-- Frozen inputs: heldout_v2_seed_manifest.json (sha256 b9d5cb5d...), 48 public
-  Q, 240 streams (5 replicates x 48 cases x arms queued_aps/folded_rho/
-  unfolded_rho), caller answers in heldout_v2_caller_answers.json.
-- Binary: research/prime31_ic_20261115/native/examples/prime31_aps_one_relation.rs
-  (source sha256 255c29f7... matching the runbook pin), built with
-  `cargo build --locked --release --example prime31_aps_one_relation` in
-  research/prime31_ic_20261115/native (cargo 1.100.1, stable).
-- Curve: p=2147483647, n=2147446831, generator (625037715,2100627251).
+## State of the evidence
 
-## State
+Verified against primary sources this session, all `[pcc:unverified]`:
 
-Done (2026-12-14, this worktree):
-- Task record: docs/ACTIVE.md line + draft PR #8268; branch pushed.
-- All five runbook SHA-256 pins verified equal to the worktree files.
-- Native example builds clean (9.2 s release; 3 warnings, none blocking).
-- test_run_heldout_v2_linux.py: 2 tests OK (wait4 accounting, watchdog kill).
-- Host evidence: HOST_EVIDENCE_20261214.jsonl (cores 12-15/44-47 reserved;
-  pkm job moved off; samples contended=false). Batch CPU pool per machine
-  rules: 4-31,36-63.
-- A/A control admitted and reviewed: 30/30 calls recovered dev Q0, answers
-  stable A/B, noise geometric means within 7% of 1 (queued_aps wall max|log|
-  0.302, the loosest); AA_ADMISSION_20261214.json (admitted=false) kept for
-  the checker; AA_RAW_20261214.jsonl sha256 c8b23621c66c63c3...
-- V2_ADMISSION_20261214.json (admitted=true) built; held-out preflight
-  passed: 720 calls.
-- Dev-Q0 medians (4 cores): queued_aps 3.68 ms wall, folded_rho 2.72 ms,
-  unfolded_rho 3.15 ms - single-target observation only, not the comparison.
-- In flight: the 720-call held-out run (shell sh_275ca7b94001l2xhTtG9iEfbRl),
-  raw records moved to the artifact store (clyde-frog) under
-research/prime31_aps_parallel_20261125/.artifacts.json; isolation record
-V2_ISOLATION_20261214.jsonl.
+1. `RESEARCH_PRIME_FAST_ECDLP.md:97` on `main` still reads "the step counts
+   match `√(πn/4)` ... so the negation map is delivering its √2".
+2. **PR #8045, which `docs/ACTIVE.md` says corrected that line, is OPEN and
+   UNMERGED.** The correction is not on `main`.
+3. That file's last touch is `1e85fdf181` "Restore main content deleted by
+   sparse branch merges" — the same commit `docs/ACTIVE.md` item 78 blames for
+   the `reproduction.lock.json` mismatches.
+4. Recomputed the table's own 11 rows independently (deterministic
+   Miller–Rabin for `p`, `p` = largest prime below `2^bits` with `p ≡ 3 mod 4`;
+   `n ≈ p` within Hasse, which matters only at 16–20 bits). Reproduces
+   `docs/ACTIVE.md`'s figures exactly: **10/11 rows above the discounted
+   `√(πn/8)`, geometric mean 1.574**.
+5. Sharper than the item states: restricted to the **walk-dominated rows**
+   (≥ 36 bits, per the doc's own set-up caveat) the geometric mean is
+   **1.98× the discounted prediction and 1.40× the undiscounted one** — i.e.
+   on exactly the rows where walking dominates, step counts sit ~40% *above*
+   plain rho, the opposite of a √2 gain.
+6. Outlier to explain: the **32-bit row** is the only one below both
+   predictions (0.448 undiscounted / 0.633 discounted) — it would beat plain
+   rho by 2.2×, which no correct implementation should.
 
-Nothing has been measured yet on V2 targets; no V2 Q has entered either solver
-(the registration says so; keep it true until the admitted run).
+## Hypothesis under test
 
-## Next steps (DONE 2026-12-14; retained for the record)
+The negation map as implemented does not pay its √2; the most likely mechanism
+is **fruitless cycles** (the map's known pathology — Bernstein–Lange–Schwabe)
+plus the cost of the "deterministic fruitless-2-cycle escape" the doc mentions,
+which together can exceed the √2 the map buys.
 
-The full sequence below was executed; see docs/session-logs/2026-12-14.md and
-PR #8268. Remaining follow-ups: PR check-in after CI (auto-merge is enabled),
-N=1,2,8 scaling diagnostics if the owner wants them, and the S3 token for
-future runs.
+Discriminating test (host-independent, arm 3 isolates the mechanism):
+an independent from-scratch r-adding walk, three arms on identical curves and
+seeds — **plain**, **negation-naive** (no escape), **negation-escape** —
+reporting step-count ratios and a fruitless-cycle counter.
 
-1. Write the dedicated-host evidence: under
-   `exp compute -- python3 tools/isolated_bench.py reserve --cpus 12-15,44-47
-   --out <evidence>.jsonl --label aps-eqcore-hostcheck -- python3 -c "import
-   time; time.sleep(30)"` (a quiet-machine sample; refuse-on-load is the point).
-2. Build AA_ADMISSION.json from heldout_v2_admission.template.json with
-   admitted=false, binary path/sha256 (target/release/examples/
-   prime31_aps_one_relation), source_commit cba4ef10e1 (+branch), compiler
-   flags (none beyond --locked --release), physical_cpu_ids [12,13,14,15],
-   memory 2147483648, timeout 30, dedicated-host evidence path+sha256, A/A
-   evidence left empty.
-3. A/A control, under the same isolated reserve:
-   `python3 run_aa_control_v2.py --admission AA_ADMISSION.json --output
-   AA_RAW.jsonl` (preflight), then `--execute`. Review
-   `python3 check_aa_control_v2.py --admission AA_ADMISSION.json --records
-   AA_RAW.jsonl`.
-4. Build V2_ADMISSION.json with admitted=true and the AA_RAW.jsonl
-   path+sha256. Preflight: `python3 run_heldout_v2.py --admission
-   V2_ADMISSION.json --output V2_RAW.jsonl`.
-5. Held-out run under reserve: `python3 run_heldout_v2.py --admission
-   V2_ADMISSION.json --output V2_RAW.jsonl --execute` (720 calls; resumable
-   with --resume; never edit a raw record).
-6. `python3 analyze_heldout_v2.py --admission V2_ADMISSION.json --records
-   V2_RAW.jsonl`; then `sage -python verify_heldout_v2_outcomes.sage
-   --admission V2_ADMISSION.json --records V2_RAW.jsonl` (sage on PATH via
-   miniforge env or record a blocker).
-7. Commit evidence + analysis + session log to the branch; update PR #8268;
-   benchrec gate before push (aws credentials are ABSENT in this environment -
-   if the record requires S3, record the blocker instead of skipping).
+## Where the work is
 
-All commands run in /home/adamburan/work/crypto-aps-eqcore/research/
-prime31_aps_parallel_20261125 unless stated otherwise.
+- `research/prime_rho_negation_audit_20261216/` (evidence dir for this task).
+- Scratch analysis script reproducing item 4/5:
+  `/tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/rho_out.txt`
+  (regenerable; the script is inlined in the session log entry).
 
-## Runs in flight
+## Blockers
 
-none - the 720-call run completed and was analyzed, sage-replayed and claimed
-(PCC-20261214-8277e4). Original record:
+- **Native Rust A/B is not runnable in this container.** The full `crypto_lib`
+  build needs ~1.5 GB of target/; this container has ~0.9 GB free (97% full).
+  The same wall stopped the g3 round-2 run. A native map-on/map-off A/B of the
+  repo's own `rho_parallel` needs a disk-capable host.
+- **(B), the steps/s re-measure, needs an idle host** and, per CLAUDE.md §9a,
+  the `isolab-eks` route with an owner-frozen task card. Not authorized here;
+  loading instructions alone does not authorize an experiment.
+- S3 checkpoint push may fail: `pcc/README.md` records the credentials as
+  invalid since 2026-11-25 (`docs/ACTIVE.md` item 79).
 
-720-call held-out run: `exp compute -- python3 ../../tools/isolated_bench.py
-reserve --cpus 12-15,44-47 --out V2_ISOLATION_20261214.jsonl --label
-aps-eqcore-v2-heldout --settle 15 --max-other-cpu 40 --max-psi 12 -- python3
-run_heldout_v2.py --admission V2_ADMISSION_20261214.json --output
-V2_RAW_20261214.jsonl --execute` in
-research/prime31_aps_parallel_20261125 (OpenCode background shell
-sh_275ca7b94001l2xhTtG9iEfbRl, PID 2507639). Progress lines on stderr
-(N/720). Expected finish: minutes. On exit, check V2_RAW_20261214.jsonl has
-1440 lines (720 started + 720 outcomes) before analyzing.
+## Next step
 
-## Stop and success conditions
-
-Budget: local host only; each call capped at 30 s wall and 2 GiB address
-space; no cloud spend. Stop rule: any preflight failure stops before V2
-targets are used; a censored/failed held-out call is retained, never replaced.
-Success = admitted run completes all 720 scheduled calls with verified answers
-and the analyzer reports its paired statistic; failure/blocker = any missing
-evidence, S3/benchrec wall, or unresolved ordering (all recorded honestly).
-
-## Open questions
-
-- Is the S3 artifact path needed for the raw JSONL (benchrec rule) or may the
-  committed-in-git JSONL stand (development-panel precedent committed 172-550
-  KB JSON files)? aws CLI exists but has no credentials here.
-- Does the parallel session working on g14 in ~/work/aps-prime-field-goals
-  generate load that disturbs the 12-15 window? isolated_bench settle sample
-  answers this at run time.
-
-<!-- checkpoint: complete -->
+Run the three-arm step-count A/B locally in pure Python (no timing claim, no
+`benchmarks/` row, no leaderboard row — a local development check), at bit
+sizes where it is cheap (24/28/32 bits, many seeds), and report the measured
+map-on/map-off ratio against the 0.707 the √2 claim predicts.
