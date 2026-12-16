@@ -1,0 +1,83 @@
+{
+  "schema": "source-supported-Root-leads/v1",
+  "immutable_strongest_control": "f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd",
+  "sources": [
+    {
+      "path": "src/cryptanalysis/f4_fp/reuse.rs",
+      "bytes": 14511,
+      "sha256": "6438f0cb382d3186694cbdcd9df468cf942a85743b2ac57aacc0efdabe880340"
+    },
+    {
+      "path": "src/cryptanalysis/f4_fp/pair_certificate.rs",
+      "bytes": 8209,
+      "sha256": "c8a23e621b68ca9e37b40ee22f561244815a417ed36124aa679728a1869e766b"
+    },
+    {
+      "path": "src/cryptanalysis/f4_fp/canonical_row.rs",
+      "bytes": 963,
+      "sha256": "a171d9866c333aa317d00fcdc64a0e4fdc1a37d49282543e971d951892f2241a"
+    },
+    {
+      "path": "src/cryptanalysis/f4_fp/certified.rs",
+      "bytes": 20216,
+      "sha256": "1d35278c2c0d44efbe775c658261f5cb0e8bec353dae41d8d6c83c23e5f63df9"
+    },
+    {
+      "path": "src/cryptanalysis/f4_fp.rs",
+      "bytes": 1206144,
+      "sha256": "cb68d521e20c74a9c47660e745aee874d3e2ce2132012a0ceeddeb138cbf2a12"
+    },
+    {
+      "path": "src/cryptanalysis/groebner_f4.rs",
+      "bytes": 21200,
+      "sha256": "36b0bc3232df109b08feb246b0ff97d132397470a6897c84ac63500d5005974f"
+    },
+    {
+      "path": "src/cryptanalysis/jv_bitops.rs",
+      "bytes": 21338,
+      "sha256": "03b8215cd9f6bfed125a7d32e5b2ab765a2315c49097546b65d1da9f133a41f7"
+    }
+  ],
+  "KB": "Unavailable: MCP absent and repository wrapper127, prior AUDIT_PLAN_V1/PRIOR_RECORDS_V1 receipts retained. Scoped source/primary compiler review only; no novelty claim.",
+  "gate_for_any_later_candidate": "First qualify a complete Root application/source/dependency context under unchanged original resource and remaining budget admission. Then all six fixed p31/p53 n3/4/6 seed7 LAST-star cases, strongest matched controls, all proof/native/parent/failure/closed-degree-space/augmented-PQ/scalar gates and literal data. Full timing protocol remains unavailable; zero clocks.",
+  "leads": [
+    {
+      "priority": 1,
+      "id": "native-certification-leading-term-order",
+      "status": "SOURCE-SUPPORTED HYPOTHESIS; UNIMPLEMENTED/UNEXECUTED",
+      "source": "src/cryptanalysis/f4_fp/reuse.rs:191-235; pair_certificate.rs:41,109; groebner_f4.rs:79",
+      "observation": "The native certifier stores terms in lexicographically ordered BTreeMap<Vec<u32>,u64>, but selects its next monomial by keys().max_by(cmp_monomial(... opts.order)) on every iteration. Both exhaustive and pair-graph certification call this same reduces_to_zero. The Root API always retains native certification after wire replay.",
+      "proposal": "Default-off, bounded call-local ordered-key map whose Ord uses the existing cmp_monomial under one fixed valid shape/order; pop_last selects exactly the previous maximum without enumerating all pending keys. Keep arithmetic, first matching reducer, cancellations/zero entries, checked exponent additions, stats, pair obligations, resource/expired predicates and counted fallbacks. No wire checker substitution and no check removed.",
+      "supporting_primary_source": "PINNED_BTREE_EXCERPT_V1.txt: pinned Rust BTreeMap pop_last returns the maximum key via last_entry/remove_entry. This is a data-structure mechanism, not a measured benefit.",
+      "falsification": "Reject on any changed selected monomial/reducer sequence, basis/wire bytes, native/replay stats, unsupported/malformed outcome, accounting/failure gate, parent replay or memory cap. Memory/setup costs charged within each complete Root API call. If this native stage is negligible or map setup outweighs scans, reject as a speed lead.",
+      "no_estimated_speedup": true
+    },
+    {
+      "priority": 2,
+      "id": "native-conversion-owned-normalization",
+      "status": "SOURCE-SUPPORTED HYPOTHESIS; UNIMPLEMENTED/UNEXECUTED",
+      "source": "src/cryptanalysis/f4_fp/certified.rs:347-359; src/cryptanalysis/f4_fp.rs:1010-1015,1042-1078",
+      "observation": "native_polynomial builds a new owned Vec of converted exponent vectors, then normalise(&terms,...) filters and clones its surviving vectors before delegating to normalise_owned. The temporary terms vector is not used after this call.",
+      "proposal": "Default-off adapter path consumes the already-owned terms with the existing normalise_owned helper. Preserve its filtering, sorting, merging, monic scaling and JV/visit charging. No assumption that canonical input is monic, and no normalization/check skip.",
+      "falsification": "Reject on output/wire/native stats or accounting changes, any mutation/unsupported input outcome change, or whole-call allocation growth. Benefit must be established across complete fixed workloads, not a normalization microbenchmark.",
+      "no_estimated_speedup": true
+    },
+    {
+      "priority": 3,
+      "id": "monic-unit-normalization-guard",
+      "status": "EXISTING PRIOR LEAD; SOURCE-ONLY, UNIMPLEMENTED/UNEXECUTED",
+      "source": "src/cryptanalysis/f4_fp.rs:814,838,953,12837; src/cryptanalysis/jv_bitops.rs:274; earlier relation_root_phase_ledger/factorization studies",
+      "observation": "Legacy scale_monic computes invmod(leading,p) and rescales all terms even when leading coefficient is already one. Prior phase source ledgers contain opportunities, not runtime counts.",
+      "proposal": "Only if admitted: default-off, call-local shortcut for nonempty leading-one rows under supported fixed primes with JV and visit accounting both inactive; all counted/routed/accounted paths keep original work and failure behavior.",
+      "falsification": "Reject on any literal/count/failure difference, unsafe global flag/state, skipped accounted charge, support-domain widening or full-call regression. Never infer 15x from source opportunity counts.",
+      "no_estimated_speedup": true
+    }
+  ],
+  "complete_linkable_dependency_closure_is_prerequisite_not_speed_lead": true,
+  "candidate_source_implemented": false,
+  "Root_runtime_calls": 0,
+  "comparison_clocks": 0,
+  "solving_degree_or_regularity_observed": false,
+  "original15x_achieved": false,
+  "no_new_selection_seeds_targets_or_numerical_work_for_leads": true
+}
