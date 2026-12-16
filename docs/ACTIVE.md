@@ -68,6 +68,15 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Bump rust-all-targets scope/check timeouts (45→90, 25→60) so the local runner survives research-load storms (OpenCode, started 2026-12-16, branch opencode/sparse-checkout-guard, PR #8496)
 
+- [x] Count the three cosets of a smooth theta over the base field (Codex, started 2026-12-16, branch lane/genus2-theta-cosets, PR #8487)
+- [x] Classify the two theta counts on a fixed surface for trace 3 − 2q (Codex, started 2026-12-16, branch lane/genus2-theta-fixed, PR #8478)
+
+- [x] Index-and-sign tensor encoding of point decomposition (each summand a factor-base index and a sign, point decoded by a table gadget), checked against brute force and measured beside `f4_fp` on the PR #8327 instances; table under `research/prime_field_tensor_index_sign_20261214/` (OpenCode, started 2026-12-15, branch `opencode/prime-field-tensor-index-sign-20261214`, PR #8350)
+- [x] Compare rational theta loci and determine the minimum isogeny degree over 17 (Codex, started 2026-12-16, branch lane/genus2-theta-isogeny, PR #8475)
+
+- [x] Explain the quadratic descent exception to the smooth theta singleton cutoff (Codex, started 2026-12-16, branch lane/genus2-theta-descent, PR #8471)
+
+- [x] Count smooth genus-two theta divisors with one rational point over odd prime fields (Codex, started 2026-12-16, branch lane/genus2-theta-singletons, PR #8467)
 
 - [x] Resolve the two-prime plane-quartic sign orbits through 17 (Codex, started 2026-12-12, branch lane/quartic-orbits-20261212, PR #7903)
 - [x] Compare polynomial graphs for affine, homogeneous and Jacobian curve operations (Codex, started 2026-12-12, branch codex/coordinate-graphs-20261212, PR #7917)
@@ -76,6 +85,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] [Can a sparse third sample expose a linear number of rows?](../papers/pencil-sparse/sparse.pdf) (Codex, started 2026-12-12, branch codex/pencil-sparse, PR #8011)
 - [x] Determine the minimum group order for orbit-profile gaps (Codex, started 2026-12-14, branch codex/minimum-order-census, PR #8174)
 - [x] Audit Zhang proof export counts and practical evidence limits (Codex, started 2026-12-15, branch lane/zhang-proof-replay, PR #8445)
+- [x] Validate genus-two theta counts and polynomial equality independently (Codex, started 2026-12-15, branch lane/genus2-theta-audit, PR #8462)
 - [ ] Iteration-2 measurement layer for the Amadori L1-L6 run (PR #8328 follow-up): independent replay receipts from a no-shared-code checker (`measurement/amo_replay`: 100% of accepted scalars/tuples/sets/oracles re-derived — 1177 checks, 0 mismatches, coverage 1.000), per-run iteration-2 `metrics.json` (`measurement/amo_metrics`), frozen L2/L4 toy-parity regression fixtures with independent re-verification tests, native L4 unit tests, `REPORT.md` addendum (OpenCode, started 2026-12-14, branch opencode/amadori-measurement-20261214, PR #8361) [pcc:unverified]
 - [x] Bound three-letter rank gaps uniformly in word length (Codex, started 2026-12-14, branch codex/three-letter-permutation-bound, PR #8159)
 - [x] SAT-guided guess for prime-field point-decomposition systems: f4_fp::solve cost with no guess, with a variable chosen by a SAT solver search statistic, and with a random guess (OpenCode, started and completed 2026-12-15, branch opencode/sat-guided-guess-20261215, PR #8437; on the 38 frozen systems of #8312 a guess costs 14.6x to 1124x less field ops than no guess and every arm returns the same solutions, but the cost is identical for every unknown of a system because the systems are symmetric in them, so SAT-guided equals random: 0 wins, 0 losses, 38 ties; all [pcc:unverified]) [pcc:unverified]
