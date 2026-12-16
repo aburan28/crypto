@@ -1,0 +1,108 @@
+{
+  "correctness": {
+    "cases_completed": {
+      "panel_cells": 6,
+      "truth_tables": 4
+    },
+    "cases_planned": {
+      "panel_cells": 6,
+      "truth_tables": 4
+    },
+    "controls_passed": "n/a (deterministic construction)",
+    "d1_admission": "inactive at all six (m,b) (u = 0)",
+    "mismatches": 0,
+    "outcome": "mixed: no admission and exact parity confirm; 'edges exceed the hashed encoding' holds at 1 of 6 sizes, so that clause is weakened",
+    "truth_table_parity": "exact (0 mismatches in 256 + 648 + 256 + 648 inputs; replayed independently against the affine ground truth)"
+  },
+  "cost_evidence": {
+    "charged_unit": "graph vertices/edges (counted, not timed)",
+    "cpu_secs": null,
+    "panel": [
+      {
+        "base_size_s": 41,
+        "explicit_edges": 68438,
+        "explicit_exceeds_hashed": false,
+        "explicit_over_hashed_edges": 0.2690172955974843,
+        "fixture": "T16",
+        "hashed_edges": 254400,
+        "m": 3
+      },
+      {
+        "base_size_s": 16,
+        "explicit_edges": 65521,
+        "explicit_exceeds_hashed": false,
+        "explicit_over_hashed_edges": 0.19316332547169812,
+        "fixture": "T16",
+        "hashed_edges": 339200,
+        "m": 4
+      },
+      {
+        "base_size_s": 256,
+        "explicit_edges": 287816,
+        "explicit_exceeds_hashed": false,
+        "explicit_over_hashed_edges": 0.7542348008385744,
+        "fixture": "P24a",
+        "hashed_edges": 381600,
+        "m": 3
+      },
+      {
+        "base_size_s": 64,
+        "explicit_edges": 213025,
+        "explicit_exceeds_hashed": false,
+        "explicit_over_hashed_edges": 0.4186812106918239,
+        "fixture": "P24a",
+        "hashed_edges": 508800,
+        "m": 4
+      },
+      {
+        "base_size_s": 1626,
+        "explicit_edges": 2064745,
+        "explicit_exceeds_hashed": true,
+        "explicit_over_hashed_edges": 4.058068003144654,
+        "fixture": "P32a",
+        "hashed_edges": 508800,
+        "m": 3
+      },
+      {
+        "base_size_s": 256,
+        "explicit_edges": 485963,
+        "explicit_exceeds_hashed": false,
+        "explicit_over_hashed_edges": 0.7163369693396227,
+        "fixture": "P32a",
+        "hashed_edges": 678400,
+        "m": 4
+      }
+    ],
+    "rss_bytes": null,
+    "timing_admission_gate_ran": false,
+    "wall_note": "build_wall_secs_note_only recorded for the explicit network builds; note-only, not a benchmark",
+    "wall_secs": null
+  },
+  "independent_verification": {
+    "accepted_cases": 52,
+    "coverage": 1.0,
+    "independent_replay_cases": 52,
+    "mismatches": 0,
+    "receipt": "L6/replay-receipt.json",
+    "target_coverage": 1.0
+  },
+  "lane": "L6",
+  "protocol_integrity": {
+    "deviations": [
+      {
+        "deviation": "hashed-encoding comparison uses the pinned desk audit's exact formula (a*m*b), not an emitted graph: the crate's decomposition_network did not finish within budget at T16, m=3; REPORT limits #5"
+      },
+      {
+        "deviation": "treewidth proxy not computed (graphs exceed the vertex cap)"
+      }
+    ],
+    "holdout_note": "frozen protocol fixtures, not tuning data",
+    "holdout_reused": false,
+    "post_hoc_changes": 0,
+    "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+    "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+    "protocol_sha256": "9d3f369d26337f25e04c84e1b12707194737f144c38cbcd941b959597ee0e5f3",
+    "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+    "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+  }
+}

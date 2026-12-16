@@ -1,0 +1,823 @@
+{
+  "integrity_sidecars": {
+    "INPUT_SHA256": [
+      {
+        "path": "EXPERIMENTS.json",
+        "sha256": "523d4cb26ac88a0607f3572985e85421447546661fbf30b94534cac033961467"
+      },
+      {
+        "path": "EXPERIMENTS.md",
+        "sha256": "06cc48c70d64999b9c46e0182fe09aaffe67df470f8de33234d16ad91532e484"
+      },
+      {
+        "path": "SEED_MANIFEST.json",
+        "sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      },
+      {
+        "path": "experiments/EXP-AMO-L1-PROTOCOL.md",
+        "sha256": "07efa92d0915589d0cc3c83f7f7737cb557dde3f61f3987c99e8c3f9c1093dc0"
+      },
+      {
+        "path": "experiments/EXP-AMO-L2-PROTOCOL.md",
+        "sha256": "046615f48aea4721c9976399795419ddc470bbb33a693da1ce06ff15c6dfac3b"
+      },
+      {
+        "path": "experiments/EXP-AMO-L3-PROTOCOL.md",
+        "sha256": "5344e8bc9decac295e0371e77240518a6e5c18454b7d9cfade7d632b5da64402"
+      },
+      {
+        "path": "experiments/EXP-AMO-L4-PROTOCOL.md",
+        "sha256": "58f2b4bd3a83d4d070e9927cac7637d1c2c3b2be978feddcbfcf9465884a4f94"
+      },
+      {
+        "path": "experiments/EXP-AMO-L5-PROTOCOL.md",
+        "sha256": "afa9833f7420525df6a7c10b8d37f2ec27e25dbc766ca20daa5c874825908171"
+      },
+      {
+        "path": "experiments/EXP-AMO-L6-PROTOCOL.md",
+        "sha256": "9d3f369d26337f25e04c84e1b12707194737f144c38cbcd941b959597ee0e5f3"
+      }
+    ],
+    "record_sha256sums": "SHA256SUMS (verified by amo_replay integrity receipt)"
+  },
+  "knowledge_yield": {
+    "leads_closed": 1,
+    "leads_promoted": 0,
+    "leads_unchanged": 6,
+    "next_gate": "L2 instrument defect (remainder system) fix + rerun; L5 source access (two ePrint PDFs); L6 treewidth proxy + emitted hashed graph",
+    "verdicts_from_report": [
+      {
+        "lead": "L1",
+        "verdict": "Confirms the prediction at the scope run."
+      },
+      {
+        "lead": "L2",
+        "verdict": "Not established (instrument defect; the protocol's kill rule \"any root mismatch stops the lead\" applies to this implementation, not to the formulation)."
+      },
+      {
+        "lead": "L3",
+        "verdict": "Weakens the lead (expected alias-only; obstructed at two cells, inconclusive at the third). Not the protocol's \"negative at all three cells\"."
+      },
+      {
+        "lead": "L4",
+        "verdict": "Confirms the prediction at the scope run."
+      },
+      {
+        "lead": "L5",
+        "verdict": "Not runnable as specified (source gap; prediction neither confirmed, weakened nor refuted)."
+      },
+      {
+        "lead": "L6",
+        "verdict": "Mixed: no admission and exact parity confirm; \"edges exceed the hashed encoding\" holds at 1 of 6 sizes, so that clause is weakened."
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "correctness": {
+        "cases_completed": {
+          "ladder_recoveries": 9,
+          "toy_cells": 9
+        },
+        "cases_planned": {
+          "controls_per_fixture": 5,
+          "ladder_rungs": 9,
+          "toy_cells": 9
+        },
+        "controls_passed": "5/5 on all 3 toys (recorded all_pass; replayed planted tuples)",
+        "mismatches": 0,
+        "toy_parity_cells_exact": 9
+      },
+      "cost_evidence": {
+        "censored_cases": 0,
+        "charged_unit": "group additions/doublings; scalar products charged by prime_fast::combine_ops (REPORT limits #2)",
+        "cost_note": "deterministic counters only; exp ran the runs but per-run wall/CPU/RSS were not recorded (REPORT Commands section)",
+        "cpu_secs": null,
+        "ratio_to_baseline": null,
+        "ratio_to_matched_rho": [
+          {
+            "anchored_over_rho_gae": 20.818731117824772,
+            "anchored_over_standard_gae": 1.7133267031327697,
+            "capped": false,
+            "fixture": "T16",
+            "seed": 0,
+            "standard_native": true
+          },
+          {
+            "anchored_over_rho_gae": 21.001540832049308,
+            "anchored_over_standard_gae": 1.694009445687298,
+            "capped": false,
+            "fixture": "T16",
+            "seed": 1,
+            "standard_native": true
+          },
+          {
+            "anchored_over_rho_gae": 17.044887780548628,
+            "anchored_over_standard_gae": 1.6814268142681428,
+            "capped": false,
+            "fixture": "T16",
+            "seed": 2,
+            "standard_native": true
+          },
+          {
+            "anchored_over_rho_gae": 170.45184304399524,
+            "anchored_over_standard_gae": 14.93851604835348,
+            "capped": false,
+            "fixture": "T20",
+            "seed": 0,
+            "standard_native": false
+          },
+          {
+            "anchored_over_rho_gae": 33.38075313807531,
+            "anchored_over_standard_gae": 2.495464497966844,
+            "capped": false,
+            "fixture": "T20",
+            "seed": 1,
+            "standard_native": false
+          },
+          {
+            "anchored_over_rho_gae": 42.54545454545455,
+            "anchored_over_standard_gae": 2.476961394769614,
+            "capped": false,
+            "fixture": "T20",
+            "seed": 2,
+            "standard_native": false
+          },
+          {
+            "anchored_over_rho_gae": 53.66398455101384,
+            "anchored_over_standard_gae": 8.70992007522332,
+            "capped": false,
+            "fixture": "P24a",
+            "seed": 0,
+            "standard_native": false
+          },
+          {
+            "anchored_over_rho_gae": 28.41625489861987,
+            "anchored_over_standard_gae": 2.92556923832579,
+            "capped": false,
+            "fixture": "P24a",
+            "seed": 1,
+            "standard_native": false
+          },
+          {
+            "anchored_over_rho_gae": 41.04652880354505,
+            "anchored_over_standard_gae": 8.776701584460705,
+            "capped": false,
+            "fixture": "P24a",
+            "seed": 2,
+            "standard_native": false
+          }
+        ],
+        "rss_bytes": null,
+        "sizes": [
+          {
+            "fixture": "T16",
+            "seed": 0
+          },
+          {
+            "fixture": "T16",
+            "seed": 1
+          },
+          {
+            "fixture": "T16",
+            "seed": 2
+          },
+          {
+            "fixture": "T20",
+            "seed": 0
+          },
+          {
+            "fixture": "T20",
+            "seed": 1
+          },
+          {
+            "fixture": "T20",
+            "seed": 2
+          },
+          {
+            "fixture": "P24a",
+            "seed": 0
+          },
+          {
+            "fixture": "P24a",
+            "seed": 1
+          },
+          {
+            "fixture": "P24a",
+            "seed": 2
+          }
+        ],
+        "slope_fits": [
+          {
+            "seed_id": 0,
+            "slope_log_p": 0.5247891878857459,
+            "slope_se": 0.3702849841950516
+          },
+          {
+            "seed_id": 1,
+            "slope_log_p": 0.4623162030839834,
+            "slope_se": 0.08162242704522968
+          },
+          {
+            "seed_id": 2,
+            "slope_log_p": 0.5751305067811953,
+            "slope_se": 0.004741230512684514
+          }
+        ],
+        "timing_admission_gate_ran": false,
+        "wall_secs": null
+      },
+      "independent_verification": {
+        "accepted_cases": 37,
+        "coverage": 1.0,
+        "independent_replay_cases": 37,
+        "mismatches": 0,
+        "receipt": "L1/replay-receipt.json",
+        "target_coverage": 1.0
+      },
+      "lane": "L1",
+      "protocol_integrity": {
+        "deviations": [
+          {
+            "deviation": "toy anchored-base/standard-aps-base streams derived with the manifest's generic child-stream formula (manifest lists them only for the ladder fixtures); flagged in PRERUN.md limit #3 and in every record"
+          },
+          {
+            "deviation": "matched rho uses RhoConfig::tuned (seed 1, one thread, negation map): no frozen walk seed in the manifest; PRERUN.md limit #4"
+          },
+          {
+            "deviation": "standard-APS comparator at T20/P24a is a labelled non-native substitute (native solver bound p <= 65,521); records mark standard_native: false; REPORT limits #1"
+          }
+        ],
+        "holdout_note": "frozen protocol fixtures, not tuning data",
+        "holdout_reused": false,
+        "post_hoc_changes": 0,
+        "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+        "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+        "protocol_sha256": "07efa92d0915589d0cc3c83f7f7737cb557dde3f61f3987c99e8c3f9c1093dc0",
+        "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+        "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      }
+    },
+    {
+      "correctness": {
+        "cases_completed": {
+          "toy_cells": 9
+        },
+        "cases_planned": {
+          "toy_cells": 9
+        },
+        "controls_passed": "n/a for the solver arm; oracle cross-checks recorded per cell",
+        "mismatches": 9,
+        "outcome": "instrument defect: the divisor/remainder solver did not reach parity (0-30 roots vs 11-159 oracle tuples per cell); oracle and native arms replayed independently instead",
+        "solver_parity_cells": 0
+      },
+      "cost_evidence": {
+        "charged_unit": "field multiplications (F4 ledger)",
+        "costs": [
+          {
+            "expanded4_field_multiplications": 11618328,
+            "fixture": "T101",
+            "l2_field_multiplications": 52193528,
+            "l2_over_best_native": 17.024084564742598,
+            "seed": 0,
+            "split4_field_multiplications": 3065864
+          },
+          {
+            "expanded4_field_multiplications": 11630989,
+            "fixture": "T101",
+            "l2_field_multiplications": 51634553,
+            "l2_over_best_native": 16.49129340958966,
+            "seed": 1,
+            "split4_field_multiplications": 3131019
+          },
+          {
+            "expanded4_field_multiplications": 7751322,
+            "fixture": "T101",
+            "l2_field_multiplications": 52539686,
+            "l2_over_best_native": 16.86717645181702,
+            "seed": 2,
+            "split4_field_multiplications": 3114907
+          },
+          {
+            "expanded4_field_multiplications": 11703380,
+            "fixture": "T211",
+            "l2_field_multiplications": 55056937,
+            "l2_over_best_native": 18.74572256421431,
+            "seed": 0,
+            "split4_field_multiplications": 2937040
+          },
+          {
+            "expanded4_field_multiplications": 11695885,
+            "fixture": "T211",
+            "l2_field_multiplications": 52456838,
+            "l2_over_best_native": 17.85174602710049,
+            "seed": 1,
+            "split4_field_multiplications": 2938471
+          },
+          {
+            "expanded4_field_multiplications": 11696627,
+            "fixture": "T211",
+            "l2_field_multiplications": 50771262,
+            "l2_over_best_native": 17.387632861227058,
+            "seed": 2,
+            "split4_field_multiplications": 2919964
+          },
+          {
+            "expanded4_field_multiplications": 11739786,
+            "fixture": "T1009",
+            "l2_field_multiplications": 50673363,
+            "l2_over_best_native": 17.236465068626647,
+            "seed": 0,
+            "split4_field_multiplications": 2939893
+          },
+          {
+            "expanded4_field_multiplications": 11744276,
+            "fixture": "T1009",
+            "l2_field_multiplications": 51046831,
+            "l2_over_best_native": 17.471015650963224,
+            "seed": 1,
+            "split4_field_multiplications": 2921801
+          },
+          {
+            "expanded4_field_multiplications": 11743236,
+            "fixture": "T1009",
+            "l2_field_multiplications": 50422559,
+            "l2_over_best_native": 17.246819146076085,
+            "seed": 2,
+            "split4_field_multiplications": 2923586
+          }
+        ],
+        "cpu_secs": null,
+        "note": "the l2_over_best_native figures compare a solver that did not solve the problem (REPORT L2 row): not a result",
+        "rss_bytes": null,
+        "timing_admission_gate_ran": false,
+        "wall_secs": null
+      },
+      "independent_verification": {
+        "accepted_cases": 327,
+        "coverage": 1.0,
+        "independent_replay_cases": 327,
+        "mismatches": 0,
+        "receipt": "L2/replay-receipt.json",
+        "target_coverage": 1.0
+      },
+      "lane": "L2",
+      "protocol_integrity": {
+        "deviations": [
+          {
+            "deviation": "the L2 divisor solver did not reach parity (0-30 roots against 11-159 oracle tuples per cell): reported as an instrument defect, not a formulation negative; the 17x cost figure in the records is not a result"
+          }
+        ],
+        "holdout_note": "frozen protocol fixtures, not tuning data",
+        "holdout_reused": false,
+        "post_hoc_changes": 0,
+        "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+        "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+        "protocol_sha256": "046615f48aea4721c9976399795419ddc470bbb33a693da1ce06ff15c6dfac3b",
+        "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+        "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      }
+    },
+    {
+      "correctness": {
+        "cases_completed": {
+          "cells": 3
+        },
+        "cases_planned": {
+          "cells": 3,
+          "closure_records": 9,
+          "null_bases": 270
+        },
+        "controls_passed": "all recorded controls pass (planted alias, planted non-alias, B=0, sign dedup, label permutation, oracle agreement)",
+        "mismatches": 0,
+        "outcome": "weakens the lead: expected alias-only; upper bound <= 1.05 at 2 of 3 cells, T211 inconclusive; positive gate not met"
+      },
+      "cost_evidence": {
+        "cells": [
+          {
+            "R_cell": 0.9066620402498264,
+            "bound_high": 0.9134682484298674,
+            "bound_low": 0.0,
+            "fixture": "T101",
+            "negative_upper_bound_le_1_05": true,
+            "null_bases": 90,
+            "positive_lower_bound_gt_1_0": false
+          },
+          {
+            "R_cell": 0.3152880235969567,
+            "bound_high": 1.5316093940860585,
+            "bound_low": 0.0,
+            "fixture": "T211",
+            "negative_upper_bound_le_1_05": false,
+            "null_bases": 90,
+            "positive_lower_bound_gt_1_0": false
+          },
+          {
+            "R_cell": 0.8827334899744163,
+            "bound_high": 0.994593369552745,
+            "bound_low": 0.587820292817222,
+            "fixture": "T1009",
+            "negative_upper_bound_le_1_05": true,
+            "null_bases": 90,
+            "positive_lower_bound_gt_1_0": false
+          }
+        ],
+        "charged_unit": "W_work = field_adds + field_muls + field_invs + group_adds + hash_probes + rank_elimination_ops (frozen in PRERUN.md before the run)",
+        "cpu_secs": null,
+        "rss_bytes": null,
+        "timing_admission_gate_ran": false,
+        "wall_secs": null,
+        "yield_endpoint": "Y = independent_non_alias_informative_rows / W_work"
+      },
+      "independent_verification": {
+        "accepted_cases": 7135,
+        "coverage": 1.0,
+        "independent_replay_cases": 7135,
+        "mismatches": 0,
+        "receipt": "L3/replay-receipt.json",
+        "target_coverage": 1.0
+      },
+      "lane": "L3",
+      "protocol_integrity": {
+        "deviations": [
+          {
+            "deviation": "R_cell confidence bounds taken from the record's order-statistic method; the replay re-derives the point estimates"
+          }
+        ],
+        "holdout_note": "same frozen fixtures as the PR #8319 run (protocol-prescribed); the charging ledger re-freeze is the fix, not new fixtures",
+        "holdout_reused": true,
+        "post_hoc_changes": 0,
+        "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+        "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+        "protocol_sha256": "5344e8bc9decac295e0371e77240518a6e5c18454b7d9cfade7d632b5da64402",
+        "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+        "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      }
+    },
+    {
+      "correctness": {
+        "cases_completed": {
+          "ladder_recoveries": 18,
+          "toy_cells": 9
+        },
+        "cases_planned": {
+          "ladder_recoveries": 18,
+          "toy_cells": 9
+        },
+        "controls_passed": "5/5 on all 3 toys (recorded; replayed planted quadruples)",
+        "mismatches": 0,
+        "toy_parity_cells_exact": 9
+      },
+      "cost_evidence": {
+        "charged_unit": "group additions/doublings (as L1)",
+        "cost_note": "deterministic counters only",
+        "cpu_secs": null,
+        "ratio_to_matched_rho": [
+          {
+            "fixture": "T16",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 27.10574018126888,
+              "rho_gae": 331,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 9.72809667673716
+            },
+            "seed": 0
+          },
+          {
+            "fixture": "T16",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 1.029275808936826,
+              "rho_gae": 649,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 8.939907550077042
+            },
+            "seed": 1
+          },
+          {
+            "fixture": "T16",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 1.6483790523690771,
+              "rho_gae": 401,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 79.46882793017457
+            },
+            "seed": 2
+          },
+          {
+            "fixture": "T20",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 11.014268727705112,
+              "rho_gae": 841,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 56.166468489892985
+            },
+            "seed": 0
+          },
+          {
+            "fixture": "T20",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 8.06694560669456,
+              "rho_gae": 717,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 38.68619246861925
+            },
+            "seed": 1
+          },
+          {
+            "fixture": "T20",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 39.03386809269162,
+              "rho_gae": 561,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 47.22638146167558
+            },
+            "seed": 2
+          },
+          {
+            "fixture": "P24a",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 25.303830061152237,
+              "rho_gae": 3107,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 41.44512391374316
+            },
+            "seed": 0
+          },
+          {
+            "fixture": "P24a",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 3.0569091838473335,
+              "rho_gae": 5869,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 7.334298858408587
+            },
+            "seed": 1
+          },
+          {
+            "fixture": "P24a",
+            "ratios": {
+              "balanced_capped": false,
+              "balanced_gae_over_rho_gae": 8.81560807483998,
+              "rho_gae": 4062,
+              "unequal_capped": false,
+              "unequal_gae_over_rho_gae": 31.690546528803544
+            },
+            "seed": 2
+          }
+        ],
+        "rss_bytes": null,
+        "slope_fits": [
+          {
+            "profile": "balanced",
+            "seed_id": 0,
+            "slope_log_p": 0.4131507766669658,
+            "slope_se": 0.16399145332157936
+          },
+          {
+            "profile": "balanced",
+            "seed_id": 1,
+            "slope_log_p": 0.5686607642785975,
+            "slope_se": 0.1828609229017761
+          },
+          {
+            "profile": "balanced",
+            "seed_id": 2,
+            "slope_log_p": 0.6658155065220593,
+            "slope_se": 0.40211010366070327
+          },
+          {
+            "profile": "unequal_4_2_1_1",
+            "seed_id": 0,
+            "slope_log_p": 0.6301832480486768,
+            "slope_se": 0.2593880277786956
+          },
+          {
+            "profile": "unequal_4_2_1_1",
+            "seed_id": 1,
+            "slope_log_p": 0.33949687737127054,
+            "slope_se": 0.16248094326832424
+          },
+          {
+            "profile": "unequal_4_2_1_1",
+            "seed_id": 2,
+            "slope_log_p": 0.27135835086691296,
+            "slope_se": 0.14743839336569436
+          }
+        ],
+        "timing_admission_gate_ran": false,
+        "wall_secs": null
+      },
+      "independent_verification": {
+        "accepted_cases": 468,
+        "coverage": 1.0,
+        "independent_replay_cases": 468,
+        "mismatches": 0,
+        "receipt": "L4/replay-receipt.json",
+        "target_coverage": 1.0
+      },
+      "lane": "L4",
+      "protocol_integrity": {
+        "deviations": [
+          {
+            "deviation": "matched rho as in L1 (no frozen walk seed); PRERUN limit #4"
+          }
+        ],
+        "holdout_note": "frozen protocol fixtures, not tuning data",
+        "holdout_reused": false,
+        "post_hoc_changes": 0,
+        "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+        "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+        "protocol_sha256": "58f2b4bd3a83d4d070e9927cac7637d1c2c3b2be978feddcbfcf9465884a4f94",
+        "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+        "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      }
+    },
+    {
+      "correctness": {
+        "cases_completed": {
+          "source_gate": 1
+        },
+        "cases_planned": {
+          "source_gate": 1
+        },
+        "controls_passed": "n/a",
+        "mismatches": 0,
+        "outcome": "not runnable as specified: source-extraction gate not passed (ePrint PDFs HTTP 403; audited 2026/3020 copy unavailable); prediction neither confirmed, weakened nor refuted"
+      },
+      "cost_evidence": {
+        "note": "no cost data: nothing was implemented",
+        "timing_admission_gate_ran": false
+      },
+      "independent_verification": {
+        "accepted_cases": 0,
+        "coverage": 1.0,
+        "independent_replay_cases": 0,
+        "mismatches": 0,
+        "receipt": "L5/replay-receipt.json",
+        "target_coverage": 1.0
+      },
+      "lane": "L5",
+      "protocol_integrity": {
+        "deviations": [],
+        "holdout_note": "frozen protocol fixtures, not tuning data",
+        "holdout_reused": false,
+        "post_hoc_changes": 0,
+        "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+        "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+        "protocol_sha256": "afa9833f7420525df6a7c10b8d37f2ec27e25dbc766ca20daa5c874825908171",
+        "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+        "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      }
+    },
+    {
+      "correctness": {
+        "cases_completed": {
+          "panel_cells": 6,
+          "truth_tables": 4
+        },
+        "cases_planned": {
+          "panel_cells": 6,
+          "truth_tables": 4
+        },
+        "controls_passed": "n/a (deterministic construction)",
+        "d1_admission": "inactive at all six (m,b) (u = 0)",
+        "mismatches": 0,
+        "outcome": "mixed: no admission and exact parity confirm; 'edges exceed the hashed encoding' holds at 1 of 6 sizes, so that clause is weakened",
+        "truth_table_parity": "exact (0 mismatches in 256 + 648 + 256 + 648 inputs; replayed independently against the affine ground truth)"
+      },
+      "cost_evidence": {
+        "charged_unit": "graph vertices/edges (counted, not timed)",
+        "cpu_secs": null,
+        "panel": [
+          {
+            "base_size_s": 41,
+            "explicit_edges": 68438,
+            "explicit_exceeds_hashed": false,
+            "explicit_over_hashed_edges": 0.2690172955974843,
+            "fixture": "T16",
+            "hashed_edges": 254400,
+            "m": 3
+          },
+          {
+            "base_size_s": 16,
+            "explicit_edges": 65521,
+            "explicit_exceeds_hashed": false,
+            "explicit_over_hashed_edges": 0.19316332547169812,
+            "fixture": "T16",
+            "hashed_edges": 339200,
+            "m": 4
+          },
+          {
+            "base_size_s": 256,
+            "explicit_edges": 287816,
+            "explicit_exceeds_hashed": false,
+            "explicit_over_hashed_edges": 0.7542348008385744,
+            "fixture": "P24a",
+            "hashed_edges": 381600,
+            "m": 3
+          },
+          {
+            "base_size_s": 64,
+            "explicit_edges": 213025,
+            "explicit_exceeds_hashed": false,
+            "explicit_over_hashed_edges": 0.4186812106918239,
+            "fixture": "P24a",
+            "hashed_edges": 508800,
+            "m": 4
+          },
+          {
+            "base_size_s": 1626,
+            "explicit_edges": 2064745,
+            "explicit_exceeds_hashed": true,
+            "explicit_over_hashed_edges": 4.058068003144654,
+            "fixture": "P32a",
+            "hashed_edges": 508800,
+            "m": 3
+          },
+          {
+            "base_size_s": 256,
+            "explicit_edges": 485963,
+            "explicit_exceeds_hashed": false,
+            "explicit_over_hashed_edges": 0.7163369693396227,
+            "fixture": "P32a",
+            "hashed_edges": 678400,
+            "m": 4
+          }
+        ],
+        "rss_bytes": null,
+        "timing_admission_gate_ran": false,
+        "wall_note": "build_wall_secs_note_only recorded for the explicit network builds; note-only, not a benchmark",
+        "wall_secs": null
+      },
+      "independent_verification": {
+        "accepted_cases": 52,
+        "coverage": 1.0,
+        "independent_replay_cases": 52,
+        "mismatches": 0,
+        "receipt": "L6/replay-receipt.json",
+        "target_coverage": 1.0
+      },
+      "lane": "L6",
+      "protocol_integrity": {
+        "deviations": [
+          {
+            "deviation": "hashed-encoding comparison uses the pinned desk audit's exact formula (a*m*b), not an emitted graph: the crate's decomposition_network did not finish within budget at T16, m=3; REPORT limits #5"
+          },
+          {
+            "deviation": "treewidth proxy not computed (graphs exceed the vertex cap)"
+          }
+        ],
+        "holdout_note": "frozen protocol fixtures, not tuning data",
+        "holdout_reused": false,
+        "post_hoc_changes": 0,
+        "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+        "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+        "protocol_sha256": "9d3f369d26337f25e04c84e1b12707194737f144c38cbcd941b959597ee0e5f3",
+        "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+        "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+      }
+    }
+  ],
+  "pr": "isogeny-labs/crypto#8328",
+  "preregistration": {
+    "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+    "prerun_note": "PRERUN.md written before any run; L3 charging frozen there (REPORT limits #6)"
+  },
+  "process": {
+    "ci_duration_secs": null,
+    "conflict_merges": 1,
+    "conflict_merges_note": "merge 4bdc5691ca merged origin/main into the run branch after Copilot did not act (session log 2026-12-15T04:40Z entry); the PR was returned to draft once by the pre-push research gate for the .md additions",
+    "human_interventions": 0,
+    "native_source_loc": {
+      "native_src_files": 13,
+      "native_src_lines": 3996
+    },
+    "note": "process facts are git/session-derived; CI duration and human interventions are reported by the PR tooling and left null here when unavailable",
+    "productive_launches": 1,
+    "subagent_launches": 1,
+    "unit_tests": {
+      "native_lib_tests_failed": false,
+      "native_lib_tests_passed": 10,
+      "prior_run_note": "PR #8319 run_20261214: L1 6, L2 5, L3 2, L4 0; kept, not re-run here",
+      "prior_run_unit_tests": 13,
+      "source": "logs/test-lib.log"
+    },
+    "wall_end_utc": "2026-12-15T05:02:27Z",
+    "wall_secs": 14359,
+    "wall_start_utc": "2026-12-15T01:03:08Z"
+  },
+  "record_level_gaps": [
+    "every lane summary carries protocol_sha256 = null, seed_manifest_sha256 = null, source_commit = 'unknown', source_sha256 = the empty-string hash; the true hashes live in the INPUT_SHA256 / SHA256SUMS sidecars, verified by the replay integrity receipt",
+    "ladder records carry recovered_scalar without a recorded [d]G == Q check; the replay supplies it independently"
+  ],
+  "run": "research/prime_field_amadori_leads_run_20261214",
+  "schema": "amo-iteration2-metrics/v1"
+}
