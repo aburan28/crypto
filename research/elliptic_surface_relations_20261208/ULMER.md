@@ -2025,3 +2025,1727 @@ two columns and the largest component has two rows.
 Both matched recoveries survive all three controls.
 The recentered arm recovers zero targets within the
 cold generic addition cap.
+
+### Direct completion from the recentered point bank
+
+Fix the projected target $[h]Q$, the three primary
+anchors, the correction points used by the frozen
+recentered transcript, and a signed point bank. The
+bank contains the seed and generated factors, all
+known anchors, and the correction points, closed
+under negation. For a primary anchor $B$, correction
+$U$ and bank point $X$, the weighted point sum fixes
+the other residual exactly as
+$Y=[h]Q+[3]U-B-X$. Look up $Y$ in the same bank and
+deduplicate the projected triples. This enumerates
+every possible row using these points and corrections,
+so it gives a rank upper bound for any selector
+restricted to the same bank. The coordinate path uses
+only forward group operations and point comparisons.
+
+We complete the bank from the split seed alone, from
+two secondary centers, and from the full logarithmic
+schedule. The seed-only path takes the seed's factors
+and the identity as correction choices. A fourth path
+uses the full bank with correction zero and keeps
+only the seed as its starting row. For the conditional
+control, each random bank has the full bank's size and
+retains the known points, seed pair, and actual
+corrections with their signs. It samples the remaining
+signed labels uniformly without replacement. Only
+the controls use the enumerated subgroup lookup.
+
+On each path, charge the setup and the group additions
+for the generation prefix and the direct operations
+through the first successful rank test. The prefix
+includes adding the projected seed factors to obtain
+the projected target used for completion. The grading
+comparison uses the earlier cold baby-step giant-step
+budget for that target. Field operations, membership
+tests and elimination are unpriced. Exhaustive
+completion work and the first successful prefix
+are recorded separately.
+
+| Panel | Nonanchored targets | Split seeds | Original full replay | Seed completion | Two-center completion | Full completion | Zero correction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original cofactor | 840 | 406 | 95 | 180 | 189 | 406 | 176 |
+| Matched degree four | 512 | 266 | 0 | 24 | 36 | 266 | 16 |
+| Matched large degree | 512 | 255 | 0 | 20 | 23 | 255 | 11 |
+
+The last five columns count recovered targets.
+All eight random-bank replications recover every
+admitted target on both panels. On the matched
+panel, full completion gives 128,873 rows, of which
+128,583 survive private-column removal, compared
+with 19,110 original rows. The largest completed
+component has 418 rows. Across the 521 matched
+seeds, full completion reaches the first recovery
+after 850,581 group additions in total, including
+bank generation. Cold baby-step giant-step uses
+39,019 additions over that same cohort.
+
+One of the 44 matched seed completions fits the
+target's cold addition cap. On $(p,t,r)=(18979,10609,2381)$
+it uses 71 additions to obtain the seed and its
+projected sum, and nine to complete the witness,
+versus 81 for baby-step giant-step.
+In signed scalar notation the two checked rows are
+$k=9+x$ and $k=-1+x-3x$. They give $3k=17$.
+For this pattern with known residual logs $a,b$ and
+primary anchor zero, the identity is $3k=2a+b$,
+irrespective of how the seed was generated. With the
+fixed known set on this fixture, that gives an
+anchor-only candidate set of 136 nonanchored targets.
+More generally, if the second row uses $\sigma x$
+as its residual and $\tau x$ as correction with
+$\sigma,\tau\in\{-1,1\}$, then its coefficient on
+$x$ is $m=\sigma-3\tau$. With primary anchor $B$
+the witness satisfies $(1-m)k=B+b-ma$.
+For $r>5$, the four possible denominators are
+nonzero. With an interval and one spread anchor,
+each set $B+K-mK$ lies in a fixed number of shifted
+intervals of total size $O(\log r)$. This bounds the
+coverage of this two-row pattern even if the pencil
+can return such a row for every eligible target.
+
+Across the four coordinate paths, this is the only
+recovery within the cold group-addition cap.
+
+For this same target the native marking uses two
+calibration attempts, at 260 quartic-field
+multiplications each. The replay's quartic
+multiplication uses 25 base-field multiplications,
+so calibration alone uses 13,000 base-field
+multiplications. A separate prime-field baby-step
+giant-step replay uses the same 81 group additions
+and 1,845 base-field multiplications. Using the
+binary powering convention in the fixture, an
+inversion costs 20 multiplications at this prime.
+There are 80 nonidentity additions, each with
+one inversion and three multiplications, and the
+one doubling adds five more. The one-addition
+difference therefore gives no cold arithmetic
+advantage over the prime-field replay.
+
+
+### Cold cost of fixed-bank completion
+
+Consider a different setting in which the bank and
+probe order are chosen before the target is known.
+Write $N$ for the bank size. Each fixed probe is an
+anchor, correction and first residual. Its complement
+moves bijectively with the target in the prime-order
+subgroup, so it succeeds for exactly $N$ of the $r$
+target logs. The first $T$ probes therefore give at
+most $TN$ hits summed over the target group, even if
+a particular query stops earlier. Each distinct row
+needs at least one hit.
+
+With the same known interval and one spread anchor,
+the weighted-core bound at component size
+$L=\lfloor \log(r)/(6\log(5))\rfloor$ gives at most
+$O(\sqrt r\,(\log r)^4)=o(r)$ recoverable targets.
+Thus, if a fixed-order completion using only probed
+rows solves a constant fraction of the group,
+all but $o(r)$ of those targets use more than $L$
+rows in a retained component. This requires
+$TN=\Omega(r\log r)$.
+
+A cold run that materializes its point bank has
+$\Omega(N)$ setup work, and $T$ probes take
+$\Omega(T)$ work. Its combined worst-case cap is
+therefore $\Omega(\sqrt{r\log r})$ for constant
+target coverage. This argument assumes a
+target-independent explicit bank and fixed probe
+order. The earlier replay builds its bank from the
+target and measures the generation costs directly.
+
+### Direct completion on a bounded cover
+
+The same completion rule also has an algebraic
+restriction for target-dependent banks on low-degree
+covers. Suppose the $b$ signed bank labels and $m$
+allowed corrections are fixed point maps on a
+connected finite separable cover $\rho:Y\to E$ of
+degree $d$ prime to $r$. Let their degrees be at
+most $e$, and suppose the signed bank includes the
+corrections and known constant labels. The base
+parameter is $P$ with
+$Q=[3]P$ as before.
+
+For each primary anchor $B$ and each choice of
+correction and two bank maps, a completion tests
+whether
+$$
+[3h]\rho+[3]U-X-Y-B=0.
+$$
+The degree of this map is at most $36h^2d+44e$.
+Indeed, the degree bound for a sum or difference
+is twice the sum of the two degrees, and
+multiplication by three scales degree by nine.
+Translation by $B$ preserves degree. A nonconstant
+test vanishes on at most its degree in points of
+$Y$. Similarly two signed labels can agree at
+at most $4e$ points unless their maps coincide.
+Include both signs in the bank before counting
+these comparisons.
+
+Apart from the images of those exceptional points,
+all completed row equations and all signed column
+identifications are permanent on $Y$. The trace
+argument for a degree prime to $r$ then leaves a
+nonzero target direction, including for the weighted
+correction. With $s$ primary anchors, at most
+$$
+smb^2(36h^2d+44e)+4e\binom{b}{2}
+$$
+base targets can avoid this obstruction, besides
+any values excluded by the point-map construction.
+In particular, for fixed $h$, a polylogarithmic
+bound on these degrees and counts rules out
+constant coverage in this cover model. Unbounded recursive covers
+remain outside that estimate.
+
+### Incremental completion of growing point banks
+
+At each recentered prefix, retain the available signed
+bank points and every correction that has entered the
+schedule. Retain both seed factors and zero as
+correction choices from the start. This keeps the
+correction set increasing and makes the same
+candidate set available to each tested schedule.
+
+For each primary anchor and correction, cache the
+shifted target sum. A probe of first residual $X$
+then determines its complement $Y$. If the bank
+contains $Y$, insert the row. Otherwise keep the
+probe under the missing point and insert the row
+when that point arrives. Probe all current residuals
+for a new correction and only new residuals for
+earlier corrections. Use the lexicographically first
+of the two residuals as the canonical probe for an
+unordered pair.
+
+Every combination of correction, anchor and first
+residual is probed once, at the later arrival of the
+correction and residual. If both residuals are
+present, the row enters by the later arrival of the
+pair and correction. Thus the cache produces the
+same rows as a fresh completion at each prefix.
+With $s$ anchors, $u$ final corrections, and bank
+size $b$, the complete cache uses $s u b$ probes and
+up to $O(s u b)$ pending entries. Restarting at every
+prefix costs $s\sum_i u_i b_i$ probes. The replay
+checks exact row-set equality and equal cumulative
+additions for each cache and a fresh scan at each
+of its checkpoints.
+
+We compare two fixed online schedules starting at
+the seed and after two secondary centers. Both pay
+for all earlier work on their path to first recovery.
+The best fresh prefix in hindsight is a comparator
+that can choose where to start probing after seeing
+the whole replay. We also charge only the generation
+work at the earliest prefix with rank after exhaustive
+completion. That is a lower bound for every probe
+order restricted to this generated bank sequence.
+
+On the eight matched curves these group-addition
+counts omit an arithmetic cost that is already
+decisive for the native marking kernel. With binary
+powering cost $M(n)=\lfloor\log_2 n\rfloor+1+
+\operatorname{popcount}(n)$, one marking attempt
+uses
+$$
+M(p^2-1)+M((p^2+1)/2)+4M(p)+M(p^4-2)+5
+$$
+quartic multiplications. Each costs 25 base-field
+multiplications in this implementation. One attempt
+therefore costs 6,500 base-field multiplications at
+$p=18979$ and 6,825 at $p=21419$. Conversely, a
+prime-field baby-step giant-step schedule with
+$m=\lceil\sqrt r\rceil$ uses at most
+$m+\lfloor(r-1)/m\rfloor$ additions. Charging
+$M(p-2)+8$ multiplications per affine addition,
+including a doubling when needed, gives upper
+bounds of 2,716 and 3,193 on these respective
+fibers. The marking alone exceeds those bounds
+before any seed or completion work. This compares
+the native arithmetic kernels on the frozen toy
+curves.
+
+On 406 original and 521 matched seeds, the replay
+checks exact row agreement across 11,176 prefixes.
+All admitted targets recover by the full completed
+prefix. The generated rows alone recover 95
+original targets and zero matched targets.
+
+On the matched seeds, repeated completion spends
+19,415,284 group additions over all prefixes.
+The cache spends 3,629,758 to reach the same final
+rows, a 5.35-fold reduction in exhaustive work.
+Its peak pending count is 4,363 entries. Those
+totals include all probes and cache arrivals even
+when a target was already recovered. Through first
+recovery, the matched costs are 492,498 additions
+for the best restart prefix in hindsight, 605,784
+for the cache started at the seed, and 621,791 for
+the cache started after two centers. The cold
+baby-step giant-step total on that cohort is 39,019.
+
+The median earliest rank-capable stage on the
+matched panel is four centers after the seed.
+Even crediting rank for free at the first possible
+prefix, generation fits its cold group-addition
+cap for only 22 of the 521 matched seeds. There
+are nine such original seeds out of 406.
+
+The restart and immediate cache each attain a
+single matched cold group-addition recovery, the
+same anchor witness on $(p,t,r)=(18979,10609,2381)$
+with $k=1593$. Each uses 80 additions for the
+81-addition baseline. Starting the cache after
+two centers uses 316 additions on that target and
+gives zero cold recoveries. The native marking
+arithmetic accounts for the remaining gap between
+this addition count and a cold arithmetic gain.
+
+### Exact-sign subfield calibration and cold seed rank
+
+Write the quartic field as $F_{p^2}(\eta)$ with
+$\eta^2=c$ and let $\bar z=z^{p^2}$. The legacy
+sampling exponent on a nonzero raw draw $R$ is
+$p^2-1$, so its norm-one image is $\bar R/R$.
+The same raw draws can therefore be reused with
+tower conjugation and inversion.
+
+For $x=u\bar R/R$, put $a=1+x$ and
+$N=a\bar a$. The legacy ordinate is $xw$ with
+$w=a^{(p^2+1)/2}$, so $w^2=N$. Translation by
+$T=(0,0)$ sends $(x,y)$ to
+$(u^2/x,-u^2y/x^2)$. The active condition
+$\pi^2 A=A+T$ is exactly $\bar w=-w$.
+Equivalently $N$ is nonsquare in $F_{p^2}$.
+Its quadratic character is the prime-field
+quadratic character of its norm to $F_p$. Thus
+the branch can be checked before computing an
+ordinate. The raw draw has nonzero norm, and
+$a$ has nonzero norm since $x=-1$ would force
+$u^2=1$.
+
+For the exact legacy sign, compute
+$$
+w=a(a^p a)^{(p-1)/2}.
+$$
+For a cheaper choice of either sign, take
+$w=\eta\sqrt{N/c}$ in the active branch.
+The replay tests both signs of this subfield
+root. It compares every norm-one input and
+admission with the legacy calculation and
+checks the exact-sign marking for equality.
+
+The paired seed replay uses the frozen 128
+targets per fiber. All four arms share a faster
+tower backend downstream. Quartic inversion
+uses one quadratic norm inversion, quadratic
+inversion reduces to prime-field inversion,
+and the Frobenius action on $\eta$ is
+multiplication by $c^{(p-1)/2}\eta$.
+The comparison charges this Frobenius setup,
+the known anchors, the calibration, and the
+seed and completion work through first rank
+or exhaustion. It reports extension construction
+separately and measures baby-step giant-step
+with prime-field arithmetic on the same curves.
+
+The original input convention starts from
+$Q=[3]P$ and computes $P=[3^{-1}]Q$. We also
+give the pencil $P$ directly. The same rows
+give three times the supplied target's log,
+so the division moves to the scalar field.
+Each baseline receives the actual target of
+its convention. The direct comparison omits
+the six targets already present in its known
+anchor set.
+
+| Calibration arm | Marking multiplications across fibers | Seeds | Recoveries | Direct recoveries | Direct path multiplications |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Legacy kernel | 139,425 | 521 | 44 | 39 | 22,618,280 |
+| Optimized exact sign | 7,062 | 521 | 44 | 39 | 5,757,612 |
+| Subfield root | 3,556 | 484 | 36 | 31 | 5,059,311 |
+| Opposite root | 3,556 | 514 | 43 | 39 | 5,268,784 |
+
+The marking column charges one calibration per
+fiber. The direct path totals charge the observed
+calibration and fixed setup for each cold target.
+The direct baseline uses 1,852,533 base-field
+multiplications over 1,018 targets. The least
+expensive measured direct seed path uses
+5,059,311 and recovers 31 targets. Adding
+cold fallback on the unresolved targets gives
+6,856,960. Even granting that arm free marking,
+tower setup, and known anchors leaves 3,935,627
+query multiplications.
+
+No recovered target beats its prime-field
+multiplication budget in either convention.
+The root agrees with the legacy choice on four
+fibers and has the opposite sign on the other
+four. The two orientations give different
+pencils even when the norm-one inputs agree.
+The exact-sign arm preserves all the original
+seed and recovery counts. The arithmetic
+optimization lowers calibration cost while
+the measured seed and completion work still
+exceeds the generic cost.
+
+The closest direct-input root cases use 1,907
+multiplications against 1,661 on the prime-field
+baseline. The positive case has internal target
+log $k$ with three rows $k=x+y$,
+$k=9-3x$, and $k=-6+y-3x$. Thus $4x=-6$
+and $2k=27$. The supplied target has log $k/3$,
+so the witness reduces to the known-anchor
+equation $2(k/3)=9$. The opposite case reduces
+to the equation with right-hand side $-9$.
+In the same three-row pattern with known
+constants $a\in K+K$ and $b\in K$, the supplied
+target's log satisfies $12(k/3)=4a-3b$. With an
+interval and one spread anchor this gives
+$O(\log r)$ candidate targets.
+
+### Fixed tower on the matched prime family
+
+Both matched primes satisfy $p\equiv3\bmod8$.
+For every such prime, take $\beta^2=-1$ and
+$c=1+\beta$. Its quadratic norm is two, which
+is nonsquare in $F_p$, so $\eta^2=c$ defines the
+quartic tower without a nonresidue search.
+Multiplication by $c$ is
+$(a,b)\mapsto(a-b,a+b)$. Since $c^4=-4$, the
+quartic Frobenius coefficient is
+$$
+c^{(p-1)/2}=(1+\beta)(-4)^{(p-3)/8}.
+$$
+
+A local equivalence check transports the supplied
+tower by mapping its quadratic generator through
+a square root of the ratio of the two nonsquares.
+It maps the quartic generator using the quadratic
+square root of the ratio of their tower constants.
+That transports all 21 marking draws and both
+active tests exactly, and preserves 64 checked
+rational pencil centers on the eight fibers.
+The priced replay above runs in the original
+basis. The fixed tower supplies a next paired
+arithmetic comparison with unchanged geometry.
+
+### Prime-field descent of the active pencil center
+
+Let $P$ be rational and $X=-A-P$ for an active
+marking. Then $\bar X=X+T$, with bar the
+$p^2$-Frobenius. The point $X$ cannot be the
+identity because its Frobenius orbit has length
+four. Write its affine coordinates as
+$x=x_0+\eta x_1$ and $y=y_0+\eta y_1$, with all
+four coefficients quadratic. The chord through
+$X$ and $\bar X$ has coefficients
+$$
+2\eta(x_1y_0-x_0y_1,\ y_1,\ -x_1).
+$$
+Discard the factor $2\eta$ and write the remaining
+quadratic triple as $a+\beta b$, with $a,b$
+prime-field triples and $\beta^p=-\beta$.
+Its cross product with its Frobenius conjugate
+is $2\beta(b\times a)$. The center is therefore
+the prime-field projective point $b\times a$.
+The cross product is nonzero. A rational chord
+would contain the four distinct Frobenius
+conjugates of $X$, whereas a line meets the
+smooth plane cubic in at most three points.
+
+This uses two quadratic products for the chord
+and six prime-field products for the cross
+product, followed by prime-field normalization.
+It avoids a group addition by $T$ and the
+quartic chord and intersection arithmetic.
+On every supplied target and marking sign,
+the replay checks the new center against the
+previous calculation before testing the seed.
+
+The shortcut preserves all seed and recovery
+counts across 3,072 center checks and saves
+335 to 338 base-field multiplications per
+query. The least costly direct path still
+uses 4,716,754 multiplications over the
+1,018 targets, versus 1,852,533 for cold
+prime-field baby-step giant-step. Its
+fallback total is 6,514,403.
+
+With the field constants supplied, the two
+root signs each recover one target within
+its multiplication cap. They are the anchor
+pair $\pm9/2$ on $(p,t,r)=(18979,2281,2393)$,
+at 1,572 multiplications versus 1,661.
+Both cases exceed the cap after charging
+the measured field construction. The
+rank witness for this pair is unchanged.
+
+### Quotient by the rational two-torsion point
+
+On $y^2=x(x^2+a_2x+t)$ write $V=x+t/x$ and
+$W=y(1-t/x^2)$. The quotient by $T=(0,0)$ is
+$$
+I(x,y)=(V+a_2,W),\qquad
+W^2=Z(Z^2-2a_2Z+a_2^2-4t),\quad Z=V+a_2.
+$$
+Indeed translation by $T$ sends $(x,y)$ to
+$(t/x,-ty/x^2)$, preserving both coordinates.
+The degree-two map sends the identity to the
+identity. As a morphism of smooth elliptic
+curves it respects addition. Since the active
+mark satisfies $\bar A=A+T$, its image is
+quadratic. For rational input $P$, compute
+$I(X)=-I(A)+I(-P)$ in this quadratic field.
+
+The line through $X$ and $X+T$ in the coordinate
+order $(1,x,y)$ is
+$$
+(2tW,-WV,V^2-4t).
+$$
+Substitution gives zero at both points. The last
+coefficient cannot vanish on these fibers. That
+would give $x^2=t=u^2$, hence $x$ rational and
+$y$ at most quadratic, contradicting
+$\bar X=X+T$. Splitting the line into its two
+prime-field coefficient triples now gives the
+same center by the preceding cross product.
+
+#### Paired arithmetic on the eight matched fibers
+
+The fixed tower above uses the prescribed constants
+for $p\equiv3\bmod8$. The two changes can be
+tested independently. Transporting a uniform draw
+through the field isomorphism pairs the two bases
+for grading. Each operational arm can draw directly
+in its own basis. Across the 21 paired draws the
+admission and exact sign agree after transport.
+The default root agrees with that sign on six
+fixed-basis fibers and four original-basis fibers.
+Comparing the same orientation preserves all
+seed and recovery counts. Each new mode checks
+3,072 centers against the quartic calculation.
+
+| Prime | Basis | Quotient setup | Query savings | Extra cold cost |
+| ---: | --- | ---: | ---: | ---: |
+| 18,979 | Original | 100 | 60 | 40 |
+| 21,419 | Original | 103 | 57 | 46 |
+| 18,979 | Fixed | 73 | 27 | 46 |
+| 21,419 | Fixed | 76 | 24 | 52 |
+
+Entries are base-field multiplications relative
+to the subfield center in the same basis, averaged
+over the direct cohort per fiber. Reusing the
+same mark pays for the quotient setup after two
+queries in the original basis and three or four
+in the fixed basis. The cold comparison charges
+the setup on every target.
+
+| Fixed tower with subfield center | Marking sum | Direct seeds | Recoveries | Path | With fallback |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exact sign | 4,867 | 516 | 39 | 5,012,489 | 6,796,960 |
+| Root | 2,673 | 501 | 32 | 4,654,011 | 6,449,695 |
+| Opposite | 2,673 | 488 | 38 | 4,517,744 | 6,305,274 |
+
+The marking sum charges each fiber once. The path
+and fallback columns charge all 1,018 direct
+targets individually, including the fixed tower's
+Frobenius power. The prime-field baby-step
+giant-step total is 1,852,533. The two root
+orientations each have one cold multiplication-cap
+hit, at 1,365 versus 1,661. The quotient costs
+1,411 on those cases. The exact-sign subfield
+arm also hits one at 1,628. All are the same
+known-anchor pair $\pm9/2$ above. These bounded
+operation counts exclude scalar elimination,
+membership lookups and runtime. They give no
+new target-bearing rank or family-wide advantage.
+
+### Exact target support of one split seed
+
+A single seed gives two signed residual logs $x,y$
+with $x+y=k$ in the prime-order projected group.
+Here $k$ is the internal log, three times the input
+scalar under the direct convention. Write
+$a=\lceil\log_2 r\rceil$, $b=\lceil\sqrt r\rceil$,
+$K=[-a,a]\cup\{\pm b\}$ and $A=\{0,1,b\}$.
+We exclude $k\in K$ and assume $r>5$ prime.
+
+Allow any choice of $x$ and set $y=k-x$. For the
+one-seed rule, the entire signed bank is
+$K\cup\{\pm x,\pm y\}$, the allowed corrections are
+$0,x,y$, and an available completion has the form
+$$
+k+3o=d+s+t,\qquad d\in A,
+$$
+with $s,t$ in the bank. Substitution converts each
+choice into a line in the $(k,x)$ plane, a tautology
+or an impossibility. Include also the lines $x=c$,
+$y=c$ for $c\in K$, and $x=\pm y$. These are precisely
+the signed column identifications, including the
+zero residual through the known anchor zero.
+
+At a particular seed, keep every line through its
+point. Substituting the identifications is equivalent
+to folding signs and merging labels in the point
+solver. The seed equation has already eliminated $y$.
+A valid row is found by choosing its correction,
+primary and first residual, then looking up the
+complement. Sorting or dropping repeated rows leaves
+its linear constraint in the span. Conversely every
+completion used by the solver is among the choices
+above. Thus this two-variable system describes
+exactly the target rank of full one-seed completion.
+
+A line fixing $k$ alone succeeds for every split.
+The set of such non-anchor targets is
+$$
+D=((A+K+K)\cup(A/2))\setminus K.
+$$
+Indeed a nonzero formal correction has residual
+coefficient of magnitude three, too large for two
+bank terms to cancel. At correction zero, two known
+terms give the first set, and the negated pair
+$-x,-y$ gives the second. Opposite copies of one
+label give a primary anchor, and $x+y$ cancels the
+target. The remaining identifications give no extra
+target outside $K$. This characterizes a single
+split-independent constraint. Several lines can
+cover all splits at small orders as well.
+
+Outside $D$, write each remaining line as
+$x=mk+c$. Coincident lines leave $k$ free. Two lines
+through the seed with distinct slopes fix both
+coordinates. The replay enumerates the distinct
+intersections, retaining the ordered first residual.
+This also gives the exact number $N_k$ of working
+splits for a fixed target, with $N_k=r$ on $D$.
+
+#### Coverage with an arbitrary marking selector
+
+Each condition before division has integer form
+$B k+C x=u+vb$ with
+$$
+|B|\le6,\quad |C|\le5,\quad |u|\le2a+1,\quad |v|\le3.
+$$
+There are $O(a)$ distinct lines and $O(a^2)$
+intersection pairs outside $D$. Eliminating $x$
+between any two gives
+$$
+Hk=U+Vb,\qquad 0<|H|\le60,\quad
+|U|\le20a+10,\quad |V|\le30,
+$$
+where $H$ is nonzero modulo $r$. The same bounds
+cover $D$. Thus only $O(\log r)$ distinct targets
+can ever succeed, even if a selector can prescribe
+any split for free. Multiplication by three is
+bijective, so the same count applies to direct input.
+The possible target values can also be enumerated
+from the anchors before any pencil is evaluated.
+
+This bound permits arbitrarily many retries with
+one seed at a time. Pooling different seeds in a
+common linear system changes the bank and falls
+outside the calculation.
+
+#### Bounded checks and scale controls
+
+The prediction agrees with point-bank elimination
+on all 27,272 ordered pairs across ten small fibers,
+including coincident and anchored residuals. The
+matched exact-sign sample has 521 split seeds.
+All 44 recoveries are predicted. Of these, 23 lie
+in $D$ and 21 use a particular split. Giving each
+of those 521 targets a uniform first residual gives
+expected count $\sum N_k/r=42.3985$ across the
+fibers, with 19.3985 outside $D$. This conditional
+reference fixes the observed target list and makes
+no assumption about the surface splitting rate.
+
+| Prime order | Eligible targets | In $D$ | Additional reachable targets | Ordered pairs outside $D$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 2,393 | 2,366 | 127 | 2,239 | 233,439 |
+| 8,191 | 8,162 | 138 | 7,893 | 302,202 |
+| 65,537 | 65,500 | 178 | 25,565 | 528,517 |
+| 1,000,003 | 999,960 | 208 | 35,297 | 730,594 |
+| 16,777,213 | 16,777,162 | 248 | 43,857 | 1,024,520 |
+| 1,000,000,007 | 999,999,944 | 308 | 54,727 | 1,559,056 |
+
+All five distinct matched orders admit some
+abstract split for every eligible target. The
+last row admits 55,035 targets, about 0.0055%
+of those eligible. The larger orders test the
+scalar rule alone. Realizing a given split by an
+active pencil imposes additional constraints.
+
+### Rank from pooling the two marking signs
+
+The signs of the same fixed-basis marking yield
+two candidate seeds at a common direct input.
+Take the union of their signed banks and allow
+zero and every seed residual as corrections.
+Check whether either seed succeeds alone using
+the exact support test. Grade the pooled system
+by signed point elimination. All marking and
+anchor costs are paid once per input and both
+centers are evaluated before testing rank.
+
+On 1,018 direct targets at least one pencil
+splits on 756 inputs and both split on 233.
+The pooled path recovers 74 targets overall.
+On the 233 double splits the union of the
+individual solutions has size 24. The pooled
+system reaches 36. None of the 12 additional
+recoveries meets its multiplication cap.
+
+For each double split, independently replace
+both first residuals by uniform subgroup points,
+retaining the same target sum for each pair.
+Eight fixed streams of such pairs give the
+following counts across the double splits.
+
+| Sample | Individual union | Pooled | Additional |
+| --- | ---: | ---: | ---: |
+| Opposite markings | 24 | 36 | 12 |
+| Control 1 | 19 | 36 | 17 |
+| Control 2 | 24 | 37 | 13 |
+| Control 3 | 27 | 42 | 15 |
+| Control 4 | 28 | 41 | 13 |
+| Control 5 | 19 | 34 | 15 |
+| Control 6 | 24 | 41 | 17 |
+| Control 7 | 29 | 48 | 19 |
+| Control 8 | 24 | 37 | 13 |
+
+The controls condition on the observed double
+splits and test only the extra rank. The
+arithmetic comparison includes all direct
+targets, including failures. Pooling costs
+7,980,758 base multiplications through first
+rank or exhaustion and 9,703,181 including
+fallback. Cold prime-field baby-step giant-step
+costs 1,852,533. Two total targets meet their
+multiplication cap and both already have
+single-seed rank. The controls also gain rank
+by pooling, so the extra recoveries give no
+evidence of a surface-specific improvement.
+
+### How many prescribed splits can force target rank?
+
+In the pooled bank model, the number of arbitrarily
+prescribed splits needed for constant target coverage
+has order $\log r$ for the fixed interval and one
+spread anchor. This counts seed pairs. A single
+pair may participate in many completion rows.
+
+#### Necessary number of splits
+
+Take $m$ seeds $(0,x_i,k-x_i)$ for one target.
+Keep the same primary anchors, signed bank and
+correction policy as above. Include all correct
+signed identifications of labels and known anchors.
+After substitution there are at most $m$ unknown
+residuals besides $k$. In every row the residual
+coefficient vector has Euclidean norm at most five,
+since only two bank entries and a correction with
+weight three occur. As above the target coefficient
+has magnitude at most six and the constant is
+$u+vb$ with $|u|\le2a+1$ and $|v|\le3$.
+Signed identifications satisfy the same bounds.
+
+If the residual matrix has rank $s$ and appending
+the target column raises it, choose $s$ independent
+residual columns and an invertible augmented minor
+of order $s+1$. The cofactors of the target column
+cancel every residual column modulo $r$, since
+the chosen residual columns span all of them.
+Hadamard bounds their absolute sum by
+$W=(m+1)5^m$. The resulting equation
+$Hk=U+Vb$ has $H$ nonzero modulo $r$ and
+$$
+|H|\le6W,\qquad |U|\le(2a+1)W,\qquad |V|\le3W.
+$$
+At most $O(aW^3)$ target logs can therefore be
+determined by any choice of up to $m$ seeds and
+any number of their completion rows. With
+$a=\lceil\log_2 r\rceil$, constant coverage
+requires $m=\Omega(\log r)$.
+
+#### Sufficient number with scalar-informed choices
+
+Take the centered integer representative of $k-1$
+and write its balanced ternary digits most significant
+first. There are at most $L=\lceil\log_3 r\rceil$
+digits, since $L$ digits represent every integer
+of absolute value at most $(3^L-1)/2$. The prefixes
+satisfy $p_0=0$, $p_{i+1}=3p_i+d_i$ and
+$p_n=k-1$ modulo $r$.
+
+Include the splits at $1$ and $-1$ and at every
+intermediate prefix $p_1,\ldots,p_{n-1}$. The last
+prefix is already the partner of the positive unit.
+This uses at most $L+1$ distinct splits. For each
+step take $c_i=-1$ for digit $-1$ and $c_i=1$
+otherwise. The primary anchor $a_i=c_i-d_i$ is
+zero or one. The permitted completion
+$$
+k+3p_i=a_i+p_{i+1}+(k-c_i)
+$$
+uses correction $p_i$ and the partner of a unit.
+The unit seed rows eliminate the partners, giving
+$p_{i+1}=3p_i+d_i$. Starting at zero fixes every
+prefix, and $p_n=k-1$ fixes the target. Repeated
+labels and folded signs preserve this certificate.
+
+The construction takes the scalar as input.
+The digits alone specify $k$. The sequence of
+chosen unit and primary pairs also exposes these
+digits through $d_i=c_i-a_i$. Constructing the
+certificate from graded inputs therefore measures
+the capacity of the row system. A selector given
+only point coordinates still needs to find the
+appropriate sequence.
+
+#### Surface realization and false choices
+
+On all eight matched fibers, signed elimination
+recovers all 19,954 non-anchor targets from
+134,544 prescribed splits, at most eight distinct
+splits on any one target. The two original marking
+signs supply only 124 of the requested splits.
+Neither sign pair supplies both unit splits on
+any of these inputs.
+
+On the frozen 128 inputs per fiber, take a
+projected factor $V$ from each requested pair,
+lift it to $F=[h^{-1}\bmod r]V$, and force the
+line through $-P$ and $F-P$. Use the tangent
+for coincident points. The third point is
+$2P-F$, so the projected pair after translation
+is $V,[3h]P-V$. Try up to 64 external points on
+the line with the existing active-center inverse.
+For each success recover $A=-X-P$, check the
+active Frobenius equation and verify that
+$z=x(A)/u$ has norm one and gives $A$ up to
+sign by the Ulmer formula. Finally run the
+forward pencil and compare the entire seed.
+
+This took 27,258 inverse attempts for 6,901
+requested splits. All 1,024 sampled certificates
+were realized, with at most 38 attempts per split.
+Forcing a split supplies the same projected pair
+as direct subtraction from the target.
+
+To test whether this inverse selects a digit, give
+the procedure the correct earlier prefixes and
+try all three choices at each nonterminal step.
+Form the next point by tripling the preceding point
+and adding the candidate signed unit. Its partner
+is obtained by subtraction from the public projected
+target. The final step is excluded because its
+endpoint is already specified by the positive unit.
+All 5,877 correct choices and all 11,754 alternatives
+admit active centers within the cap. Picking the
+fewest attempts with uniform tie credit scores
+$11812/(6\cdot5877)=33.50\%$. The control uses
+69,945 inverse attempts. Availability gives no
+pruning here, even with the earlier digits supplied.
+
+These are synthetic rank and incidence checks.
+They omit the cost of discovering a correct path
+and provide no end-to-end advantage over the
+generic square-root baseline.
+
+### Counting active centers on a prescribed line
+
+Consider the smooth family
+$E:y^2=x(x+1)(x+t)$ over $\mathbb F_p$
+with $p>3$, $t=u^2\ne0,1$, and $a=1+t$.
+Take a rational line $L$ cutting out three
+points of a rational odd-order subgroup, with
+multiplicities allowed. Let $N_L$ count external
+rational centers on $L$ accepted by the active
+inverse. Write $E'=E/\langle T\rangle$ with
+$T=(0,0)$. For $a^2+12t\ne0$ the bound is
+$$
+|4N_L-\#E'(\mathbb F_p)|\le16\sqrt p.
+$$
+In particular, once $p\ge331$ every such line
+admits an active center. This applies to all
+three candidates at each graded prefix on the
+matched fibers, including tangent choices.
+
+#### The dual cubic and its projection
+
+Use $Z=V+a$ and $W^2=Z(V^2-4t)$ on $E'$.
+Write $B_0=(Z,W)=(0,0)$. The line through a
+pair of points above $B$ under the quotient
+isogeny $I$ has coefficients
+$$
+s(B)=[2t:-V:W/Z].
+$$
+The three functions span the degree-three
+linear system of $2O+B_0$. Indeed $V$ has a
+double pole at $O$, and $W/Z$ has simple poles
+at $O$ and $B_0$. These independent sections
+therefore embed $E'$ as a smooth plane cubic
+in the dual plane. At the two poles the map
+extends by the same chord interpretation.
+
+The dual point representing $L$ lies off this
+cubic. Otherwise two points cut out by $L$
+would differ by $T$, impossible in the odd-order
+subgroup. Thus $\rho(B)=s(B)\cap L$ is a
+separable degree-three map to $L$. Every fiber
+has group sum $B_0$, by its divisor class.
+The point $B_0$ is the image of $(-1,0)$.
+
+A qualifying center has a fiber consisting of
+one rational point $B$ and a conjugate quadratic
+pair $D,\pi D$. Here $\pi$ is Frobenius. For
+$I(X)=D$, the obstruction to lifting
+$D+\pi D$ rationally is
+$$
+(\pi-1)(X+\pi X)=\pi^2X-X\in\{O,T\}.
+$$
+Since $B+D+\pi D=B_0$, the active condition
+$\pi^2X=X+T$ holds exactly when $B$ is outside
+$I(E(\mathbb F_p))$. Conversely an active $X$
+gives a nonrational $D$. If $D$ were rational,
+$\pi X-X$ would be in the rational kernel and
+$\pi^2X=X$. Hence the other two points really
+form a quadratic pair. The resulting center is
+external. A rational point on the chord other
+than $X,X+T$ would be $T-2X$, so $2X$ would be
+rational. Full rational two-torsion would then
+give $\pi^2X=X$ again.
+
+For $Z\ne0$, the rational image test is that $Z$
+is a square. This follows from $Z=(y/x)^2$
+on $E$ and the inverse quadratic for $x$ with
+discriminant $V^2-4t=W^2/Z$. At $W=0$ the two
+nonzero roots are $(u\pm1)^2$ and the points
+above them are rational, obtained from
+$x=\pm u$ and $y^2=x^2 Z$. Both $O$ and $B_0$
+also lift. The rational nonimage set consequently
+has size $\#E'(\mathbb F_p)/2$.
+
+For each such $B$, intersect its chord with
+$L$ to get $C=[z:x:y]$. A qualifying center
+has $x\ne0$, since $x=0$ puts the image point
+$O$ in the fiber. Also $y\ne0$, since
+$y=0$ forces $V$ rational for all points of
+this fiber, whereas an active lift has
+$V^2-4t$ nonsquare over $\mathbb F_{p^2}$.
+For $xy\ne0$ the incidence cubic is
+$$
+(v+a)(xv-2tz)^2-y^2(v^2-4t).
+$$
+Divide by $v-V(B)$ and test the remaining
+quadratic for a nonsquare discriminant. Each
+hit counts one center through its unique
+rational quotient point. The replay checks
+the actual set of centers against the earlier
+inverse, including every external point on 462
+small subgroup lines. All 281,530 decisions
+agree, including 71,232 admissions.
+
+#### Uniformity over the subgroup lines
+
+Let $\epsilon(B)$ be $+1$ on the rational image
+and $-1$ on its complement. This is the splitting
+sign of the unramified double cover $I$.
+On $E'$ take the normalized double cover $Y$
+that orders the two residual points of a fiber
+of $\rho$ after removing $B$. Its generic
+quadratic extension is given by the discriminant
+of the cubic pulled back along $\rho$, since
+removing the known root changes the discriminant
+by a square.
+
+There is a simple branch value of $\rho$ over
+the algebraic closure. Otherwise all inertia
+groups are generated by 3-cycles. The geometric
+monodromy is generated by inertia because the
+projective line has no nontrivial connected
+unramified cover. It would then be cyclic of
+order three. Its deck transformation would have
+a fixed point at a ramified point, giving an
+origin-preserving automorphism of order three
+after translation. This requires $j(E')=0$,
+excluded by $a^2+12t\ne0$.
+
+At a simple branch value the discriminant has
+odd valuation. Its pullback has odd valuation
+at the unramified fiber point and even valuation
+at the double point. A triple ramification gives
+even valuation. Thus $Y$ branches in at least
+one and at most six geometric points by
+Riemann–Hurwitz for $\rho$. Twisting this cover
+by the unramified isogeny character gives another
+double cover $Y'$ with the same branch divisor.
+Both curves are geometrically connected and
+have genus at most four by Riemann–Hurwitz.
+
+Write $\sigma(B)$ for the splitting sign of $Y$,
+zero at a branch point. At a rational nonimage
+point $B$ this sign is never zero. A residual
+double point $R$ would be rational and force
+$B=B_0-2R$ into the image. If $B$ itself is
+a simple ramification point, the two residual
+points are distinct and rational, giving sign
+$+1$. Therefore the exact count is
+$$
+4N_L=\sum_{B\in E'(\mathbb F_p)}
+ (1-\epsilon(B))(1-\sigma(B))
+ =\#E'(\mathbb F_p)-\#Y(\mathbb F_p)+\#Y'(\mathbb F_p).
+$$
+Here the twist has splitting sign
+$\epsilon\sigma$, and $\sum\epsilon=0$.
+The Hasse–Weil bounds on the last two curves
+give the stated estimate.
+
+#### What independent admission probes can reveal
+
+For a uniformly sampled external point on $L$,
+the acceptance probability $q_L$ satisfies
+$$
+\left|q_L-\tfrac14\right|
+\le \frac{18\sqrt p+3}{4(p-2)}.
+$$
+This uses Hasse for $E'$ and removes at most
+three curve points from $p+1$ line points.
+Consider an experiment observing only the
+acceptance bits from fresh uniform samples.
+Its next eligible line can depend on previous
+bits. Compare this transcript with one using
+independent Bernoulli$(1/4)$ replies under the
+same policy. Each conditional relative entropy
+in nats is bounded by the chi-squared divergence
+$\tfrac{16}{3}(q_L-\tfrac14)^2$. The chain rule
+and Pinsker bound total variation after $M$
+probes by $O(\sqrt{M/p})$. Early stopping at a
+fixed cap is covered by padding the transcript.
+
+Consequently a constant distinguishing advantage
+from this bit channel alone requires $\Omega(p)$
+probes. The estimate concerns fresh uniform
+sampling with only the admission bit observed.
+It leaves open tests using the sampled coordinates,
+the lifted points, or exact point counts.
+
+#### Exact counts as digit scores
+
+The exploratory sample uses the preceding 128
+inputs per fiber. The holdout contains the other
+18,930 non-anchor inputs on those same fibers.
+For each interior digit, supply the earlier
+prefix and rank all three candidate lines by
+$N_L$. Interior excludes the leading and final
+digits. Ties share credit. The reference rotates
+the correct labels by one input within each
+fiber and depth, preserving the digit frequencies.
+
+| Cohort | Interior positions | Largest count | Smallest count | Largest, rotated | Smallest, rotated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exploratory | 4,853 | 35.08% | 33.12% | 31.81% | 34.63% |
+| Held out | 89,783 | 33.35% | 33.71% | 33.15% | 33.29% |
+
+The exploratory largest-count result falls to
+33.35% on the frozen holdout. With two or more
+digits left after the candidate, it scores
+33.21% on 70,853 held-out positions. The
+penultimate score is 33.88%. The exact holdout
+scan uses 3,301,605,684 quotient visits for
+326,139 candidate lines, including the leading
+positions. The exhaustive implementation takes
+order $p$ work per line. These results give no
+end-to-end improvement over the square-root
+baseline.
+
+### The exceptional projections cut out three-torsion
+
+The preceding count bound and the fresh-bit estimate
+extend to $j(E')=0$ whenever the input subgroup
+has order coprime to six. The only projections
+without simple branching correspond to lines
+through flexes of the original cubic. Their rational
+centers never pass the active inverse.
+
+Keep $p>3$, $a=1+t$ and $t=u^2\ne0,1$.
+Suppose $a^2+12t=0$. Then
+$t=-7\pm4\sqrt3=-(2\mp\sqrt3)^2$.
+In particular 3 and $-1$ are squares, so
+$p\equiv1\bmod12$ and the cube roots of unity
+are rational.
+
+#### The three projection vertices
+
+Put $\Delta=a^2-4t=4a^2/3$ and $M=W/Z$.
+On the dual cubic with coordinates $[2t:-V:M]$,
+translation of the quotient by $B_0$ sends
+$(Z,W)$ to $(\Delta/Z,-\Delta W/Z^2)$.
+Translating the resulting abscissa by $-2a/3$
+gives the linear change of projective coordinates
+$$
+[D:U:J]=[Z:\Delta-2aZ/3:-\Delta M],
+\qquad J^2D=U^3+qD^3,\quad q=8a^3/27.
+$$
+The expressions are given on the chart with
+first chord coefficient $2t$ and extend linearly
+since $Z=V+a$. Choose $c^2=-3q$ over the algebraic
+closure. The identity
+$$
+(J+cD)^3-(J-cD)^3=6cU^3
+$$
+puts the cubic in diagonal coordinates.
+
+In diagonal coordinates over the algebraic closure
+rescale to $X^3+Y^3+Z^3=0$. The nine flexes have a
+zero coordinate, by the Hessian criterion. A point
+with three nonzero coordinates lies on at most one
+flex tangent for each choice of zero coordinate.
+For example, tangency at a flex with $Z=0$
+requires the first two coordinates of the point
+to have opposite cubes. All three pairwise
+conditions cannot hold in odd characteristic.
+A point with just one zero coordinate lies on
+at most one flex tangent. Each coordinate vertex
+lies on three. Riemann–Hurwitz requires three
+totally ramified points for a degree-three
+projection with no simple branch. Thus only the
+vertices can occur. Projection from each vertex
+forgets one cube coordinate and is cyclic.
+
+Inverting the coordinate changes gives the
+following original-plane lines in coefficient
+order $(1,x,y)$.
+$$
+[2t:a:0],\qquad [2t:-a:m],\quad m^2=-2a.
+$$
+Indeed the first vertex has $D=J=0$. The other
+two have $U=0$, hence $Z=2a$ and $J=\pm cD$.
+The first deck transformation multiplies $U$
+by a rational cube root of unity. For either
+other vertex to be rational, $m$ and hence $c$
+must also be rational. Every rational cyclic
+projection here therefore has a rational deck
+group. Frobenius on an unramified rational fiber
+is either trivial or a three-cycle. A ramified
+fiber consists of a triple point. Neither type
+contains the quadratic pair required for activity.
+
+#### Intersection with the original curve
+
+Write $z=x/a$. The first line is the vertical
+$x=a/6$. Substitution of either other line in
+$E$ gives $72z^3+108z^2+6z+1=0$. The
+three-division polynomial factors as
+$$
+\frac{144}{a^4}(3x^4+4ax^3+6tx^2-t^2)
+=(6z-1)(72z^3+108z^2+6z+1).
+$$
+The vertical cuts out the identity and the
+two points over $a/6$. The other lines cut
+out the six remaining points of exact order
+three, one sign on each line. Hence these
+three lines partition $E[3]$ over the algebraic
+closure. No line cut out by a subgroup of order
+coprime to six is exceptional. Its projection
+has a simple branch and the earlier two-cover
+proof applies without change.
+
+#### Bounded exceptional-family check
+
+The deterministic census over 301 primes from
+5 through 2,000 finds 140 such fibers and
+276 rational exceptional lines. The quotient
+count and the original inverse agree on all
+264,960 external centers on those lines, with
+zero admissions. Incidence agrees with tripling
+on every rational point, including 408 rational
+points killed by three across the fibers.
+
+The 114 fibers with a nontrivial group component
+of order coprime to six supply 342 regular control
+lines. The two procedures agree on all 357,400
+external points there and admit 89,879. Every
+regular control satisfies the count bound. The
+exceptional zero counts therefore distinguish
+only the small torsion configuration in this
+family.
+
+### Simultaneous admission with opposite marking signs
+
+At the same input $P$, two distinct forced lines
+through $-P$ cannot share one external center.
+Instead take the signs $A$ and $-A$ of one
+active marking. For $X=-A-P$ the other point is
+$-X-2P$. Thus the quotient point $D=I(X)$ changes
+to $-D-J$ with $J=2I(P)$. We assume that $P$ is
+nonzero and all line intersections are in a
+rational subgroup of order coprime to six.
+
+For each admitted center on the first line, lift
+its residual quadratic to one quotient point $D$.
+Switch signs by the formula above. Its center is
+independent of the choice between $D$ and $\pi D$.
+Test that center against the second line. Each
+success represents four active markings, from
+the two conjugates and the two points above each
+under $I$. There are at most two such successes
+for a given ordered pair of lines.
+
+#### Residual intersections and their parity
+
+Translate the dual chord embedding by $B_0$ so
+its plane sections belong to $|3O|$ on $E'$.
+Let $Q=D-B_0$ and $R=\pi D-B_0$. The sign switch
+in these coordinates is still $f(Q)=-Q-J$.
+Write $H_1,H_2$ for the two dual projection
+points corresponding to the prescribed lines.
+
+On $E'\times E'$ consider the residual curve
+$C$ of ordered pairs $Q,R$ in a common fiber of
+the first projection, with the diagonal removed
+as a divisor. Its class is three times each
+coordinate fiber minus the diagonal. The
+simple-branch argument above gives geometric
+monodromy $S_3$, so this curve is irreducible.
+The analogous residual curve $C'$ for the
+second projection applied after $f$ has the
+same numerical class. These curves differ.
+Coincidence would identify the two degree-three
+maps up to an automorphism of the projective
+line, since the generic fibers would agree.
+But the first fibers have sum $O$ and the
+second pullbacks have sum $-3J\ne O$.
+
+The two coordinate fibers and the diagonal
+each have self-intersection zero and distinct
+ones intersect once. Consequently $C\cdot C'=6$.
+An admitted conjugate pair gives two distinct
+ordered intersections, so at most three pairs
+could occur by this count alone.
+
+To exclude three, put $B=-Q-R$. The generic
+fiber over $B$ consists of the two orders of
+the residual pair. On the normalization of
+$C$, write $h$ for this map to $B$. Denote by
+$\Gamma_A$ the first projection fiber through
+$A$, and by $F_A$ the sum of the two coordinate
+divisors at $A$ restricted to the normalization.
+Then
+$$
+F_A+h^*[A]=h^*\Gamma_A.
+$$
+Indeed the unordered triple $Q,R,B$ is the
+whole first fiber. Requiring that it contain
+$A$ pulls back the hyperplane of plane sections
+through $A$, counting multiplicities.
+
+Use affine Weierstrass coordinates on the
+translated model. With projective points written
+as rows and affine points normalized to first
+coordinate one, the function
+$$
+F(B)=\frac{\det(H_2,f(Q),f(R))}{x(Q)-x(R)}
+$$
+is symmetric and descends to $B$. Let $\ell_A$
+be the affine linear equation of the section
+through $H_1,A$, with divisor $\Gamma_A-3[O]$.
+The function
+$$
+g(B)=F(B)\frac{\ell_{-J}(B)^3}
+{\ell_O(B)^2(x(B)-x(J))^3}
+$$
+satisfies
+$$
+h^*(\operatorname{div}(g)+3[J])=C'|_C
+$$
+on the normalization. To see this, the determinant
+has divisor $C'|_C+\Delta|_C-3F_{-J}$, where
+$\Delta$ is the diagonal. The denominator
+$x(Q)-x(R)$ has divisor
+$\Delta|_C+h^*[O]-2F_O$ by the two possibilities
+$R=\pm Q$. Substitution of the fiber identity
+and $\operatorname{div}(x-x(J))=[J]+[-J]-2[O]$
+gives the displayed equality.
+
+Thus the intersections descend to an effective
+degree-three divisor linearly equivalent to
+$3[J]$. Three distinct active pairs would exhaust
+it with rational points $B_1,B_2,B_3$ summing to
+$3J$. Each $B_i$ is outside the rational isogeny
+image by the earlier active criterion, since
+translation by $B_0$ preserves that image.
+Their sum is outside too, whereas $3J$ belongs
+to the image. This proves the two-pair bound.
+The divisor formula also makes $g$ a section
+in a three-dimensional space, with its only
+possible pole at $J$. This suggests interpolating
+the joint test instead of enumerating centers.
+
+#### Direct controls and matched prefixes
+
+At $P=G$ the small control enumerates all
+norm-one parameters using $(b+\eta)/(b-\eta)$
+for quadratic $b$ together with one. It checks
+both signs and counts $2,449,568$ active markings
+over ten fibers. Comparing every ordered pair
+of subgroup lines through $-P$ gives exact
+agreement with the quotient scan.
+
+| Ordered tests | Zero pairs | One pair | Two pairs | Three pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Small lines | 6,970 | 1,534 | 306 | 0 |
+| Correct next digit | 3,775 | 939 | 139 | 0 |
+| Other next digits | 7,599 | 1,784 | 323 | 0 |
+
+On the matched exploratory cohort, force the
+split at the supplied previous prefix on the
+first sign. Test each next digit on the second.
+Of 4,853 interior positions, only 1,078 admit
+the correct digit, compared with 2,107 of 9,706
+alternatives. Exactly one candidate is admitted
+at 1,958 positions. Its label is correct at 671.
+Picking the largest joint count scores 33.64%
+with equal tie credit, versus 34.37% for the
+by-depth rotation.
+
+The first-line scan costs 48,969,692 quotient
+visits and 24,532,005 translated centers. Using
+joint admission as a mandatory filter loses
+most correct prefixes. This test concerns
+simultaneous realization of two prescribed
+splits, with the previous digits supplied.
+
+### Constructing joint markings from a plane section
+
+For given subgroup lines and $J=2I(P)$ as above, the joint
+test can also return actual centers without enumerating the
+rational quotient. Assume the auxiliary generator has order
+at least 17 and the quadratic and quartic field bases are given.
+The grading of the input plays no role in this local construction.
+
+#### From a pair of lines to a section
+
+Use $\alpha=-2a$, $\beta=a^2-4t$ in the model
+$y^2=x^3+\alpha x^2+\beta x$ for $E'$. Translation by
+$(0,0)$ sends $(Z,W)$ to $(\beta/Z,-\beta W/Z^2)$.
+Consequently the dual point for line $l$ becomes
+$$
+H=(a l_0-2t l_1,\ \beta l_0,\ -2t\beta l_2).
+$$
+Put $U=B-J$. The preceding divisor calculation gives
+$g(B)=c+l x(U)+v y(U)$. All three coefficients are linear
+in $H_2$. Compute the whole matrix once per first line.
+
+At a sample $B=(x,y)$ write the line $H_1 B$ as $y=m x+b$
+and deflate by the known point. The remaining abscissae
+are roots of $u^2-su+d$ with
+$$
+s=m^2-\alpha-x,\qquad d=\beta-2mb-sx.
+$$
+In this quadratic algebra set
+$$
+\lambda=(mu+b-y_J)/(u-x_J),\quad
+X=\lambda^2-\alpha-u-x_J,\quad
+Y=y_J+\lambda(X-x_J).
+$$
+Write $X=X_0+X_1u$ and likewise for $Y$. Then
+$(1,X_0,Y_0)\times(0,X_1,Y_1)$ dotted with $H_2$ gives
+$-F(B)$ by multilinearity. The same polynomial identity after
+division by the root difference extends to a double root.
+Use the factors in $g$ above with $\ell_A$ given by
+$H_1\times A$. The common minus sign has no effect on zeros.
+
+Take successive multiples of $I(G)$. Exclude the two points
+$\pm J$, at most two affine points of the vertical through
+$H_1$, and at most two other points on each line $H_1(\pm J)$.
+These exclusions cover all poles in the formula, including
+a zero norm of $u-x_J$. Among the remaining samples, once
+two distinct $U$ are fixed at most one more lies on their
+line. Thus 13 trials suffice for three independent samples
+and a fourth check. The check uses all three columns of
+the matrix, before substituting any second line.
+
+#### Filtering and lifting every root
+
+For $v\ne0$ substitute $y(U)=-(c+l x(U))/v$ into the cubic.
+For $v=0$ use the quadratic in $y(U)$ at fixed $x(U)$,
+or return no affine roots if the line is at infinity.
+The point $U=O$ is always in the rational isogeny image.
+For the resulting polynomial $A(z)$ form
+$\gcd(A,z^p-z)$ to retain distinct rational parameters.
+Intersect these with the zeros of $x(U)^{(p-1)/2}+1$.
+This tests the image condition on $B$ because $J$ is in the
+image and $\beta$ is square. In particular $U=\pm J$ has
+already been removed, so addition of $J$ has no poles.
+
+Compute $B=U+J$ simultaneously at the remaining roots.
+Write the slope and intercept of $H_1 B$ as $M/D,K/D$.
+With $S=D^2s$ and $N=D^2d$ from the deflation above, the
+last gcd keeps precisely the roots where
+$S^2-4ND^2$ is nonsquare. When $D=0$ the cleared expression
+is $M^4$ and is excluded. Otherwise the residual pair is
+conjugate and distinct, so a zero of the section gives
+exactly the required second incidence.
+
+The final polynomial has degree at most two by image parity.
+Solve it and pull back the line $H_1 B$ by the transpose
+of the dual coordinate map to get the original center.
+Invert that center, check the norm-one parameter and Ulmer
+marking up to sign, and run both forward pencils. The
+matched test also requires both prescribed factors to occur
+in the two projected seeds.
+
+#### Replays and work boundary
+
+The two replays compare each new result with the unchanged
+quotient scan. The small replay also counts every original
+active marking. Totals below count one recovered representative
+per conjugate pair per ordered test.
+
+| Work | Small | Matched |
+| --- | ---: | ---: |
+| First-line matrices | 236 | 4,853 |
+| Auxiliary trials | 1,185 | 19,420 |
+| Maximum per matrix | 6 | 5 |
+| Double-root evaluations | 8 | 2 |
+| Ordered tests | 8,810 | 14,559 |
+| Affine vertical sections | 235 | 0 |
+| Sections at infinity | 1 | 0 |
+| Polynomial powers | 18,033 | 29,746 |
+| Filter gcds | 18,033 | 29,746 |
+| Distinct affine rational roots | 10,049 | 14,423 |
+| Outside the image | 4,280 | 7,162 |
+| Final quadratic radicals | 306 | 462 |
+| Recovered marking classes | 2,146 | 3,647 |
+
+The first count-only implementation skipped double roots
+and used 1,193 and 19,422 trials respectively. Allowing
+the derivative evaluations preserved every count.
+
+After field setup, a first line costs a bounded number of
+point additions and quadratic-algebra evaluations. Each
+second line needs at most three powers modulo polynomials
+of degree at most three and three filter gcds, plus arithmetic
+and a ring inverse of bounded degree. With Fermat inversion
+inside polynomial reduction, $O(\log^2 p)$ base-field
+operations suffice here, including the bounded number of
+square roots and inverse lifts with supplied nonresidues.
+The table counts the filter operations separately from
+the inverse and two forward projections per recovered class.
+The reference scan and grading still run in the test harness.
+
+This removes the linear scan from the prescribed-pair
+construction. It leaves the earlier admission and digit
+statistics unchanged. Both factor choices were provided.
+There is no new independent rank certificate, costed search
+over useful choices, or end-to-end comparison with a
+generic square-root method.
+
+### What the joint counts can tell us about early digits
+
+Consider the same prime-field Legendre fibers, $p>3$ and
+$t=u^2\ne0,1$. Let $H=\langle G\rangle$ have prime order
+$r>3$ and bounded index $h$ in $E(\mathbb F_p)$, with
+$r\nmid h$. Write $P_k=[k/3]G$, using division modulo $r$.
+Give the observer the length and a fixed nonempty prefix of
+the balanced ternary expansion of the centered residue of $k-1$.
+For each possible next digit, return the joint marking count
+for the prefix and its proposed extension, as above.
+Call this vector $C(k)\in\{0,1,2\}^3$. Extend the count
+to all nonzero $k$ using the same fixed prefix points even
+where the prefix is wrong. Set $C(0)$ arbitrarily.
+
+Suppose the three next-digit intervals are complete, each
+of width $w$. For uniform inputs in their union, any rule
+whose only remaining input is $C(k)$ has success probability
+$$
+\frac13+O\!\left(\frac{\sqrt p\log r}{w}\right).
+$$
+The constant is uniform in the prefix, fiber and choice of
+the decision table, with the number of observables fixed.
+In particular the advantage tends to zero when
+$w/(\sqrt p\log r)$ tends to infinity. This is an asymptotic
+restriction. The implicit constant need not be small on the
+finite examples below.
+
+#### Incidence curves for the moments
+
+For a fixed prefix and candidate, the lines as functions of
+$P$ join $-P$ to $V-P$ for a constant $V\in H$.
+Here $V$ is the factor after undoing the cofactor. Choosing
+its partner gives the same line, since the third point is
+$2P-V$. Use the tangent when $V=O$. These maps have bounded
+degree even when the integer representing the prefix is large.
+
+Count active markings $A$ over $\mathbb F_{p^4}$ satisfying
+the two line conditions. Use restriction of scalars to the
+prime field. In a field basis the automorphism $\sigma$
+of the quartic algebra is a **linear** coordinate map. Impose
+$\sigma^2 A=A+T$ and put $X=-A-P$. In the translated quotient
+use $Q=I(X)-B_0$ and $R=\sigma Q$. Require $Q\ne R$ and
+the two collinearities of the residual intersection argument,
+one for $Q,R$ and one for $-Q-J,-R-J$ with $J=2I(P)$.
+All equations and open conditions have bounded degree in a
+fixed number of coordinates. This construction uses the linear
+automorphism of the quartic algebra, so the degree does not
+grow like the degree of a Frobenius morphism.
+
+For rational $P\in H$ other than $O$, the number of rational
+points of this incidence fiber is four times the joint count.
+The two conjugate orders and the two lifts of the first point
+account for the factor four. Geometrically the quartic algebra
+splits into four slots permuted cyclically by $\sigma$. The
+active equation determines the last two slots from the first
+two. The first two map to $Q,R$ with at most four choices of
+lifts. Away from the diagonal the two residual correspondences
+have at most six ordered intersections as above.
+
+This finiteness holds over a nonempty open subset of the
+parameter curve $E$. Indeed, away from boundedly many $P$
+the forced triples contain no three-torsion point, no two
+points differ by $T$, and $3J\ne O$. For the two points
+$-P,V-P$ the difference is the constant $V\ne T$, and the
+other differences involve $[3]P$. These exclusions ensure
+outer projections and the same monodromy argument as for the
+subgroup lines. For the exceptional parameters we may simply
+remove their contributions using the bounded subgroup counts.
+
+Every bounded function of $C$ is a linear combination of
+monomials with each exponent at most two, by interpolation
+at $0,1,2$ separately. Coefficients are bounded uniformly for
+functions in $[0,1]$. Each nonconstant moment is a rational
+point count divided by a power of four, using the fiber
+product of at most six copies of these incidence curves over
+the same parameter $P$. Repetitions of markings are allowed
+in this product. By bounded degree and dimension, Bézout
+bounds the number and degrees of components and the degrees
+of their maps to $E$. After reducing and normalizing the
+curves, the genera and the number of omitted or identified
+points are bounded as well, for example by projection to
+plane curves of bounded degree. Components permuted
+nontrivially by Frobenius contribute rational points only at
+their intersections, another bounded error.
+
+#### Character sums and intervals
+
+For any nontrivial character of $H$ and any such normalized
+component $\phi:Y\to E$ defined over the prime field, expand
+the character extended by zero off $H$ as the average of
+its $h$ character extensions to $E(\mathbb F_p)$. Each
+extension has order divisible by $r$. The Lang isogeny
+$\mathrm{Fr}-1$ gives the associated unramified rank-one
+character sheaf on $E$, using the character or its inverse
+according to the Frobenius convention. Its geometric order
+equals the order of the character because this isogeny has
+geometrically connected source and deck group $E(\mathbb F_p)$.
+
+For sufficiently large $r$, the pullback to $Y$ remains
+geometrically nontrivial. Otherwise $\phi$ would lift over
+the algebraic closure to the cyclic cover obtained by
+quotienting the Lang isogeny by the character kernel. Its
+degree, at least $r$, would divide the bounded degree of
+$\phi$. The Weil bound for an unramified nontrivial finite
+character on a smooth projective curve now bounds the
+complete sum by $(2g_Y-2)\sqrt p$ in absolute value.
+Equivalently, the degree-zero and degree-two cohomology
+vanish, the first has dimension $2g_Y-2$ by the unramified
+Euler characteristic formula, and its eigenvalues have
+weight one by the Riemann hypothesis for curves applied to
+the finite étale cover. Restoring the bounded exceptional
+sets costs $O(1)$.
+
+Thus for any table $D:\{0,1,2\}^3\to[0,1]$, each nonzero
+discrete Fourier coefficient of $D(C(k))$, in unnormalized
+sum convention, is $O(\sqrt p)$. Indeed $k\mapsto P_k$
+identifies the cyclic parameter group with $H$. The constant
+monomial has zero complete nontrivial sum. For a consecutive
+interval $I$ modulo $r$, the geometric-series bound on its
+Fourier coefficients gives total absolute mass $O(r\log r)$.
+Fourier inversion gives
+$$
+\sum_{k\in I}D(C(k))=
+\frac{|I|}{r}\sum_{k\bmod r}D(C(k))+O(\sqrt p\log r).
+$$
+Apply this to the three probabilities of choosing each digit
+on its own interval. Their pointwise sum is one, yielding
+the stated success bound. This also bounds an optimally
+chosen table on the full intervals. It does not cover
+arbitrary coordinates of recovered witnesses, an unbounded
+number of queries, or short suffix intervals.
+
+#### Adaptive count-only queries
+
+The constants give a further restriction on a narrow
+decision-tree model. At each node choose any two fixed
+subgroup factors $V_1,V_2$ as above and receive just their
+joint count at the hidden $P_k$. The choices may depend on
+previous counts, the public curve, prefix and length. The
+tree has no other access to $P_k$. With $q$ queries, the
+absolute advantage over one third is bounded by
+$
+O\!\left(C^q\sqrt p\log r/w\right)
+$
+for an absolute $C>1$ with the cofactor bound fixed.
+
+To see the dependence on depth, fix a leaf. Its path fixes
+the factors in all queries. Use the degree-two indicator
+for each specified answer on $\{0,1,2\}$. The product
+expansion has total absolute coefficient sum at most a
+constant to the power $q$ and uses at most $2q$ incidence
+copies per term. Each copy needs a constant number of
+affine charts, variables and bounded-degree equations.
+One can partition into disjoint charts and encode a
+nonvanishing condition by adjoining its inverse. The
+number of chart choices and the total degree bound from
+Bézout are both at most exponential in $q$. The genus and
+singularity bounds from plane projection are quadratic
+in degree, hence still at most exponential. The union of
+excluded parameter sets has size $O(q)$, and all subgroup
+counts on that set are bounded by two per query.
+The Lang-cover argument applies when $r$ exceeds the
+projection degrees. Otherwise increasing $C$ makes the
+claimed bound trivial since $w\le r$. Sum the path bounds
+over at most $3^q$ leaves, absorbing this factor into $C$.
+Randomized trees follow by conditioning on their coins.
+
+For $w\ge p^{1/2+\epsilon}$ with fixed $\epsilon>0$,
+constant advantage in this model therefore requires
+$\Omega_\epsilon(\log p)$ queries. This leaves logarithmic
+depth possible. The result gives no square-root lower bound
+and does not restrict a selector that examines the returned
+markings or chooses factors directly from target coordinates.
+
+#### Complete second-digit controls
+
+Use the eight matched fibers, both leading signs and the
+two largest lengths $L$ with $3^L\le r$. At each sign and
+length take every scalar with that leading digit and length,
+including anchors. Each next-digit interval has width
+$w=3^{L-2}$. Hold out offsets divisible by three within
+each interval. For each of the 27 tuples, learn the most
+frequent label on the remaining inputs of that fiber, length
+and sign. Ties split credit equally, including unseen tuples.
+The optimistic column uses **all** labels for both fitting
+and scoring. The other two columns use the held-out inputs.
+
+| Width | All inputs | Held out | Optimistic | Largest count | Trained table |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 81 | 3,888 | 1,296 | 43.13% | 35.78% | 34.39% |
+| 243 | 11,664 | 3,888 | 38.97% | 32.63% | 32.94% |
+
+For width 243 the fitted rule beats one third on four of
+eight fibers after pooling the signs. The prespecified
+consistency test fails. Width 81 favored largest count on
+seven fibers with one tie, which did not persist at the
+larger width. These are exact descriptive scores on
+deterministic blocks. The runs checked 15,552 first lines,
+46,656 sections and 11,515 marking representatives with
+both forward splits. The construction of all three choices
+uses the supplied leading sign, while the synthetic labels
+are used to define and score the blocks. No target-rank
+gain follows from these results.
+
+### Prescribing the trace and a single split
+
+The section parameter $U$ has a direct interpretation. For
+an active marking put $X=-A-P$ as before. Since $B_0$ has
+order two,
+$$
+B=-I(X)-I(\pi X)=I(A+\pi A)+2I(P).
+$$
+Hence $U=B-J=I(A+\pi A)$ is rational and the dual isogeny
+satisfies $\widehat I(U)=2(A+\pi A)=\operatorname{Tr} A$.
+Although $A+\pi A$ is generally defined over the quadratic
+extension, Frobenius translates it by $T$.
+
+On the matched fibers $\#E(\mathbb F_p)=8r$ with $r$ odd
+prime. Take $h=8$. Fix a coefficient $c$ and request
+$[h]\operatorname{Tr} A=[ch]P$. Division by two on
+$\langle P\rangle$ makes the candidates exactly
+$$
+U=[c/2]I(P)+U_0,
+$$
+where $U_0$ runs over the nonimage points of the rational
+cofactor subgroup on $E'$. Indeed the dual is injective
+on the order-$r$ subgroup, and $[h]$ kills the cofactor.
+The order-$r$ component is always in the isogeny image,
+and the full rational image has index two. There are
+therefore four possible offsets. To get them, find a
+rational point of $E'$ with nonsquare abscissa and multiply
+by $r$. This preserves nonimage status. Add the four
+rational two-torsion points, all in the image since the
+nonzero abscissae are $(u\pm1)^2$ and the point $(0,0)$
+also lifts.
+
+The first split uses the projected unit $[h]G$ and its
+partner in the target $[3h]P$. For each offset compute
+$B=U+J$ and undo translation by $B_0$. Intersect the
+resulting chord with the prescribed line and try the active
+inverse. A successful lift is checked against the trace,
+the Ulmer parametrization and the entire first split.
+Use the opposite marking sign to generate an unprescribed
+second split if possible. No earlier scalar digits are
+supplied. The first split can be formed by subtraction and
+stays in the bank even when all inversions fail.
+
+#### Rank on the matched inputs
+
+Use the same 1,018 non-anchor inputs as the paired replay.
+Compare $c=3$ for the target trace, $c=0$ for zero projected
+trace and $c=-4$ to hold $B=U_0$ fixed as $P$ varies.
+Pool the unit seed and all successful opposite splits at
+each input, with the earlier signed completion policy.
+For each of eight controls, retain the unit and replace
+each opposite split by a uniform subgroup factor and the
+complement in the same target. Grade single seeds by the
+exact support test and pools by signed elimination.
+
+| $c$ | Active lifts | Opposite splits | Inputs with a split | Any single | Pool | Pool only |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 2,062 | 1,018 | 698 | 154 | 213 | 59 |
+| 0 | 2,055 | 1,010 | 697 | 167 | 216 | 49 |
+| −4 | 2,020 | 1,025 | 688 | 162 | 223 | 61 |
+
+The direct unit alone gave target rank on 126 inputs.
+The last column above excludes success by *any* individual
+seed. Its matched replacement counts were
+
+| $c$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Fibers above control mean |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 56 | 72 | 52 | 57 | 56 | 58 | 75 | 54 | 3 |
+| 0 | 69 | 49 | 68 | 66 | 54 | 57 | 56 | 46 | 1 |
+| −4 | 50 | 53 | 62 | 58 | 72 | 65 | 60 | 72 | 3 |
+
+The target-trace arm missed both registered criteria.
+Pooling can add rank, but the observed gains also occur
+with ordinary point splits. Trace conditioning here supplies
+a way to choose rows without evidence of a surface-specific
+rank advantage.
+
+#### Work boundary
+
+Setup tested 47 abscissae and requested 21 square roots
+across the eight fibers, plus one cofactor projection by
+$r$ and the torsion shifts per fiber. Each arm used 4,072
+inverse attempts. Every lift led to two forward projections.
+The three arms and eight replacements per arm made 27,486
+pool calls in total. Separately, the test harness enumerated
+10,266,472 first-line rational quotient candidates to check
+each positive and negative admission. The reference scan,
+full subgroup table and scalar labels serve the controls
+and grading. The experiment does not time field setup,
+rank completion or fallback against a generic method.
