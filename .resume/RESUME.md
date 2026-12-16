@@ -1,131 +1,138 @@
 # Resume: crypto @ aburan28/laughing-carson-2blaef
 
-<!-- Written for a fresh session with none of this conversation. A reader must
-     be able to continue the work from this file and the checkpoint alone. -->
+<!-- Written for a fresh session with none of this conversation. -->
 
 ## Goal
 
-Extend the PKM `m = 3` `fp20` Kummer ladder to **`t = 6` and `t = 7`** on the
-sparse tower engine (`f4_fp_tower`). Tracking: `docs/ACTIVE.md` (bottom of
-Active items) and draft PR #8443. Evidence dir:
-`research/pkm_tower_t6t7_fp20_20261216/`.
+Re-run the PKM `m = 3` `fp20` Kummer **`t = 6`** cell with more memory and the
+nonzero guard lifted. Owner request, verbatim: "run t=6 again with more
+memory". Tracking: `docs/ACTIVE.md` (bottom of Active items), draft PR #8490,
+evidence dir `research/pkm_tower_t6_memory_20261216/`.
 
-Owner request, verbatim: "run t=6 and t=7 on the sparse engine".
-
-This continues the merged Spec A study
-(`research/pkm_f4_profile_fp20_20261215/`, PR #8423, merged
-2026-12-16T00:23Z as `12308af0dc`). Read that directory's §6 **and §7**
-first: §7 withdraws §6.4's verdict after an owner review.
+Predecessor: `research/pkm_tower_t6t7_fp20_20261216/` (PR #8443, merged),
+where `t = 6` and `t = 7` both censored at `D >= 7`.
 
 ## Lead / hypothesis
 
-Lead: the PKM / radical-symmetric tower solving-degree question — does the F4
+Lead: the PKM / radical-symmetric tower solving-degree question - does the F4
 solving degree plateau or grow with tower height `t`?
 
-Merged evidence, Kummer arm, `p = 786433`, seed 1347112276
-(`[pcc:unverified]`): `D_obs` = **5, 6, 6, 7** at `t` = 2, 3, 4, 5. The
-syzygy first fall degree is flat at 4 across those heights and is **not** an
-upper bound on the solving degree (PR #8423 §7.1, with a verified
-counterexample), so it predicts nothing here. No `D_reg` exists at `m = 3`
-for `t <= 4` under Amendment 36's reading rule; `t = 5` is a bound (`> 14`).
+Merged Kummer-arm evidence at `p = 786433`, `m = 3`, seed 1347112276
+`[pcc:unverified]`: `D_obs` = 5, 6, 6, 7 at `t` = 2, 3, 4, 5, then censored
+lower bounds `D >= 7` at both `t = 6` and `t = 7`. The syzygy first fall
+degree is flat at 4 across `t = 2..7` and is **not** an upper bound on the
+terminating degree, so it predicts nothing here. No `D_reg` exists at `m = 3`
+to supply one.
 
-**Pre-registered prediction, fixed before any outcome of this effort:** the
-fit `D_obs = 4 + ceil(t/2)` reproduces all four merged cells and predicts
-**7 at `t = 6`** and **8 at `t = 7`**. A cell landing elsewhere falsifies the
-fit. Either outcome is a valid recorded result; four points are not a law.
+Hypothesis under test: the fit `D_obs = 4 + ceil(t/2)`, which reproduces the
+four terminating cells and predicts exactly **7 at `t = 6`**. This run can
+falsify it (by reaching degree 8) but, on the sizing below, probably cannot
+confirm it.
 
-Standing caveat that must travel with any result: the ladder is
-**arm-specific**. The Dec-14 *symmetric* arm
-(`research/prime_field_pkm_tower_m3_n21_20261214/`, PR #8313) records
-`D = 6` at the same `p`, `m`, `t = 5`, `N = 15` where this Kummer arm records
-`D = 7`.
+## The point, and the thing a fresh reader must not get wrong
+
+**Memory was not the binding constraint last time.** The merged `t = 6` run
+stopped at `--max-nnz` with 987,620,989 nonzeros while holding only 9.19 GB
+of a 12.87 GB cap. The cap was never reached. Raising memory alone reproduces
+the identical stop at the identical step. Both knobs have to move:
+
+| | merged run | this run |
+|---|---|---|
+| `ulimit -v` | 13,500,000 KB | **14,500,000 KB** |
+| `--max-nnz` | 2,000,000,000 | **4,000,000,000** |
+
+With the guard above what the cap can hold, memory binds, which is what was
+asked for.
+
+**This does not replace the merged censored cell.** That cell stands as
+recorded. This is a new, differently-specified cell.
+
+## Pre-registered expectation, fixed before the run
+
+At the large end of the previous trace the engine holds 9.9-13.1 bytes per
+nonzero, so a 13.83 GiB cap tops out near **1.2-1.5e9 nonzeros**, about
+1.2-1.5x the 987.6M already reached. Step 22 alone grew nonzeros 4.4x, so a
+further step of that kind needs ~2.5e9. **Termination is unlikely**; expect a
+second censored cell, this time at the address-space cap.
+
+The informative question is **whether it reaches degree 8 before stopping**:
+`D >= 8` **falsifies** the fit `D_obs = 4 + ceil(t/2)` (which predicts exactly
+7 at `t = 6`); another stop at degree 7 leaves it untested.
+
+A censored cell is retained and reported with its stop reason verbatim, never
+re-rolled.
 
 ## Spec
 
-- Instrument: `examples/pkm_tower_pilot` (already built at
-  `target/release/examples/pkm_tower_pilot`; rebuild with
-  `cargo build --release --example pkm_tower_pilot`, ~17 min).
-- Engine: `--engine tower` (`f4_fp_tower`, the sparse rewriting engine). It is
-  the only engine that reaches these heights: dense `f4_fp` cannot allocate
-  at `t = 5` in 13.5 GB, where the tower engine finishes in ~270 s.
-- Cells: `--p 786433 --kinds kummer --m 3 --controls tower --t-min T
-  --max-t-m3 T --planted 0 --random 1 --ladder-t none --verify --trace
-  --max-nnz 2000000000`, `T` in {6, 7}.
-- `--trace` is on this time, which the merged study lacked at `t = 5`: it
-  records per-step peak memory and `muladds`.
-- One draw per cell (`--random 1`), because of cost; a second draw only if
-  time allows. The merged `t = 5` cell has two draws, both `D = 7`, one
-  consistent and one refutation.
-- Every cell under `ulimit -v 13500000` so a blow-up fails cleanly rather
-  than OOM-killing the container. A censored or killed cell is **retained and
-  reported as a bound, never re-rolled or replaced**.
+Same binary as the merged study (release build of 2026-12-15T23:24:55Z), so
+the cells are comparable:
 
-## State
+```
+ulimit -v 14500000
+target/release/examples/pkm_tower_pilot --p 786433 --kinds kummer --m 3 \
+  --controls tower --t-min 6 --max-t-m3 6 --planted 0 --random 1 \
+  --ladder-t none --verify --budget 18000 --engine tower --trace \
+  --max-nnz 4000000000 \
+  --out research/pkm_tower_t6_memory_20261216/tower-m3-fp20-t6-mem.jsonl
+```
 
-Done (2026-12-16):
-- Branch fast-forwarded to `origin/main` (`cb54b0dbe7`); the old remote
-  branch was deleted on merge and has been recreated by the first push.
-- `docs/ACTIVE.md` line added at the **bottom** of Active items (the top is
-  the conflict-hot insert region) and committed alone (`5d03de0e1e`).
-- Draft PR #8443 opened with the run report and the pre-registered
-  prediction.
-- `t = 6` launched (see "Runs in flight").
+Budget is deliberately generous (18000 s, against 2577.8 s for the merged
+cell) so that **memory** binds rather than the clock; a budget stop would
+muddy the result.
 
 ## Next steps
 
-1. Watch `t = 6` to completion or to its cap; record the row.
-2. Run `t = 7` the same way afterwards (not concurrently: 4 cores, 15 GB, and
-   the two would contend). Expect it may not fit — the Dec-14 `N = 21`
-   symmetric cell died on allocation at 13.5 GB after 2,353 s.
-3. Run `--engine dreg --hky-cmax 14 --dreg-syz-max 8` at `t = 6, 7` for the
-   first fall degree at those heights, for the record (cheap: 3 s at `t = 5`).
-4. Tabulate with the merged study's `tabulate.py`, extend the figure, write
-   the evidence README, session log, tick `docs/ACTIVE.md`, fill the PR's
-   "How it was checked", mark #8443 ready, enable auto-merge, track to merge.
+1. Launch the cell with the command in "Spec" above, under
+   `CHECKPOINT_SKIP=<reason>` (the S3 push cannot run here; see the blocker
+   below).
+2. Watch for the stop reason. The three it can be: the address-space cap
+   (expected), `--max-nnz` again (would mean 4e9 was still too low), or
+   termination (would be the informative surprise).
+3. Record the row, compare the degree reached against 7 - `D >= 8` falsifies
+   the fit - and tabulate alongside the merged cell with the same tabulator.
+4. Figure, report, session log, tick `docs/ACTIVE.md`, mark PR #8490 ready,
+   enable auto-merge, track to merge.
 
 ## Runs in flight
 
-`t = 6` (`N = 18`), started 2026-12-16T04:2xZ, in `/home/user/crypto`:
-`ulimit -v 13500000; target/release/examples/pkm_tower_pilot --p 786433
---kinds kummer --m 3 --controls tower --t-min 6 --max-t-m3 6 --planted 0
---random 1 --ladder-t none --verify --budget 10800 --engine tower --trace
---max-nnz 2000000000 --out
-research/pkm_tower_t6t7_fp20_20261216/tower-m3-fp20-t6.jsonl`
-Log: `/tmp/claude-0/s/004980741579/scratchpad/t6.log` (trace, one line per
-step). At step 18 it was at degree 6, 16,401 cols, 385 MB peak. Rows are
-appended per system as they finish, so a kill still leaves finished rows.
+None at the time of writing. The cell launches next; its log goes to the
+session scratchpad and its row to
+`research/pkm_tower_t6_memory_20261216/tower-m3-fp20-t6-mem.jsonl`. Rows are
+appended only when a system terminates or is stopped, so an empty row file
+means the cell is still running.
+
+## Correction carried by this task
+
+PR #8443 (README section 7.6, its PR body, the ACTIVE.md tick) quotes a
+trace-to-RSS ratio of 1.26 "at the same instant". That compared step 22's
+trace figure with an RSS sample taken during step 23. Peak to peak it is
+trace 9498 MB against max observed RSS 9195 MB, ratio **0.97**: the counter
+does not undercount. Conclusion unchanged, number corrected.
+
+## State
+
+Branch fast-forwarded to `origin/main` at `133090125d`. ACTIVE.md line
+committed alone at `a2c571f64d` and pushed; draft PR #8490 opened. Run not
+yet launched at the time this file was written.
 
 ## Stop and success conditions
 
-Budget: this container only. No cloud spend, no isolab-eks submission. Per
-cell: `--budget 10800` and the 13.5 GB address-space cap, whichever binds.
-
-Success = a recorded `solving_degree_max` for `t = 6` and for `t = 7`, each
-either measured or censored with its reason, read against the pre-registered
-prediction. A censored cell is a result, not a failure to report.
+This container only; no cloud spend. Success = a recorded outcome for the
+cell, terminating or censored, with its stop reason, degree reached, steps,
+`max_cols`, nonzeros and peak memory, read against the pre-registered
+expectation. A censored cell is a result.
 
 Standing: stage diagnostic of the solver axis only. No `S`, no pipeline
 price, no claim against matched negation-map Pollard rho, no `benchmarks/`
-row and no leaderboard change. Every figure `[pcc:unverified]`. Authorized
+row, no leaderboard change. Every figure `[pcc:unverified]`. Authorized
 scope: public/toy synthetic 20-bit curves only.
 
-## Open questions
-
-- Does `D_obs` reach 7 at `t = 6` and 8 at `t = 7`, as the fit predicts?
-- Does the sparse engine's memory stay modest at `t = 6, 7`? At `t = 4` it
-  peaked at 112 MB and at step 18 of `t = 6` it was at 385 MB, which is far
-  below the dense engine's multi-GB footprint.
-
-## Recorded blocker, carried forward from PR #8423
+## Recorded blocker, carried forward
 
 `scripts/checkpoint.sh push|gate` cannot upload in this container: no
 `CHECKPOINT_UPLOAD_TOKEN`, no `/root/.config/checkpoint/upload-token`, and no
-`aws` executable (so the script's ambient-keys branch, which requires
-`command -v aws`, cannot be taken); the ambient `AWS_*` values are the agent
-proxy's placeholders and S3 is not a proxy-authenticated host. The same
-missing `aws` blocks `tools/artifacts/artifacts.py push`. This file is
-therefore committed to Git as the durable medium, and each run carries a
-recorded `CHECKPOINT_SKIP=<reason>`, which appends a bypass entry to
-`pcc/ledger.jsonl` so the skip is never invisible.
+`aws` executable. This file is therefore committed to Git as the durable
+medium, and the run carries a recorded `CHECKPOINT_SKIP`, which appends a
+bypass entry to `pcc/ledger.jsonl` so the skip is never invisible.
 
 <!-- checkpoint: complete -->
