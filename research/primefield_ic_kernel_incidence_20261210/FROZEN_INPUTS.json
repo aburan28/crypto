@@ -1,0 +1,58 @@
+{
+  "schema": "primefield-ic-kernel-incidence-inputs/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "frozen_at_utc": "2026-12-10T18:43:26Z",
+  "base_commit": "51699797ec481766162ceaa763b328a1a43e32ff",
+  "scope": "p31-n5-fresh chart-0 candidate, support-matched random control and toy-p7 chart control",
+  "inherited_files": {
+    "research/primefield_ic_fraction_free_schur_20261130/SEEDS.json": "0127d707370512c0d1b59c4a0ab6b6f1d05920350aa1671f2bc5601e9a3d9385",
+    "research/primefield_ic_fraction_free_schur_20261130/SOURCE_CURVE_STRUCTURE.json": "c33fa2828d4d16bf361f3d2bdebd3d823a07e24e319a6d45c27c4b4158a496cb",
+    "research/primefield_ic_fraction_free_schur_20261130/development/curve_structure/structure-a.json": "c6880d98eb3d14baffbaff43e41314b7dbb21d480ca304bec3fa75b78166a844",
+    "research/primefield_ic_fraction_free_schur_20261130/continuation-20261207/CHART0_CLOSEOUT.json": "5e38e5ff2302237c2b45b8ea3970d3067065d769d19b2582e789b32d24130de5",
+    "research/primefield_ic_fraction_free_schur_20261130/continuation-20261210/CONTROL_RESULT.json": "461b95e9cff1a4958aa0ce1cd4ad8cc16caa8d93f7f5345b17a7aa87e83189a5",
+    "research/primefield_ic_fraction_free_schur_20261130/schur_candidate.py": "c15c75ae58db7a580d3ababdb4699ed1c1876e1d2c84b174035bcbbfdffb573a"
+  },
+  "solver": {
+    "name": "msolve",
+    "version": "0.11.0",
+    "source_commit": "cc044551f8e202d00691990fd3fd0b1226a88ea2",
+    "source": "https://github.com/algebraic-solving/msolve",
+    "threads": 1,
+    "command_template": "msolve -t 1 -v 2 -f <system.ms> -o <parametrization.out>"
+  },
+  "cell": {
+    "p": 31,
+    "a": 5,
+    "b": 10,
+    "n": 5,
+    "arm": "fresh",
+    "target": [5, 6],
+    "dimension": 10,
+    "rank": 6,
+    "chart": 0,
+    "affine_pencil_sha256": "56c7b15db7128152625d94824c192711f9d2a0c09623f36b8dbab1f11d0bcc51",
+    "random_pencil_sha256": "a7fffc8e6832367a0b5d0907204e09bb46936a5e9efd09d42d532ebc228ce974",
+    "direct_witness_sha256": "5d092fc74805a47efb703725ce04c932d9bb095237f9ea5e261022588a6a27c3"
+  },
+  "toy": {
+    "id": "toy-p7-d6-nullity4",
+    "p": 7,
+    "dimension": 6,
+    "rank": 2,
+    "chart": 0,
+    "affine_coefficient_sha256": "eda59bce442c759641cb17a56b43875a9b272be11e475345f554ace451f36df1"
+  },
+  "limits": {
+    "wall_seconds_per_scientific_arm": 900,
+    "process_tree_rss_bytes": 4294967296,
+    "solver_threads": 1,
+    "cloud_usd_total": 3.0,
+    "scientific_deadline_seconds": 7200,
+    "infrastructure_only_retries": 1,
+    "scientific_retries": 0
+  },
+  "producer_source_exists_at_freeze": false,
+  "verifier_source_exists_at_freeze": false,
+  "lean_source_exists_at_freeze": false,
+  "qualified_output_exists_at_freeze": false
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "h115.github-custody-launch/v2",
+  "protocol_id": "H115-FROBENIUS-KUMMER-GITHUB-CUSTODY-001",
+  "filed_before_candidate_observation": true,
+  "source_revision": "6d8def547359e858e00377dddf6c688c1f1e254a",
+  "producer_source_sha256": "f0644129c8d7c0161cbddac3283f94453983d25b6f6cdeaf327b170c1fc579bd",
+  "field_source_sha256": "577015b44fae9828b9bddf1b2afc0403e4f44d732b3a01325f42253f0982cc82",
+  "hash_source_sha256": "4d508fe8fed91c71e0150446c53f024ff97fa8a9519d812a672ea59ef2329786",
+  "protocol_json_sha256": "c8412d94f3e6cc928c13c93572a8796cea3a983b5fcd4e6b043a75bc5b1a2363",
+  "curves_json_sha256": "babd2556951ecfcaee66a5c6966364ca136bf1f62fb0a51511f391768255d295",
+  "custody_protocol_sha256": "b89ff21f2b4ddf88249b48c5455b51d91a25f099576f46b9575b31c727002268",
+  "custody_erratum_sha256": "2ee2273d2ff575716271828aae316e9bc44e8d68ebf48e6b502beb242acae5fa",
+  "mutation_tool_manifest_sha256": "27b4492f218e84b0d66630f8d036ea07f0a2e5daf7d3a00b9b4bb104ada21f72",
+  "mutation_tool_lock_sha256": "27003289b1724dc8cab0ca1a6c482f143ab913e8ba3285c8c49415ac50d2a48c",
+  "mutation_tool_source_sha256": "2b22e7d3a1dc5d64595bf301c37f6b14499dce2a26e54ce5025b4195be2a3656",
+  "verifier": {
+    "repository": "isogeny-labs/cryptanalysis",
+    "revision": "ed206d8d",
+    "path": "experiments/h115-frobenius-kummer-resolvent-20261118/h115_verify.py",
+    "sha256": "e625542931d0b8b6b6b753ce19b495a03b9640c7f1cdb6ba06b3d7d9196e1a37"
+  },
+  "cohort": {
+    "curves": 5,
+    "rows": 15,
+    "targets": 366,
+    "channels": 54,
+    "predicates": 648,
+    "radix": 6
+  },
+  "execution": {
+    "backend": "github-actions",
+    "trigger": "manual-main-only",
+    "producer_executions": 1,
+    "independent_verifier_executions": 2,
+    "scientific_retries": 0,
+    "github_run_attempt": 1,
+    "first_dispatch_only": true,
+    "concurrency_cancel_in_progress": false,
+    "terminal_receipt_on_process_exit": true,
+    "producer_timeout_seconds": 1800,
+    "artifact_retention_days": 30,
+    "aws_credentials_required": false,
+    "timing_scientific": false
+  },
+  "required_mutations": [
+    "extension-coefficient",
+    "frobenius-image",
+    "fiber-member",
+    "moment",
+    "scalar-label",
+    "predicate-id",
+    "raw-digest",
+    "summary-count"
+  ],
+  "claim_boundary": {
+    "finite_toy_exactness_observable": true,
+    "implementation_agreement_observable": true,
+    "generic_ecdlp_observable": false,
+    "subexponential_cost_observable": false,
+    "charged_fiber_enumeration": "Theta(r) per target"
+  },
+  "scientific_run_executed": false,
+  "candidate_scores_observed": false
+}

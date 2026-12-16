@@ -1,0 +1,192 @@
+{
+  "branch": "opencode/rootfind-runtime-reduce-20261209",
+  "closed_utc": "2026-12-10T11:19:17+00:00",
+  "commands": [
+    {
+      "argv": [
+        "env",
+        "OUTDIR=research/rootfind_runtime_reduce_20261210/results/isolated3",
+        "ROUNDS=5",
+        "REPEATS=5",
+        "THREADS=8",
+        "python3",
+        "tools/isolated_bench.py",
+        "run",
+        "--wait",
+        "--cpus",
+        "2-11,34-43",
+        "--max-other-cpu",
+        "4",
+        "--settle",
+        "5",
+        "--out",
+        "research/rootfind_runtime_reduce_20261210/results/isolated3-conditions.jsonl",
+        "--label",
+        "rootfind-v1-v2-ab-isolated",
+        "--",
+        "bash",
+        "research/rootfind_runtime_reduce_20261210/run_ab.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T11:18:59+00:00",
+      "wall_s": 7.043
+    }
+  ],
+  "commit": "9a0585d87611596efaa5085a0b8cc56ec542852a",
+  "commit_dirty": true,
+  "created_utc": "2026-12-10T11:18:54+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261210-rootfind-v1-v2-p31-isolated"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T1118Z-rootfind-v1-v2-p31-isolated",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 25,
+      "name": "full_method_wall_v1",
+      "note": "median of 25 (5 rounds x 5), isolated_bench cpus 2-11,34-43, contended=false",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.037915
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 25,
+      "name": "full_method_wall_v2",
+      "note": "v2 threads=8, same isolated conditions",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.021893
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "full_method_ratio_v1_over_v2",
+      "note": "uncontended isolated paired A/B; relations 23.06 -> 7.79 ms (2.96x)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.7318
+    }
+  ],
+  "problem": "prime-field-rootfind-runtime",
+  "raw": [
+    {
+      "bytes": 33374,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round1-v1.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/50/50c8381c5289bf1e29b73e09a39529c6836e1759e645643b930a17be210a5595",
+      "sha256": "50c8381c5289bf1e29b73e09a39529c6836e1759e645643b930a17be210a5595",
+      "uploaded": false
+    },
+    {
+      "bytes": 32875,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round1-v2.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b5/b5049a46bd9dd9648bab512f3f1f4a90abee9510f31687d1abc57c5dd1ddfd7b",
+      "sha256": "b5049a46bd9dd9648bab512f3f1f4a90abee9510f31687d1abc57c5dd1ddfd7b",
+      "uploaded": false
+    },
+    {
+      "bytes": 33379,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round2-v1.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/75/7541b9f934a572f86197bc20b138449eb65deb7c21e76109af76b75f4c2a3ea6",
+      "sha256": "7541b9f934a572f86197bc20b138449eb65deb7c21e76109af76b75f4c2a3ea6",
+      "uploaded": false
+    },
+    {
+      "bytes": 32863,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round2-v2.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4d/4dbefeec4c913391bb5fe1055576a015d5fed3dea17ce28dd8567c2388ea4d36",
+      "sha256": "4dbefeec4c913391bb5fe1055576a015d5fed3dea17ce28dd8567c2388ea4d36",
+      "uploaded": false
+    },
+    {
+      "bytes": 33379,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round3-v1.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/39/390d680be9d28551f1c3843daeb5b5796aa51cf31df14c520bc8c4716c0a720e",
+      "sha256": "390d680be9d28551f1c3843daeb5b5796aa51cf31df14c520bc8c4716c0a720e",
+      "uploaded": false
+    },
+    {
+      "bytes": 32845,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round3-v2.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/37/37831c9fbbc3026311a5c01bff5e1304701871c3747f60db0f02571874bd5bce",
+      "sha256": "37831c9fbbc3026311a5c01bff5e1304701871c3747f60db0f02571874bd5bce",
+      "uploaded": false
+    },
+    {
+      "bytes": 33386,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round4-v1.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/17/17e9ed2921cb5a7ab191e5c6a3bd1253c71536087a8d0be3458ecd32c65dbf28",
+      "sha256": "17e9ed2921cb5a7ab191e5c6a3bd1253c71536087a8d0be3458ecd32c65dbf28",
+      "uploaded": false
+    },
+    {
+      "bytes": 32861,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round4-v2.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/7d/7d5c7eb40c2e543e10fc7792845bbc7b816ae9c94f88dc459b3e74d2ecc2889d",
+      "sha256": "7d5c7eb40c2e543e10fc7792845bbc7b816ae9c94f88dc459b3e74d2ecc2889d",
+      "uploaded": false
+    },
+    {
+      "bytes": 33380,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round5-v1.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/80/80c75b11d7de4fd25c87c1b804a38d74d47ca6cd2b90e1670d698fdf04d798c9",
+      "sha256": "80c75b11d7de4fd25c87c1b804a38d74d47ca6cd2b90e1670d698fdf04d798c9",
+      "uploaded": false
+    },
+    {
+      "bytes": 32862,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/round5-v2.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/54/5403dd0e93041e4915618ca4d78a238c39d3e50bf6df9437482fb0adbaf1ebcb",
+      "sha256": "5403dd0e93041e4915618ca4d78a238c39d3e50bf6df9437482fb0adbaf1ebcb",
+      "uploaded": false
+    },
+    {
+      "bytes": 539,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3/evidence.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/16/1624b8fca130d9d66a4e74b94f0c192a16d1e4e80ea69a0e049d3aac87756783",
+      "sha256": "1624b8fca130d9d66a4e74b94f0c192a16d1e4e80ea69a0e049d3aac87756783",
+      "uploaded": false
+    },
+    {
+      "bytes": 8783,
+      "path": "research/rootfind_runtime_reduce_20261210/results/isolated3-conditions.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/6b/6b23da2ce870a996847b4ce1403fb654889d99f91b782fa8198743f28b5e08c0",
+      "sha256": "6b23da2ce870a996847b4ce1403fb654889d99f91b782fa8198743f28b5e08c0",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261210-rootfind-v1-v2-p31-isolated/chart.pdf",
+    "png": [
+      "benchmarks/20261210-rootfind-v1-v2-p31-isolated/chart.png"
+    ],
+    "svg": [
+      "benchmarks/20261210-rootfind-v1-v2-p31-isolated/chart.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "rootfind-v1-v2-p31-isolated",
+  "status": "measured",
+  "summary": "formal isolated paired A/B of the custom prime-field rootfinder v1 vs v2 on the frozen p31 control; both arms recover and verify scalar 20261127",
+  "validation": null
+}

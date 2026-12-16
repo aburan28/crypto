@@ -1,0 +1,64 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{booktabs,hyperref,xcolor}
+\hypersetup{colorlinks=true,urlcolor=blue!55!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\begin{document}
+\begin{center}
+{\LARGE H124 qualified run report}\par
+\vspace{3pt}
+{\small Protocol H124-CYCLIC-CUBIC-MILLER-PRYM-001 · 13 December 2026}
+\end{center}
+
+\section*{Identity and route}
+The frozen scientific source was commit
+\texttt{2d1214ce5a7cfa8dbc82e1ccc517df90dbe8aead}. The retained invocation was
+\texttt{run\_h124.sh /tmp/h124-run-2d1214ce5a}. It ran on Linux 6.18.64 with
+five visible AMD EPYC 9V74 virtual CPUs. This was a shared executor, not an
+isolated performance host.
+
+The predecessor source-gate invocation \texttt{c542602163} passed its native
+and Lean source checks, then exited before the first target row because
+\texttt{/usr/bin/time} was absent. A source-gated amendment replaced only the
+timing transport with a portable wrapper. No panel, feature, seed, rule,
+scorer, mutation or scientific source changed.
+
+\section*{Execution contract}
+The successor invocation compiled the frozen Rust sources with warnings
+denied, ran all native self-tests and the pinned Lean check, then required two
+complete producer/verifier/scorer passes, byte identity between their four
+scientific streams and refusal of six rebound semantic corruptions. Every
+requirement passed. \texttt{[pcc:unverified]}
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Component & Wall (ms) & User CPU (ms) & Peak child RSS (KiB) \\
+\midrule
+producer & 27.758 & 23.478 & 8,704 \\
+independent verifier & 526.193 & 524.674 & 8,704 \\
+scorer plus 4,096 shuffles & 154.262 & 153.958 & 8,704 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+These are single first-pass component diagnostics, not a speed comparison or
+an ECDLP benchmark. Exact operation counts and the finite result are in the
+separate result report.
+
+\section*{Custody}
+The two complete passes have identical feature, label, cost and result bytes.
+Their per-run manifests pass. The top-level \texttt{ALL\_SHA256SUMS}
+incorrectly included itself while it was empty, so only its self-entry fails
+after population. The final defective file is preserved, and a compact
+self-excluding manifest passes. No scientific stream was edited and the run
+was not repeated.
+
+\section*{Artifacts}
+The source of truth is
+\path{research/h124_cyclic_cubic_miller_prym_20261213/}. Its
+\texttt{EVIDENCE.md}, \texttt{report.pdf}, editable SVG and compact evidence
+bundle document the measured result, mathematical scope and source links.
+All research claims remain \texttt{[pcc:unverified]} pending repository standing.
+\end{document}

@@ -1,0 +1,17 @@
+[package]
+name = "g3-p2-gate"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Build on a disk-capable session: `cargo run -p g3-p2-gate -- 11`.
+# The path below is relative to this harness dir (repo root = ../../../).
+# The library crate is named `crypto`; it is bound to the local alias
+# `crypto_lib` via `package` so the `use crypto_lib::...` imports resolve.
+[dependencies]
+crypto_lib = { path = "../../../", package = "crypto" }
+serde_json = "1.0"
+
+[[bin]]
+name = "g3_p2_gate"
+path = "src/main.rs"

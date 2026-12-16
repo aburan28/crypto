@@ -199,6 +199,53 @@ theorem reciprocalCounts_selects_class23_class27 {C : Type*}
   · simp [h23, hdistinct]
   · simp [h27, hdistinct.symm]
 
+/-! ## Rational-subgroup return-cohomology obstruction
+
+The finite affine screens above concern marked fibers that need not have a
+rational division point.  For a rational point killed by `r`, an explicit
+certificate `m*u = 1 + k*r` instead constructs the rational `m`-division point
+`u • Q`.  This is the algebraic bridge used by the frozen out-of-sample
+return-cohomology experiment. -/
+
+/-- An explicit modular-inverse certificate constructs an `m`-division point
+inside the same `r`-torsion subgroup. -/
+theorem certifiedDivisionPoint
+    {A : Type*} [AddCommGroup A] (m u r k : ℕ) (Q : A)
+    (hr : r • Q = 0) (hcertificate : m * u = 1 + k * r) :
+    m • (u • Q) = Q := by
+  calc
+    m • (u • Q) = (m * u) • Q := (mul_nsmul' Q m u).symm
+    _ = (1 + k * r) • Q := by rw [hcertificate]
+    _ = 1 • Q + (k * r) • Q := by rw [add_nsmul]
+    _ = Q + k • (r • Q) := by rw [one_nsmul, mul_nsmul']
+    _ = Q := by rw [hr, nsmul_zero, add_zero]
+
+/-- Every geometric `m`-division point differs from the certified rational
+division point by `m`-torsion, and its Frobenius return displacement is the
+`(sigma-I)` coboundary of that torsion difference.  Thus its class in the
+cokernel of `sigma-I` is zero. -/
+theorem rationalSubgroup_returnCocycle_isCoboundary
+    {A : Type*} [AddCommGroup A] (sigma : A →+ A)
+    (m u r k : ℕ) {Q beta : A}
+    (hr : r • Q = 0) (hQ : sigma Q = Q)
+    (hcertificate : m * u = 1 + k * r) (hbeta : m • beta = Q) :
+    ∃ R T : A,
+      m • R = Q ∧ sigma R = R ∧ T = beta - R ∧ m • T = 0 ∧
+        sigma beta - beta = sigma T - T := by
+  let R : A := u • Q
+  let T : A := beta - R
+  have hRdivision : m • R = Q := by
+    exact certifiedDivisionPoint m u r k Q hr hcertificate
+  have hRfixed : sigma R = R := by
+    simp [R, hQ]
+  have hTtorsion : m • T = 0 := by
+    change m • (beta - R) = 0
+    rw [nsmul_sub, hbeta, hRdivision, sub_self]
+  have hcoboundary : sigma beta - beta = sigma T - T := by
+    change sigma beta - beta = sigma (beta - R) - (beta - R)
+    rw [map_sub, hRfixed, sub_sub_sub_cancel_right]
+  exact ⟨R, T, hRdivision, hRfixed, rfl, hTtorsion, hcoboundary⟩
+
 end H116ReturnPhase
 
 #print axioms H116ReturnPhase.cycleType_complete_for_returnPhase
@@ -218,3 +265,5 @@ end H116ReturnPhase
 #print axioms H116ReturnPhase.class23Affine_no_fixed
 #print axioms H116ReturnPhase.class27Affine_no_fixed
 #print axioms H116ReturnPhase.reciprocalCounts_selects_class23_class27
+#print axioms H116ReturnPhase.certifiedDivisionPoint
+#print axioms H116ReturnPhase.rationalSubgroup_returnCocycle_isCoboundary

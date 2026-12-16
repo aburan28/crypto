@@ -1,0 +1,47 @@
+{
+  "schema": "shared-coefficient-membership.m3-cost-manifest/v1",
+  "frozen_at": "2026-12-11T07:25:53Z",
+  "protocol": "M3_COST_PROTOCOL.md",
+  "pr": 7797,
+  "scientific_retries": 0,
+  "deterministic_exhaustive_panel": true,
+  "random_streams": [],
+  "curve": { "p": 17, "a": 2, "b": 2 },
+  "arity": 3,
+  "depth": 3,
+  "terminal_c": 1,
+  "targets": "all affine curve points in increasing (x,y) order",
+  "projection": ["a0", "a1", "c0", "u0", "u1", "u2"],
+  "historical": {
+    "targets": 18,
+    "sat_targets": 6,
+    "unsat_targets": 12,
+    "models_per_arm": 6,
+    "exact_model_set_matches": 18
+  },
+  "pricing": {
+    "formula": "fmul + w*(fadd + native_steps)",
+    "weights": [0.0, 0.1, 1.0],
+    "ratio": "explicit_cost / implicit_cost",
+    "native_steps_definition": "M3_COST_PROTOCOL.md section 4"
+  },
+  "acceptance": {
+    "exact_model_sets": true,
+    "every_model_verified": true,
+    "aa": "identical implicit model sets and counters; no timing",
+    "negative_control": "first model a0+1 mod 17 rejected",
+    "replay": "byte-equal JSONL and semantically equal summaries; 18 target rows per arm",
+    "advantage": "implicit_cost < explicit_cost at every frozen weight",
+    "no_advantage_verdict": "no_advantage_full_band"
+  },
+  "outputs": {
+    "raw_rows": "m3-evidence/m3-cost-rows.jsonl",
+    "summary": "m3-evidence/m3-cost-summary.json",
+    "replay_raw_rows": "m3-evidence/m3-cost-replay-rows.jsonl",
+    "replay_summary": "m3-evidence/m3-cost-replay-summary.json",
+    "comparison": "m3-evidence/m3-cost-replay-comparison.json",
+    "aa_receipt": "m3-evidence/m3-cost-aa.json",
+    "negative_control": "m3-evidence/m3-cost-negative-control.json"
+  },
+  "pcc_claim": false
+}

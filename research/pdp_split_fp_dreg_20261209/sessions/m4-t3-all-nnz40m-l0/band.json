@@ -1,0 +1,158 @@
+{
+  "schema": "ecbench.band/v1",
+  "weights": [
+    0.0,
+    0.1,
+    1.0
+  ],
+  "exempt_counters": [
+    "residual_table_bytes_uncharged",
+    "factor_base_vec_bytes_floor_uncharged",
+    "native_table_bytes_uncharged"
+  ],
+  "priced_table_work": [
+    "table_insert_attempts"
+  ],
+  "rows": [
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "log2_r": 9.552669097514272,
+      "arm": "affine-balanced",
+      "runs": 2,
+      "verified": 2,
+      "mean_s": [
+        19.12103156742326,
+        153897221.79473668,
+        1538972045.8580828
+      ],
+      "charged_sum": 1048.0,
+      "native_sum": 84349146035,
+      "uncounted": []
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "log2_r": 9.552669097514272,
+      "arm": "affine-chain",
+      "runs": 2,
+      "verified": 2,
+      "mean_s": [
+        19.12103156742326,
+        2920842547.569501,
+        29208425303.60573
+      ],
+      "charged_sum": 1048.0,
+      "native_sum": 1600877525368,
+      "uncounted": []
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "log2_r": 9.552669097514272,
+      "arm": "pairlift-qquu",
+      "runs": 2,
+      "verified": 2,
+      "mean_s": [
+        19.12103156742326,
+        406775089.78865385,
+        4067750725.7972536
+      ],
+      "charged_sum": 1048.0,
+      "native_sum": 222948365812,
+      "uncounted": []
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "log2_r": 9.552669097514272,
+      "arm": "projective-balanced",
+      "runs": 2,
+      "verified": 2,
+      "mean_s": [
+        19.12103156742326,
+        162167596.50003254,
+        1621675792.9110413
+      ],
+      "charged_sum": 1048.0,
+      "native_sum": 88882035728,
+      "uncounted": []
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "log2_r": 9.552669097514272,
+      "arm": "rho-neg",
+      "runs": 2,
+      "verified": 2,
+      "mean_s": [
+        3.594316048456472,
+        3.9117835573049113,
+        6.768991136940868
+      ],
+      "charged_sum": 197.0,
+      "native_sum": 174,
+      "uncounted": [],
+      "table_work_mean_counts": {
+        "jump_selections": 51.0
+      }
+    }
+  ],
+  "ranks": [
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-balanced",
+      "b": "affine-chain",
+      "verdict": "unresolved inside the band"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-balanced",
+      "b": "pairlift-qquu",
+      "verdict": "unresolved inside the band"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-balanced",
+      "b": "projective-balanced",
+      "verdict": "unresolved inside the band"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-balanced",
+      "b": "rho-neg",
+      "verdict": "rho-neg < affine-balanced"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-chain",
+      "b": "pairlift-qquu",
+      "verdict": "unresolved inside the band"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-chain",
+      "b": "projective-balanced",
+      "verdict": "unresolved inside the band"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "affine-chain",
+      "b": "rho-neg",
+      "verdict": "rho-neg < affine-chain"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "pairlift-qquu",
+      "b": "projective-balanced",
+      "verdict": "unresolved inside the band"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "pairlift-qquu",
+      "b": "rho-neg",
+      "verdict": "rho-neg < pairlift-qquu"
+    },
+    {
+      "curve": "icv1-fp10-t19-93f72902",
+      "a": "projective-balanced",
+      "b": "rho-neg",
+      "verdict": "rho-neg < projective-balanced"
+    }
+  ]
+}

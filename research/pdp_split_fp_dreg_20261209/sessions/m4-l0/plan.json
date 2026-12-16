@@ -1,0 +1,190 @@
+{
+  "schema": "ecbench.plan/v1",
+  "spec_id": "ECS1h12c9814ff76c",
+  "curve_policy": {
+    "mode": "diagnostic",
+    "off_panel_reason": "smallest existing projective/balanced/pair-lift fixture; mechanism comparison, not a new curve claim"
+  },
+  "arms": [
+    {
+      "name": "rho-neg",
+      "role": "reference",
+      "method": {
+        "id": "rho.negation",
+        "family": "rho",
+        "params": {
+          "cap_multiple": "64"
+        },
+        "method_id": "ECM1hefea4e0ebe79",
+        "method_sha256": "efea4e0ebe79dadfedeb75106dab92e25fc26bfe282155ee0326380d4184e995",
+        "entry": "ic_boundary::rho_walk_with(NegationClasses, RhoWalk::negation())"
+      }
+    },
+    {
+      "name": "affine-chain",
+      "role": "baseline",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=4,mode=chain,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h91f4e8bcd6d3",
+        "method_sha256": "91f4e8bcd6d3eb6c47c947cfa464459b4c7d19c1b06af0f5861e073a757485ac",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "projective-left",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=4,mode=projective,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h262e07a5a0e2",
+        "method_sha256": "262e07a5a0e21d8b559c4baeddd6faf72b02f5e71ac8b00305cef137e68428ff",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "projective-balanced",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=4,mode=projective,tree=balanced,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h3bcee01e2517",
+        "method_sha256": "3bcee01e2517696eba1b39b4b7160cb80e0248f776fe6e58082c3ce92f36e44a",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "projective-pairlift",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-kummer:t=2,g=1",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=4,mode=projective,tree=balanced,pair_lift=1,pair_order=uuqq,engine=f4,degree=8,trace=0,descent=1,grid_crossover=0,max_nnz=1000000",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1ha3a1346a5476",
+        "method_sha256": "a3a1346a54765d749dc39431c3b3c5339f45390028253e77e4664e219bcf80f5",
+        "entry": "ic_framework::run_pipeline"
+      }
+    }
+  ],
+  "workloads": [
+    {
+      "workload_id": "W75f7b6b953c9",
+      "workload_sha256": "75f7b6b953c9b8ba7ea0b9a7ad84c437d1f87d5db474f18e833efa4587934973",
+      "curve_spec": {
+        "kind": "prime_explicit",
+        "p": 769,
+        "a": 2,
+        "b": 5,
+        "group_order": 751,
+        "r": 751,
+        "gx": 0,
+        "gy": 92
+      },
+      "curve": {
+        "slug": "icv1-fp10-t19-93f72902",
+        "icv1": "ICV1:fp-769:19:751:150:unk:unk:r:93f7290268d6",
+        "family": "prime",
+        "construction": "PrimeCurve { p: 769, a: 2, b: 5 } (explicit)",
+        "field_degree": null,
+        "field_bits": 10,
+        "group_order": 751,
+        "r": 751,
+        "cofactor": 1,
+        "generator": [
+          "0x0",
+          "0x5c"
+        ],
+        "automorphisms_available": 2,
+        "registered": false,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "hash_to_subgroup_v1",
+      "target_seed": 20261210,
+      "target_index": 0,
+      "target": [
+        "0x3c",
+        "0x2fb"
+      ],
+      "planted": null,
+      "target_counter": 0
+    }
+  ],
+  "executions": [
+    {
+      "seq": 0,
+      "round": 0,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 2044124994130593609
+    },
+    {
+      "seq": 1,
+      "round": 0,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 2044124994130593609
+    },
+    {
+      "seq": 2,
+      "round": 0,
+      "warmup": false,
+      "arm": 2,
+      "workload": 0,
+      "algorithm_seed": 2044124994130593609
+    },
+    {
+      "seq": 3,
+      "round": 0,
+      "warmup": false,
+      "arm": 3,
+      "workload": 0,
+      "algorithm_seed": 2044124994130593609
+    },
+    {
+      "seq": 4,
+      "round": 0,
+      "warmup": false,
+      "arm": 4,
+      "workload": 0,
+      "algorithm_seed": 2044124994130593609
+    }
+  ]
+}

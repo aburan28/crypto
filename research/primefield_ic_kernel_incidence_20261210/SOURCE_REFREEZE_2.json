@@ -1,0 +1,57 @@
+{
+  "schema": "primefield-ic-kernel-incidence-source-refreeze/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "created_utc": "2026-12-10T19:21:17Z",
+  "freeze_stage": "producer-verifier-extractor-v2",
+  "implementation_commit": "d56d718a16cb80eb82c9728b2d681378dfd18bf6",
+  "implementation_tree": "e4dfc54051efc2ef44f56608d868f1229989f04c",
+  "implementation_parent_commit": "ee84524345bf43646cf8d48a3153af18c2e354af",
+  "supersedes": {
+    "path": "SOURCE.json",
+    "sha256": "d5fb4bf76a6f72132c21168f75c94d38efd72f70bd3454b18a03139fe506b9a0"
+  },
+  "files_sha256": {
+    "PROTOCOL.md": "09f322cd762110357e03970d92c07302438645c3ca645a628d4249de199d13fc",
+    "SEEDS.json": "60d2fe91c807e6b567c8f8ea802c2e7a3f939737d71b8ce7964113665faf66f7",
+    "FROZEN_INPUTS.json": "48e7626c6131e779aaf91078102980fa384234267c3dc43bbf3aa809f3fbeaac",
+    "native/producer/Cargo.toml": "8c3d9b68e67b3b5afcdacf8c3e358628c2cfd938a40e5ca59c9d18768448201d",
+    "native/producer/Cargo.lock": "baccb9c3f5b05ae1f8c24fb4d1a1007dde4156ee4aa91337b4289c4c2462f446",
+    "native/producer/src/main.rs": "294b2b812c18bdc1c6038389ae7c1628e236b80ed587f5b8d6967acab4616e4c",
+    "native/verifier/Cargo.toml": "cb6d7cb52559a14872b1abc1242cc0196e554afe379834878549b1312c66cb7e",
+    "native/verifier/Cargo.lock": "e22d7d2ff5adbf571400a3a276ed5891fb944fa802684df9a26fc733248ce505",
+    "native/verifier/src/main.rs": "51b3d4ca3ede43e498057e356342c118663fa8fdae769f69dc02bbb47181ec12",
+    "native/verifier/src/msolve.rs": "1a077f6fa510d82f7812f0ba6b942c57f5bc23bab81e6a174a9f7e6a6ea40b6f",
+    "native/schema/system-manifest.schema.json": "53e7fbd8e63bdb56b77493678d58065759d72d4c6b33c3fa72e1f1b3697e1192",
+    "native/schema/census.schema.json": "2129bdae6bfb00011aceaeba7ef6e47c10a267c8540cddff05ad229d6e59da06",
+    "native/schema/extraction.schema.json": "ec7d5b360405c8c1471336460f4e5039b5c5a76f358a4f88b55ad406e953e4e3"
+  },
+  "parser_provenance": {
+    "repository_parser_commit": "9bdde1127a1f8cfd669566ae545e45f6fe7b3066",
+    "repository_parser_blob": "e041f7670ad694a0954fbc9234eb08751345511a",
+    "repository_parser_path": "research/prime_shared_coefficient_sat_20261031/native/src/msolve.rs",
+    "msolve_commit": "cc044551f8e202d00691990fd3fd0b1226a88ea2",
+    "msolve_grammar_paths": ["src/msolve/msolve.c", "doc/msolve-tutorial.tex"]
+  },
+  "static_receipts": {
+    "producer_tests": { "passed": 3, "failed": 0 },
+    "verifier_tests": { "passed": 7, "failed": 0 },
+    "producer_clippy_warnings_denied": "pass",
+    "verifier_clippy_warnings_denied": "pass",
+    "draft_2020_12_schema_validation": "pass",
+    "new_prose_claim_lint_findings": 0
+  },
+  "observation_boundary": {
+    "toy_producer_invocations": 2,
+    "toy_census_invocations": 2,
+    "msolve_invocations": 0,
+    "candidate_invocations": 0,
+    "random_invocations": 0
+  },
+  "qualified_execution_authorized": false,
+  "remaining_before_qualified_execution": [
+    "parser mutation suite",
+    "Lean instance gate and proof",
+    "final executable and image custody",
+    "checkpoint gate and bench records"
+  ]
+}

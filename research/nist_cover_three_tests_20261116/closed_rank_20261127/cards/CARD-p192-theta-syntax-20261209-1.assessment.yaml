@@ -1,0 +1,13 @@
+card_id: CARD-p192-theta-syntax-20261209-1
+relay_verbatim: true
+outcome: executor_deviated
+stopped_at_step: null
+recommendation: escalate
+reasons:
+  - "The dispatch required the task-card CLI to start from the repository root. The successful CLI launch started from /workspace through the parent-created /workspace/tools alias, per the parent dispatch record."
+  - "The first dispatch stopped before the CLI launched. The receipt records one successful syntax-check attempt with the exact card argv and the card command at the physical repository root."
+  - "tools/task_card.py check-relay returned relay_verbatim=true with no findings. The saved executor report matches the receipt-derived output byte for byte."
+  - "The card and receipt hashes, all 47 bind hashes, both stream hashes, both declared output hashes, and all 36 pre-build manifest entries verified against the saved files."
+  - "The receipt dirty_before and dirty_after sets show that the reports and resume edits pre-existed. Every added path is a declared stream log or a file in validation/theta-syntax-v1."
+  - "validation/theta-syntax-v1 records the strict C++17 -fsyntax-only call at exit 0 with an empty bin directory. The recorded call set contains only syntax."
+interpretation: not_assessed

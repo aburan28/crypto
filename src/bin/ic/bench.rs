@@ -843,6 +843,9 @@ fn run_prime(
         let mut rootfind = RootfindSubtractOracle::new(m, inst);
         let mut rootfind_floor = if or_name == "rootfind-floor-batch-v1" {
             RootfindFloorOracle::new_batch_v1(m, inst)
+        } else if or_name == "rootfind-floor-batch-v2" {
+            let threads = spec.oracle_params.u64_or("threads", 8)? as usize;
+            RootfindFloorOracle::new_batch_v2(m, inst, threads)
         } else {
             RootfindFloorOracle::new(m, inst)
         };
@@ -879,7 +882,9 @@ fn run_prime(
             "mitm-prime-batch" => &mut batch,
             "mitm-prime-blocked" => &mut blocked,
             "rootfind-subtract" => &mut rootfind,
-            "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
+            "rootfind-floor" | "rootfind-floor-batch-v1" | "rootfind-floor-batch-v2" => {
+                &mut rootfind_floor
+            }
             "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
             "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
             "hashed-tensor" => &mut hashed,
@@ -888,9 +893,9 @@ fn run_prime(
                 return Err(format!(
                     "oracle `{other}` is not available on a prime-field curve; try subtract, mitm, \
                      mitm-prime-batch, mitm-prime-blocked, rootfind-subtract, rootfind-floor, \
-                     rootfind-floor-batch-v1, rootfind-kmitm, rootfind-kmitm-batch-v1, \
-                     rootfind-subtract-gpu, rootfind-gpu-batch-v1, hashed-tensor, genroot, \
-                     indexed-s3 or pkm-semaev"
+                     rootfind-floor-batch-v1, rootfind-floor-batch-v2, rootfind-kmitm, \
+                     rootfind-kmitm-batch-v1, rootfind-subtract-gpu, rootfind-gpu-batch-v1, \
+                     hashed-tensor, genroot, indexed-s3 or pkm-semaev"
                 ))
             }
         };

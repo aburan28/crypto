@@ -4,6 +4,8 @@ All measurements below come verbatim from `receipts/r2_genus7_campaign.json` pro
 
 ## 1. Live Coordinate-Only E2E HECDLP Ladder (`p = 41`, `r = 482767`, `3` Seeds Each)
 
+The six methods share one target at `p = 41`. Each method ran three times with different random seeds. The medians describe variation on that target.
+
 Every run takes ONLY divisor coordinates `(D_1, D_2)` with zero access to the secret scalar `d` and verifies `[d_hat] D_1 == D_2` on `Jac(C_7)(F_{41})` [pcc:unverified].
 
 | Pure-IC Arm | Seeds Verified | Median Total FPM | Median Relation FPM | Median LinAlg FPM | Median Relations |

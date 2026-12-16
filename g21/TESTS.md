@@ -1,0 +1,9 @@
+# G21 · Test criteria
+
+Parent [G20](../g20/README.md) at 40f0f99. Sample every allowed bucket-distinct assignment in the common list for each fresh independent target. The hypothesis is that at bounded density no o(A) draws can give a net dependence with constant probability, where A=(r/F)^(1/m) and F is the inverse-symmetry sum. Aim for all lengths. Separate fixed and growing arity.
+
+* In a dependence every occupied point must occur at least twice. Trace successive point coincidences until a draw index repeats. Test whether the resulting path can always be counted using one row at each interior draw and at most two rows at the closing draw, including a shared point inside one tag. A counterexample to that reduction or a missing multiplicity invalidates the bound.
+* Check that the mean number of ordered pairs of distinct witnesses of one target sharing a point is small. Do not condition on a favorable seed without pricing it. Include equal sums on the very same support and collisions of fixed codes across buckets. For longer walks check the cost of summing over all choices of points, coefficients, tags and lengths.
+* Try to remove the arity loss by using several incidences or rank constraints simultaneously. Quantify what remains if a full uniform bound resists. Compare against the independent-column control and the prior separate-slot results.
+* Independently enumerate small supports and tag patterns, exact affine seed populations and toy joint target streams. Check the augmented-rank criterion against direct kernel projections. Include adverse injective codes and actual compressed public toy curves. Hold out the previously recorded p=3329 fixture at RNG seed 2103329, m=3, using matched streams on at least twelve independent builds for fixed distinct weights, the chain and a permutation layer.
+* Include output, predicate, seed, memory, rank and verification costs. Audit the strongest claim and rank at least two different next directions.

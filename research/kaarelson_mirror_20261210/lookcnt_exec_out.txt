@@ -1,0 +1,10 @@
+# lookcnt_exec: H1 — the native lookCnt execution (L92 lookup + DP Zc leaf)
+# binding: (1) encode/decode round-trip; (2) scalar 3 == engine_count Zc
+#          (subprocess, the iteration-48-validated binary — non-circular);
+#          (3) cost <= 38*T0+1 (lookCnt_spec). FrameIn needs Nat.size p >= 9.
+p=257 a=3 b=7 R=(76,68) m=2: sc3=2 (engine_count Zc=Some(2)) round-trip=true cost=1166 <= 38*79+1=true -> OK
+p=1009 a=0 b=5 R=(863,635) m=2: sc3=2 (engine_count Zc=Some(2)) round-trip=true cost=1341 <= 38*84+1=true -> OK
+p=1009 a=0 b=5 R=(863,635) m=3: sc3=2 (engine_count Zc=Some(2)) round-trip=true cost=1341 <= 38*84+1=true -> OK
+p=257 a=3 b=7 R=(158,10) m=3: sc3=2 (engine_count Zc=Some(2)) round-trip=true cost=1096 <= 38*77+1=true -> OK
+
+ALL OK

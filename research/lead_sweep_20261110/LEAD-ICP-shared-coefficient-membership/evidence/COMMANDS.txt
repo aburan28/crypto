@@ -1,0 +1,23 @@
+# Executed from /home/adamburan/work/wt-shared-membership-20261211
+# STUDY=research/lead_sweep_20261110/LEAD-ICP-shared-coefficient-membership
+# BIN="$STUDY/native/target/release/shared-coefficient-membership"
+
+# Admission (all passed)
+cargo test --release --locked --manifest-path "$STUDY/native/Cargo.toml"
+cargo clippy --release --locked --manifest-path "$STUDY/native/Cargo.toml" --all-targets -- -D warnings
+cargo build --release --locked --manifest-path "$STUDY/native/Cargo.toml"
+"$BIN" selftest > "$STUDY/evidence/native-cli-selftest.json"
+CHECKPOINT_AWS_PROFILE=isogeny CHECKPOINT_AWS_REGION=us-west-2 CHECKPOINT_BUCKET=clyde-frog scripts/checkpoint.sh gate
+CHECKPOINT_AWS_PROFILE=isogeny CHECKPOINT_AWS_REGION=us-west-2 CHECKPOINT_BUCKET=clyde-frog scripts/checkpoint.sh push
+
+# Primary (exit 0)
+"$BIN" census --manifest "$STUDY/seed-manifest.json" --trials-out "$STUDY/evidence/native-census-trials.jsonl" --summary-out "$STUDY/evidence/native-census-summary.json" > "$STUDY/evidence/native-census-stdout.json" 2> "$STUDY/evidence/native-census.stderr"
+
+# Replay and comparison (both exit 0)
+"$BIN" census --manifest "$STUDY/seed-manifest.json" --trials-out "$STUDY/evidence/native-census-replay-trials.jsonl" --summary-out "$STUDY/evidence/native-census-replay-summary.json" > "$STUDY/evidence/native-census-replay-stdout.json" 2> "$STUDY/evidence/native-census-replay.stderr"
+"$BIN" compare --left-trials "$STUDY/evidence/native-census-trials.jsonl" --right-trials "$STUDY/evidence/native-census-replay-trials.jsonl" --left-summary "$STUDY/evidence/native-census-summary.json" --right-summary "$STUDY/evidence/native-census-replay-summary.json" --out "$STUDY/evidence/native-census-replay-comparison.json"
+
+# Repository-wide check attempted, not completed (resource blocker)
+cargo test --release --lib
+CARGO_BUILD_JOBS=1 cargo test --release --lib
+# Both were SIGKILLed while compiling the root lib-test crate before any test ran.
