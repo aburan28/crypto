@@ -19,6 +19,36 @@ bound or reproducible end-to-end measurements including preprocessing,
 peak memory, precision, hardware and independent output checks. No such
 P-256 measurement appears in the reviewed release. [pcc:unverified]
 
+## Does the theorem give sixth-root time for j = 0?
+
+Yes as an asymptotic upper bound in the **field size** q. It gives the
+same bound for all smooth curves in the specification. Page 1 of
+[Zhang's machine-checked paper](https://github.com/kzoacn/math/blob/ec-dlog-lean-v1/preprints/A-machine-checked-subexponential-algorithm-for-elliptic-curve-discrete-logarithms-December-16-2026/paper.pdf)
+and the [single_tape theorem](https://github.com/kzoacn/math/blob/ec-dlog-lean-v1/lean/ec-dlog-lean/certified/ECSolve/Verification.lean#L48-L58)
+give T(q)/q^ε → 0 for **every** fixed ε > 0. Set ε = 1/6. This gives
+T(q) = o(q^(1/6)). Setting ε = 1/7 works just as well. There is no
+distinguished power at 1/6. [pcc:unverified]
+
+Three distinctions matter for interpreting this result.
+
+1. The curve invariant j(E) = 0 selects a subfamily. The clock is chosen
+   before the input curve. Restricting the same clock to that subfamily
+   establishes coverage. A speedup peculiar to the subfamily would need
+   a separate comparison. In §3 the j in A + jB is an integer index.
+2. A power of q and the index in L-notation measure different things.
+   The theorem gives L_q[1/2,c]. An L_q[1/6,c′] bound would require a
+   stronger result. Indeed the ratio of the two log scales grows as
+   (ln q / ln ln q)^(1/3), ignoring fixed positive constants.
+3. Replacing q by a subgroup order r requires a relation between the two.
+   For example, if r ≥ κq for a fixed κ > 0, then
+   T(q)/r^(1/6) ≤ κ^(−1/6) T(q)/q^(1/6). This still gives no cutoff
+   at which the ratio falls below one. [pcc:unverified]
+
+The v1 PDF matched its [SHA-256 manifest](https://github.com/kzoacn/math/blob/ec-dlog-lean-v1/preprints/A-machine-checked-subexponential-algorithm-for-elliptic-curve-discrete-logarithms-December-16-2026/SHA256SUMS.txt).
+The linked export manifest, Verification.lean and Expected.lean each
+matched byte for byte by digest between ec-dlog-lean-v1 and 90fe9f2.
+This comparison covers those three files only. [pcc:unverified]
+
 ## What the archive covers
 
 The [linked export](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/Links.lean)
@@ -70,7 +100,7 @@ exp build -- con-leche --verified --jobs=1 solve.ndjson
 Local checker verdict pending. The reported independent results above
 come from the linked issue.
 
-## What the sixth root measures on j = 0 curves
+## Two other uses of the sixth root in lab comparisons
 
 Two lab references use a sixth root for a **ratio**. Neither supplies
 evidence for a sixth-root running time on a single target. [pcc:unverified]
