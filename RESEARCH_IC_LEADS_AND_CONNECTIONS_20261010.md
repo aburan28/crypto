@@ -218,7 +218,7 @@ The `r^{2/3}` is the whole story: rho is `r^{1/2}`. Plugging the measured
 | `K*` | 4·10¹¹ columns |
 | table `n²K²` | 3·10²⁷ states |
 | `T*` | 2.4·10¹⁷ core-seconds ≈ 8·10⁹ core-years |
-| rho, measured client | 2^60.9 steps at 6.9·10⁹/s ≈ 10 GPU-years |
+| rho, measured client | 2^60.9 steps at 1.709·10¹⁰/s ≈ 4.0 GPU-years (an earlier revision said 6.9·10⁹/s ≈ 10 GPU-years, the superseded software-multiplier preset) |
 | ratio | ≈ 10⁸–10⁹ |
 
 This agrees with the repo's `2·10⁷×` at `K = 10⁹` and shows that letting `K`

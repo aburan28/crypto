@@ -249,6 +249,8 @@ relation-p53-fold = ["certified-relations/p53-fold"]
 relation-native-fixed-mul = ["relation-p53-fold", "certified-relations/native-fixed-mul"]
 # Default-off native work frontier; original Tree/accounted paths remain controls.
 relation-native-ordered-frontier = ["relation-p53-fold", "certified-relations/native-ordered-frontier"]
+# Default-off diagnostic only; it neither caches proof answers nor changes reductions.
+relation-native-symbolic-inventory = ["dep:relation-native-symbolic-inventory"]
 # examples/mt_fieldops.rs: fast multiplicative hasher for every arm's hash tables (timing sensitivity only;
 # counted operations are identical with and without it).
 mt-fasthash = []
@@ -313,6 +315,7 @@ chunks_exact_to_as_chunks = "allow"
 tikv-jemallocator = { version = "0.6", optional = true }
 certified-relations = { path = "crates/certified-relations" }
 relation-replay-checker = { path = "crates/relation-replay-checker" }
+relation-native-symbolic-inventory = { path = "crates/relation-native-symbolic-inventory", optional = true }
 hashed-ecdl-tensor = { path = "crates/hashed-ecdl-tensor" }
 ecdl-tensor-ic = { path = "crates/ecdl-tensor-ic" }
 pencil-symbolic-graph = { path = "research/pencil_large_prime_20261029", features = ["reporting"] }
