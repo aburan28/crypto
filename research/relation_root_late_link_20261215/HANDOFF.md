@@ -1,0 +1,11 @@
+# Whole-library late-link lead handoff
+
+This completed stage established a compiler mechanism on a whole synthetic two-function library: opt0 frontend/release checks off can feed standard LLVM23.1.5 final-link O3; eight outputs and actual folded assembly pass, then pass from restored images. Source06a2476959 is the executed V3 source; V2 source33b5c61b6a reuses V1 whole opt3 bitcode. V1 source8a30ec58b3 failed an unsupported marker assertion and stays a failure. Every source, prior arm/failure, raw output and image is retained.
+
+Archive3772332B SHA3b1843752bdc4809a67d57dfbbb4df4a69c837a7af6958608d66cf29accda068; all77actual GitHub blobs and decoded bytes checked,360 literal files/modes restored; raw32MBsectiondump separately losslessxz-restored. LOCAL_VALIDATION_V1.json names every checked scope and inherited defect. No independent host/mechanical-tier attestation.
+
+Next science: audit a complete immutable496897 production source/dependency closure and strongestf7d4 control for a whole-library opt0-bitcode/final-link profile, under originalcaps and historicalcompilerbudget. Source-derived monic normalization guard remains unimplemented; current Root3GiBprelaunch gate unadmitted. No same-contextCG1024retry/capraise/budgetreset/function extraction/partial-object splice/fingerprint spoofing/new capacity. Inspect existing metadata before any build. Do not promote later-main unions or abde diagnostic context. No numerical work starts just because this fixture passed.
+
+Original15× remains active/unachieved. Fixed primes2147483647/9007199254740881,n3/4/6,seed7LAST-star and all proof/failure/closed-degree-space/augmentedPQ/scalargates unchanged. Timing protocol encrypted/pending: no comparison clocks, repeated old question or credential requests. Conductor/checkpoint/S3 waived.
+
+PR8416 finishes ready on main after all final receipts, then current-head CI/reviews/protections govern. Copilot-first if conflict, preserve every journal entry in time order and freeze science/evidence. Follow up about50minutes after ready/activity, then4hours; stop3unchanged/closure; never duplicate an active automation. Parent8413 and olderPRs have separate author followups; do not mutate their frozen science.
