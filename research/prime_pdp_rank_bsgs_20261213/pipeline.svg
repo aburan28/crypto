@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    BSGS order-finding removes the rank ladder's enumeration ceiling
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-676 / PR #8095 · extends the rank closure (#8091) · group-addition units · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">ORDER COUNTING: EXACT ENUMERATION (O(p)) vs BSGS (O(sqrt(p)), Hasse-validated)</text>
+  <text x="60" y="135" font-size="12" fill="#333" font-family="monospace">2^36   exact ~43h (infeasible)        BSGS 12s        ~12,900x speedup</text>
+  <text x="60" y="157" font-size="12" fill="#333" font-family="monospace">2^40   exact infeasible (days)        BSGS 16s        ceiling removed</text>
+  <text x="60" y="180" font-size="11.5" fill="#666">verified vs exact enumeration: 22/22 tests; generator order == N on a prime-order curve at 1019;</text>
+  <text x="60" y="200" font-size="11.5" fill="#666">two correctness edges handled: ord &lt; m returns during baby steps; identity recorded as j=0 (r=0 fix)</text>
+  <text x="60" y="223" font-size="12" fill="#333" font-family="monospace">2^36  p=68719476767   n=68719910557    cols=2080  rank 2080/2080 FULL   descent 50/50  rho 50/50  e2e/rho 12.8</text>
+  <text x="60" y="245" font-size="12" fill="#333" font-family="monospace">2^40  p=1099511627791 n=1099511182337  cols=4104  rank 4104/4104 FULL   descent 50/50  rho 50/50  e2e/rho 25.3</text>
+  <text x="60" y="268" font-size="11.5" fill="#666">relations |S| adaptive = max(2000, 4*cols+100); a zero column at 2*cols (2079/2080, unused box point)</text>
+  <text x="60" y="288" font-size="11.5" fill="#666">is fixed by 4*cols; every decomposition re-checked by exact group law; solves consistent; zero columns 0</text>
+  <text x="60" y="308" font-size="11.5" fill="#666">the detached 2^32 exact-enumeration rung cross-checks BSGS vs enumeration when it completes</text>
+
+  <rect x="180" y="350" width="820" height="120" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION + NEXT</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">the enumeration ceiling is removed: the rank ladder reaches 2^40 with full rank, verified descent and rho,</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">BSGS order counting at 12-16s per rung; class: engineering -- an order-finding replacement, no new mechanism</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">next: 2^44/2^48 rungs (each BSGS candidate ~1s); the echelon cost at 2^48 (~1.8e13 ops) is the next wall,</text>
+  <text x="196" y="452" font-size="11.5" fill="#333">not order counting -- sparse or block linear algebra is the following unlock</text>
+
+  <text x="590" y="520" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json (2^40) + report tables · PR #8095 · P_EXP-parameterized reproduction
+  </text>
+</svg>

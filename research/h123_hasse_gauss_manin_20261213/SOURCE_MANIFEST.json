@@ -1,0 +1,68 @@
+{
+  "schema": "isogeny-labs/h123-hasse-jets-source-manifest/v1",
+  "protocol_id": "H123-TARGET-TETHERED-HASSE-JETS-001",
+  "rust_toolchain": "1.100.0 (0ef1bc386 2026-11-09)",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+  "panel_sha256": "51dbd0f92a2535f124339cf46cbea69f3cad7bab92d44d9ffdc84bdcbb4bcffc",
+  "seed_manifest_sha256": "9c2669533f190a8306cc3d20ca043053980e8e26c4c7cf2b55ecd64bf2773be8",
+  "scientific_run_executed": false,
+  "resources": {
+    "cpu": 2,
+    "memory": "4Gi",
+    "seconds": 1800,
+    "retries": 0,
+    "attempt_cap_usd": 2
+  },
+  "files": [
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/h123_hasse_jets.rs",
+      "sha256": "109022f0019bba423ff2ebf293e06db73788c8e8413c816077b674a303031756"
+    },
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/h123_hasse_jets_verify.rs",
+      "sha256": "a08103fbdf20fd87cfd2dff2d96b9c7e56b3a2510becad7aca02b0f05aacef10"
+    },
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/h123_hasse_jets_mutate.rs",
+      "sha256": "1537f98de8b00891efe0bba06bb8b1cad3d32a68329e377b08f5d60da1bb38df"
+    },
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/PROTOCOL.md",
+      "sha256": "06725e5ab80071fd0d2fcb951957b1b48b41f466f342f558a5d9d003f57dcf4d"
+    },
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/REGISTRATION.md",
+      "sha256": "001d49732a59c1b457150d064f0d4d5e00166e4f7499c39af349dd06cef5f37b"
+    },
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/PANEL.json",
+      "sha256": "51dbd0f92a2535f124339cf46cbea69f3cad7bab92d44d9ffdc84bdcbb4bcffc"
+    },
+    {
+      "path": "research/h123_hasse_gauss_manin_20261213/seed-manifest.json",
+      "sha256": "9c2669533f190a8306cc3d20ca043053980e8e26c4c7cf2b55ecd64bf2773be8"
+    },
+    {
+      "path": "research/h116_truncated_fiber_traces_20261118/lean/H123HasseJets.lean",
+      "sha256": "a80a36bcfc91cc9d53db07d87d99c1f0083b2b23a9598fd3aa6901d2365abcb3"
+    },
+    {
+      "path": "research/h116_truncated_fiber_traces_20261118/lean/lakefile.toml",
+      "sha256": "00284182d24717235ca0ec644b59f948914f416d8b21325f938cd439265f218a"
+    },
+    {
+      "path": "src/hash/sha256.rs",
+      "sha256": "2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf"
+    }
+  ],
+  "qualification": {
+    "rustfmt": "PASS",
+    "producer_self_test": "PASS",
+    "verifier_self_test": "PASS",
+    "mutator_self_test": "PASS",
+    "lean_kernel_check": "PASS",
+    "lean_axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "custody_contract_self_test": "PASS"
+  }
+}

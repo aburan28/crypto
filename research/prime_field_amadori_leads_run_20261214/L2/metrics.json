@@ -1,0 +1,120 @@
+{
+  "correctness": {
+    "cases_completed": {
+      "toy_cells": 9
+    },
+    "cases_planned": {
+      "toy_cells": 9
+    },
+    "controls_passed": "n/a for the solver arm; oracle cross-checks recorded per cell",
+    "mismatches": 9,
+    "outcome": "instrument defect: the divisor/remainder solver did not reach parity (0-30 roots vs 11-159 oracle tuples per cell); oracle and native arms replayed independently instead",
+    "solver_parity_cells": 0
+  },
+  "cost_evidence": {
+    "charged_unit": "field multiplications (F4 ledger)",
+    "costs": [
+      {
+        "expanded4_field_multiplications": 11618328,
+        "fixture": "T101",
+        "l2_field_multiplications": 52193528,
+        "l2_over_best_native": 17.024084564742598,
+        "seed": 0,
+        "split4_field_multiplications": 3065864
+      },
+      {
+        "expanded4_field_multiplications": 11630989,
+        "fixture": "T101",
+        "l2_field_multiplications": 51634553,
+        "l2_over_best_native": 16.49129340958966,
+        "seed": 1,
+        "split4_field_multiplications": 3131019
+      },
+      {
+        "expanded4_field_multiplications": 7751322,
+        "fixture": "T101",
+        "l2_field_multiplications": 52539686,
+        "l2_over_best_native": 16.86717645181702,
+        "seed": 2,
+        "split4_field_multiplications": 3114907
+      },
+      {
+        "expanded4_field_multiplications": 11703380,
+        "fixture": "T211",
+        "l2_field_multiplications": 55056937,
+        "l2_over_best_native": 18.74572256421431,
+        "seed": 0,
+        "split4_field_multiplications": 2937040
+      },
+      {
+        "expanded4_field_multiplications": 11695885,
+        "fixture": "T211",
+        "l2_field_multiplications": 52456838,
+        "l2_over_best_native": 17.85174602710049,
+        "seed": 1,
+        "split4_field_multiplications": 2938471
+      },
+      {
+        "expanded4_field_multiplications": 11696627,
+        "fixture": "T211",
+        "l2_field_multiplications": 50771262,
+        "l2_over_best_native": 17.387632861227058,
+        "seed": 2,
+        "split4_field_multiplications": 2919964
+      },
+      {
+        "expanded4_field_multiplications": 11739786,
+        "fixture": "T1009",
+        "l2_field_multiplications": 50673363,
+        "l2_over_best_native": 17.236465068626647,
+        "seed": 0,
+        "split4_field_multiplications": 2939893
+      },
+      {
+        "expanded4_field_multiplications": 11744276,
+        "fixture": "T1009",
+        "l2_field_multiplications": 51046831,
+        "l2_over_best_native": 17.471015650963224,
+        "seed": 1,
+        "split4_field_multiplications": 2921801
+      },
+      {
+        "expanded4_field_multiplications": 11743236,
+        "fixture": "T1009",
+        "l2_field_multiplications": 50422559,
+        "l2_over_best_native": 17.246819146076085,
+        "seed": 2,
+        "split4_field_multiplications": 2923586
+      }
+    ],
+    "cpu_secs": null,
+    "note": "the l2_over_best_native figures compare a solver that did not solve the problem (REPORT L2 row): not a result",
+    "rss_bytes": null,
+    "timing_admission_gate_ran": false,
+    "wall_secs": null
+  },
+  "independent_verification": {
+    "accepted_cases": 327,
+    "coverage": 1.0,
+    "independent_replay_cases": 327,
+    "mismatches": 0,
+    "receipt": "L2/replay-receipt.json",
+    "target_coverage": 1.0
+  },
+  "lane": "L2",
+  "protocol_integrity": {
+    "deviations": [
+      {
+        "deviation": "the L2 divisor solver did not reach parity (0-30 roots against 11-159 oracle tuples per cell): reported as an instrument defect, not a formulation negative; the 17x cost figure in the records is not a result"
+      }
+    ],
+    "holdout_note": "frozen protocol fixtures, not tuning data",
+    "holdout_reused": false,
+    "post_hoc_changes": 0,
+    "post_hoc_note": "L3 charging ledger frozen in PRERUN.md before the run and not changed afterwards (REPORT limits #6); the earlier run's post-hoc change is the reason for the re-freeze",
+    "pre_registered_source_hash": "ae4ceaf140a5c6f960001991b8afcf8ff3262454b6c55334468d840dd14ceda3",
+    "protocol_sha256": "046615f48aea4721c9976399795419ddc470bbb33a693da1ce06ff15c6dfac3b",
+    "protocol_sha256_source": "INPUT_SHA256 (record field itself is null - disclosed gap)",
+    "seed_manifest_sha256": "284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e"
+  }
+}

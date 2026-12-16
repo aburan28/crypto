@@ -55,7 +55,7 @@ impl SplitMix64 {
 }
 
 /// Row-echelon rank over `F_p` (dense `rows × cols`, `mod p` entries).
-fn rank_mod(f: Fp, mat: &mut Vec<Vec<u64>>) -> usize {
+fn rank_mod(f: Fp, mat: &mut [Vec<u64>]) -> usize {
     let rows = mat.len();
     if rows == 0 {
         return 0;
@@ -165,7 +165,9 @@ fn main() {
     let rnd_rank = rank_mod(fp, &mut rnd);
     // proper planted rank-3: three rank-1 terms with independent row and
     // column vectors
-    let mut vecs: Vec<Vec<u64>> = (0..6).map(|_| (0..9).map(|_| rng.below(1009)).collect()).collect();
+    let vecs: Vec<Vec<u64>> = (0..6)
+        .map(|_| (0..9).map(|_| rng.below(1009)).collect())
+        .collect();
     let mut planted = vec![vec![0u64; 9]; 9];
     for i in 0..9 {
         for j in 0..9 {
@@ -199,9 +201,12 @@ fn main() {
                 let z = rng.below(p);
                 // targets must be x-coordinates of curve points: an off-curve
                 // z degenerates the polynomial (recorded in RUN.md)
-                let rhs = curve
-                    .f
-                    .add(curve.f.add(curve.f.mul(curve.f.mul(z, z), z), curve.f.mul(curve.a, z)), curve.b);
+                let rhs = curve.f.add(
+                    curve
+                        .f
+                        .add(curve.f.mul(curve.f.mul(z, z), z), curve.f.mul(curve.a, z)),
+                    curve.b,
+                );
                 if rhs == 0 || !seen.insert(z) {
                     continue;
                 }
@@ -214,8 +219,14 @@ fn main() {
                 let build_ms = t0.elapsed().as_millis();
                 let coef = |e: &[usize]| poly.coeff(e);
                 for mask in 1..(1usize << m) - 1 {
-                    let left_dim: usize = (0..m).filter(|i| mask >> i & 1 == 1).map(|i| dims[i]).product();
-                    let right_dim: usize = (0..m).filter(|i| mask >> i & 1 == 0).map(|i| dims[i]).product();
+                    let left_dim: usize = (0..m)
+                        .filter(|i| mask >> i & 1 == 1)
+                        .map(|i| dims[i])
+                        .product();
+                    let right_dim: usize = (0..m)
+                        .filter(|i| mask >> i & 1 == 0)
+                        .map(|i| dims[i])
+                        .product();
                     let mut mat = unfold(&dims, &coef, mask);
                     let rank = rank_mod(curve.f, &mut mat);
                     let _ = build_ms;
@@ -233,7 +244,10 @@ fn main() {
                     });
                 }
             }
-            eprintln!("p={p} m={m} side={side} zs={zs_used} elapsed={:?}", cell_start.elapsed());
+            eprintln!(
+                "p={p} m={m} side={side} zs={zs_used} elapsed={:?}",
+                cell_start.elapsed()
+            );
         }
     }
 
