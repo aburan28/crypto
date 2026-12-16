@@ -1,0 +1,71 @@
+# Zhang's elliptic-net result and the limits of proof replay
+
+**Does the release demonstrate practical key recovery on P-256?** No. The
+[formal statement](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/Expected.lean)
+covers a uniform machine on valid inputs. Its bound holds eventually, for
+some positive constant. It gives neither the threshold nor a finite resource
+budget for a particular field. P-256 is a concrete example from
+[NIST SP 800-186](https://csrc.nist.gov/pubs/sp/800/186/final). The theorem's
+scope includes such prime-field curves, but its rate alone cannot determine
+their security margin. [pcc:unverified]
+
+A clock could take arbitrarily many extra steps at any one fixed field size
+without changing its asymptotic rate. Even a specified leading constant
+leaves this problem. The [second paper](https://github.com/kzoacn/math/blob/90fe9f2/preprints/Elliptic-Curve-Discrete-Logarithms-in-L-half-Time-December-16-2026/README.md)
+reports a different algorithm with constant √12. Its formal supplements
+assume stage costs and tape confinement. The seven finite checks cover
+components. For a practical assessment we would need a finite resource
+bound or reproducible end-to-end measurements including preprocessing,
+peak memory, precision, hardware and independent output checks. No such
+P-256 measurement appears in the reviewed release. [pcc:unverified]
+
+## What the archive covers
+
+The [linked export](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/Links.lean)
+binds independently elaborated propositions to the search and single-tape
+theorems. Both concern the existential constant. Checking this stream
+does not execute the machine, measure its speed, certify the √12 algorithm,
+or independently regenerate the stream from source.
+
+## Why the totals differ
+
+Local census of the [v1 archive](https://github.com/kzoacn/math/releases/tag/ec-dlog-lean-v1)
+compared with the [independent report](https://github.com/kzoacn/math/issues/2)
+and [published linked log](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/logs/linked.log).
+All counts below concern the linked stream unless labeled raw. [pcc:unverified]
+
+| Unit | Total | Accounting |
+| --- | ---: | --- |
+| Declaration records | 78,387 | 61,392 theorems + 15,689 definitions + 1,242 inductive blocks + 57 opaque + 4 quotient + 3 axioms |
+| Expanded constants | 81,097 | Each block has one type here. Add 1,466 constructors and 1,244 recursors. |
+| Older checker prediction | 78,383 | The older parser folds four quotient records and one axiom into one record. |
+| [Raw log](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/logs/raw.log) | 78,373 | The raw stream has two fewer definitions and eight fewer theorems. |
+
+Compare the [old census](https://github.com/leanprover/con-leche/blob/b46cb0e6/scripts/stream-census.py)
+and [new census](https://github.com/leanprover/con-leche/blob/b3998526/scripts/stream-census.py).
+The difference in totals is fully accounted for by units and export mode.
+Matching counts alone cannot establish that proofs type-check. [pcc:unverified]
+
+## Reproduction record
+
+Download ec-dlog-lean-proof.zip from the v1 release. Check its SHA-256
+against the release list, decompress proof/solve.ndjson.zst and compare
+the stream and its first 169,758,701 bytes with the pinned
+[linked manifest](https://github.com/kzoacn/math/blob/90fe9f2/lean/ec-dlog-lean/checks/logs/linked-exports.sha256).
+Local SHA-256 results matched. [pcc:unverified]
+
+| Object | SHA-256 |
+| --- | --- |
+| ZIP | `37213e501ae6136bf46f6b45fd1b6e15b1fe8b55b1f57a36755b0b269a3b357f` |
+| Stream | `9ec8e4e727cb78c4f54355247d0fa53e0b2e96f1da54b1da8c4c60fe865ebdf9` |
+| Prefix | `a0a9ca9b79c7cf7ebbc5c5102301bbd0358e1afe3882faf00ca9544620f8ef79` |
+| Lean 4.36.0 con-leche | `a6380d68b4fb364189821dd4692569c11536de0a1e3aaefea06028c0d67bb193` |
+
+Run the following with the matching checker and decompressed stream.
+
+```sh
+exp build -- con-leche --verified --jobs=1 solve.ndjson
+```
+
+Local checker verdict pending. The reported independent results above
+come from the linked issue.
