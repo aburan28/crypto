@@ -1,0 +1,46 @@
+\page{11}
+\head{11. Aligned epochs for the online archive}
+Write $U_w=1+\log(p/w)$ for the storage scale per product.
+Let $b=\lfloor p/w\rfloor$ and $E=bw$. Then $p/2<E\le p$.
+Restart the epoch counter at each installation. Each epoch
+has $E$ positions, possibly fewer at the end. A local draw
+$i=jE+r$ with $0\le r<E$ is in block
+\[
+                          jb+\lfloor r/w\rfloor .
+\]
+Keep the low part $\lfloor r/w\rfloor$ for each product on
+its first hit in a fixed field of $\lceil\log_2 b\rceil$ bits.
+Since $b\le p/w$, this costs $O(U_w)$ bits.
+For $b=1$ this field is implicit. Initialize unused fields to zero.
+Store the epoch of that first hit by the masks in §12.
+
+\begin{center}
+\begin{tikzpicture}[x=.56cm,y=.8cm]
+\foreach \j in {0,1}{
+\foreach \i in {0,1,2}{
+\draw[fill=sea!10] (9*\j+3*\i,0) rectangle +(3,1);
+\node at (9*\j+3*\i+1.5,.5) {$\i$};}
+\node at (9*\j+4.5,1.55) {epoch $\j$};}
+\draw[very thick,rust] (9,-.25)--(9,1.25);
+\fill[rust] (13.5,0) circle (.14);
+\node[anchor=north] at (13.5,-.15) {block $1\cdot3+1$};
+\end{tikzpicture}
+
+\small Three blocks per epoch. The marked hit stores low part one.
+\end{center}
+
+\head{Processing the stream}
+Keep a cumulative bitmap for all $p$ products and its snapshot
+at the start of the current epoch. Each receipt directly tests
+and sets its product bit and writes the low field on a first
+hit. Duplicate hits leave prior evidence intact. Both bitmaps
+are indexed by the full product, including unusable products.
+Each access takes constant word operations, even across a word
+boundary. No list of all product addresses is stored.
+
+The separation into low and high fields is related to the
+\href{https://arxiv.org/abs/1206.4300}{Elias--Fano layout described by Vigna}.
+There the input is monotone, allowing unary gaps in the high
+parts. Two products in address order can first occur in reverse
+order. Here the high fields come from a sequence of shrinking
+sets.
