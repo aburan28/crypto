@@ -607,7 +607,7 @@ mod tests {
             .iter()
             .map(|&(u, v)| c.fc.combine(g, q, u, v).unwrap())
             .collect();
-        assert!(oracle_zero(c, &raws, &[1, 1, 1, 1], None), "plant is not a zero-sum");
+        assert!(oracle_zero(&c, &raws, &[1, 1, 1, 1], None), "plant is not a zero-sum");
 
         let planted = vec![vec![r1.clone()], vec![r2.clone()], vec![r3.clone()], vec![r4.clone()]];
         let mut rf = RootFinder::new(f.p);
