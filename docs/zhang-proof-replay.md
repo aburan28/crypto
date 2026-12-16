@@ -69,3 +69,21 @@ exp build -- con-leche --verified --jobs=1 solve.ndjson
 
 Local checker verdict pending. The reported independent results above
 come from the linked issue.
+
+## What the sixth root measures on j = 0 curves
+
+Two lab references use a sixth root for a **ratio**. Neither supplies
+evidence for a sixth-root running time on a single target. [pcc:unverified]
+
+- The [CM-orbit comparison](https://github.com/isogeny-labs/crypto/blob/a116cadc958f337d333ee78d24c3f3fa2031fe10/research/prime_field_ic_closure_20261112/chase-synthesis.md#L26-L51)
+  reports a cost ratio growing roughly as n^(1/6) on 16–22 bit examples.
+  The direction matters. The tested index calculus method cost 4.6 to
+  7.9 times as much as the comparison method. The authors report a timeout
+  regenerating the summary. These are their figures, without a new replay.
+- In [the comparison of variants](https://github.com/isogeny-labs/cryptanalysis/blob/4581225ab38d6f75d4ba8692759ca66ef0086e3b/papers/ecdlp-constant/sec-rho-variants.tex#L59-L81),
+  n^(1/6) describes a relative gain after preprocessing. The adjacent
+  j = 0 experiment reports a constant factor of 1.71 against a baseline
+  already using negation. [pcc:unverified]
+
+These toy comparisons concern different methods from Zhang's theorems.
+They cannot be combined with the asymptotic clock to price a deployed curve.
