@@ -415,13 +415,34 @@ pub struct RhCosts {
     pub censored: bool,
 }
 
-/// Gate verdicts of a case (frozen acceptance rules).
+/// Gate verdicts of a case. The frozen schema (EXP-AMO-RH-PROTOCOL.md,
+/// "Record schemas") fixes the field names `verdicts { parity, acceptance }`;
+/// the per-record semantics below are the declared clarification of the
+/// frozen record (recorded in the run record and the PR, not a rewrite).
+///
+/// `parity` is the per-record correctness verdict: whether this arm's
+/// accepted tuple set equals the frozen parity reference for that arm at
+/// that size — toy fixtures: the transversal `affine_oracle` (H-parity for
+/// the hybrid, which is transversal like the oracle); A3 hybrid: the join
+/// arm's accepted set on the same drawn base; A3 join: the hybrid's
+/// verified set on the same drawn base; A3 native at 31 bits:
+/// `affine_oracle_all`. `None` where no reference is computable within the
+/// frozen budget (A3 40/48-bit join/native records, any censored native
+/// record): a null parity makes no claim and never counts as a pass.
+///
+/// `acceptance` is the fixture-level hybrid acceptance B verdict (median
+/// hybrid cold cost < min(median native, median join), censored native
+/// counted as "high"), identical across all records of one fixture; `None`
+/// on the toy parity fixtures, which demonstrate receipts only and are
+/// excluded from acceptance ("receipt demonstration only, not the hybrid
+/// acceptance", frozen fixtures section).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RhVerdicts {
-    /// Receipt acceptance R1/R2 on this record (replay-tool recomputation).
-    pub receipts_ok: bool,
-    /// Hybrid acceptance B: cold cost below both pure arms.
-    pub acceptance: bool,
+    /// Per-record parity against the frozen reference set; `None` where no
+    /// reference is computable within the frozen budget.
+    pub parity: Option<bool>,
+    /// Fixture-level hybrid acceptance B verdict; `None` on toy records.
+    pub acceptance: Option<bool>,
 }
 
 /// Write a v2 record atomically (write to `.tmp`, sync, rename) and return
@@ -713,8 +734,8 @@ mod tests {
                 censored: false,
             },
             verdicts: RhVerdicts {
-                receipts_ok: true,
-                acceptance: true,
+                parity: Some(true),
+                acceptance: Some(true),
             },
         };
         let json = serde_json::to_vec_pretty(&rec).unwrap();
