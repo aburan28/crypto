@@ -308,7 +308,8 @@ impl Cnf {
                 let mut s = Vec::with_capacity(w);
                 let mut cy = vec![-TRUE; w];
                 for j in 0..w {
-                    s.push(self.xor(self.xor(aa[j], bb[j]), c[j]));
+                    let ab = self.xor(aa[j], bb[j]);
+                    s.push(self.xor(ab, c[j]));
                     if j + 1 < w {
                         cy[j + 1] = self.maj(aa[j], bb[j], c[j]);
                     }
@@ -986,6 +987,7 @@ fn main() {
                 }
                 let name = json_field(line, "name");
                 let variant = json_field(line, "variant");
+                let family = json_field(line, "family");
                 let stem = format!("{name}.{variant}");
                 for solver in &solvers {
                     let log = runs.join(format!("{stem}.{solver}.log"));
@@ -1265,6 +1267,9 @@ mod tests {
                     let av: Vec<Lit> = (0..k).map(|i| c.bit((a >> i) & 1 == 1)).collect();
                     let bv: Vec<Lit> = (0..k).map(|i| c.bit((b >> i) & 1 == 1)).collect();
                     let s = c.modadd(&av, &bv, p);
+                    let rd = |v: &[Lit]| -> u64 {
+                        v.iter().enumerate().fold(0u64, |acc, (i, &l)| if l == TRUE { acc | (1 << i) } else { acc })
+                    };
                     let mut m = c.modmul(&av, &bv, p);
                     assert_eq!(rd(&m), (a * b) % p, "baseline {a}*{b} mod {p}");
                     c.modmuls.clear();
@@ -1275,9 +1280,6 @@ mod tests {
                     c.variant = 2;
                     m = c.modmul(&av, &bv, p);
                     // With constant inputs every gate is constant: read the bits.
-                    let rd = |v: &[Lit]| -> u64 {
-                        v.iter().enumerate().fold(0u64, |acc, (i, &l)| if l == TRUE { acc | (1 << i) } else { acc })
-                    };
                     assert_eq!(rd(&s), (a + b) % p, "modadd {a}+{b} mod {p}");
                     assert_eq!(rd(&m), (a * b) % p, "wallace {a}*{b} mod {p}");
                     c.variant = 0;
