@@ -148,3 +148,104 @@ No sub-rho, exponent, security, leaderboard, benchmark or PCC claim. The
 break-even gate is a cost screen, not an asymptotic statement. This protocol
 needs its own admission; it does not reopen the stopped L2 formulation — the
 F4 L2 numbers stay as recorded.
+## Run record (2026-12-15, native execution — POSITIVE GATE MET)
+
+Native execution of this protocol in the root crate (PR #8406). All results
+`[pcc:unverified]`.
+
+### Provenance
+
+- Source commits: `2c9d2cbbb63cecb1a641ec1f529bf1aefbc7fd89` (the solver and
+  its tests — identical to the code the records were produced by) and
+  `a1c6966a1c` (the driver's recovered-relation dump + scalar replay; a
+  record-generation wrapper only — the solver code path is unchanged).
+- Protocol sha256: `9798685d45313b9e0cbe5cf281d454f8f7f93e39c20ac030b7e1ba1823e83b46`.
+- Seed manifest sha256: `284a18478ac8442abafa66dc0b09264fed612a21e5df12d860ca6ecfa1fba73e`.
+- Host: local Linux, AMD Ryzen Threadripper PRO 9975WX. No isolation tier;
+  counted ops are the metric; `wall_ms` values are contended diagnostics, not
+  claimed. Release build with CODEGEN_UNITS=16 LTO=off DEBUG=0 (op counts
+  profile-independent).
+- Exact command:
+  `./target/release/examples/aps_pair_root_join_check rr-native --out research/prime_field_amadori_leads_20261214/runs/rr-native-20261215 --degree 24 --budget-ms 60000`
+- Raw records: `runs/rr-native-20261215/` (12 cell + 9 rung records,
+  `RECORDS.sha256`, 22 files); first run preserved at
+  `runs/rr-native-20261215-attempt1/` (identical counts; no replay fields).
+- Unit tests: aps_rr_native 6/6, aps_rr_divisor 3/3, aps_pair_root_join
+  14/14 — 23/23 green at `2c9d2cbbb6`, no regressions.
+
+### Two solver bugs found by the independent Python cross-check (before any Rust result was trusted)
+
+1. Montgomery/canonical mix-up in the a16/b64 scalings (`from_mont(curve.a)`
+   fed to Montgomery mul) — P3[4]/P4[6] wrong, gcd lost its roots.
+2. `quad_roots` read the constant coefficient from the monic leading slot
+   (g[2] instead of g[0]) — on the true gcd X²+54 it returned {10, 91}
+   instead of {42, 59}. The random PRS test never hit a degree-2 gcd; the
+   test now prescribes gcd degrees 1..4 with coprime cofactors.
+Both fixes are pinned by tests, including a regression guard on the exact
+cross-checked P3/P4 values for the Python-verified quadruple.
+
+### Cell results (P_toy × seeds 0,1,2 + holdout H16 × seeds 0,1,2)
+
+12/12 cells: whole-V parity EXACT against the exhaustive oracle; per-part
+verified set == Split4 == Expanded4 in every cell; cost gate PASSED in every
+cell. Charged cost (counted ops; ceiling = C_Split4·N_whole/N_part):
+
+| fixture | rep | parity | tuples | C_native | ceiling | gate | C_native/C_F4 | C_Split4/C_native | per-rel gain vs Split4 |
+|---|---|---|---|---|---|---|---|---|---|
+| T101 | 0 | exact | 141/141 | 358,960 | 27,021,002 | pass | 908.4x | 8.54x | 75.3x |
+| T101 | 1 | exact | 159/159 | 363,380 | 26,215,317 | pass | 898.9x | 8.62x | 72.1x |
+| T101 | 2 | exact | 146/146 | 359,969 | 25,273,411 | pass | 906.2x | 8.66x | 70.2x |
+| T211 | 0 | exact | 62/62 | 344,062 | 30,348,307 | pass | 944.2x | 8.54x | 88.2x |
+| T211 | 1 | exact | 57/57 | 342,204 | 27,914,106 | pass | 952.6x | 8.59x | 81.6x |
+| T211 | 2 | exact | 62/62 | 344,207 | 36,209,723 | pass | 944.2x | 8.48x | 105.2x |
+| T1009 | 0 | exact | 24/24 | 338,870 | 17,640,072 | pass | 963.2x | 8.68x | 52.1x |
+| T1009 | 1 | exact | 11/11 | 333,656 | 16,068,277 | pass | 977.9x | 8.76x | 48.2x |
+| T1009 | 2 | exact | 13/13 | 334,502 | 18,995,834 | pass | 975.4x | 8.74x | 56.8x |
+| H16 | 0 | exact | 11/11 | 330,507 | 10,734,801 | pass | 986.7x | 8.86x | 32.5x |
+| H16 | 1 | exact | 18/18 | 331,614 | 13,222,125 | pass | 983.7x | 8.86x | 39.9x |
+| H16 | 2 | exact | 12/12 | 330,828 | 17,526,996 | pass | 985.9x | 8.83x | 53.0x |
+
+C_native is 32–109x below the break-even ceiling in every cell; the native
+whole-V solve is 899–987x cheaper than the F4 whole-V solve (the stopped L2
+formulation's F4 stage), 8.5–8.9x cheaper in total charge than the Split4
+arm while supplying 8.8x more relations, and 32–105x cheaper per relation.
+T101 rep0 solver counters: 1820 subsets enumerated, 141 nonconstant gcds
+(exactly the zero-sum subsets), 282 alpha candidates (2 per solution
+subset), 282 verified decodes (280 informative + 2 b0), 0 decode errors,
+0 root-finder fallbacks.
+
+### Rung results (P_ladder × seeds 0,1,2; whole-V native vs exhaustive oracle)
+
+9/9 rungs: oracle parity EXACT at every base size (s = 24/36/88); found in
+1 attempt (8/9) or 5 (T20 rep0); field ops per base draw 1.93M (T16) /
+10.7M (T20) / 422M (P24a); contended wall 25–29ms / 152–352ms / ~7–10s.
+Descriptive rung context (vs the merged #8311 join records, not a frozen
+gate): the join's Θ(s²) pair tables beat the native Θ(s⁴) enumeration on
+cold cost at these sizes (2–631x per case), while native carries a 10–50x
+smaller retry factor (1–5 vs 1–50 base attempts) and 8.8x the relation
+supply. The native solver is the relation generator; the enumeration cost
+structure at rung sizes is the next engineering question, not a gate.
+
+### Independent replay
+
+Driver-embedded replay (d' = A·(−B)⁻¹ mod r recomputed from the record
+labels, checked against the solver's d and [d']G = Q from the fixture):
+**12/12 cell replays and 34/34 rung relation replays pass** (e.g. T16 rep0
+recovers d = 14029, matching the frozen target scalar).
+
+### Decision under the frozen rules
+
+- **Exactness:** met on all 12 cells including the holdout H16, and at all
+  9 rungs.
+- **Cost gate:** met on all 12 cells (32–109x margin under the ceiling).
+- **Exact scalar replay:** met (46/46).
+- **Positive gate: MET.** No exponent claim follows from toy cells; the rung
+  comparison is descriptive. No PCC claim, leaderboard row or speed claim is
+  made. All numbers `[pcc:unverified]`.
+
+### Follow-up (needs its own fresh protocol/admission)
+
+The Θ(s⁴) per-base enumeration is the native solver's cost structure at rung
+sizes; the join's Θ(s²) tables win cold cost there. A hybrid (seed candidate
+subsets from the join tables, decide them with the native solver) and larger
+base sizes (31–48 bits, per the scale synthesis) are the next measurements.
