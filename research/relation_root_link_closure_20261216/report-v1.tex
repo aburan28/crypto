@@ -1,0 +1,19 @@
+\documentclass[9pt,a4paper]{extarticle}
+\usepackage[margin=15mm]{geometry}
+\usepackage{fontspec,graphicx,hyperref}
+\setmainfont{DejaVu Sans}
+\pagestyle{empty}\sloppy
+\begin{document}
+\begin{center}{\Large Static dependency archive audit}\\[3pt]
+PR \#8432, 2026-12-16; frozen input identities, no application measurements
+\end{center}
+\noindent All 35 complete dependency archives contain a metadata payload byte-identical to the standalone metadata supplied to the failed application compiler command. GNUar extracts lib.rmeta; GNUreadelf/objcopy extracts its named .rmeta ELF section, following pinned Rust0ef1bc's loader. Original archive/metadata hashes stayed unchanged. This supports a 35-path correction preview; it is not an executed or admitted build.
+\begin{center}\includegraphics[width=\linewidth]{report-v1/correspondence.pdf}\end{center}
+\noindent\textbf{Observed cache.} All 2,356 files / 1,034,485,942 bytes match their frozen bytes, modes and hashes. Candidates: 229 rlibs, 228 rmetas, 6 native archives, 12 shared libraries. Every rmeta has an rlib sibling; one crc\_fast archive lacks a standalone rmeta, not itself a defect. All recorded search directories exist. Cargo's 300 fingerprint JSONs are not Rust's decoded crate-identity or final native-selection graph.
+
+\medskip\noindent\textbf{Historical boundary.} 27 of 35 current archives equal historical diagnostic archives; 8 local archives differ. All historical checked metadata/archive files match their old guard. Two historical actual compiler argv tails match their plans, exit0, with recorded binary pins. The old abde73ac Root uses opt0 / CG256 / LTOoff / defaults off, 3 features and a special GNUshim supplying the archive containing all 256 Root objects. The current whole-source application has a different feature/IR/final-link context. Checked stages contain no actual final-linker argv record. Different bytes alone do not show incompatible ABI or changed behavior; old link success does not qualify this context. No old Root objects, shim or partial metadata are reused.
+
+\medskip\noindent\textbf{Admission remains open.} Complete selected transitive/native/system/ABI/final-link inputs and a whole current Root control remain unqualified. Original compiler reservations 3,487 / 3,600 leave 113; prior 250s allowance does not fit, no reset/refund/capincrease or blind short retry. No new Rust/C compiler, linker, Root runtime or comparison clock. Fixed future cases: primes2147483647/9007199254740881,n3/4/6,seed7 LAST-star. Full proof/failure/closed-degree-space/augmented-PQ/scalar gates and canonical timing protocol remain unresolved. Both candidate optimizations remain unimplemented. Original 15x goal active/unachieved.
+
+\medskip\noindent\textbf{Evidence.} Plan 08303721e897 preceded inspections. See README.md, DIRECT\_PAYLOAD\_IDENTITIES\_V1.json, CACHE\_NATIVE\_AVAILABILITY\_V1.json, HISTORICAL\_LINK\_INPUT\_CORRESPONDENCE\_V1.json, ROOT\_CONTEXT\_DIFFERENCES\_V1.json and custody receipts beside this report. Source references: production 496897, strongest f7d4e5, parent 8420 / dc39d932. Complete pinned Rust loader/locator files and hashes retained. KB absent/wrapper127; frozen and primary-source fallback, no novelty claim. All raw outputs and earlier corrected metadata queries retained. Unsigned direct Codex observations, no independent host/model attestation. Conductor/checkpoint/S3 waived. Existing performance/degree/curve graphs unchanged; file-count observations are not a benchmark row.
+\end{document}

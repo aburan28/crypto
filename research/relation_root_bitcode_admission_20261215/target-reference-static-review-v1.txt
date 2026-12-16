@@ -1,0 +1,330 @@
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/certified-relations/.gitignore:1:/target/
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs-151-    meter: &mut Meter,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs-152-) -> Result<Sha256> {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs-153-    let mut hasher = Sha256::new();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs:154:    hasher.update(b"hashed-ecdl/anchored-adding-target/partition/v1\0");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs-155-    // Public walk partition input, not a password/KDF salt or secret key.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs-156-    // Deterministic seeds are intentional in correctness fixtures.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/hashed-ecdl-tensor/src/target_walk.rs-157-    hasher.update(seed);
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:crates/relation-replay-checker/.gitignore:1:/target/
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs-213-        let rho_elapsed_ns = rho_clock.elapsed().as_nanos();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs-214-        let rho_allocation = ALLOCATOR.finish(rho_allocation_start);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs-215-        let mut output = result.detail.clone();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs:216:        output["schema"] = json!("pencil-symbolic-cohort-target/v2");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs-217-        output["bits"] = json!(bits);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs-218-        output["workload_id"] = workload["workload_id"].clone();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:research/pencil_large_prime_20261029/src/bin/pencil_symbolic.rs-219-        output["workload_sha256"] = workload["workload_sha256"].clone();
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs-700-        "protocol": {"path": null, "blob": null},
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs-701-        "code": {"repo": "crypto", "commit": null, "branch": "TODO: branch, until a commit is pinned", "build": [["cargo", "build", "--release", "--bin", "TODO"]]},
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs-702-        "resources": {"cpus": 1, "ram_gb": 1, "disk_gb": 1, "gpu": null, "est_core_hours": null, "est_wall_hours": null, "notes": "TODO: the cost derivation lives in README.md"},
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs:703:        "run": {"argv": ["target/release/TODO", "--out", "{out}"], "env": {"RAYON_NUM_THREADS": "1"}, "timeout_per_shard_s": 3600},
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs-704-        "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs-705-        "checkpoint": {"file": null, "resume_flag": null},
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog.rs-706-        "outputs": {"result_schema": "backlog.shard-result/v1", "verify": [], "land": "research/TODO"},
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs-1657-        assert_eq!(task_shard(id, 1, id), Some(0));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs-1658-        // A known checker without its pin, and the test flag off a draft.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs-1659-        let mut k = c.clone();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs:1660:        k["outputs"]["verify"] = json!(["target/release/backlog_check_aux2t", "{out}/a.json"]);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs-1661-        assert!(has(&k, "needs --expect-t"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs-1662-        k["outputs"]["verify"] = json!([
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/backlog/card.rs-1663-            "backlog_check_aux2t",
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs-255-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs-256-    require(
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs-257-        !sides[0].is_empty() && sides[0].keys().eq(sides[1].keys()),
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs:258:        "endpoint target/order/round coverage mismatch or unknown curve",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs-259-    )?;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs-260-    let mut pairs = Vec::new();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecbench/endpoint_pairs.rs-261-    let mut selected = 0;
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs-3386-        let mut value = fixture_value();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs-3387-        value["as_of"] = Value::String("2026-99-99".to_owned());
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs-3388-        let path = root().join(format!(
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs:3389:            "target/ecdlp-audit-schema-negative-{}.json",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs-3390-            std::process::id()
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs-3391-        ));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ecdlp_audit.rs-3392-        fs::create_dir_all(path.parent().expect("temporary path has a parent"))
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs-346-            || system["polynomial_support"] != support
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs-347-            || v["polynomial_support"] != support
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs-348-        {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs:349:            return Err("polynomial system is not the declared target/base system".into());
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs-350-        }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs-351-        let mut ops = GroupOps::default();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/factor_base_sweep/audit.rs-352-        let scalar = 1 + derive_u64(
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs-626-        let (bin, share) = layout(Path::new("/usr/local/bin"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs-627-        assert_eq!(bin, PathBuf::from("/usr/local/bin"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs-628-        assert_eq!(share, PathBuf::from("/usr/local/share/cryptocli"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs:629:        let (bin, share) = layout(Path::new("/tmp/target/release"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs:630:        assert_eq!(bin, PathBuf::from("/tmp/target/release"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs:631:        assert_eq!(share, PathBuf::from("/tmp/target/release/.cryptocli"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs-632-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs-633-
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic/update.rs-634-    #[test]
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-124-        /// train or holdout.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-125-        #[arg(long)]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-126-        stage: String,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs:127:        #[arg(long, default_value = "target/release/ecbench")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-128-        ecbench: PathBuf,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-129-        #[arg(long, default_value = "auto")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-130-        cpus: String,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-142-        round: u64,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-143-        #[arg(long)]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-144-        stage: String,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs:145:        #[arg(long, default_value = "target/release/ecbench")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-146-        ecbench: PathBuf,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-147-        #[arg(long, default_value = "auto")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-148-        cpus: String,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-171-    Assess {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-172-        #[arg(long)]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-173-        round: u64,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs:174:        #[arg(long, default_value = "target/release/ecbench")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-175-        ecbench: PathBuf,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-176-    },
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-177-    /// Apply RESULT.json to the ledger: an improvement becomes the new
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-210-        holdout_rounds: u64,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-211-        #[arg(long, default_value_t = 1800)]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-212-        timeout_seconds: u64,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs:213:        #[arg(long, default_value = "target/release/ecbench")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-214-        ecbench: PathBuf,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-215-        #[arg(long, default_value = "auto")]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-216-        cpus: String,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-3856-        let svg = ratchet_svg(&l, "generic");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-3857-        assert!(svg.contains("(generic track, prime-generic)"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-3858-        let opts_default = RunOpts {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs:3859:            ecbench: PathBuf::from("target/release/ecbench"),
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-3860-            cpus: "none".into(),
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-3861-            allow_busy: true,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/ic_autolab.rs-3862-            lock: None,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs-360-
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs-361-/// The whole native path on a tiny synthetic panel, through the real
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs-362-/// worker under Callgrind: a wiring control, never a result.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs:363:/// `IC_TOURNAMENT_WORKER=target/release/examples/ic_tournament_worker
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs-364-/// cargo test … wiring -- --ignored`.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs-365-#[test]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/icprog/tournament_tests.rs-366-#[ignore]
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs-508-    let mut receipt = Vec::with_capacity(PUBLIC_TARGETS * 65);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs-509-    for index in 0..PUBLIC_TARGETS {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs-510-        let mut scalar = BigUint::from_bytes_be(&sha256(
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs:511:            format!("{DOMAIN}/unplanted-target/{index}").as_bytes(),
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs-512-        )) % &curve.n;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs-513-        if scalar.is_zero() {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s17_batch_collision.rs-514-            scalar = BigUint::one();
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs-42-);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs-43-const TARGET_PREIMAGE: &str = concat!(
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs-44-    "icv1-fp256-t89188191154553853111372247798585809583-f188c491",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs:45:    "/s3-image-transfer-round8/target/0"
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs-46-);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs-47-
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/p256_s3_image_transfer.rs-48-#[derive(Parser)]
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs-2-//! (`PROTOCOL.md`, "Pricing the PDP variants in S").
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs-3-//!
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs-4-//! ```sh
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs:5://! target/release/pdp_split_analyze \
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs-6-//!   --runs research/pdp_split_dreg_20261011/runs \
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs-7-//!   --rho-session research/pdp_split_dreg_20261011/sessions/rho-01 \
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/bin/pdp_split_analyze.rs-8-//!   --calibration docs/ic/calibration.json \
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs-889-            *value.pointer_mut(pointer).unwrap() = json!("wrong");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs-890-            assert!(check(&value).is_err(), "{pointer}");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs-891-        }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs:892:        for pointer in ["/generator/0", "/target/1", "/expected_public_logarithm"] {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs-893-            let mut value = valid();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs-894-            *value.pointer_mut(pointer).unwrap() = json!(999999);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/aps_single_relation/replay.rs-895-            assert!(check(&value).is_err(), "{pointer}");
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs-453-fn build_facts() -> BuildFacts {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs-454-    let exe = std::env::current_exe().ok();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs-455-    let binary_sha256 = BINARY_SHA256.get_or_init(hash_running_exe).clone();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs:456:    // The commit of the worktree the binary sits in (target/release/…),
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs-457-    // not of whatever directory the session was started from.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs-458-    let repo = exe
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/host.rs-459-        .as_ref()
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-85-            labels["git_commit"] = json!(commit);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-86-            labels["ecbench_dependencies"] =
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-87-                json!("resolved on the worker: Cargo.lock is not tracked");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs:88:            ("src/target/release/ecbench".to_string(), "bridge")
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-89-        }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-90-    };
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-91-    let timeout = plan.executions.len() as u64 * plan.spec.measurement.timeout_seconds.max(1) + 600;
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-139-fn bin_for_verify(d: &Delivery) -> &'static str {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-140-    match d {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-141-        Delivery::Binary { .. } => "./ecbench",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs:142:        Delivery::Source { .. } => "src/target/release/ecbench",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-143-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-144-}
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/isolab.rs-145-
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs-254-    pub items: Vec<StudyItemIdentity>,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs-255-}
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs-256-
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs:257:/// One target/walk identity within a fixed-study execution. Batch executions
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs-258-/// contain all 64 ordered items rather than hiding them behind the first point.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs-259-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/ecbench/spec.rs-260-pub struct StudyItemIdentity {
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs-481-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs-482-    let key = walk.key();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs-483-    let run_id = walk.run_id();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs:484:    let dir = format!("target/isogeny-walk/{key}");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs:485:    let bin = "target/release/isogeny_walk".to_string();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs-486-    let mut walk_cmd = vec![bin.clone(), "walk".into()];
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs-487-    walk_cmd.extend(walk.curve_args.iter().cloned());
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/isogeny_walk/queue.rs-488-    walk_cmd.extend(walk.walk_args.iter().cloned());
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs-210-/// The returned rows are clones, including their original source witnesses;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs-211-/// callers must charge the rank audit, output cloning, sparse fill and later
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs-212-/// solver costs. This is opt-in and does NOT change the production LP filter.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs:213:/// All target/other unknowns must be explicit small columns, not hidden in RHS.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs-214-pub fn select_augmented_basis(
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs-215-    relations: &[CompleteRelation],
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/large_prime_graph/projected_rank.rs-216-    ell: u64,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs-304-        },
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs-305-        "command": {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs-306-            "argv": [
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs:307:                "target/release/p256_isogeny_task",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs-308-                "run",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs-309-                "--task-json",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/p256_isogeny_task.rs-310-                task_json,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-997-    let mut out = TraceZeroLinearizedReport::default();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-998-    let deadline = limits.wall_budget.map(|d| Instant::now() + d);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-999-    if !v.contains(target) {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs:1000:        out.relation.reason = Some("invalid linearized target/base");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1001-        return out;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1002-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1003-    if limits.max_models == 0 || limits.max_patterns == 0 || limits.max_variables == 0 {
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1006-                .iter()
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1007-                .any(|p| matches!(p, BinaryPoint::Infinity) || !v.contains(p))
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1008-            {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs:1009:                "invalid linearized target/base"
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1010-            } else {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1011-                "zero linearized budget"
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1012-            },
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1022-    let mut by_x = BaseIndex::new(base);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1023-    for (i, p) in base.iter().enumerate() {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1024-        let BinaryPoint::Affine { x: fx, y: fy } = p else {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs:1025:            out.relation.reason = Some("invalid linearized target/base");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1026-            return out;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1027-        };
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1028-        if fx.m_value() != c.m || fy.m_value() != c.m {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs:1029:            out.relation.reason = Some("invalid linearized target/base");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1030-            return out;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1031-        }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1032-        let x = x_key(fx);
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1054-                .as_ref()
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1055-                .map_or_else(|| c.is_in_4e(p) == Some(true), |f| f.admit(p))
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1056-        {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs:1057:            out.relation.reason = Some("invalid linearized target/base");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1058-            return out;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1059-        }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1060-        entry.push(i);
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1746-        ] {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1747-            let r = decompose_trace_zero_linearized(&v, &[p.clone(), bad], &p, Limits::default());
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1748-            assert_eq!(r.relation.disposition, Disposition::Inconclusive);
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs:1749:            assert_eq!(r.relation.reason, Some("invalid linearized target/base"));
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1750-        }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1751-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_linearized.rs-1752-
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs-356-            .iter()
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs-357-            .any(|p| matches!(p, BinaryPoint::Infinity) || !variety.contains(p))
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs-358-    {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs:359:        report.reason = Some("invalid full-kernel target/base");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs-360-        return report;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs-361-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_point_chain.rs-362-    if !(2..=9).contains(&m)
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-25-    /// Its two affine lifts differ by negation, so both lie in the kernel.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-26-    /// Keep the finite x domain and replay actual supplied base lifts.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-27-    CertifiedDomain,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs:28:    /// Same admitted finite domain with target/common-bit constant folding.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-29-    CertifiedDomainWithConstants,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-30-    /// m3 only: same complete masks, identity intermediate searched first.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-31-    CertifiedDomainIdentityFirst,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-468-            .iter()
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-469-            .any(|p| matches!(p, BinaryPoint::Infinity) || !variety.contains(p))
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-470-    {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs:471:        out.reason = Some("invalid terminal-slice target/base");
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-472-        return out;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-473-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/cryptanalysis/trace_zero_relations.rs-474-    if limits.conflict_budget == 0 || limits.max_models == 0 || limits.max_patterns == 0 {
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs-32-//!   from re-introducing branches.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs-33-//!
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs-34-//! What this **doesn't** guarantee, and never can at the language
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs:35://! layer: that the LLVM-generated machine code, on every target/CPU,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs-36-//! actually runs in the same number of cycles.  Some 64-bit
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs-37-//! multiplications are variable-time on Cortex-A53, ARM7, and a few
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ct_bignum.rs-38-//! older Intel chips; division is variable-time almost everywhere.
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-78-    pub(super) result_sha256: String,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-79-    pub(super) watermark: capture::CommittedEventPosition,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-80-    pub(super) row_index: usize,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs:81:    // Exact ordered generator/target/proof encoding; no digest substitutes it.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-82-    pub(super) wire: Vec<u8>,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-83-    pub(super) audit: identity::Audit,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-84-}
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-618-}
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-619-
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-620-// Serialization uses the output owner's separately prepaid bounded envelope.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs:621:// Proof/target/cost values remain in this restricted receipt only.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-622-pub(super) fn restricted_attempt(attempt: &Attempt) -> serde_json::Value {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-623-    let audit_value = |audit: &identity::Audit| {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_identity.rs-624-        let result = match audit.result {
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs-151-    if g.is_empty() || g.len() > 61 {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs-152-        return Err("Boolean original coordinate count".into());
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs-153-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs:154:    // At most61 polynomials of8 three-variable monomials, plus target/header.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs-155-    let mut out = Vec::new();
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs-156-    out.try_reserve_exact(8192)
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/binary_m3_boolean_replay.rs-157-        .map_err(|_| "Boolean prefix allocation")?;
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs-108-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs-109-}
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs-110-/// Constructs immutable disjoint references before lending the original ledger
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs:111:/// and capture sink. No external equations/target/identity constructor exists.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs-112-pub(in crate::ml_dataset::solvers) fn with_parts<R>(
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs-113-    owner: &mut OwnedAttempt,
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/capture_encoding.rs-114-    f: impl FnOnce(&EncodingSource<'_>, &mut Budget, &mut capture::CaptureEmitter) -> R,
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs-142-    state.target = target;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs-143-    tick()?;
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs-144-    if target.is_none() || twice.is_none() || generator.is_none() {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs:145:        return Err("fixed tuple has unsupported identity target/prefix; no fallback".into());
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs-146-    }
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs-147-    // Group prefixes are candidate references only. Complete-map qualification is separate.
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/sat_qualification_builder.rs-148-    for (index, tuple) in [[p, p, q], [p, q, p], [q, p, p]].into_iter().enumerate() {
+--
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json-102-        "absolute-f4",
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json-103-        "absolute-f5"
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json-104-      ],
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json:105:      "text": "All four frozen original cases produce an actual nonzero retained-row Boolean certificate, independently replayed by V9, and emit joined typed source-only training features and restricted target/proof records through the real CLI."
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json-106-    },
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json-107-    {
+f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd:src/ml_dataset/testdata/sat_channel_v1/protocol.json-108-      "id": "C2",
