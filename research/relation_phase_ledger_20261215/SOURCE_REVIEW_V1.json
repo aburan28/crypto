@@ -1,0 +1,50 @@
+{
+  "schema": "relation-phase-source-review/v1",
+  "source_base": "f9bb5caf57da37c7e97ef9ef4704d66981de1899",
+  "KB": "unavailable in prior/current tool catalog; reused primary review e5a98f9efe, no novelty claim",
+  "files": [
+    {
+      "path": "src/cryptanalysis/f4_fp.rs",
+      "sha256": "1a5db694ff310ee14e395e9c8a3d3f150b17d65c5f9480497fb0f42b8caada43",
+      "git_blob": "091696725c31a944bc4508b86acf9263fec8c89e"
+    },
+    {
+      "path": "src/cryptanalysis/f4_fp/certified.rs",
+      "sha256": "1d35278c2c0d44efbe775c658261f5cb0e8bec353dae41d8d6c83c23e5f63df9",
+      "git_blob": "347b8bb823ea284d362b2229411d4e457a38ff44"
+    },
+    {
+      "path": "crates/certified-relations/src/lib.rs",
+      "sha256": "798b611518bf952045a2eb0be0aa1a068b3848f5192333b585a136832a77b7b1",
+      "git_blob": "7dd4a60320ec136ebb6938a097016a8f839a5e93"
+    },
+    {
+      "path": "crates/certified-relations/src/packed_body.rs",
+      "sha256": "c55664939a7b9e235282d805484ceca9b1b4284a9812b6b17eea2445576434a3",
+      "git_blob": "41e5dbee1c92dfc53e323bc9415f400ecb4f179f"
+    },
+    {
+      "path": "crates/certified-relations/src/kernels/compact.rs",
+      "sha256": "064f132822ea5cdd9a1da9cd7095ca77cd06cf9ac393f6938bb8f6d838d6117f",
+      "git_blob": "edad193b34004be036d6d98241c44058d0b5489a"
+    },
+    {
+      "path": "crates/certified-relations/src/kernels/quotient.rs",
+      "sha256": "fa907c75c8e3bd411b3bc2741525efeadb1afa92ed2d87cd75c303e8dae2587b",
+      "git_blob": "ae6f9dcef744f1183bab1caf8a37782645343819"
+    },
+    {
+      "path": "crates/relation-replay-checker/src/packed.rs",
+      "sha256": "be0c00b82416dba87e2f9bfa738cbc6e8811a1b44e623fe2feee77d0d4fbcb20",
+      "git_blob": "84d682ad02c093190955a9dd04f4eb13957e8603"
+    }
+  ],
+  "findings": [
+    "field_ops_total counts row reduction, not this full construction API; rejected as total",
+    "VisitAccountingExecutor accounts a different solve visitor with clock fields; not reused",
+    "Root native-stats certification_multiplications covers reduction tails, omits canonical input/output normalizations",
+    "scale_monic always calls invmod and scales every coefficient even when leading coefficient1; invmod has no unit fast path, p31 raw Barrett and p53 exponentiation. This is a concrete unexecuted Root optimization lead",
+    "checker Stats referenced_term_products covers every explicit cofactor*generator scalar product across Tree/Heap/Lazy; distribution across definitions/basis/input/S-pairs can be recorded without changing math",
+    "new Root instrumentation requires original3GiB prelaunch, current cgroup6.12GB/shmem3.44GB does not admit; no Root compiler launched. No cap raised; existing frozen full-call dataset remains baseline only"
+  ]
+}

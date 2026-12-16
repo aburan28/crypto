@@ -1,0 +1,64 @@
+{
+  "schema": "static-dependency-archive-correspondence-plan/v1",
+  "PR": 8432,
+  "predecessor_PR": 8420,
+  "predecessor_frozen_head": "dc39d932fedb58217405444781b9741fb282e819",
+  "source_only": true,
+  "new_compiler_or_numerical_calls_admitted": false,
+  "compiler_budget_reserved_unchanged": 3487,
+  "original_cap": 3600,
+  "remaining_original_budget": 113,
+  "new_capacity": false,
+  "comparison_clocks": 0,
+  "frozen_strongest_control": "f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd",
+  "hypotheses": [
+    {
+      "id": "direct-metadata-correspondence",
+      "question": "Does each complete rlib contain the identical Rust metadata payload as the supplied metadata-only extern, accounting only for a documented container?",
+      "acceptance": "All35 direct pairs file/member/hash-pinned, complete member rosters retained, payload bytes checked using actual documented format. No heuristic prefix stripping, arbitrary offset search or inference from filenames. Mismatch remains unresolved."
+    },
+    {
+      "id": "complete-cache-availability",
+      "question": "What complete metadata/archive inputs are available in the already guarded cache, and which are only metadata or otherwise unresolved?",
+      "acceptance": "Inventory all cache rmeta/rlib and native inputs; distinguish direct/superset availability from an actually parsed and resolved transitive identity graph. No full-closure pass from file existence."
+    },
+    {
+      "id": "recorded-link-identity",
+      "question": "Which dependency/native input hashes were actually used by the existing executed diagnostic Root worker link?",
+      "acceptance": "Use only actual recorded command/link/source hashes; absence of a linker argv or source-bound input roster stays an evidence gap. Diagnostic opt0/wholeRoot archive is not optimized/Cargo or current f7 whole-app qualification."
+    }
+  ],
+  "method": "Read-only existing GNU ar/ELF/file tools and literal file/member hashes/metadata receipts. Primary pinned Rust metadata container implementation before decoding. No Root extraction into stand-ins, partial-object splice, new compiler invocation, source mutation, benchmark clock or budget reset. Any metadata-member extraction is inspection only and never used as a compiler/link input.",
+  "old_sources_and_evidence_preserved": true,
+  "prior_reference_copies": {
+    "COMMANDS_APP_V2.json": {
+      "frozen_PR": 8420,
+      "published_head": "dc39d932fedb58217405444781b9741fb282e819",
+      "bytes": 33275,
+      "sha256": "701892b63605cc37ea67af3e373d90e053d4963d4dbcd1fd08316a93f75a1b3d"
+    },
+    "LINKABILITY_AUDIT_V1.json": {
+      "frozen_PR": 8420,
+      "published_head": "dc39d932fedb58217405444781b9741fb282e819",
+      "bytes": 70569,
+      "sha256": "9e431b09c20e9dca447948c5d2001c66487a87e44f904475af3836c2c54676b6"
+    },
+    "CACHE_AUDIT_V1.json": {
+      "frozen_PR": 8420,
+      "published_head": "dc39d932fedb58217405444781b9741fb282e819",
+      "bytes": 874,
+      "sha256": "93e7c6f5eef8297aef0fd61efd2d49c4e02fa825e3a444e78be4b4b2a488bf15"
+    },
+    "COMPILER_REACHABILITY_SOURCES_V1.json": {
+      "frozen_PR": 8420,
+      "published_head": "dc39d932fedb58217405444781b9741fb282e819",
+      "bytes": 922,
+      "sha256": "b5e2159ccee3be216b77aba16693b95715b2804c9677da279967e9bfd74f10e9"
+    }
+  },
+  "KB": "No research-KB MCP tools loaded; run repository wrapper status once and record actual result. If unavailable use prior frozen receipts plus pinned primary compiler/container source; no novelty claim.",
+  "original15x_achieved": false,
+  "candidate_implemented": false,
+  "documented_ELF_payload_method": "ar p complete.rlib lib.rmeta; inspect actual object header/section table; existing objcopy --dump-section .rmeta=... or documented ELF section slice from readelf, no arbitrary prefix stripping. Compare resulting payload bytes to original standalone rmeta. An ordinary metadata mismatch can reflect supported stubs and remains unqualified pending exact source-based interpretation.",
+  "primary_review_before_data_checks": "PRIMARY_SOURCES_V1.json"
+}

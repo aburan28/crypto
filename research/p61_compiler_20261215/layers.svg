@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 405" width="900" height="405" role="img" aria-labelledby="title desc">
+  <title id="title">Which statements reach the first halted configuration?</title>
+  <desc id="desc">Two tests and the length register are hypotheses. The other four lines are proved in Lean. The simulator can drop any instructions outside the chosen path for the lower bound.</desc>
+  <rect width="900" height="405" fill="#eef5f5"/>
+  <g font-family="DejaVu Sans" fill="#153847">
+    <text x="27" y="39" font-size="24" font-weight="bold">Where the checked proof starts</text>
+    <path d="M28 61H872V125H28Z" fill="#8f4c24"/>
+    <g font-size="19" fill="white"><text x="44" y="100" font-weight="bold">Assumed</text>
+      <text x="252" y="100">Both gates pass. Scalar 1400 holds the frame length.</text>
+    </g>
+    <g stroke="#b7d3d4" stroke-width="2"><path d="M28 191H872 M28 255H872 M28 319H872"/></g>
+    <path d="M48 148V365" stroke="#126867" stroke-width="3" />
+    <g fill="#126867">
+      <circle cx="48" cy="158" r="9"/><circle cx="48" cy="222" r="9"/>
+      <circle cx="48" cy="286" r="9"/><circle cx="48" cy="350" r="9"/>
+    </g>
+    <g font-size="20" font-weight="bold">
+      <text x="75" y="165">Selector</text><text x="75" y="229">Compiler</text>
+      <text x="75" y="293">Simulator</text><text x="75" y="357">First halt</text>
+    </g>
+    <g font-size="19">
+      <text x="252" y="165">Visit the guard and all indices down to equality.</text>
+      <text x="252" y="229">Each literal k resets a register and increments it k times.</text>
+      <text x="252" y="293">A push and move cost 2j + 4 for old value j.</text>
+      <text x="252" y="357">Add exactly 5L − 5 to the full simulator cost.</text>
+    </g>
+  </g>
+</svg>

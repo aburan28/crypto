@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    Sparse echelon: a verified breakthrough -- but the 2^44 wall is construction, not linear algebra
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-680 / PR #8100 · follow-up of #8095 (BSGS unlock) · group-addition units · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="540" height="220" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="300" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">BREAKTHROUGH: SPARSE GAUSS-JORDAN</text>
+  <text x="46" y="133" font-size="11.5" fill="#333">the relation matrix has m nonzeros per row (the m box points</text>
+  <text x="46" y="150" font-size="11.5" fill="#333">of each relation) + rhs -- but the lane's echelon is dense,</text>
+  <text x="46" y="167" font-size="11.5" fill="#333">wasting a factor of ~cols on zeros</text>
+  <text x="46" y="190" font-size="11.5" fill="#333">sparse_gauss_jordan: sorted sparse rows, merge-based elimination,</text>
+  <text x="46" y="207" font-size="11.5" fill="#333">fill-in width reported so blowup is visible, not silent</text>
+  <text x="46" y="230" font-size="12" font-weight="bold" fill="#196f3d">verified at 2^36: rank 2080/2080, fill-in 525 (vs cols 2080)</text>
+  <text x="46" y="250" font-size="11.5" fill="#333">descent 50/50, rho 50/50, e2e/rho 12.8 -- identical to dense</text>
+  <text x="46" y="270" font-size="11.5" fill="#333">24/24 tests: rank matches dense on 30 random matrices;</text>
+  <text x="46" y="287" font-size="11.5" fill="#333">planted full-rank system recovered exactly</text>
+
+  <rect x="610" y="85" width="540" height="220" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="880" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#922b21">THE REAL 2^44 WALL (phase timing)</text>
+  <text x="626" y="133" font-size="11.5" fill="#333" font-family="monospace">BSGS curve search        100.1s</text>
+  <text x="626" y="153" font-size="12" fill="#922b21" font-weight="bold" font-family="monospace">split-table construction 526.8s   <-- the wall</text>
+  <text x="626" y="173" font-size="11.5" fill="#333" font-family="monospace">relation collection      (long, |S|=33264)</text>
+  <text x="626" y="190" font-size="11.5" fill="#333" font-family="monospace">sparse echelon           (not reached in 1500s)</text>
+  <text x="626" y="213" font-size="11.5" fill="#333">the wall is construction (O(cols^2) states, heap-allocated</text>
+  <text x="626" y="230" font-size="11.5" fill="#333">witness Vec per state) + collection -- NOT the echelon</text>
+  <text x="626" y="253" font-size="11.5" fill="#333">the "2^48 echelon wall" framing was wrong: by the time the</text>
+  <text x="626" y="270" font-size="11.5" fill="#333">echelon matters, construction + collection dominate</text>
+  <text x="626" y="290" font-size="11" fill="#666">next breakthrough: compact witness storage (fixed arrays, no</text>
+  <text x="626" y="305" font-size="11" fill="#666">per-state heap), to unlock 2^44/2^48</text>
+
+  <rect x="180" y="340" width="820" height="120" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="590" y="364" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">DECISION + NEXT</text>
+  <text x="196" y="388" font-size="11.5" fill="#333">sparse echelon is a verified breakthrough at 2^36 (bounded fill-in, identical results, fast); at 2^44 the</text>
+  <text x="196" y="405" font-size="11.5" fill="#333">binding constraint is construction + collection, not linear algebra; class: engineering [pcc:unverified]</text>
+  <text x="196" y="425" font-size="11.5" fill="#333">next goal: compact witness storage in split-table construction -- the unlock that makes 2^44/2^48 reach</text>
+  <text x="196" y="442" font-size="11.5" fill="#333">the rank ladder in reasonable wall time; a full 2^44 run is in the background for the rank data point</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json (2^36 sparse) · REPORT.md · phase timing in the report · 24/24 tests
+  </text>
+</svg>
