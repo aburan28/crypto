@@ -1,0 +1,18 @@
+[package]
+name = "amo-measurement"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Independent replay checker and iteration-2 metrics generator for the frozen Amadori lead protocols L1-L6 (crypto PR #8328 follow-up)"
+
+# Standalone: this crate must share no code with the native instruments in
+# ../native so that its replay is an independent re-implementation.
+[workspace]
+
+[dependencies]
+serde_json = "1.0"
+sha2 = "0.10"
+rayon = "1"
+
+[profile.release]
+debug = false

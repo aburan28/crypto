@@ -1,0 +1,34 @@
+{
+  "schema": "historical-binary-pins-static-check/v2",
+  "supersedes_only_line_scan_interpretation": "V1 retains its literal-line-only search result; CALLER_PINS source_worker_sha256 is a structured hash set and is now checked separately. No source or evidence changed.",
+  "jobs": [
+    {
+      "job": "native-original",
+      "binary": "/dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/native-build-v2/native-original",
+      "current_sha256": "bb941159b26a3ac538d6f64080666d611879fc69529f58b588f59857739da529",
+      "matching_recorded_runtime_pin_lines": [
+        {
+          "source": "NATIVE_RUNTIME_SOURCE_V1.sha256",
+          "literal_line": "bb941159b26a3ac538d6f64080666d611879fc69529f58b588f59857739da529  /dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/native-build-v2/native-original"
+        }
+      ],
+      "line_only_precheck_found": true,
+      "recorded_source_worker_hash_set_match": false,
+      "recorded_binary_pin_found": true,
+      "binding_scope": "Exact literal SHA line or membership in the recorded source-worker hash set; set membership does not alone identify the worker role. Actual compiler argv/output path supplies job association."
+    },
+    {
+      "job": "worker-tree",
+      "binary": "/dev/shm/relation-native-symbolic-inventory-Root-20261215-v2/native-build-v2/workers/tree",
+      "current_sha256": "773eac088363e3579db776780bf2b2945fbd38c39e7699b83ac9e0643fadee66",
+      "matching_recorded_runtime_pin_lines": [],
+      "line_only_precheck_found": false,
+      "recorded_source_worker_hash_set_match": true,
+      "recorded_binary_pin_found": true,
+      "binding_scope": "Exact literal SHA line or membership in the recorded source-worker hash set; set membership does not alone identify the worker role. Actual compiler argv/output path supplies job association."
+    }
+  ],
+  "no_binary_executed": true,
+  "compiler_calls": 0,
+  "Root_calls": 0
+}

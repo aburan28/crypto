@@ -198,7 +198,7 @@ jobs:
             --registry docs/curves/registry.json \
             --cover-graph docs/curves/cover-links.yaml \
             --traits docs/curves/traits.json \
-            --expected-sha256 0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59 \
+            --expected-sha256 a52df477ad00f70859012f7e1144850bd34aa6611afaddeda57fd6d11374697c \
             --expected-bytes 501724 \
             --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
           cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
@@ -231,8 +231,8 @@ jobs:
           done
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f"
-          odd_corpus_bytes="26134882"
+          odd_corpus_sha256="585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08"
+          odd_corpus_bytes="26139014"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
           test "$actual_odd_sha256" = "$odd_corpus_sha256"
@@ -269,7 +269,7 @@ jobs:
             .corpus.bytes == $bytes
           ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
           cargo run --release --bin odd-transfer-catalog -- verify-source \
             --input docs/curves/odd-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -285,7 +285,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
       - name: Exhaust the larger quadratic-extension oracle on manual dispatch
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -431,6 +431,16 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/search-complete-frontier.json
             /research/curve_transfer_infrastructure_20261118/search-monolithic-result.json
             /research/curve_transfer_infrastructure_20261118/search-merged-result.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-plan.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.attempts.jsonl
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.attempts.jsonl
+            /research/curve_transfer_infrastructure_20261118/atomic-search-partial-frontier.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-complete-frontier.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-monolithic-result.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-merged-result.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json
@@ -446,6 +456,12 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json
             /research/hyperelliptic_cover_infrastructure_20261006/
@@ -511,6 +527,7 @@ jobs:
           python -m jsonschema -i docs/curves/odd-subgroup-transfer-certificates.json docs/curves/odd-subgroup-transfer-certificates.schema.json
           python - <<'PY'
           import json
+          from collections import Counter
           from pathlib import Path
           from jsonschema.validators import validator_for
 
@@ -535,6 +552,14 @@ jobs:
               "search-complete-frontier.json": "curve-transfer-frontier.schema.json",
               "search-monolithic-result.json": "curve-transfer-sweep-result-v3.schema.json",
               "search-merged-result.json": "curve-transfer-sweep-result-v3.schema.json",
+              "atomic-search-plan-request.json": "curve-transfer-search-request-v2.schema.json",
+              "atomic-search-plan.json": "curve-transfer-search-plan.schema.json",
+              "atomic-search-shard-0-of-2.json": "curve-transfer-shard-result.schema.json",
+              "atomic-search-shard-1-of-2.json": "curve-transfer-shard-result.schema.json",
+              "atomic-search-partial-frontier.json": "curve-transfer-frontier.schema.json",
+              "atomic-search-complete-frontier.json": "curve-transfer-frontier.schema.json",
+              "atomic-search-monolithic-result.json": "curve-transfer-sweep-result-v3.schema.json",
+              "atomic-search-merged-result.json": "curve-transfer-sweep-result-v3.schema.json",
           }
           for fixture, schema_name in fixtures.items():
               schema = json.loads((Path("docs/curves") / schema_name).read_text(encoding="utf-8"))
@@ -550,6 +575,8 @@ jobs:
           for name in (
               "search-shard-0-of-2.attempts.jsonl",
               "search-shard-1-of-2.attempts.jsonl",
+              "atomic-search-shard-0-of-2.attempts.jsonl",
+              "atomic-search-shard-1-of-2.attempts.jsonl",
           ):
               row_count = 0
               for line_number, line in enumerate(
@@ -562,6 +589,60 @@ jobs:
               if row_count == 0:
                   raise SystemExit(f"empty JSONL attempt log: {name}")
               print(root / name)
+
+          atomic_parameter_schema = json.loads(
+              Path("docs/curves/curve-transfer-atomic-parameter.schema.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+          atomic_parameter_validator = validator_for(atomic_parameter_schema)(
+              atomic_parameter_schema
+          )
+          atomic_plan = json.loads(
+              (root / "atomic-search-plan.json").read_text(encoding="utf-8")
+          )
+          atomic_provider = atomic_plan["provider"]
+          if (
+              atomic_provider["provider_id"] != "integrated_curve_transfer_sweep_v2"
+              or atomic_provider["provider_version"] != "2"
+          ):
+              raise SystemExit("atomic fixture does not bind the exact provider-v2 identity")
+          if len(atomic_plan["parameters"]) != 9:
+              raise SystemExit("atomic fixture must contain exactly 9 parameters")
+          expected_families = Counter({
+              "prime_quadratic_pullback_v1": 3,
+              "prime_rational_quadratic_pullback_genus3_v1": 5,
+              "prime_plane_quartic_picard_v1": 1,
+          })
+          actual_families = Counter(
+              parameter["family"] for parameter in atomic_plan["parameters"]
+          )
+          if actual_families != expected_families:
+              raise SystemExit(
+                  f"atomic fixture family mix differs: {actual_families!r}"
+              )
+          for ordinal, parameter in enumerate(atomic_plan["parameters"]):
+              atomic_parameter_validator.validate(parameter)
+              print(f"{root / 'atomic-search-plan.json'}#parameters/{ordinal}")
+
+          expected_shards = (
+              ("atomic-search-shard-0-of-2.json", 0, 4),
+              ("atomic-search-shard-1-of-2.json", 4, 9),
+          )
+          for name, start, end in expected_shards:
+              shard = json.loads((root / name).read_text(encoding="utf-8"))
+              if shard["assigned"] != {"start": start, "end": end}:
+                  raise SystemExit(
+                      f"{name} assignment differs: {shard['assigned']!r}"
+                  )
+              if len(shard["attempts"]) != end - start:
+                  raise SystemExit(
+                      f"{name} must contain exactly {end - start} attempts"
+                  )
+              if [attempt["ordinal"] for attempt in shard["attempts"]] != list(
+                  range(start, end)
+              ):
+                  raise SystemExit(f"{name} attempt ordinals do not cover its assignment")
           PY
       - name: Install native PDF metadata reader
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
