@@ -261,7 +261,7 @@ pub fn sqrt_counted(f: &Fp64, a: u64, led: &mut Ledger) -> Option<u64> {
             }
             let mut q = p - 1;
             let mut s = 0u32;
-            while q % 2 == 0 {
+            while q.is_multiple_of(2) {
                 q /= 2;
                 s += 1;
             }
@@ -271,7 +271,7 @@ pub fn sqrt_counted(f: &Fp64, a: u64, led: &mut Ledger) -> Option<u64> {
             let mut m = s;
             let mut c = z;
             let mut t = pow_counted(f, a, q, led);
-            let mut r = pow_counted(f, a, (q + 1) / 2, led);
+            let mut r = pow_counted(f, a, q.div_ceil(2), led);
             loop {
                 if t == f.one {
                     return Some(r);
@@ -469,7 +469,7 @@ pub fn s3_roots_canonical(
 }
 
 thread_local! {
-    static NU_CACHE: RefCell<Option<(u64, u64)>> = RefCell::new(None);
+    static NU_CACHE: RefCell<Option<(u64, u64)>> = const { RefCell::new(None) };
 }
 
 fn smallest_nonresidue_cached(f: &Fp64) -> u64 {
@@ -544,10 +544,7 @@ impl<'a> GroupCtx<'a> {
 
     pub fn double(&mut self, p: Option<Pt>) -> Option<Pt> {
         let f = self.f;
-        let p = match p {
-            None => return None,
-            Some(p) => p,
-        };
+        let p = p?;
         if p.y == 0 {
             return None; // 2-torsion: doubling is infinity
         }
@@ -608,7 +605,7 @@ impl<'a> GroupCtx<'a> {
 pub fn sign_patterns(mask: u32) -> [i32; 4] {
     [
         1,
-        ((mask >> 0) & 1) as i32 * 2 - 1,
+        (mask & 1) as i32 * 2 - 1,
         ((mask >> 1) & 1) as i32 * 2 - 1,
         ((mask >> 2) & 1) as i32 * 2 - 1,
     ]
@@ -663,7 +660,7 @@ pub fn draw_base(
     led: &mut Ledger,
 ) -> Result<Vec<BasePoint>, String> {
     let r = curve.n;
-    if r < 3 || r % 2 == 0 {
+    if r < 3 || r.is_multiple_of(2) {
         return Err("base construction needs an odd group order".into());
     }
     let seed = child_stream_seed(fixture_id, replicate, "base-selection", attempt);
@@ -725,12 +722,12 @@ pub fn partition_sizes(s: usize, unequal: bool) -> Result<[usize; 4], String> {
             rem -= 1;
             i += 1;
         }
-        if sizes.iter().any(|&z| z == 0) {
+        if sizes.contains(&0) {
             return Err("unequal profile needs every part positive".into());
         }
         Ok(sizes)
     } else {
-        if s % 4 != 0 {
+        if !s.is_multiple_of(4) {
             return Err("balanced profile needs s divisible by 4".into());
         }
         Ok([s / 4; 4])
@@ -921,9 +918,11 @@ pub fn join_base(
     let t1 = build_pair_table(curve, &part_x[0], &part_x[1], &parts_idx[0], &parts_idx[1], a, b, led);
     let t2 = build_pair_table(curve, &part_x[2], &part_x[3], &parts_idx[2], &parts_idx[3], a, b, led);
     let outcomes = join_and_verify(curve, g, q, base, &t1, &t2, r, led, stop_on_success)?;
-    let mut summary = JoinSummary::default();
-    summary.side1_keys = t1.len();
-    summary.side2_keys = t2.len();
+    let mut summary = JoinSummary {
+        side1_keys: t1.len(),
+        side2_keys: t2.len(),
+        ..Default::default()
+    };
     for k in t1.keys() {
         if t2.contains_key(k) {
             summary.common_keys += 1;
@@ -1288,7 +1287,7 @@ pub fn ladder_base_size(r: u64) -> u64 {
         }
         k += 1;
     }
-    ((k + 3) / 4) * 4
+    k.div_ceil(4) * 4
 }
 
 pub const LADDER_CAP: u64 = 64;
@@ -1902,7 +1901,7 @@ mod tests {
         // exactness: k^4 >= 3r and (k-1)^4 < 3r before the rounding
         for &r in &[65003u64, 550657, 16782299] {
             let s = ladder_base_size(r);
-            assert!(s % 4 == 0);
+            assert!(s.is_multiple_of(4));
             let k = s; // rounded-up value satisfies the bound
             assert!((k as u128).pow(4) >= 3 * r as u128);
         }

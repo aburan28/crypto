@@ -352,7 +352,7 @@ impl MatchedFixture {
         let p = spec.p;
         assert!(p >= 101 && p % 2 == 1, "sweep prime must be odd and at least 101");
         assert!(spec.a % p != 2 && spec.a % p != p - 2, "curve is singular");
-        assert!(spec.base_scalars.iter().any(|&s| s == 9) && spec.base_scalars.iter().any(|&s| s == 27),
+        assert!(spec.base_scalars.contains(&9) && spec.base_scalars.contains(&27),
             "the base must contain [9]G and [27]G");
         let curve = MontgomeryCurve {
             p,

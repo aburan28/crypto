@@ -401,9 +401,9 @@ pub struct L2ParityReport {
     pub verdict: String,
 }
 
-/// Run the L2 toy parity case: whole-`V` domain against the affine oracle.
-/// The per-part domain run is provided separately for the Split4/Expanded4
-/// comparison.
+// Run the L2 toy parity case: whole-`V` domain against the affine oracle.
+// The per-part domain run is provided separately for the Split4/Expanded4
+// comparison.
 // ─────────────────────────────────────────────────────────────────────────
 // Domain-hinted solve (shared by the whole-V and per-part cases)
 // ─────────────────────────────────────────────────────────────────────────
