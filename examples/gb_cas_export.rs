@@ -7,6 +7,7 @@
 //! cargo run --release --example gb_cas_export -- fp <outdir> [repeats]
 //! cargo run --release --example gb_cas_export -- bool <node_dump.jsonl> <outdir>
 //! cargo run --release --example gb_cas_export -- coordinate <outdir> <source-commit>
+//! cargo run --release --example gb_cas_export -- coordinate-sweep <outdir> <source-commit> <p> <a> <s1,s2,...>
 //! ```
 //!
 //! `fp`: the random dense systems of `examples/f4_fp_bench.rs` (same
@@ -43,10 +44,16 @@
 //! hashes and states that neither native F4 nor an external solver ran. This
 //! prepares independent replay without bypassing the frozen study's
 //! checkpoint gate or creating a solving-degree observation.
+//!
+//! `coordinate-sweep` exports the same nine systems on `v^2 = u^3 + a*u^2 + u`
+//! over `F_p` with the factor base `{[s]G : s in <s1,s2,...>}` (which must
+//! contain `9` and `27`), for size sweeps.  It writes the same five files per
+//! system plus a manifest of its own schema; `coordinate` is unchanged.
 
 use crypto_lib::cryptanalysis::f4_fp::{f4, F4Options, Ordering, Poly};
 use crypto_lib::cryptanalysis::ic_coordinate_degree::{
-    degree_cas_systems, degree_inventory, ExpectedOutcome, DEGREE_STUDY_INSTRUMENT_COMMIT,
+    degree_cas_systems, degree_inventory, sweep_cas_systems, DegreeCasSystem, ExpectedOutcome,
+    SweepSpec, DEGREE_STUDY_INSTRUMENT_COMMIT,
     DEGREE_STUDY_PROTOCOL_SHA256, FIXTURE_FIELD_SHA256, FIXTURE_ID,
 };
 use crypto_lib::cryptanalysis::pq_groebner_f2::mask_low64;
@@ -504,94 +511,13 @@ fn run_coordinate(outdir: &Path, source_commit: &str) {
         assert_eq!(system.input_monomials, inventory_row.input_monomials);
         assert_eq!(system.max_input_degree, inventory_row.max_input_degree);
 
-        let canonical = CanonicalCoordinateInput {
-            schema: "ic.coordinate_rosetta.cas_input/v1",
-            modulus: system.modulus,
-            monomial_order: "grevlex",
-            variables: &system.variable_names,
-            equations: &system.equations,
-        };
-        let mut canonical_bytes = serde_json::to_vec_pretty(&canonical).expect("serialize input");
-        canonical_bytes.push(b'\n');
-        let input_sha256 = sha256_hex(&canonical_bytes);
-        let duplicate_of = first_by_input.get(&input_sha256).cloned();
+        let mut record = export_coordinate_system(outdir, system);
+        record.duplicate_of = first_by_input.get(&record.input_sha256).cloned();
         first_by_input
-            .entry(input_sha256.clone())
-            .or_insert_with(|| system.name.to_owned());
-
-        let input: Vec<String> = system
-            .equations
-            .iter()
-            .map(|polynomial| poly_fp_named(polynomial, &system.variable_names))
-            .collect();
-        let expected_outcome = expected_outcome_name(system.expected_outcome);
-        let mut files = Vec::new();
-        files.push(write_artifact(
-            outdir,
-            format!("{}.input.json", system.name),
-            "canonical-json",
-            &canonical_bytes,
-        ));
-        files.push(write_artifact(
-            outdir,
-            format!("{}.ms", system.name),
-            "msolve",
-            coordinate_msolve_source(&system.variable_names, system.modulus, &input).as_bytes(),
-        ));
-        files.push(write_artifact(
-            outdir,
-            format!("{}.sing", system.name),
-            "singular",
-            coordinate_singular_source(
-                system.name,
-                &system.variable_names,
-                system.modulus,
-                &input,
-                expected_outcome,
-            )
-            .as_bytes(),
-        ));
-        files.push(write_artifact(
-            outdir,
-            format!("{}.magma", system.name),
-            "magma",
-            coordinate_magma_source(
-                system.name,
-                &system.variable_names,
-                system.modulus,
-                &input,
-                expected_outcome,
-            )
-            .as_bytes(),
-        ));
-        files.push(write_artifact(
-            outdir,
-            format!("{}.m4gb", system.name),
-            "m4gb",
-            coordinate_m4gb_source(
-                system.modulus,
-                system.variable_names.len(),
-                &system.equations,
-            )
-            .as_bytes(),
-        ));
-
-        records.push(CoordinateSystemManifest {
-            name: system.name,
-            coordinate_model: system.coordinate_model,
-            control_role: system.control_role,
-            expected_outcome,
-            variables: system.variable_names.len(),
-            equations: system.equations.len(),
-            input_monomials: system.input_monomials,
-            max_input_degree: system.max_input_degree,
-            known_solution_valid: system.known_solution_valid,
-            input_sha256,
-            duplicate_of,
-            files,
-        });
+            .entry(record.input_sha256.clone())
+            .or_insert_with(|| record.name.to_owned());
+        records.push(record);
     }
-
     let reference_sha = records
         .iter()
         .find(|record| record.name == "montgomery-u-semaev")
@@ -650,6 +576,153 @@ fn run_coordinate(outdir: &Path, source_commit: &str) {
             "systems": manifest.controls.system_count,
             "native_solver_invoked": false,
             "external_solver_invoked": false,
+            "manifest_sha256": sha256_hex(&manifest_bytes),
+        })
+    );
+}
+
+/// Write the five files of one coordinate system and return its manifest
+/// row.  Shared by `coordinate` and `coordinate-sweep`.
+fn export_coordinate_system(
+    outdir: &Path,
+    system: &DegreeCasSystem,
+) -> CoordinateSystemManifest {
+    let canonical = CanonicalCoordinateInput {
+        schema: "ic.coordinate_rosetta.cas_input/v1",
+        modulus: system.modulus,
+        monomial_order: "grevlex",
+        variables: &system.variable_names,
+        equations: &system.equations,
+    };
+    let mut canonical_bytes = serde_json::to_vec_pretty(&canonical).expect("serialize input");
+    canonical_bytes.push(b'\n');
+    let input_sha256 = sha256_hex(&canonical_bytes);
+
+    let input: Vec<String> = system
+        .equations
+        .iter()
+        .map(|polynomial| poly_fp_named(polynomial, &system.variable_names))
+        .collect();
+    let expected_outcome = expected_outcome_name(system.expected_outcome);
+    let mut files = Vec::new();
+    files.push(write_artifact(
+        outdir,
+        format!("{}.input.json", system.name),
+        "canonical-json",
+        &canonical_bytes,
+    ));
+    files.push(write_artifact(
+        outdir,
+        format!("{}.ms", system.name),
+        "msolve",
+        coordinate_msolve_source(&system.variable_names, system.modulus, &input).as_bytes(),
+    ));
+    files.push(write_artifact(
+        outdir,
+        format!("{}.sing", system.name),
+        "singular",
+        coordinate_singular_source(
+            system.name,
+            &system.variable_names,
+            system.modulus,
+            &input,
+            expected_outcome,
+        )
+        .as_bytes(),
+    ));
+    files.push(write_artifact(
+        outdir,
+        format!("{}.magma", system.name),
+        "magma",
+        coordinate_magma_source(
+            system.name,
+            &system.variable_names,
+            system.modulus,
+            &input,
+            expected_outcome,
+        )
+        .as_bytes(),
+    ));
+    files.push(write_artifact(
+        outdir,
+        format!("{}.m4gb", system.name),
+        "m4gb",
+        coordinate_m4gb_source(
+            system.modulus,
+            system.variable_names.len(),
+            &system.equations,
+        )
+        .as_bytes(),
+    ));
+
+CoordinateSystemManifest {
+    name: system.name,
+        coordinate_model: system.coordinate_model,
+        control_role: system.control_role,
+        expected_outcome,
+        variables: system.variable_names.len(),
+        equations: system.equations.len(),
+        input_monomials: system.input_monomials,
+        max_input_degree: system.max_input_degree,
+        known_solution_valid: system.known_solution_valid,
+        input_sha256,
+        duplicate_of: None,
+        files,
+    }
+}
+
+fn run_coordinate_sweep(outdir: &Path, source_commit: &str, spec: &SweepSpec) {
+    assert!(
+        source_commit.len() == 40 && source_commit.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "source commit must be a full 40-character hexadecimal Git commit"
+    );
+    std::fs::create_dir_all(outdir).expect("create coordinate CAS output directory");
+    let systems = sweep_cas_systems(spec);
+    let mut first_by_input = BTreeMap::<String, String>::new();
+    let mut records = Vec::with_capacity(systems.len());
+    for system in &systems {
+        let mut record = export_coordinate_system(outdir, system);
+        record.duplicate_of = first_by_input.get(&record.input_sha256).cloned();
+        first_by_input
+            .entry(record.input_sha256.clone())
+            .or_insert_with(|| record.name.to_owned());
+        records.push(record);
+    }
+    let manifest = json!({
+        "schema": "ic.coordinate_rosetta.cas_sweep/v1",
+        "evidence_status": "pcc:unverified",
+        "sweep": {
+            "p": spec.p,
+            "a": spec.a,
+            "base_scalars": spec.base_scalars,
+            "base_size": spec.base_scalars.len(),
+        },
+        "exporter_source_commit": source_commit,
+        "exporter_source_sha256": sha256_hex(include_bytes!("gb_cas_export.rs")),
+        "coordinate_system_source_sha256": sha256_hex(include_bytes!(
+            "../src/cryptanalysis/ic_coordinate_degree.rs"
+        )),
+        "monomial_order": "grevlex",
+        "systems": records,
+        "controls": {
+            "system_count": systems.len(),
+            "all_planted_solutions_validate": systems.iter().all(|system| system.known_solution_valid),
+            "native_solver_invoked": false,
+            "external_solver_invoked": false,
+        },
+        "external_replay_required": true,
+        "scope_boundary": "Input export only for a size sweep: no subgroup is selected; no basis, solving degree, solver cost, wall time or ECDLP advantage is produced.",
+    });
+    let mut manifest_bytes = serde_json::to_vec_pretty(&manifest).expect("serialize manifest");
+    manifest_bytes.push(b'\n');
+    write_new(&outdir.join("manifest.json"), &manifest_bytes);
+    println!(
+        "{}",
+        json!({
+            "schema": manifest["schema"],
+            "p": spec.p,
+            "base_size": spec.base_scalars.len(),
+            "systems": systems.len(),
             "manifest_sha256": sha256_hex(&manifest_bytes),
         })
     );
@@ -770,8 +843,21 @@ fn main() {
             let source_commit = args.get(3).expect("source commit");
             run_coordinate(outdir, source_commit);
         }
+        Some("coordinate-sweep") => {
+            let outdir = Path::new(args.get(2).expect("outdir"));
+            let source_commit = args.get(3).expect("source commit");
+            let p: u64 = args.get(4).expect("p").parse().expect("prime");
+            let a: u64 = args.get(5).expect("a").parse().expect("coefficient a");
+            let base_scalars: Vec<u64> = args
+                .get(6)
+                .expect("base scalars, comma-separated")
+                .split(',')
+                .map(|s| s.trim().parse().expect("base scalar"))
+                .collect();
+            run_coordinate_sweep(outdir, source_commit, &SweepSpec { p, a, base_scalars });
+        }
         _ => eprintln!(
-            "usage: gb_cas_export fp <outdir> [repeats] | bool <dump.jsonl> <outdir> | coordinate <outdir> <source-commit>"
+            "usage: gb_cas_export fp <outdir> [repeats] | bool <dump.jsonl> <outdir> | coordinate <outdir> <source-commit> | coordinate-sweep <outdir> <source-commit> <p> <a> <s1,s2,...>"
         ),
     }
 }
@@ -780,6 +866,45 @@ fn main() {
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn coordinate_sweep_writes_nine_hash_bound_systems() {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos();
+        let outdir = std::env::temp_dir().join(format!(
+            "crypto-gb-cas-coordinate-sweep-{}-{nonce}",
+            std::process::id()
+        ));
+        run_coordinate_sweep(
+            &outdir,
+            "1111111111111111111111111111111111111111",
+            &SweepSpec { p: 4_099, a: 5, base_scalars: vec![9, 27, 1] },
+        );
+        let manifest: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(outdir.join("manifest.json")).expect("read manifest"),
+        )
+        .expect("parse manifest");
+        assert_eq!(manifest["schema"], "ic.coordinate_rosetta.cas_sweep/v1");
+        assert_eq!(manifest["sweep"]["base_size"], 3);
+        assert_eq!(manifest["systems"].as_array().map(Vec::len), Some(9));
+        assert_eq!(manifest["controls"]["native_solver_invoked"], false);
+        assert_eq!(manifest["controls"]["all_planted_solutions_validate"], true);
+        assert_eq!(manifest["systems"][1]["duplicate_of"], "montgomery-u-semaev");
+        for system in manifest["systems"].as_array().expect("systems") {
+            assert_eq!(system["files"].as_array().map(Vec::len), Some(5));
+            for file in system["files"].as_array().expect("files") {
+                let bytes =
+                    std::fs::read(outdir.join(file["path"].as_str().expect("artifact path")))
+                        .expect("read artifact");
+                assert_eq!(file["sha256"], sha256_hex(&bytes));
+            }
+        }
+        let ms = std::fs::read_to_string(outdir.join("montgomery-u-semaev.ms")).expect("ms");
+        assert!(ms.contains("4099"), "field characteristic in the input: {ms}");
+        std::fs::remove_dir_all(&outdir).expect("remove test output");
+    }
 
     #[test]
     fn named_polynomial_syntax_preserves_coordinate_variables() {

@@ -14,3 +14,7 @@ The executable eval_point(E,G,Q) receives coordinates only. Source C qualifies t
 Replacing geometric Frobenius by identity agrees on fourteen rational source points but fails the full function-field identity. Coefficient and actual-record mutations, original setup failures, and formal-startup failures are preserved. No new accepted Lean theorem, complete-cost ranking, wall-time speedup, authenticated blind target or prime-field descent claim is made. [pcc:unverified]
 
 Published source pins and complete small originals are retained. Whole original ELF/qualifier pairs still require approved durable custody; lost historical originals remain missing. No randomized or timed campaign is admitted here. Rust/Lean implement mathematical work; Python is restricted to file/Git/hash/JSON custody.
+
+## December recovery
+
+Read the [results and run index](reports/README.md), [one-page results PDF](reports/results.pdf) and [updated queue](QUEUE.md). The November RAM custody notes describe the prior workspace.
