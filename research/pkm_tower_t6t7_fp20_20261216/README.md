@@ -1,6 +1,6 @@
 # PKM `m = 3` `fp20` Kummer ladder at `t = 6` and `t = 7`, sparse engine
 
-**Status:** §1–5 pre-registered; running.
+**Status:** complete. §1–6 were committed before either outcome; §7 reports what the runs returned.
 **Owner request, verbatim:** "run t=6 and t=7 on the sparse engine".
 **Tracking:** `docs/ACTIVE.md` (Active items, bottom) · PR #8443.
 **Predecessor:** `research/pkm_f4_profile_fp20_20261215/` (PR #8423, merged
@@ -126,4 +126,105 @@ ladder is "the" PKM solving degree.
 
 ## 7. Results
 
-Pending.
+### 7.1 Headline: neither cell terminated, so the ladder is not extended
+
+Both cells were **stopped by the `--max-nnz` guard** and carry
+`timed_out: true`. Each therefore yields a **lower bound**, `D >= 7`, and not
+a terminating solving degree `[pcc:unverified]`:
+
+| `t` | `N` | `D` | terminated? | steps | `max_cols` | wall | peak trace mem |
+|---|---|---|---|---|---|---|---|
+| 6 | 18 | `>= 7` | no | 24 | 104600 | 2577.8 s | 9498 MB |
+| 7 | 21 | `>= 7` | no | 21 | 99276 | 203.6 s | 2332 MB |
+
+`--verify` passed on every invocation (`planted_violations: 0`), so the
+instrument was healthy; the cells are censored, not faulty.
+
+### 7.2 The pre-registered prediction is neither confirmed nor falsified
+
+§2 predicted **7 at `t = 6`** and **8 at `t = 7`**.
+
+- At `t = 6` the result `>= 7` is **consistent with** the predicted 7 and does
+  not establish it: the terminating degree could be 8.
+- At `t = 7` the result `>= 7` **does not discriminate** between the predicted
+  8 and a 7, so the prediction there is untested.
+
+So the fit survives, in the weak sense that nothing contradicted it, and gains
+no support. Reading `solving_degree_max: 7` off a stopped run as "the
+prediction was right" would repeat exactly the error that made the predecessor
+misread `t <= 4` as a plateau at 6. It is not claimed here.
+
+The question this study set out to answer - does the Kummer ladder keep
+climbing past `t = 5`? - is **still open**.
+
+### 7.3 What did get measured: the bound arm at both new heights
+
+The `--engine dreg` cells terminated and are real measurements
+`[pcc:unverified]`:
+
+| `t` | `D_reg` | `ffd_syz^K` | `ffd_syz^K+` | Hilbert function |
+|---|---|---|---|---|
+| 6 | `> 14` | 4 | 4 | still falling at the cutoff (136863 > 120978 > 108659) |
+| 7 | `> 9` | 4 | 4 | censored at `d = 10` |
+
+The syzygy first fall degree is now measured **flat at 4 across `t = 2..7`**,
+extending the predecessor's flat line by two heights. Per §7.1 of the
+predecessor this is **not** an upper bound on the terminating degree, so it
+constrains nothing about where the ladder goes; it is reported because it is
+what the arm measures, not because it settles anything.
+
+No `D_reg` exists to compare against at either height: at `t = 6` the Hilbert
+function is still falling at the `--hky-cmax 14` cutoff, which under
+Amendment 36's reading rule yields a bound and not a value, and at `t = 7` the
+computation itself was censored at `d = 10`.
+
+### 7.4 The taller tower bought less progress, not more
+
+`t = 7` stopped at **21 steps in 203.6 s**, against `t = 6` at **24 steps in
+2577.8 s**. The larger system reaches the nonzero guard sooner, so height 7
+got less far through its own computation than height 6 did. Its basis at the
+stop was 4046 against 11666, and `zero_dim` was false against true.
+
+This is a statement about where the guard bites, not about the mathematics.
+It does mean a terminating `t = 7` cell is further out of reach than a
+terminating `t = 6` cell, which bears on what it would take to close §7.2.
+
+### 7.5 Why raising the guard is not the fix
+
+`--max-nnz 2000000000` is the **same guard the merged ladder used**, so these
+cells were censored by the frozen protocol and not by a parameter picked for
+this run. Per §2 and §5 a censored cell is retained as a bound and never
+re-rolled, and that is what was done.
+
+Raising it would not have helped on this host. `t = 6` was already holding
+987,620,989 nonzeros at 9.2 GB of address space against a 12.87 GB cap on a
+15 GB machine; roughly twice the nonzeros needs roughly twice the memory, so
+the run would have hit the address-space cap instead of the nonzero guard and
+been censored either way, a few steps later and hours more expensive.
+
+Closing this needs a larger machine, not a larger flag. That is a capacity
+blocker, recorded as one.
+
+### 7.6 Trace memory is a fair proxy for footprint
+
+Checked at the same instant, because an earlier check across different moments
+suggested a much larger gap and was wrong: at the end of `t = 6` step 22 the
+trace counter read **7170 MB** while process RSS was **~9021 MB**, a ratio of
+**1.26**. That is ordinary allocator overhead. The predecessor quoted trace
+memory as the sparse engine's memory figure, and this measurement supports
+that usage rather than correcting it.
+
+### 7.7 What would settle the open question
+
+A terminating `t = 6` cell is the single most informative next measurement: it
+would turn `>= 7` into a value and say whether the ladder reached 7 or 8. On
+the evidence in §7.4 it needs roughly 2-4x this host's memory, which is an
+owner spend decision and is not taken here.
+
+### 7.8 Carried forward unchanged
+
+The ladder remains **arm-specific** (§6): the Dec-14 symmetric arm reads
+`D = 6` at the same `p`, `m = 3`, `t = 5`, `N = 15` where this Kummer arm
+reads `D = 7`. The seed-discipline gap recorded in the predecessor's §7.7 is
+unchanged here. Nothing in this study is a claim against matched Pollard rho,
+a pipeline cost, or a leaderboard row.
