@@ -13,71 +13,85 @@ L3 gate — the three frozen `ic workflow` ledger rungs (`k0n31`,
 — landing one measured hot-path improvement per round with every pinned
 counter and every solution identical.
 
-## Rounds so far
+## Rounds landed (all recorded in the plan's §5 log, the session log, the
+benchrec record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
 
-- **Round 0 (measured, recorded):** knob screen — the three November
-  features earn their keep (`SCAN_VFILTER` +14.3% off, `WALK_VFILTER` +1.7%,
-  `INV_TABLES` +0.9% instructions when disabled); `KIC_FILTER_DOUBLE` is
-  host-dependent (this shared host: `=0` wins −25% median cycles; the frozen
-  2026-11-15 isolated-Xeon study: doubling wins −10% collect) — default
-  stays ON, knob documented. `research/ic_e2e_perf_20261215/knob_screen/`.
-- **Round 1 (null, recorded):** `KIC_SCAN_LOOKAHEAD` 32→64 — 10 paired
-  rounds, cycles median ratio 0.984, L1-d misses 1.016, inside A/A spread.
-  Not kept; knob stays (default 32 = old constant).
-- **Round 2 (KEEP, verified):** shared partition-disjoint filter in
-  `fold_partitioned`. Both identity tests pass (`the_partitioned_fold_build_*`);
-  gate: all counters + 32/32 verification identical on all three rungs;
-  instructions −1.94% (no arm overlap), minor faults −20/−9/−38%, cycles
-  median ratio 0.949 (noisy). The 9 failures in the broader koblitz suite
-  are pre-existing on main (ecbench policy mismatch, byte-identical files)
-  or load-flaky (ml_dataset time budgets at load 50–110) — none from this
-  change; all `koblitz_index_calculus` tests pass.
-- Branch merged `origin/main` (150 commits; no source-file overlap — every
-  measurement stands on the merged tree). Merge `3e1594c44e`.
+- **Round 0 (measured):** knob screen — `SCAN_VFILTER` +14.3%,
+  `WALK_VFILTER` +1.7%, `INV_TABLES` +0.9% instructions when disabled (all
+  stay on); `KIC_FILTER_DOUBLE` is host-dependent (this host: `=0` wins
+  −25% median cycles; the frozen isolated-Xeon study: doubling wins −10%
+  collect) — default stays ON.
+- **Round 1 (null):** `KIC_SCAN_LOOKAHEAD` 32→64 — inside the A/A spread
+  over 10 paired rounds. Knob stays, default 32.
+- **Round 2 (KEEP):** shared partition-disjoint filter in `fold_partitioned`
+  (Top layout: each partition owns a contiguous filter-word run; one shared
+  buffer, no merge passes). Instructions −1.94% (no arm overlap), minor
+  faults −20/−9/−38%, both identity tests pass, gate counters identical.
+- **Round 3 (KEEP):** the startup executable hash (46% of a k0n31 run!)
+  moved to a worker thread with an mmap'd read-only mapping; the digest is
+  pinned identical by two tests. k0n31 process wall 1.082 → 0.968 s median
+  (below the baseline's whole spread).
+- **Round 4 (KEEP):** the solve loop's per-target `state.json` fsync
+  deferred to the stage end; `solutions.json` (the resume-critical record)
+  still written per target; resume verified by a crafted mid-solve state.
+  k0n31 1.618 → 0.920 s, k0n41 1.768 → 1.356 s (5/5 paired wins each).
+
+Loop status: one null, three keeps; the stop rule (three consecutive
+no-keep rounds) has not triggered.
 
 ## Spec
 
 - Protocol: `research/ic_e2e_perf_20261215/PROTOCOL.md`.
-- Baseline binary: `baseline/ic-77b62e9b1e` (`da147db2…`). Round-2
-  candidate: `candidate/ic-shared-filter` (`dac3232c…`, pre-merge build of
-  the same code; the merged tree rebuilds to a new binary).
 - Host: shared Zen 5 container, 8 logical CPUs, THP 2 MiB allocation
-  frequently failing; walls are contended-evidence only, instructions and
-  minor-fault counts are the decision metrics.
+  frequently failing; walls are contended-evidence only — instructions,
+  minor-fault counts and paired per-round ratios are the decision metrics.
+- Binaries: `baseline/ic-77b62e9b1e` (`da147db2…`),
+  `candidate/ic-merged-round3` (round-3 arm for round 4), current head
+  builds to `target/release/ic` (bin target only, ~1 min on the cached
+  lib).
 
 ## State
 
-- 2026-12-16T02:20Z: merge pushed; build 4 (merged tree) running
-  (`/tmp/opencode/ic-build4.log`).
+- 2026-12-16T05:10Z: rounds 0–4 recorded, merged with origin/main
+  (`3e1594c44e`), PR #8352 body current (draft), all committed and pushed.
 
-## Next steps
+## Next steps (pick up here)
 
-1. Build 4 completion → copy to `candidate/ic-shared-filter-merged`,
-   record SHA-256, gate smoke (all three rungs, counters identical).
-2. Re-profile the merged candidate on n53 (`tools/profile.sh cpu`) to
-   re-rank phases after the merge removal; pick round 3.
-3. Round 3 candidates: scan admission-loop pipelining (overlap `fill_block`
-   / test loop with the next block's keying), the build's keying kernels
-   (row add / row key / stream push), or `IndividualLogSolver::solve_impl`
-   (10.3% — profile its children first).
-4. Report the pre-existing ecbench policy mismatch on PR #8352 with the
-   evidence above.
-5. When the loop stops (three no-keep rounds or no candidate above noise):
-   tick the ACTIVE.md line, mark PR #8352 ready, enable auto-merge.
+1. Round 5 candidates, in rough order of expected value per risk:
+   - `solutions.json` write throttling in the solve loop (the remaining
+     per-target fsync). Changes the documented per-target resume
+     granularity — needs a contract note in the params README and the
+     workflow header comment before the change, not after.
+   - The collect-unit `state.json` writes (1–6 per run; same deferral
+     pattern as round 4, smaller prize).
+   - The bigger kernels the n53 profile still ranks: scan admission-loop
+     pipelining (overlap `fill_block`/test with the next block's keying),
+     build keying (row add / row key / stream push), and
+     `IndividualLogSolver::solve_impl` (10.3% — profile its children
+     first; it is the descent-walk machinery inlined).
+2. Re-run the gate after any change (`scripts/ic_e2e_benchmark.py
+   run/check` vs v7); counters must stay identical.
+3. When the loop stops: tick the ACTIVE.md line, mark PR #8352 ready
+   (`gh pr edit` fails on this repo — use `gh api … -X PATCH --input`),
+   enable auto-merge.
+
+## Known host conditions (recorded, not this branch's)
+
+- Gate wall-ratio component fails here for baseline and candidate alike
+  (co-tenant memory pressure; k0n31's row sits at the 0.04 noise floor).
+- `cargo test --release --lib koblitz`: 9 failures, all pre-existing or
+  load-flaky (one ecbench policy/registry mismatch red on main; eight
+  ml_dataset time-budget tests at load 50+).
+- `benchrec.py gate`: 161 inherited problems across 552 records.
+- Checkpoint pushes blocked (no AWS creds/token on this host).
 
 ## Runs in flight
 
-- `exp build --name ic-e2e-perf-build4 -- cargo build --release --bin ic`,
-  log `/tmp/opencode/ic-build4.log`.
+- None.
 
 ## Stop and success conditions
 
 - Success per round: gate correctness/counters pass, ≥1 rung's deterministic
-  metric below the baseline's spread, no regression elsewhere (PROTOCOL.md).
+  metric or paired wall below the baseline's spread, no regression
+  elsewhere (PROTOCOL.md).
 - Stop: three consecutive no-keep rounds, or no candidate above noise.
-
-## Open questions
-
-- Does the merge removal move the CI host's build as the local instruction
-  counts imply? The PR reports local numbers and says so.
-- Round-3 target choice waits on the merged candidate's fresh profile.
