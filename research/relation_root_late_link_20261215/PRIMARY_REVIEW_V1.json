@@ -1,0 +1,17 @@
+{
+  "schema": "late-link-primary-review/v1",
+  "KB": "unavailable: active tool catalog has no KB; exact scripts/research-kb status exits127",
+  "sources": "PRIMARY_FETCH_V1.json and PINNED_FETCH_V1.json; compiler source pinned to installed rustc commit",
+  "wrapper": {
+    "url": "https://raw.githubusercontent.com/rust-lang/rust/0ef1bc386059596dada8fb65b50425aab2ea637a/compiler/rustc_llvm/llvm-wrapper/PassWrapper.cpp",
+    "sha256": "aefeccc98f2f6fac8c96b257ed102d2c9fd769a65a40830b64ce6cd840861f61"
+  },
+  "compiler": "rustc1.100.0 commit0ef1bc386059596dada8fb65b50425aab2ea637a LLVM23.1.5",
+  "linker": "bundled rust-lld23.1.5 revision0a5579eb649d3634a9c30ac873300cc2944fa070",
+  "interpretation": "Plugin alone still preoptimizes; combine opt3/no-prepopulate-passes with actual bitcode/IR/final-link probe. No opt0=>optimized assumption; no Root admission yet.",
+  "prior_contexts": "research/relation_phase_ledger_20261215/OPTIMIZED_CONTEXT_REVIEW_V1.json plus exactold plans/outcomes; CG1024 closed, no retry.",
+  "llvm_gold_scope": "supports bitcode-aware native linking generally; GNU gold plugin not installed or used. Current LLD ELF/lto URL404, retained; bundled --help used for flags.",
+  "novelty_claim": false,
+  "production_build_admitted": false,
+  "original15x_achieved": false
+}

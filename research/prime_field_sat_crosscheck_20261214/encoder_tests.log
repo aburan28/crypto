@@ -1,0 +1,62 @@
+warning: struct `BitSampleIndex` is never constructed
+  --> crates/hashed-ecdl-tensor/src/factor_base_lsh.rs:14:19
+   |
+14 | pub(crate) struct BitSampleIndex {
+   |                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `new`, `signature`, and `contains_exact` are never used
+  --> crates/hashed-ecdl-tensor/src/factor_base_lsh.rs:21:19
+   |
+20 | impl BitSampleIndex {
+   | ------------------- associated items in this implementation
+21 |     pub(crate) fn new(
+   |                   ^^^
+...
+79 |     fn signature(&self, point: &Point) -> Option<u32> {
+   |        ^^^^^^^^^
+...
+97 |     pub(crate) fn contains_exact(
+   |                   ^^^^^^^^^^^^^^
+
+warning: `hashed-ecdl-tensor` (lib) generated 2 warnings
+   Compiling crypto v0.1.0 (/home/adamburan/work/crypto-sat-prime-20261214)
+warning: unused variable: `cnf`
+   --> examples/prime_field_sat_cnf.rs:826:18
+    |
+826 |             let (cnf, vars) = encode(sys.p, sys.domain.len(), &sys.polys);
+    |                  ^^^ help: if this is intentional, prefix it with an underscore: `_cnf`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `nin`
+    --> examples/prime_field_sat_cnf.rs:1077:41
+     |
+1077 |     fn tseitin_is_functional(cnf: &Cnf, nin: usize, input: &[bool]) {
+     |                                         ^^^ help: if this is intentional, prefix it with an underscore: `_nin`
+
+warning: unused variable: `n`
+    --> examples/prime_field_sat_cnf.rs:1197:18
+     |
+1197 |         let (st, n) = reference(sat);
+     |                  ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: `crypto` (example "prime_field_sat_cnf" test) generated 3 warnings (run `cargo fix --example "prime_field_sat_cnf" -p crypto --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 2m 44s
+     Running unittests examples/prime_field_sat_cnf.rs (target/release/build/crypto/919370e3508546d5/out/prime_field_sat_cnf-919370e3508546d5)
+
+running 10 tests
+test tests::gate_clauses_admit_exactly_the_semantic_assignments ... ok
+test tests::l2b_instance_matches_the_recorded_fixture ... ok
+test xor_cache_normalization_keeps_the_value ... ok
+test tests::summation_polynomials_match_the_group_law_on_the_toy_curve ... ok
+test tests::gate_semantics_satisfy_every_clause_of_the_adder ... ok
+test tests::encoded_summation_polynomial_is_the_library_one ... ok
+test tests::circuits_match_integer_arithmetic ... ok
+test tests::toy_controls_match_the_recorded_verdicts ... ok
+test tests::dimacs_header_counts_match ... ok
+test tests::family_a_matches_the_recorded_one_decomposable_per_cell ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

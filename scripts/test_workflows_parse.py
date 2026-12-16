@@ -20,7 +20,12 @@ that each file parses and has the two keys a workflow cannot work without,
 because that is the failure mode that hides.
 """
 
+import os
 import pathlib
+import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 try:
@@ -89,6 +94,64 @@ class WorkflowsParse(unittest.TestCase):
             "koblitz-stage workflows must be workflow_dispatch-only; "
             "PR triggers flood the hosted-runner pool: " + ", ".join(offenders),
         )
+
+
+@unittest.skipIf(yaml is None, "PyYAML not installed")
+class WorkflowsRunBlockSyntax(unittest.TestCase):
+    """Every `run:` block must parse as bash.
+
+    A workflow that YAML-parses can still carry a shell script bash cannot
+    parse -- `if ...; do` where `; then` belongs. The step then dies with a
+    syntax error the instant it starts, and the check inside it never runs:
+    that is how the pcc sign job computed no verdicts at all on 2026-12-14
+    while its gate stayed green. GitHub expressions are replaced with a
+    placeholder before the check; steps with a non-bash shell are skipped.
+    """
+
+    def test_every_run_block_parses_as_bash(self):
+        if shutil.which("bash") is None:
+            self.skipTest("bash not installed")
+        expr = re.compile(r"\$\{\{[^}]*\}\}")
+        checked = 0
+        bad = []
+        found = sorted(WORKFLOWS.glob("*.yml")) + sorted(WORKFLOWS.glob("*.yaml"))
+        self.assertTrue(found, "no workflow files found at %s" % WORKFLOWS)
+        for path in found:
+            try:
+                doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            except (yaml.YAMLError, OSError, UnicodeDecodeError):
+                continue  # the YAML test reports unparseable files
+            if not isinstance(doc, dict):
+                continue
+            for job_id, job in (doc.get("jobs") or {}).items():
+                if not isinstance(job, dict):
+                    continue
+                for step_index, step in enumerate(job.get("steps") or []):
+                    if not isinstance(step, dict):
+                        continue
+                    shell = str(step.get("shell", "")).lower()
+                    if shell and shell not in ("bash", "sh"):
+                        continue  # pwsh/python/cmd run blocks are not bash
+                    command = step.get("run")
+                    if not isinstance(command, str):
+                        continue
+                    checked += 1
+                    clean = expr.sub("GH_EXPR", command)
+                    with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as fh:
+                        fh.write(clean)
+                        tmp = fh.name
+                    try:
+                        proc = subprocess.run(["bash", "-n", tmp],
+                                              capture_output=True, text=True)
+                    finally:
+                        os.unlink(tmp)
+                    if proc.returncode != 0:
+                        err = proc.stderr.strip().splitlines()
+                        bad.append("%s: jobs.%s.steps[%d]: %s" % (
+                            path.name, job_id, step_index,
+                            err[-1] if err else "bash -n failed"))
+        self.assertGreater(checked, 1000, "suspiciously few run blocks found")
+        self.assertEqual(bad, [], "run blocks that do not parse as bash:\n" + "\n".join(bad))
 
 
 if __name__ == "__main__":

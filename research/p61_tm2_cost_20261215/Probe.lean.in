@@ -1,0 +1,14 @@
+import Std
+
+example (j : Nat) : (true :: List.replicate j true).length = j + 1 := by simp
+example {a b c d : Nat} (h : a ≤ b) (g : c ≤ d) : a+c ≤ b+d := Nat.add_le_add h g
+example {n t c l : Nat} (h : n ≤ t) (q : t ≤ c * 2^(l/42)) (e : l ≤ 310) :
+    n ≤ c * 128 :=
+  Nat.le_trans h (Nat.le_trans q (Nat.mul_le_mul_left c
+    (Nat.pow_le_pow_right (by decide : 0 < 2) (show l/42 ≤ 7 by omega))))
+example {α : Type} (s : α → Option α) : (none : Option α).bind s = none := rfl
+example (k : Nat) : 2^(k+10) < 1407 * 2^k := by
+  rw [Nat.pow_add, Nat.mul_comm]
+  exact Nat.mul_lt_mul_of_pos_right (by decide) (Nat.pow_pos (by decide))
+example : 7*(54698721961685319700451426304-1)+11 = 382891053731797237903159984132 := by decide
+example : (List.replicate 0 true).length = 0 := rfl

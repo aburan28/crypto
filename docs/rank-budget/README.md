@@ -1,0 +1,144 @@
+# Two rank budgets for the complex ratio problem
+
+Write C_n for the largest ratio matrix norm with at most n points,
+C for the supremum over n. Then
+
+    C = C_(2^64),                 1/√2 ≤ C ≤ 2/√5.
+
+If C > 1/√2, every finite maximizing support S has both quotient
+groups of rank at most three. Its paired quotients generate their
+full direct product, even on torsion. The support bound is still
+impractical. Neither sharpness nor a cutoff of this size for all
+equality cases at 1/√2 follows.
+
+We use finite attainment from [#8246](https://github.com/isogeny-labs/crypto/pull/8246).
+The argument below replaces that note's large numerical cutoff
+for computing C. It does not replace its near-maximizer estimate.
+
+## The tuple law
+
+For distinct complex points x,y outside {0,1} put
+
+    r = y/x,       t = (1−y)/(1−x).
+
+Any two slots determine the tuple, in particular x=(1−t)/(r−t).
+For a finitely supported unit vector c put c(x) conjugate(c(y))
+in position (r,t) of D_c and zero elsewhere. Use the counting
+ℓ² operator norm. Equal weights at ±2 give a single nonzero row
+with two entries 1/2, hence the lower bound.
+
+Take a finite maximizer, replacing c by its modulus since
+entrywise absolute values cannot decrease the norm. On its
+positive support S choose nonnegative unit singular tests a,b
+for the row and column labels with aᵀ D_c b = C. They can be taken
+inversion invariant by adding the simultaneously inverted pair
+to the original pair and normalizing (both singular equations
+are preserved before normalization, so the two norms agree).
+
+On S the symmetric matrix K with off-diagonal entries a(r)b(t)
+and zero diagonal satisfies Kc=Cc. Indeed its Rayleigh quotient
+is C at c and at most C on any unit real vector by the definition
+of C. Thus under the probability law
+
+    π(x,y,r,t) = c(x)c(y)a(r)b(t)/C
+
+the marginals of X,Y,R,T are μ=c², μ, α=a², β=b² respectively,
+by this equation and the singular equations. Swapping X,Y and
+inverting R,T preserves π. Call tuples of positive mass active.
+
+For slots U,V with marginals p,q the conditional expectation
+operator from L²(p) to L²(q) has normalized matrix entries
+
+    π_UV(u,v)/√(p(u)q(v))
+
+up to transpose, on positive supports. The squared sum is at
+most 1/C². Indeed each nonzero squared entry equals the product
+of the other two marginal weights divided by C², and no such
+pair repeats. Constants map isometrically to constants and the
+centered spaces map to each other. Hence every centered operator
+has squared Hilbert–Schmidt norm at most
+
+    B = 1/C² − 1.
+
+Assume from now on C > 1/√2, so B < 1. In particular there is
+no nonconstant common function of two slots, since it would
+give centered norm at least one after subtracting its mean.
+The bipartite incidence graph of any two slots is connected
+(component labels would be common). The undirected active XY
+graph on S is therefore connected and cannot be bipartite
+(a two-coloring would give opposite signs across every edge).
+
+## Odd projections
+
+Let d be the dimension of centered real functions f on S for
+which f(Y)−f(X) is a function of R almost surely. For an
+orthonormal basis f_i let P be conditional expectation from Y
+to X and put τ = Σ_i ⟨f_i,P f_i⟩. Then
+
+    |τ| ≤ √(d B)
+
+by Cauchy and the centered XY budget. For each i the odd part
+under inversion of E[f_i(X) | R], evaluated at R, is exactly
+
+    (f_i(X)−f_i(Y))/2.
+
+Indeed swapping gives E[f_i(Y) | R] as the inverted conditional
+mean, and the difference is already R-measurable. Inversion
+preserves α so this is an orthogonal projection. Summing its
+squared norms and using the centered XR budget gives
+
+    (d−τ)/2 ≤ B,       d ≤ 2B + √(d B),       d ≤ 4B < 4.
+
+The last quadratic factors as (√d−2√B)(√d+√B) ≤ 0.
+The same holds with T in place of R, giving dimension e ≤ 3.
+The two spaces intersect trivially by the common-function
+property and XY connectivity, so d+e ≤ |S|−1.
+
+For a refinement put m=|S|−1. The trace of P on centered
+functions is −1 by the zero diagonal. If d<m, completing the
+basis and bounding the squared diagonal entries gives
+
+    τ²/d + (1+τ)²/(m−d) ≤ B       (d>0).
+
+In particular d=3 forces τ>1 and m>9, since the left side
+exceeds 1/3 + 4/(m−3). The case d=m=3 would give τ=−1.
+Thus even one dimension-three space requires at least 11 points.
+
+## Quotient groups and the unit equation
+
+Fix s in S. Let G,H be generated respectively by x/s and
+(1−x)/(1−s) as x ranges over S. A real additive homomorphism
+on G evaluated at x/s and centered gives a function counted
+by d, since its increment is the homomorphism at r. The map
+is injective by evaluating first at s and then on generators.
+By the finitely generated abelian group theorem rank G ≤ d,
+and similarly rank H ≤ e. If both ranks vanish then all points
+have fixed distances from 0 and 1, giving at most two points,
+impossible for our nonbipartite graph. Thus 1 ≤ 4B and C ≤ 2/√5.
+This upper bound also holds in the threshold case.
+
+In fact let L be generated by the paired quotients
+(x/s,(1−x)/(1−s)). In (G × H)/L the classes of (r,1) and
+(1,t⁻¹) agree for every active edge. By RT connectivity all
+these classes equal one element z. Inversion gives z²=1.
+Multiplying around an odd XY cycle gives z to an odd power
+equal to 1, so z=1. Active ratios generate each group by
+following paths from s. Hence L = G × H.
+
+Adjoin (s,1−s) to L. The resulting subgroup of (ℂ*)² has
+rank at most d+e+1 ≤ 7 and contains every (x,1−x).
+Beukers and Schlickewei, *The equation x + y = 1 in finitely
+generated groups*, Acta Arith. 78 (1996), 189–199, Theorem 1.1,
+bound the number of solutions of X+Y=1 in rank k by 2^(8(k+1)).
+Thus |S| ≤ 2^(8(d+e+2)) ≤ 2^64. If C=1/√2 the opposite pair
+already attains it, proving the unconditional cutoff.
+
+## Replay
+
+Run `sh replay.sh` here. The C++17 check uses exact rational
+labels and numerical conditional means on symmetric laws. It
+checks the odd identity and trace inequalities even with repeated
+labels, and all six budgets on explicit stationary examples.
+These are checks of the argument's ingredients. No example
+above the threshold is assumed or produced. The external unit
+equation theorem and finite attainment are inputs to the proof.

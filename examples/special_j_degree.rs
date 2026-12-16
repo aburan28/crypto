@@ -66,7 +66,16 @@ fn group_order(p: u64, a: u64, b: u64) -> u64 {
         let x2 = mulmod(x, x, p);
         let rhs = (mulmod(x2, x, p) + mulmod(a % p, x, p) + b % p) % p;
         let chi = legendre(rhs, p);
-        count += if chi == p - 1 { 0 } else { 2 };
+        // chi == 0 means f(x) == 0: exactly ONE point (x, 0), not two. Adding 2
+        // here overcounted #E by the number of roots of the cubic (1 or 3). That
+        // is how p=1009 recorded 1043 both for (a=1,b=0), truly 1040, and for
+        // (a=3,b=45), truly 1042 -- defeating the matched-group-order control
+        // that `matched_generic` below exists to enforce.
+        count += match chi {
+            c if c == p - 1 => 0,
+            0 => 1,
+            _ => 2,
+        };
     }
     count as u64
 }

@@ -1,0 +1,84 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{fontspec,graphicx,booktabs,hyperref}
+\setmainfont{DejaVu Serif}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\begin{document}
+{\Large\bfseries Ordered native frontier: correctness qualification}\par
+Run 20261215 · Codex · PR \href{https://github.com/isogeny-labs/crypto/pull/8346}{\#8346}\par
+\textbf{Result.} The explicit feature passes the complete retained native
+matrices, 1,296 real application calls, 1,296 full parent proof replays,
+7,776 semantic refusals, and six separately executed entry refusals.
+All 2,344 old native paths, bytes and modes match. No comparative timing
+observations were collected. [pcc:unverified]
+
+\includegraphics[width=\linewidth]{native-counts.png}
+{\small Complete deterministic case groups from the four Rust auditor
+\texttt{case\_count} records. These populations are different rosters,
+not speed comparisons; statistical intervals do not apply.\par}
+
+\textbf{Construction and boundary.} A default-off ordered container uses
+Root's original Grevlex comparator instead of repeated leading-key scans.
+Arithmetic, first divisor, zero entries, logical counters and refusal checks
+remain. Unsupported contexts retain Tree. Actual full API construction,
+native certification, serialization, transport, worker Tree and parent Tree
+replays were exercised. Post-call identity counts are not runtime ratios.
+
+\begin{tabular}{@{}p{0.35\linewidth}p{0.59\linewidth}@{}}
+\toprule
+Check & Observed outcome \\
+\midrule
+Complete Root metadata check & Exit 0; four harnesses also checked \\
+Full Root codegen & All 256 fresh ELF objects and 261,081,058-byte metadata \\
+Ordinary Cargo archive & Exit 101: CGU162 mapping ENOMEM; retained \\
+Complete-object GNU route & Four actual native builds and four frozen Tree audits pass \\
+Parent / caller units & 13 parent tests and nine caller tests pass \\
+Call/entry guards & All source, input and frozen-image pre/post checks pass \\
+\bottomrule
+\end{tabular}
+
+\textbf{Context.} Six original seed7 LAST-star systems: primes 2147483647
+and 9007199254740881; n=3,4,6. CPU0, one numerical thread; no new capacity.
+Opt0/RootCG256/depsCG16/LTOoff/default features false, with
+\texttt{relation-native-ordered-frontier} and \texttt{relation-p53-fold}.
+Native-fixed arithmetic stays off. Root caps remain AS12GiB/physical14GiB/
+file1GiB/growth6GiB/free1GiB/900s. Restarted-state admission is separate from
+the unchanged failed December9 gate; no old gate is retroactively passed.
+
+\clearpage
+{\Large\bfseries Evidence, failures and remaining objective}\par
+\textbf{Failures and limits.} Ordinary Cargo archive failure, old memory
+refusals, native output-prefix correction and parent v1/v2/v3 sparse-include
+failures are preserved. V2 incorrectly proceeded after failed source freeze;
+no preguard is claimed. V4 uses exact pinned include blobs and passes.
+No partial-object linking, source extraction, fingerprint spoof or cap raise.
+No optimized/default/global/whole-Root-test or historical-profile qualification.
+Four frozen Tree auditors are separate executables, not independent-host or
+signed validation. Conductor/checkpoint/S3 waived; Git storage authorized.
+
+\textbf{Open objective.} Original 15× full application-call speedup remains
+unachieved. The canonical timing skill remains VLT1 encrypted after a fresh
+access check. Full matched timing with A/A and all original obligations is
+still pending. No new intrinsic-degree/regularity reduction, relation pruning
+or actual curve P/Q scalar recovery is established. The original closed-space
+and abstract scalar fixtures retain their narrower scope.
+
+\textbf{Source and evidence.}\par
+{\small Mathematical source: \texttt{3d58bd7d64a2f8a0e45d80184556806ae0502a25}\\
+Executed checkpoint: \texttt{d65e418bfa355e53551a0edcffa3d4ce363e2c07}\\
+Strongest correctness control: \texttt{f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd}\par}
+See the adjacent qualification README and \path{QUALIFICATION.json};
+the object catalogue \path{ARCHIVE_INPUTS.json};
+\path{NATIVE_LITERAL_CUSTODY.json} and \path{ENTRY_REFUSALS.json};
+and \path{generated-evidence.tar.xz} with its literal hash/size/mode index.
+Old unit/pre-codegen archives are unchanged. No benchmark/leaderboard value
+changes without a speed, scalar or degree observation.
+
+\textbf{Provenance.} Model/version/effort unavailable; inherited session
+\path{6af6748e-da88-8191-927f-52496460701c}, runhash \path{rh1-6e6ad1b2c428bb21} identify
+provenance only. Unsigned producer evidence. Sources reviewed: actual Root
+comparator/reducer, producer/checker, roster/supervisor, pinned control report;
+shared KB unavailable. No novelty or new PCC claim.
+\end{document}
