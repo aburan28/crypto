@@ -1,0 +1,35 @@
+\page{26}
+\head{26. Direct dictionaries and protected hits}
+Allocate a packed array of $p$ bits per installed sum. For
+every receipt set bit $u$, independently of whether the quadratic
+splits. For a proposed step from $v$ in color $a$, set $z=a-v$.
+If $z=v$ the lift allows a stay, which the output projection
+deletes. Otherwise bit $vz$ decides availability exactly, since
+\[
+                 X^2-aX+vz=(X-v)(X-z).
+\]
+Every test takes constant word work without a root table.
+Distinct roots and signs are checked again at verification.
+The sampler's copies use $O(p)$ bits including its counters.
+They are never used as the verifier's evidence.
+
+\head{Which hits the exposure proof needs}
+In particular the first receipt touching either target label
+in each color is retained even during startup. Losing these
+hits could change the leading risk $2e^{-\tau}$ to a bound
+as large as $2e^{-\tau+3d}$ for horizon $p\tau$.
+The margin in §30 cannot cover a constant factor there.
+For longer circuits §28 gives a one-sided bound using only
+suffix draws. Extra startup hits can only prevent closure at
+any fixed realized allocation.
+
+\head{Separate the guard from the probability analysis}
+First define §27 on extended tapes without the guard.
+At each intended next receipt run §13's test when applicable.
+Until an abort the sampler sees exactly the same prefixes,
+so an abort can only shorten the schedule, and cannot increase
+the submitted length. All submitted histories retain exact
+evidence. A final partial epoch is already covered by its
+reservation. The failure upper bound adds the probability
+of an abort to that of the unguarded policy, without assuming
+independence.

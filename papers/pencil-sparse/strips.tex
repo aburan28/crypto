@@ -1,0 +1,51 @@
+\page{04a}
+\head{4a. Two kinds of step in the coarse grid}
+A physical east or north move from $z$ takes $B_z$ to $W_z$
+by sum $a$, then to the next black label by $b$ or $c$.
+Call the first edge the site and the second the link.
+Within each color, distinct departure cells have distinct
+products by §4 and the quadratic identity. A coupon specifies
+one color and product. A \emph{strip} is one physical row over
+the $r$ columns of a block, indexed from zero.
+
+At coarse origin $(i,j)$ put $l=i+j$. Use the following
+sufficient rules. They define the usable coarse edges exactly
+for our crossing test.
+\begin{itemize}
+\item East to $(i+1,j)$ requires all $a,b$ coupons of strip
+$(l,j)$. Travel horizontally $r$ times.
+\item North to $(i,j+1)$ requires all $a,b$ coupons of strips
+$(l,j),(l,j+1)$ and at least one of the $r$ possible $c$
+links from the lower strip. Go horizontally to such a link,
+rise there, then finish the $r$ horizontal moves on the upper strip.
+\end{itemize}
+A strip $(l,j)$ uses columns $rl,\ldots,r(l+1)-1$ of row $j$.
+In both cases the final column is the next block's start.
+We require no horizontal departure from it.
+
+\begin{center}
+\begin{tikzpicture}[x=1.02cm,y=1.05cm]
+\fill[sea!8] (-.25,-.35) rectangle (5.75,1.38);
+\foreach \i in {0,...,5}{
+\draw[dashed,gray!60] (\i,0)--(\i,1);
+\draw[gray!55] (\i,0)--++(1,0) (\i,1)--++(1,0);}
+\draw[very thick,sea,->] (0,0)--(2,0);
+\draw[very thick,rust,->] (2,0)--(2,1);
+\draw[very thick,sea,->] (2,1)--(6,1);
+\foreach \i in {0,...,5}{\foreach \j in {0,1}{\fill[ink] (\i,\j) circle (1.9pt);}}
+\draw[dashed] (6,-.55)--(6,1.6);
+\node[below] at (2,-.35) {six chances to rise};
+\node[anchor=west,align=left] at (6.35,.52) {The final cell belongs\\to the next block.};
+\end{tikzpicture}
+
+\small Physical expansion of one coarse north step with $r=6$.
+\end{center}
+
+\head{A prescribed departure}
+For each $4k\le i,j\le5k$ mark all $r$ sites in strip
+$(i+j,j)$. Their $J=r(k+1)^2$ first-color rows are distinct.
+To force any one of them, require this coarse east step.
+Join its ends to the origin and to $(I,J')$ by two directed
+rectangle crossings, then add $u$ physical east moves.
+A path simply passing through the coarse origin might rise
+before reaching the desired mark.

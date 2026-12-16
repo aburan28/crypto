@@ -1,0 +1,43 @@
+\page{34}
+\head{34. Restricted search and irrevocable output}
+Once $c$ is known and the reference test succeeds, build §24's
+sorted table. Each vertex is a side and a label. To cross at a
+specified sum, change sides and reflect that label. Find the
+result in the table by binary search. If absent, skip this edge.
+For a present neighbor use §26's membership test, allowing a
+stay for equal labels. This implements exactly the induced
+open graph. The complete walk determines the region, but its
+edges need not have occurred.
+
+At each scheduled check start a fresh breadth-first search at
+the black copy of $s$. Each vertex enters the first-in first-out
+queue at most once, when discovered. Save its parent and color.
+Induction on queue layers gives nondecreasing distance order.
+All keys, flags, distances, parent pointers and queue storage,
+including clearing, cost $O(V)$ words. Three tests per vertex
+cost $O(V\log p)=o(p)$ operations per check.
+
+\head{A simple path on labels}
+On first discovery of black $t$, follow parents. Check the
+lifted length against $P_*$ before allocating the path buffer. On excess fail
+explicitly. Reverse the parent walk and project to labels.
+Erase cycles using a stack of distinct labels, storing each
+incoming edge. If the next label is new, push it with that edge.
+If already present, pop back to its occurrence, discarding
+the incoming step. This also deletes stays. After each step the
+stack is a simple retained path to the current label, because
+every next edge starts at the current top.
+
+Use a sorted deduplicated list of projected labels and a stack
+index per label, clearing indices on pops. Each item is pushed
+and popped at most once per occurrence. Sorting and updates take
+$O((1+P_*)\log p)$ steps and $O(1+P_*)$ words.
+Commit the path in order with signs relative to representative
+order. Its terms telescope to $e_s-e_t$. Charge the entire buffer,
+movement and transmission. A depth-first tree alone could run
+along §3's long two-color path before taking an available direct
+third edge. The shortest local walk supplies the length guarantee.
+
+The search, sorting workspace and retained submission together
+use $O(V\log p)=o(p/L)$ bits. A whole-lift implementation with
+a word per vertex would already need order $p\log p$ bits.

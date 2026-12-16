@@ -1,0 +1,47 @@
+\page{16}
+\head{16. A necessary density tradeoff on fixed tapes}
+The third minimum can be $o(p)$ while a positive fraction of
+rows is visible. How much does that rely on the other two tapes?
+Here is a converse for the existence of even one route.
+
+Allow one of the first two colors in full. Give the other
+$h'$ independent draws, and give the third $z'$ independent
+draws. Write $\alpha=(1-1/p)^{h'}$. For $a\ne b$ use the
+two-color path of §3. At fixed sums each segment of length
+$l$ includes at least $\lfloor l/2\rfloor$ distinct coupons
+from the limited color. The replacement argument in §9
+with $h'$ draws gives probability at most
+$(1-\alpha)^{\lfloor l/2\rfloor}$ of retaining the segment.
+
+Let $S_s$ be the component of $s$ before third draws.
+There are at most two vertices at each positive distance.
+Summing the geometric series gives
+$\E[|S_s|\mid a,b]\le1+4/\alpha$.
+For $t$ average the segment bound over the uniform distinct
+positions of §3. Each positive distance has mass at most
+$2/(p-1)$, so this contributes at most $4/((p-1)\alpha)$.
+Otherwise a route must use a third edge incident to $S_s$.
+For any third sum each vertex specifies at most one touching
+product per draw. A union bound gives
+\[
+ \Pp(s\leftrightarrow t)\le 1/p+
+ \frac{4}{(p-1)\alpha}+
+ \frac{z'}p(1+4/\alpha).
+\]
+This includes coincident first sums in the $1/p$ term.
+It also bounds the probability of adaptive success \emph{within}
+both fixed draw limits, by extending the tapes. No conditioning
+on their realized lengths is needed.
+
+\head{Two ways to lose the route}
+For $h'=O(p\log L)$ we have
+$\alpha=(1+o(1))e^{-h'/p}$. As $r\to\infty$:
+\begin{itemize}
+\item With $z'=Q$, reducing either dense tape to
+$h'/p\le\log r-\omega(1)$ makes connectivity probability $o(1)$.
+\item With $h'=H$, taking $z'=o(p/r)$ does the same,
+even allowing all receipts of the other dense color.
+\end{itemize}
+Thus the two prefix scales are significant for a positive
+chance of visibility. The bound does not locate the optimal
+additive constants or control a union over adaptive scales.
