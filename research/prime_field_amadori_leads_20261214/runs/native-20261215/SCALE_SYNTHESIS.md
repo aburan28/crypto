@@ -57,6 +57,18 @@ clean-negative condition (≥1.10× on three consecutive cells) is met, and the
 lead's protocol stops here. 99.8% of C_L2 is the F4 row-reduction stage
 (75,173 F4 runs at solving degree 10 vs degree 5 for the per-part arms).
 
+**L2B — native non-F4 solver: the key unlock is measured (PR #8406, 2026-12-15).**
+The fraction-free elimination solver (PRS gcd to a univariate in alpha +
+counted root-finder, decode_root verification reused) passes the positive
+gate on 12/12 cells including the holdout H16: whole-V parity exact at every
+cell, cost 32–109x below the audit-corrected break-even ceiling, 899–987x
+cheaper than the F4 whole-V solve, 8.5–8.9x cheaper in total than the Split4
+arm while supplying 8.8x more relations (32–105x cheaper per relation), and
+46/46 scalar replays pass. The 23/23 unit suites are green. Two solver bugs
+were caught by an independent Python cross-check before any result was
+trusted. The F4 wall is gone; the new binding cost is the solver's Θ(s⁴)
+per-base enumeration at rung sizes (see §4).
+
 ## 3. Cost structure and the scale gap
 
 - Fixed-m APS search is Θ(√r) like rho: the MITM/materialization bound (G1)
@@ -82,31 +94,30 @@ lead's protocol stops here. 99.8% of C_L2 is the F4 row-reduction stage
 
 ## 4. The path to "actually usable at scale" (labelled extrapolation)
 
-1. **Native L2 solver without F4** (the key unlock, now measured as the
-   binding constraint): the RR-divisor system needs a decomposition solver
-   competitive with the join — the prime-split-graph lane's qq-horner
-   pseudogcd machinery is the candidate. Acceptance (corrected by the
-   2026-12-15 closure/readback audit, PR #8311 comment): raw-support
-   break-even requires the new solver's total charged cost below
-   `C_Split4 · N_whole/N_part` — per-relation cost parity with Split4
-   (T101 rep0 strict ceiling 27,021,002 recorded units; the looser "within
-   ~1.5x Split4 per relation" screen would still be a 50% per-relation
-   loss). The audit further shows the per-part L2 F4 row-reduction
-   multiplications alone are 48–52x the entire Split4 counter on all nine
-   cells, so scope expansion alone cannot make the current F4 engine
-   competitive, and deduplicating the recovery checks is not a meaningful
-   rescue. Measure at 31–48 bits.
-2. **Batched inversion / batched sqrt** in the pair-root join (sqrt is ~half
-   the pair-table cost); the ladder ledger's field_inv and sq counts price
-   the opportunity per cell.
-3. **Retry reduction:** the unequal 4:2:1:1 profile trades pair work against
-   yield; the frozen panel measures both profiles at every rung. Cutting the
-   retry factor (better relation density per base, or fewer re-draws) attacks
-   the dominant measured cost directly.
-4. **Crossover hunt:** with the retry factor cut and native solving, APS m=4
+1. **Native L2 solver without F4 — ACHIEVED (PR #8406, measured).** The
+   fraction-free elimination solver passes the audit-corrected break-even
+   (`C_new < C_Split4·N_whole/N_part`) on 12/12 cells with 32–109x margin,
+   899–987x cheaper than the F4 whole-V solve, 32–105x cheaper per relation
+   than Split4, 46/46 replays. The audit's supporting measurements stand:
+   per-relation normalization of the F4 formulation was 8.98–20.31x and the
+   per-part F4 multiplications alone were 48–52x the Split4 counter — both
+   now superseded by the native solver's numbers.
+2. **Θ(s⁴) enumeration vs Θ(s²) join tables at rung sizes (the new binding
+   cost, measured descriptively).** At the 16/20/24-bit rungs the join's
+   pair tables beat the native enumeration on cold cost (2–631x per case)
+   while carrying a 10–50x larger retry factor and 1/8.8 the supply. The
+   next measurement: a hybrid that seeds candidate subsets from the join
+   tables and decides them with the native solver (charged per base), at
+   31–48-bit sizes. Acceptance: cold cost below both pure arms on the same
+   frozen fixtures.
+3. **Batched inversion / batched sqrt** in the pair-root join and in the
+   native solver's back-substitution (the native ledger's field_inv counts
+   price the opportunity per cell).
+4. **Retry reduction:** the unequal 4:2:1:1 profile trades pair work against
+   yield; the frozen panel measures both profiles at every rung.
+5. **Crossover hunt:** with the retry factor cut and native solving, APS m=4
    could approach rho at 32–64 bits. The ladder run prices the starting
-   point (1.35×–117× rho, median ~20×); the extrapolation to crossover is
-   marked as such, not measured.
+   point; the extrapolation to crossover is marked as such, not measured.
 
 ## 5. Honest limits
 
