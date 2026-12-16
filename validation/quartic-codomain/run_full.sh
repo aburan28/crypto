@@ -16,6 +16,7 @@ CEN="$REPO/research/g3_affine_isogeny_points_20261202/data/census_main.jsonl"
 PRIMES="53 59 61 67 71 73 79 83 89 97"
 got="$(sha256sum "$BIN" | cut -d' ' -f1)"
 if [ "$got" != "$EXPECT_BIN" ]; then echo "binary sha256 $got != frozen $EXPECT_BIN; aborting"; exit 3; fi
+DIRTY="$(git -C "$REPO" status --porcelain -- validation/quartic-codomain | wc -l)"   # before any output file exists
 mkdir -p "$OUT/pp"
 {
   echo "mode: $MODE"
@@ -28,7 +29,7 @@ mkdir -p "$OUT/pp"
   echo "binary_sha256: $got"
   echo "git_head: $(git -C "$REPO" rev-parse HEAD)"
   echo "git_branch: $(git -C "$REPO" rev-parse --abbrev-ref HEAD)"
-  echo "git_status_crate_porcelain_lines: $(git -C "$REPO" status --porcelain -- validation/quartic-codomain | wc -l)"
+  echo "git_status_crate_porcelain_lines: $DIRTY"
   echo "check_py_sha256: $(sha256sum check.py | cut -d' ' -f1)"
   echo "extra_py_sha256: $(sha256sum extra.py | cut -d' ' -f1)"
   echo "manifests:"

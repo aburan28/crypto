@@ -73,6 +73,8 @@ Commands: `cd validation/quartic-codomain; ./run_full.sh results_full primary` (
 
 Resume checkpoint: `scripts/checkpoint.sh gate` reports "checkpoint: no way to upload: no AWS profile 'ecc-challenges-new', no CHECKPOINT_UPLOAD_TOKEN, no /root/.config/checkpoint/upload-token" and "checkpoint: cannot upload, so nothing was checkpointed". The S3 checkpoint therefore does not exist for this run; `.resume/RESUME.md` in this worktree describes another task and was left untouched. The handoff is this file plus the session log, both committed and pushed before the run. No benchmark record is made (validation computation, no timing claim).
 
+Amendment before the first run (commit after the freeze commit `098afec30f`, nothing had been run): `run_full.sh` computes the dirty-tree count of the crate before it creates its first output file (the first version counted its own `provenance.txt` as an untracked file); `SOURCES_FULL.sha256` is regenerated. No other file changed.
+
 Done before this freeze, all without building a quartic from a census kernel in this addendum: hashed and copied the existing binary; rebuilt it from the clean sources into a scratch target directory (same sha256); regenerated the committed 600-kernel manifest with the unchanged `sample` command; generated the manifests; timed `check.py` on the 60 committed p = 97 rows (committed data, scratch copy). The producer of the 600-kernel run reported all 600 as passing, which this session knew when designing: the 1373 new kernels are the test, the 600 the replication.
 
 ## 10. What this does not show
