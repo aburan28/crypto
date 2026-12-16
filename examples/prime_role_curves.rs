@@ -276,6 +276,25 @@ fn main() {
     let mut seed: u64 = arg(&args, "--seed", 20261210);
     let list_only = args.iter().any(|a| a == "--list");
     let mut seen: HashSet<u64> = HashSet::new();
+    // --exclude FILE (repeatable): primes of earlier curve files are never drawn again (disjoint replication).
+    let mut excluded: HashSet<u64> = HashSet::new();
+    for (i, a) in args.iter().enumerate() {
+        if a == "--exclude" {
+            for line in std::fs::read_to_string(&args[i + 1])
+                .expect("--exclude file")
+                .lines()
+            {
+                if let Some(pos) = line.find("\"p\": ") {
+                    let tail = &line[pos + 5..];
+                    let end = tail.find(',').unwrap_or(tail.len());
+                    if let Ok(p) = tail[..end].trim().parse::<u64>() {
+                        excluded.insert(p);
+                    }
+                }
+            }
+        }
+    }
+    seen.extend(excluded.iter().copied());
 
     for &n in &sizes {
         // 2-adicity floor of the frozen PKM ladder: t = 8 (20 bits), 9 (22, 24), 10 (26), 11 (else)
@@ -297,6 +316,7 @@ fn main() {
         }
         found.sort();
         found.dedup_by_key(|x| x.0);
+        found.retain(|x| !excluded.contains(&x.0));
         if list_only {
             for (p, sh, k, w) in &found {
                 println!("{design}\t{n}\t{w}\t{k}\t{p}\t{sh}");
