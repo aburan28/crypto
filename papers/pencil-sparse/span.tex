@@ -1,0 +1,54 @@
+\page{29}
+\head{29. A short boundary must travel out and back}
+Consider any short separating circuit on a normal first exit.
+It encloses one of the two black endpoints. In the plane lift
+use doubled horizontal coordinates relative to this black vertex.
+Its first edge is open by construction, so the white neighbor
+is inside too. These vertices have coordinates $0,2$.
+
+\begin{center}
+\begin{tikzpicture}[scale=1.15]
+\foreach \x/\lab in {-1/-2,.5/1,2/4}{
+\draw[dashed,black!30] (\x,-1.25)--(\x,1.3);
+\node[above] at (\x,1.32) {$\lab$};}
+\draw[very thick,sea] (0,0)--(1,0);
+\fill[ink] (0,0) circle (.075);
+\draw[fill=white,ink,thick] (1,0) circle (.075);
+\node[below] at (0,-.1) {$0$};
+\node[below] at (1,-.1) {$2$};
+\draw[thick,rust] (-1,0)--(.5,.866)--(2,0)--(.5,-.866)--cycle;
+\foreach \x/\y in {-1/0,.5/.866,2/0,.5/-.866}
+ \fill[rust] (\x,\y) circle (.045);
+\node[align=left,anchor=west] at (2.65,.12)
+ {\small An open first edge lies inside.\\
+  \small Dashed lines mark face columns.\\
+  \small Each sloping side moves three units.};
+\end{tikzpicture}
+\end{center}
+
+By the coordinates of §21, face centers have horizontal coordinates
+$3u-2$ for integers $u$. The left and right extrema of the
+circuit must strictly bracket both endpoints, hence are at most
+$-2$ and at least $4$ respectively. Steps across $a$ are vertical.
+Those across $b,c$ have horizontal change $\pm3$.
+Split the circuit into two arcs between its extrema. Each must
+cover at least six units, giving $j+k'\ge4$ in §28 notation.
+
+If the second block reaches its cutoff, $z\ge y\ge3\tau/8-1/p$.
+Thus $w\ge4(y-d)\ge3\tau/2-4d-4/p$. For an earlier switch the entire
+chosen walk from the enclosed endpoint is open and lies in the
+disk. The $b$-first option ends at $2-3k$, the $a$-first
+at $3k$, by alternating reflection edges from black.
+The extrema strictly bracket that coordinate and zero.
+In the first case the integral width is at least
+$(3k-2)+2=3k$, and in the second it exceeds $3k$.
+Thus $j+k'\ge2k$. Here $z\ge y$ and $k(y-d)\ge\tau$, so $w\ge2\tau$.
+
+Both exits therefore satisfy
+\[
+ w\ge3\tau/2-4d-4/p . \tag{13}
+\]
+\href{https://github.com/isogeny-labs/crypto/pull/7959}{The earlier span lemma} treats the geometry in integer
+draw counts. The first-edge argument works even if the second
+tape has delivered no useful edge at all. Without that edge the
+extrema may be $-2,1$, permitting a triangle around zero.

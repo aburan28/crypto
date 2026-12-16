@@ -1,0 +1,42 @@
+\page{27}
+\head{27. The policy with protected endpoint hits}
+Use at most $n$ draws, $\tau=n/p=T+C\delta/2+o(\delta)$
+as priced in §33. Call the sums $a,b,c$
+in purchase order. Write $x,y,z$ for lengths divided by $p$
+with early third exits hypothetically continued to the horizon.
+Choose integer baselines $m=B+O(1)\ge B$, $f=F+O(1)\ge F$
+and $K=\lceil\tau/m\rceil$. Then $f\ge m$ eventually. Require the first matching edge at
+\emph{each} endpoint before a normal switch. This is the
+condition that protects a second-block timeout.
+
+\head{First block and choice of walk}
+Use the complete path of the first two colors only after $b$
+is known. At either endpoint use one of these options with
+$k$ steps of color $b$, $1\le k\le K$.
+\[
+ b,a,b,\ldots,a,b \quad(k-1\text{ steps of }a),\qquad
+ a,b,a,b,\ldots,a,b \quad(k\text{ steps of }a).
+\]
+Equal sums or fewer than $2K$ steps available on any of the four
+sides cost $O(K/p)$ by §3. Report failure if detected when both
+sums are known. A loop at a prescribed first edge can likewise
+be declared failure.
+
+On the ordinary route wait for both required first edges and
+at least $p(f+d)$ receipts. Only then on normal completion buy
+$b$. Choose the largest $k$ for which each endpoint has an option
+with all $a$ edges retained. The first option always works at
+$k=1$. Use it on ties and allow different sides at the endpoints.
+
+\head{Two different timeouts}
+If the first test is incomplete at $\lfloor n/4\rfloor$,
+extend to $\lfloor3n/8\rfloor$, then divide the balance equally
+between the next two blocks, rounding the second down.
+Otherwise take second draws until all $b$ edges on the chosen
+walks are retained and at least $pd+\max(pm,\lceil n/k\rceil)$ draws
+are paid. Check at this minimum and each $p$ draws thereafter.
+End this block unconditionally at
+$\lfloor(n-px)/2\rfloor$ if still waiting, even if the minimum exceeds this cutoff. Buy $c$ and apply §20. On continuation give $c$ the balance.
+Check black-to-black connectivity in §24's induced lifted graph
+after $p(d+b_0)$ third draws, every $p$ thereafter and at the end.
+Use §34 on first connection. Otherwise fail at the horizon.
