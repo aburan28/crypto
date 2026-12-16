@@ -1,0 +1,15 @@
+{
+  "action": "Rerun the same nanoda on one thread (its worker threads have a fixed stack; a single thread runs on the unlimited main stack) before concluding anything about the proof, and record the thread count with the result",
+  "created": "2026-12-16T22:51:39Z",
+  "evidence": [
+    "https://math.mit.edu/~drew/alpoge-anon-claude/further/index.html (captured 2026-12-16, sha256 25d164971ba2ed1d503b683819bfa5fc4d7d09fa2433f9df6947016b307feada)",
+    "workspace:docs/notes/alpoge-anon-claude-further-20261216/VERIFICATION_PROTOCOL.md#3-two-failure-mode-lessons (workspace#827)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "lean"
+  ],
+  "trigger": "nanoda stops with a stack overflow in a worker thread while rechecking a Lean export or project",
+  "why": "Upstream, three targets of the Alpoge-Anonymous-Claude verification failed lake comparator only because the nanoda it starts with 4 threads overflowed a worker stack, while Lean default, Lean paranoid, con-leche and con-ron accepted the same solution; the same nanoda through a wrapper changing only 4 -> 1 thread passed, and 13 further theorems of project 01 were checked single-threaded for the same reason. A stack overflow in a worker thread is a resource limit of the checker, not evidence about the proof."
+}
