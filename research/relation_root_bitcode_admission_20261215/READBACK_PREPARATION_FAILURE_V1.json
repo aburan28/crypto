@@ -1,0 +1,11 @@
+{
+  "schema": "remote-readback-preparation-failure/v1",
+  "failure": "Initial metadata comparator incorrectly required complete POSIX permissions to equal canonical Git tree permissions; Git records executable bits, checkout honors process umask",
+  "path": "research/relation_root_bitcode_admission_20261215/.gitignore",
+  "actual_bytes_equal": true,
+  "Git_tree_mode": "100644",
+  "actual_checkout_posix_mode": "0o600",
+  "no_artifact_corruption_inferred": true,
+  "no_restore_or_Rust_execution_started": true,
+  "remedy": "Compare actual byte content and Git executable semantics without changing file modes. Literal archive modes will still be restored and checked exactly."
+}
