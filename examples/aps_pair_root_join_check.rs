@@ -7,13 +7,17 @@
 //!
 //! No PCC claim, leaderboard row or speed claim is produced here. All numbers
 //! are `[pcc:unverified]`.
-use std::{fs, path::PathBuf, time::{Duration, Instant}};
+use std::{
+    fs,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 use clap::{Parser, Subcommand};
+use crypto_lib::cryptanalysis::aps_pair_root_join::{ladder_fixtures, toy_fixtures};
 use crypto_lib::cryptanalysis::{
     aps_pair_root_join as prj, aps_rr_divisor as rr, aps_rr_native as rrn,
 };
-use crypto_lib::cryptanalysis::aps_pair_root_join::{ladder_fixtures, toy_fixtures};
 use serde::Serialize;
 
 #[derive(Parser)]
@@ -96,8 +100,11 @@ fn write_json(path: &PathBuf, value: &impl Serialize) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::write(path, serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    fs::write(
+        path,
+        serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())
 }
 
 fn run_toy_parity(out: &PathBuf, degree: u32, budget_ms: u64) -> Result<(), String> {
@@ -200,14 +207,13 @@ fn run_toy_parity(out: &PathBuf, degree: u32, budget_ms: u64) -> Result<(), Stri
             );
 
             // ── L2 per-part vs Split4/Expanded4 per-part sets ──
-            let (_decoded, per_part, stats, _solve_led) =
-                rr::l2_per_part_solve(
-                    &fx,
-                    replicate,
-                    degree,
-                    Duration::from_millis(budget_ms),
-                    &mut prj::Ledger::default(),
-                )?;
+            let (_decoded, per_part, stats, _solve_led) = rr::l2_per_part_solve(
+                &fx,
+                replicate,
+                degree,
+                Duration::from_millis(budget_ms),
+                &mut prj::Ledger::default(),
+            )?;
             let split4_set: std::collections::HashSet<[usize; 4]> =
                 report.split4_verified_tuples.iter().copied().collect();
             let expanded4_set: std::collections::HashSet<[usize; 4]> =
@@ -269,11 +275,11 @@ fn run_ladder(out: &PathBuf) -> Result<(), String> {
             for &unequal in &[false, true] {
                 let profile = if unequal { "unequal" } else { "balanced" };
                 let mut led = prj::Ledger::default();
-                let record = prj::ladder_case(
-                    &curve, g, q, fx.id, replicate, unequal, &mut led,
-                )?;
-                let path =
-                    out.join(format!("ladder_{}_rep{}_{}.json", fx.id, replicate, profile));
+                let record = prj::ladder_case(&curve, g, q, fx.id, replicate, unequal, &mut led)?;
+                let path = out.join(format!(
+                    "ladder_{}_rep{}_{}.json",
+                    fx.id, replicate, profile
+                ));
                 write_json(&path, &record)?;
                 // evaluator manifest: the custody scalar, released with the record
                 let evaluator = serde_json::json!({
@@ -344,19 +350,28 @@ fn run_replay(dir: &PathBuf) -> Result<(), String> {
             p.file_name()
                 .and_then(|n| n.to_str())
                 .map(|n| {
-                    n.starts_with("ladder_") && n.ends_with(".json") && !n.ends_with(".evaluator.json")
+                    n.starts_with("ladder_")
+                        && n.ends_with(".json")
+                        && !n.ends_with(".evaluator.json")
                 })
                 .unwrap_or(false)
         })
         .collect();
     rec_paths.sort();
     if rec_paths.is_empty() {
-        return Err(format!("no ladder_*.json records found in {}", dir.display()));
+        return Err(format!(
+            "no ladder_*.json records found in {}",
+            dir.display()
+        ));
     }
     let mut entries = Vec::new();
     let mut all_passed = true;
     for rp in &rec_paths {
-        let name = rp.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+        let name = rp
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("?")
+            .to_string();
         let text = fs::read_to_string(rp).map_err(|e| e.to_string())?;
         let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
         let fixture_id = v["fixture_id"].as_str().ok_or("no fixture_id")?;
@@ -370,7 +385,9 @@ fn run_replay(dir: &PathBuf) -> Result<(), String> {
         let a_lab = outcome["a_label"].as_u64().ok_or("no a_label")?;
         let b_lab = outcome["b_label"].as_u64().ok_or("no b_label")?;
         let rec_scalar = outcome["recovered_scalar"].as_u64();
-        let rec_verified = outcome["verified_group_identity"].as_bool().unwrap_or(false);
+        let rec_verified = outcome["verified_group_identity"]
+            .as_bool()
+            .unwrap_or(false);
         let ep = {
             let mut s = rp.clone();
             let stem = s.file_stem().and_then(|x| x.to_str()).unwrap_or("x");
@@ -394,7 +411,11 @@ fn run_replay(dir: &PathBuf) -> Result<(), String> {
         let mut led = prj::Ledger::default();
         let curve = prj::validate_fixture(fx, false, &mut led)?;
         let g = curve.point(fx.g.0, fx.g.1);
-        let mut ctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut led };
+        let mut ctx = prj::GroupCtx {
+            f: &curve.f,
+            a: curve.a,
+            led: &mut led,
+        };
         let q = ctx.mul(g, d_eval).ok_or("Q construction failed")?;
         let d_matches_custody = d_rec == Some(d_eval);
         let record_scalar_matches = rec_scalar == d_rec;
@@ -446,7 +467,11 @@ fn run_replay(dir: &PathBuf) -> Result<(), String> {
     });
     let out_path = dir.join("replay_receipt.json");
     write_json(&out_path, &receipt)?;
-    println!("replay receipt: {} ({} cases, all_passed={all_passed})", out_path.display(), entries.len());
+    println!(
+        "replay receipt: {} ({} cases, all_passed={all_passed})",
+        out_path.display(),
+        entries.len()
+    );
     if !all_passed {
         return Err("replay found mismatches; see receipt".into());
     }
@@ -460,10 +485,7 @@ fn run_replay(dir: &PathBuf) -> Result<(), String> {
 /// vs p over the three rungs.
 fn run_analyse(dir: &PathBuf) -> Result<(), String> {
     let fixtures = prj::ladder_fixtures();
-    let rungs: Vec<(&str, f64)> = fixtures
-        .iter()
-        .map(|f| (f.id, f.p as f64))
-        .collect();
+    let rungs: Vec<(&str, f64)> = fixtures.iter().map(|f| (f.id, f.p as f64)).collect();
     let mut cells: Vec<serde_json::Value> = Vec::new();
     for fx in &fixtures {
         for rep in 0u8..3 {
@@ -471,14 +493,18 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
                 let profile = if unequal { "unequal" } else { "balanced" };
                 let rp = dir.join(format!("ladder_{}_rep{}_{}.json", fx.id, rep, profile));
                 let text = fs::read_to_string(&rp).map_err(|e| format!("{}: {e}", rp.display()))?;
-                let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                let v: serde_json::Value =
+                    serde_json::from_str(&text).map_err(|e| e.to_string())?;
                 let rho_path = dir.join(format!("rho_{}_rep{}.json", fx.id, rep));
-                let rho_text =
-                    fs::read_to_string(&rho_path).map_err(|e| format!("{}: {e}", rho_path.display()))?;
-                let rho: serde_json::Value = serde_json::from_str(&rho_text).map_err(|e| e.to_string())?;
+                let rho_text = fs::read_to_string(&rho_path)
+                    .map_err(|e| format!("{}: {e}", rho_path.display()))?;
+                let rho: serde_json::Value =
+                    serde_json::from_str(&rho_text).map_err(|e| e.to_string())?;
                 let c = &v["counts"];
-                let l4_field_ms = c["field_mul"].as_u64().unwrap_or(0) + c["field_sq"].as_u64().unwrap_or(0);
-                let l4_group = c["group_add"].as_u64().unwrap_or(0) + c["group_double"].as_u64().unwrap_or(0);
+                let l4_field_ms =
+                    c["field_mul"].as_u64().unwrap_or(0) + c["field_sq"].as_u64().unwrap_or(0);
+                let l4_group =
+                    c["group_add"].as_u64().unwrap_or(0) + c["group_double"].as_u64().unwrap_or(0);
                 let rho_group = rho["total_steps"].as_u64().unwrap_or(0)
                     + rho["table_adds"].as_u64().unwrap_or(0)
                     + rho["table_doubles"].as_u64().unwrap_or(0)
@@ -488,7 +514,11 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
                     + rho["restart_doubles"].as_u64().unwrap_or(0)
                     + rho["escape_doubles"].as_u64().unwrap_or(0)
                     + rho["collision_checks"].as_u64().unwrap_or(0);
-                let ratio_group = if rho_group > 0 { l4_group as f64 / rho_group as f64 } else { f64::NAN };
+                let ratio_group = if rho_group > 0 {
+                    l4_group as f64 / rho_group as f64
+                } else {
+                    f64::NAN
+                };
                 println!(
                     "{} rep{} {}: status={} attempts={} L4_field_mul+sq={} L4_group={} rho_group={} group_ratio={:.3}",
                     fx.id, rep, profile,
@@ -525,14 +555,18 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
                                 && c["profile"].as_str() == Some(profile)
                         })
                         .ok_or("cell missing")?;
-                        let cost = cell[metric].as_f64().ok_or("cost missing")?;
+                    let cost = cell[metric].as_f64().ok_or("cost missing")?;
                     xs.push(p.ln());
                     ys.push(cost.ln());
                 }
                 let n = xs.len() as f64;
                 let xbar = xs.iter().sum::<f64>() / n;
                 let ybar = ys.iter().sum::<f64>() / n;
-                let sxy: f64 = xs.iter().zip(ys.iter()).map(|(x, y)| (x - xbar) * (y - ybar)).sum();
+                let sxy: f64 = xs
+                    .iter()
+                    .zip(ys.iter())
+                    .map(|(x, y)| (x - xbar) * (y - ybar))
+                    .sum();
                 let sxx: f64 = xs.iter().map(|x| (x - xbar) * (x - xbar)).sum();
                 let slope = sxy / sxx;
                 per_rep.push(slope);
@@ -542,7 +576,11 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
             let sd = var.sqrt();
             println!(
                 "{profile} {metric}: per-rep slopes {} {mean:.3} sd {sd:.3}",
-                per_rep.iter().map(|s| format!("{s:.3}")).collect::<Vec<_>>().join(", ")
+                per_rep
+                    .iter()
+                    .map(|s| format!("{s:.3}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             );
             pm.insert(
                 metric.to_string(),
@@ -570,7 +608,9 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
                             && c["profile"].as_str().unwrap_or_default() == profile
                     })
                     .unwrap();
-                let ratio = cell["group_ops_ratio_l4_over_rho"].as_f64().unwrap_or(f64::NAN);
+                let ratio = cell["group_ops_ratio_l4_over_rho"]
+                    .as_f64()
+                    .unwrap_or(f64::NAN);
                 if ratio < 1.0 {
                     below += 1;
                     if below >= 3 {
@@ -585,7 +625,10 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
             }
         }
         println!("{profile}: kill rule (group-ops ratio < 1.0 on 3 consecutive sizes) fired on replicates {fired:?}");
-        kill.insert(profile.to_string(), serde_json::json!({ "fired_replicates": fired }));
+        kill.insert(
+            profile.to_string(),
+            serde_json::json!({ "fired_replicates": fired }),
+        );
     }
     let analysis = serde_json::json!({
         "schema": "exp-amo-l4/analysis/v1",
@@ -610,7 +653,12 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
 /// and vs the F4 whole-V cost. Ladder rungs: native whole-V vs the exhaustive
 /// oracle at the first base draw, with the frozen attempt loop (stop on the
 /// first base carrying a verified informative relation).
-fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -> Result<(), String> {
+fn run_rr_native(
+    out: &PathBuf,
+    degree: u32,
+    budget_ms: u64,
+    skip_rungs: bool,
+) -> Result<(), String> {
     use crypto_lib::cryptanalysis::prime_fast::Pt;
     fs::create_dir_all(out).map_err(|e| e.to_string())?;
     let head = git_head();
@@ -635,21 +683,33 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
             // exact scalar replay of a recovered relation: the first verified
             // informative root, recomputed from its labels and checked
             // against [d]G = Q from the fixture alone.
-            let cell_replay = match wv_roots.iter().find(|d| matches!(
-                d.class,
-                crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
-            )) {
+            let cell_replay = match wv_roots.iter().find(|d| {
+                matches!(
+                    d.class,
+                    crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified {
+                        informative: true
+                    }
+                )
+            }) {
                 Some(d) => {
                     let nb = (fx.r - d.b_label % fx.r) % fx.r;
-                    let dinv = if nb == 0 { 0 } else {
+                    let dinv = if nb == 0 {
+                        0
+                    } else {
                         crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(nb, fx.r)
                     };
                     let d_rec = ((d.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
                     let mut rled = prj::Ledger::default();
-                    let mut rctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut rled };
+                    let mut rctx = prj::GroupCtx {
+                        f: &curve.f,
+                        a: curve.a,
+                        led: &mut rled,
+                    };
                     let identity = rctx.mul(g, d_rec) == Some(q);
                     let ok = d_rec == d.d && identity && nb != 0;
-                    if !ok { all_pass = false; }
+                    if !ok {
+                        all_pass = false;
+                    }
                     Some(serde_json::json!({
                         "x": d.x, "signs": d.signs,
                         "a_label": d.a_label, "b_label": d.b_label,
@@ -671,17 +731,26 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
 
             // -- native per-part vs Split4/Expanded4 (via toy_parity_case) --
             let toy_report = prj::toy_parity_case(
-                fx, replicate, degree, Duration::from_millis(budget_ms), &mut prj::Ledger::default(),
+                fx,
+                replicate,
+                degree,
+                Duration::from_millis(budget_ms),
+                &mut prj::Ledger::default(),
             )?;
-            let parts_idx: Vec<Vec<usize>> = (0..4).map(|pp| (pp * 4..pp * 4 + 4).collect()).collect();
+            let parts_idx: Vec<Vec<usize>> =
+                (0..4).map(|pp| (pp * 4..pp * 4 + 4).collect()).collect();
             let mut nctr2 = rrn::NativeCounters::default();
             let mut led2 = prj::Ledger::default();
-            let (verified_pp, _pp_roots) =
-                rrn::native_solve_per_part(&curve, &base, &parts_idx, g, q, fx.r, &mut led2, &mut nctr2);
+            let (verified_pp, _pp_roots) = rrn::native_solve_per_part(
+                &curve, &base, &parts_idx, g, q, fx.r, &mut led2, &mut nctr2,
+            );
             let split4_set: std::collections::HashSet<[usize; 4]> =
                 toy_report.split4_verified_tuples.iter().copied().collect();
-            let expanded4_set: std::collections::HashSet<[usize; 4]> =
-                toy_report.expanded4_verified_tuples.iter().copied().collect();
+            let expanded4_set: std::collections::HashSet<[usize; 4]> = toy_report
+                .expanded4_verified_tuples
+                .iter()
+                .copied()
+                .collect();
             let pp_matches_split4 = verified_pp == split4_set;
             let pp_matches_expanded4 = verified_pp == expanded4_set;
             // Set equality only carries acceptance weight when both
@@ -714,18 +783,18 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
             // Exact gate: c_native < C_Split4*N_whole/N_part cross-multiplied
             // in u128, no flooring. Zero denominators are labelled
             // separately and never pass.
-            let (gate_case, gate_lhs, gate_rhs): (&str, Option<u128>, Option<u128>) =
-                if n_part == 0 {
-                    ("no_part_relations", None, None)
-                } else if n_whole == 0 {
-                    ("no_whole_relations", None, None)
-                } else {
-                    (
-                        "cross_product",
-                        Some(c_native as u128 * n_part as u128),
-                        Some(c_split4 as u128 * n_whole as u128),
-                    )
-                };
+            let (gate_case, gate_lhs, gate_rhs): (&str, Option<u128>, Option<u128>) = if n_part == 0
+            {
+                ("no_part_relations", None, None)
+            } else if n_whole == 0 {
+                ("no_whole_relations", None, None)
+            } else {
+                (
+                    "cross_product",
+                    Some(c_native as u128 * n_part as u128),
+                    Some(c_split4 as u128 * n_whole as u128),
+                )
+            };
             let cross_pass = match (gate_lhs, gate_rhs) {
                 (Some(lhs), Some(rhs)) => lhs < rhs,
                 _ => false,
@@ -750,7 +819,11 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
 
             // F4 whole-V comparator cost (the stopped L2 formulation)
             let l2 = rr::l2_parity_case(
-                fx, replicate, degree, Duration::from_millis(budget_ms), &mut prj::Ledger::default(),
+                fx,
+                replicate,
+                degree,
+                Duration::from_millis(budget_ms),
+                &mut prj::Ledger::default(),
             )?;
             let c_l2_f4 = l2.costs.l2_full.total_field_ops()
                 + l2.costs.l2_full.total_group_ops()
@@ -812,7 +885,10 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 c_native, ceiling, cost_gate, c_split4, c_l2_f4, nctr.rootfind_fallback,
             );
             if !cost_gate {
-                println!("  L2B {} rep{}: COST GATE FAILED (c_native={} >= ceiling={})", fx.id, replicate, c_native, ceiling);
+                println!(
+                    "  L2B {} rep{}: COST GATE FAILED (c_native={} >= ceiling={})",
+                    fx.id, replicate, c_native, ceiling
+                );
             }
         }
     }
@@ -828,7 +904,11 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 let d = prj::target_scalar(fx.id, replicate, fx.r);
                 let q: Pt = {
                     let mut qled = prj::Ledger::default();
-                    let mut ctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut qled };
+                    let mut ctx = prj::GroupCtx {
+                        f: &curve.f,
+                        a: curve.a,
+                        led: &mut qled,
+                    };
                     ctx.mul(g, d).ok_or("target construction failed")?
                 };
                 let s = prj::ladder_base_size(fx.r) as usize;
@@ -846,7 +926,16 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                 let mut attempts: Vec<serde_json::Value> = Vec::new();
                 while attempt < prj::LADDER_CAP {
                     let mut led_a = prj::Ledger::default();
-                    let base = prj::draw_base(&curve, g, q, s, fx.id, replicate, attempt as u32, &mut led_a)?;
+                    let base = prj::draw_base(
+                        &curve,
+                        g,
+                        q,
+                        s,
+                        fx.id,
+                        replicate,
+                        attempt as u32,
+                        &mut led_a,
+                    )?;
                     let mut nctr = rrn::NativeCounters::default();
                     let (verified, roots) =
                         rrn::native_solve_whole_v(&curve, &base, g, q, fx.r, &mut led_a, &mut nctr);
@@ -901,12 +990,18 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                         // fixture alone.
                         for d in &informative {
                             let nb = (fx.r - d.b_label % fx.r) % fx.r;
-                            let dinv = if nb == 0 { 0 } else {
+                            let dinv = if nb == 0 {
+                                0
+                            } else {
                                 crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(nb, fx.r)
                             };
                             let d_rec = ((d.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
                             let mut rled = prj::Ledger::default();
-                            let mut rctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut rled };
+                            let mut rctx = prj::GroupCtx {
+                                f: &curve.f,
+                                a: curve.a,
+                                led: &mut rled,
+                            };
                             let identity = rctx.mul(g, d_rec) == Some(q);
                             let ok = d_rec == d.d && identity && nb != 0;
                             replayed.push(serde_json::json!({
@@ -916,7 +1011,9 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
                                 "d_matches": d_rec == d.d, "group_identity_ok": identity,
                                 "passed": ok,
                             }));
-                            if !ok { all_pass = false; }
+                            if !ok {
+                                all_pass = false;
+                            }
                         }
                         break;
                     }
@@ -973,14 +1070,21 @@ fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -
 fn main() {
     let args = Args::parse();
     let result = match args.command {
-        Command::ToyParity { out, degree, budget_ms } => run_toy_parity(&out, degree, budget_ms),
+        Command::ToyParity {
+            out,
+            degree,
+            budget_ms,
+        } => run_toy_parity(&out, degree, budget_ms),
         Command::Ladder { out } => run_ladder(&out),
         Command::Replay { dir } => run_replay(&dir),
         Command::Analyse { dir } => run_analyse(&dir),
-        Command::RrNative { out, degree, budget_ms, skip_rungs } => run_rr_native(&out, degree, budget_ms, skip_rungs),
-        Command::All { out } => {
-            run_toy_parity(&out, 24, 60000).and_then(|()| run_ladder(&out))
-        }
+        Command::RrNative {
+            out,
+            degree,
+            budget_ms,
+            skip_rungs,
+        } => run_rr_native(&out, degree, budget_ms, skip_rungs),
+        Command::All { out } => run_toy_parity(&out, 24, 60000).and_then(|()| run_ladder(&out)),
     };
     if let Err(e) = result {
         eprintln!("error: {e}");
