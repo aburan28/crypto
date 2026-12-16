@@ -22,7 +22,8 @@
 //!
 //! Methods: `brute` (reference over `FB^m` and all sign vectors), `ix` (binary
 //! index), `oh` (one-hot index), `ixd` (binary index, distinct tuples listed
-//! by blocking, each verified on the curve).  One JSON line per run.  Toy
+//! by blocking, each verified on the curve), `ixc` (binary index, every index
+//! vector pinned and its sign vectors counted).  One JSON line per run.  Toy
 //! sizes only; no crate source is changed.
 
 use crypto_lib::cryptanalysis::hashed_ecdl::tensor::contraction::Counter;
@@ -41,9 +42,12 @@ const COFACTOR: u64 = 4;
 const TIME_LIMIT_SECS: u64 = 20 * 60;
 /// Bit width of a coordinate word on the fixture (`p = 1019` needs 10).
 const WIDTH: usize = 10;
+/// Instances `--selftest` counts in process (step 4); the others are left to
+/// the timed per-instance runs.
+const SELFTEST_SOLVED: [&str; 5] = ["F2", "L4", "L4o", "M3L4", "M3L4o"];
 
 /// How the free index of a summand is represented.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Index {
     /// `ceil(log2 |FB|)` free bits; a minterm per table row.
     Binary,
@@ -58,21 +62,34 @@ impl Index {
             Index::OneHot => "oh",
         }
     }
-    fn parse(name: &str) -> Option<(Index, bool)> {
+    fn parse(name: &str) -> Option<(Index, Listing)> {
         match name {
-            "ix" => Some((Index::Binary, false)),
-            "oh" => Some((Index::OneHot, false)),
-            "ixd" => Some((Index::Binary, true)),
+            "ix" => Some((Index::Binary, Listing::None)),
+            "oh" => Some((Index::OneHot, Listing::None)),
+            "ixc" => Some((Index::Binary, Listing::PerTuple)),
+            "ixd" => Some((Index::Binary, Listing::Blocking)),
             _ => None,
         }
     }
     /// Free bits of the index word of one summand.
     fn bits(self, base_size: usize) -> usize {
         match self {
-            Index::Binary => usize::max((base_size - 1).max(1).leading_zeros().wrapping_neg() as usize, 1) if base_size > 2 else 1,
+            Index::Binary if base_size > 2 => usize::BITS as usize - (base_size - 1).leading_zeros() as usize,
+            Index::Binary => 1,
             Index::OneHot => base_size,
         }
     }
+}
+
+/// How the distinct tuples of an instance are listed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Listing {
+    /// Count only.
+    None,
+    /// Find a witness, exclude its index vector, repeat.
+    Blocking,
+    /// Pin every index vector in turn and count the sign vectors.
+    PerTuple,
 }
 
 struct Instance {
@@ -268,10 +285,10 @@ fn tensor_curve(meter: &mut Meter) -> Curve {
     .expect("fixture curve certificate")
 }
 
-fn one() -> Result<Word, crypto_lib::cryptanalysis::hashed_ecdl::tensor::Error> {
+fn one() -> Result<Word> {
     Encoder::constant(1, &1u8.into())
 }
-fn zero() -> Result<Word, crypto_lib::cryptanalysis::hashed_ecdl::tensor::Error> {
+fn zero() -> Result<Word> {
     Encoder::constant(1, &0u8.into())
 }
 
@@ -295,18 +312,20 @@ fn and_all(encoder: &mut Encoder, bits: &[Word], meter: &Meter) -> Result<Word> 
     Ok(acc)
 }
 
-/// Free index word of one summand and, for every table row `j`, a one-bit word
-/// `sel_j` that is 1 exactly when the index is `j`.
+/// The free index bits of one summand (binary: the bits of one word, least
+/// significant first; one-hot: the `v` selector inputs) and, for every table
+/// row `j`, a one-bit word `sel_j` that is 1 exactly when the index is `j`.
 fn index_selectors(
     encoder: &mut Encoder,
     index: Index,
     base_size: usize,
     meter: &Meter,
-) -> Result<(Word, Vec<Word>)> {
+) -> Result<(Vec<Word>, Vec<Word>)> {
     let width = index.bits(base_size);
-    let word = encoder.input_word(width, meter)?;
-    let selectors = match index {
+    let (index_bits, selectors): (Vec<Word>, Vec<Word>) = match index {
         Index::Binary => {
+            let word = encoder.input_word(width, meter)?;
+            let index_bits = (0..width).map(|k| word.bit(k).expect("bit")).collect::<Vec<_>>();
             if base_size < (1 << width) {
                 // The index must name a table row.
                 let less = encoder.less_than(&word, &Encoder::constant(width, &base_size.into())?, meter)?;
@@ -315,17 +334,18 @@ fn index_selectors(
             let negated: Vec<Word> = (0..width)
                 .map(|k| encoder.not(&word.bit(k).expect("bit"), meter))
                 .collect::<Result<_>>()?;
-            (0..base_size)
+            let selectors = (0..base_size)
                 .map(|j| {
                     let literals: Vec<Word> = (0..width)
                         .map(|k| if j >> k & 1 == 1 { word.bit(k).expect("bit") } else { negated[k].clone() })
                         .collect();
                     and_all(encoder, &literals, meter)
                 })
-                .collect::<Result<_>>()?
+                .collect::<Result<_>>()?;
+            (index_bits, selectors)
         }
         Index::OneHot => {
-            let bits: Vec<Word> = (0..width).map(|_| encoder.input_word(1, meter)).collect();
+            let bits: Vec<Word> = (0..width).map(|_| encoder.input_word(1, meter)).collect::<Result<_>>()?;
             // Exactly one selector is set: their sum as integers is 1.
             let mut sum = Encoder::constant(1, &0u8.into())?;
             let mut sum_width = 1usize;
@@ -336,35 +356,63 @@ fn index_selectors(
                 sum = next;
             }
             encoder.assert_equal(&sum, &Encoder::constant(sum_width, &1u8.into())?, meter)?;
-            bits
+            (bits.clone(), bits)
         }
     };
-    Ok((word, selectors))
+    Ok((index_bits, selectors))
 }
 
 /// Table lookup: coordinate bit `k` of the selected row. With one-bit
 /// selectors `sel_j` and public table bits `t_{j,k}` the bit is
 /// `OR_j (sel_j AND t_{j,k})`; `Encoder::and` folds a constant operand, so a
 /// row contributes its selector or nothing.
-fn lookup(encoder: &mut Encoder, selectors: &[Word], table: &[Vec<u64>], meter: &Meter) -> Result<Word> {
+fn lookup(encoder: &mut Encoder, selectors: &[Word], table: &[u64], meter: &Meter) -> Result<Word> {
     let mut bits = Vec::with_capacity(WIDTH);
     for k in 0..WIDTH {
         let chosen: Vec<Word> = selectors
             .iter()
             .zip(table)
-            .filter(|(_, value)| value >> k & 1 == 1)
+            .filter(|(_, value)| *value >> k & 1 == 1)
             .map(|(sel, _)| sel.clone())
             .collect();
         let bit = if chosen.len() == table.len() { one()? } else { or_all(encoder, &chosen, meter)? };
         bits.push(bit);
     }
-    Ok(Word(bits))
+    assemble(encoder, &bits, meter)
+}
+
+/// The `WIDTH`-bit word `2^k * bit`, from public gadgets only: `k` doublings
+/// with `Encoder::integer_add` (each exact, one bit wider), then zero
+/// extension to `WIDTH`.
+fn weighted(encoder: &mut Encoder, bit: &Word, k: usize, meter: &Meter) -> Result<Word> {
+    let mut acc = Encoder::pad(bit, 1)?;
+    for _ in 0..k {
+        acc = encoder.integer_add(&acc, &acc, meter)?;
+    }
+    Encoder::pad(&acc, WIDTH)
+}
+
+/// The `WIDTH`-bit word whose bit `k` is `bits[k]`, built from public gadgets
+/// only (the crate has no public word-from-bits constructor). From the low
+/// bit up: `acc` becomes `acc + 2^k * bit_k` with `Encoder::modular_add`
+/// under the field modulus `p`. Every partial sum is at most the coordinate,
+/// which is below `p`, so the reduction never wraps and the sum is exact.
+fn assemble(encoder: &mut Encoder, bits: &[Word], meter: &Meter) -> Result<Word> {
+    assert_eq!(bits.len(), WIDTH);
+    let modulus: BigUint = FIXTURE_P.into();
+    let mut acc = weighted(encoder, &bits[0], 0, meter)?;
+    for (k, bit) in bits.iter().enumerate().skip(1) {
+        let addend = weighted(encoder, bit, k, meter)?;
+        acc = encoder.modular_add(&acc, &addend, &modulus, meter)?;
+    }
+    debug_assert_eq!(acc.width(), WIDTH);
+    Ok(acc)
 }
 
 /// The summand point: the looked-up row, with `y` replaced by `-y` when the
 /// free sign bit is 1.  Returns the index word, the sign bit and the point.
-fn summand(encoder: &mut Encoder, index: Index, fb: &[(u64, u64)], meter: &Meter) -> Result<(Word, Word, PointWords)> {
-    let (word, selectors) = index_selectors(encoder, index, fb.len(), meter)?;
+fn summand(encoder: &mut Encoder, index: Index, fb: &[(u64, u64)], meter: &Meter) -> Result<(Vec<Word>, Word, PointWords)> {
+    let (index_bits, selectors) = index_selectors(encoder, index, fb.len(), meter)?;
     let sign = encoder.input_word(1, meter)?;
     let xs: Vec<u64> = fb.iter().map(|p| p.0).collect();
     let ys: Vec<u64> = fb.iter().map(|p| p.1).collect();
@@ -382,39 +430,38 @@ fn summand(encoder: &mut Encoder, index: Index, fb: &[(u64, u64)], meter: &Meter
     for k in 0..WIDTH {
         y_bits.push(chosen(encoder, k)?);
     }
-    let point = PointWords { infinity: zero()?, x, y: Word(y_bits) };
-    Ok((word, sign, point))
+    let point = PointWords { infinity: zero()?, x, y: assemble(encoder, &y_bits, meter)? };
+    Ok((index_bits, sign, point))
 }
 
-/// Constraint: `word != tuple` (bitwise).  All-constant words are rejected,
-/// since the caller always blocks against a free index.
-fn block(encoder: &mut Encoder, word: &Word, tuple: &[usize], meter: &Meter) -> Result<()> {
+/// One-bit word that is 1 exactly when the index differs from `value`.
+fn block(encoder: &mut Encoder, index_bits: &[Word], value: usize, meter: &Meter) -> Result<Word> {
     let mut differences = Vec::new();
-    for k in 0..word.width() {
-        let bit = word.bit(k).expect("bit");
-        differences.push(if tuple.iter().any(|t| t >> k & 1 == 1) {
-            encoder.not(&bit, meter)?
+    for (k, bit) in index_bits.iter().enumerate() {
+        differences.push(if value >> k & 1 == 1 {
+            encoder.not(bit, meter)?
         } else {
-            bit
+            bit.clone()
         });
     }
-    let differs = or_all(encoder, &differences, meter)?;
-    encoder.assert_equal(&differs, &one()?, meter)
+    or_all(encoder, &differences, meter)
 }
 
 /// The network of an instance: `m` summands, added, required to equal `Q`.
 /// `blocked` tuples are excluded (distinct-tuple listing).
-fn network(instance: &Instance, index: Index, blocked: &[Vec<usize>], meter: &mut Meter) -> Result<(Network, Vec<Word>, Vec<Word>)> {
+fn network(instance: &Instance, index: Index, blocked: &[Vec<usize>], meter: &mut Meter) -> Result<(Network, Vec<Vec<Word>>, Vec<Word>)> {
     let curve = tensor_curve(meter);
     let mut encoder = Encoder::new();
     let mut words = Vec::new();
     let mut signs = Vec::new();
     let mut points = Vec::new();
     for _ in 0..instance.m {
-        let (word, sign, point) = summand(&mut encoder, index, &instance.fb, meter)?;
-        encoder.mark_interface(&word, meter)?;
+        let (index_bits, sign, point) = summand(&mut encoder, index, &instance.fb, meter)?;
+        for bit in &index_bits {
+            encoder.mark_interface(bit, meter)?;
+        }
         encoder.mark_interface(&sign, meter)?;
-        words.push(word);
+        words.push(index_bits);
         signs.push(sign);
         points.push(point);
     }
@@ -425,9 +472,14 @@ fn network(instance: &Instance, index: Index, blocked: &[Vec<usize>], meter: &mu
     let constant = Encoder::constant_point(&curve, &Point::Affine { x: instance.target.0.into(), y: instance.target.1.into() })?;
     encoder.assert_point_equal(&acc, &constant, meter)?;
     for tuple in blocked {
-        for (word, &t) in words.iter().zip(tuple) {
-            block(&mut encoder, word, &[t], meter)?;
-        }
+        // `tuple` differs from the assignment in at least one summand.
+        let per_summand = words
+            .iter()
+            .zip(tuple)
+            .map(|(index_bits, &t)| block(&mut encoder, index_bits, t, meter))
+            .collect::<Result<Vec<_>>>()?;
+        let differs = or_all(&mut encoder, &per_summand, meter)?;
+        encoder.assert_equal(&differs, &one()?, meter)?;
     }
     Ok((encoder.finish(meter)?, words, signs))
 }
@@ -472,15 +524,16 @@ fn limits() -> Limits {
     Limits { steps: 4_000_000_000, vector: 1_000_000_000, bits: 1_000_000 }
 }
 
-fn solve(instance: &Instance, index: Index, list: bool, record: &mut Value) {
+fn solve(instance: &Instance, index: Index, listing: Listing, record: &mut Value) {
     let m = instance.m;
     let base_size = instance.fb.len();
     record["encoding"] = index.name().into();
+    record["listing"] = format!("{listing:?}").to_lowercase().into();
     record["free_bits_per_summand"] = (index.bits(base_size) + 1).into();
     record["free_bits"] = (m * (index.bits(base_size) + 1)).into();
     let build_start = Instant::now();
     let mut meter = Meter::new(limits());
-    let (base, words, _) = match network(instance, index, &[], &mut meter) {
+    let (base, _, _) = match network(instance, index, &[], &mut meter) {
         Ok(built) => built,
         Err(error) => {
             record["error"] = format!("{error}").into();
@@ -521,7 +574,11 @@ fn solve(instance: &Instance, index: Index, list: bool, record: &mut Value) {
         Ok(None) => record["witness"] = Value::Null.into(),
         Err(error) => record["witness_error"] = format!("{error}").into(),
     }
-    if !list {
+    if listing == Listing::None {
+        return;
+    }
+    if listing == Listing::PerTuple {
+        per_tuple_listing(instance, index, &deadline, record);
         return;
     }
     // Distinct tuples by blocking; each is checked on the curve.
@@ -533,7 +590,7 @@ fn solve(instance: &Instance, index: Index, list: bool, record: &mut Value) {
             break false;
         }
         let mut meter = Meter::new(limits());
-        let Ok((net, words, _)) = network(instance, index, &blocked, &mut meter) else {
+        let Ok((net, _, _)) = network(instance, index, &blocked, &mut meter) else {
             record["list_error"] = "build".into();
             break false;
         };
@@ -554,10 +611,93 @@ fn solve(instance: &Instance, index: Index, list: bool, record: &mut Value) {
         }
     };
     record["list_complete"] = complete.into();
+    // Count of the network with every listed tuple blocked: 0 when the
+    // blocks exclude exactly the listed tuples and nothing is left.
+    if complete {
+        let mut meter = Meter::new(limits());
+        match network(instance, index, &blocked, &mut meter) {
+            Ok((net, _, _)) => {
+                let mut counter = Counter::default();
+                record["blocked_count"] = counter
+                    .count(&net, &vec![None; net.edge_count()], &mut meter)
+                    .map(|c| c.to_string().into())
+                    .unwrap_or_else(|e| json!({ "error": format!("{e}") }));
+            }
+            Err(error) => record["blocked_count"] = json!({ "error": format!("{error}") }),
+        }
+    }
     record["distinct_tuples"] = blocked.len().into();
     record["tuples"] = json!(blocked);
     record["tuples_verified"] = all_verified.into();
     record["list_ms"] = (list_start.elapsed().as_millis() as u64).into();
+}
+
+/// Distinct tuples by counting: every index vector is pinned in the network
+/// and the count is its number of sign vectors. Uses `Counter::count` only.
+fn per_tuple_listing(instance: &Instance, index: Index, deadline: &Instant, record: &mut Value) {
+    let m = instance.m;
+    let v = instance.fb.len();
+    let width = index.bits(v);
+    let start = Instant::now();
+    let mut tuples = Vec::new();
+    let mut total = 0u64;
+    let mut build_error = None;
+    let mut checked = 0usize;
+    let mut pinned = vec![0usize; m];
+    'outer: loop {
+        if Instant::now() > *deadline {
+            break;
+        }
+        let mut meter = Meter::new(limits());
+        let Ok((net, _, _)) = network(instance, index, &[], &mut meter) else {
+            build_error = Some("build".to_string());
+            break;
+        };
+        // Pin the index bits through the interface: the first `m * (width + 1)`
+        // interface edges hold, per summand, the index bits then the sign.
+        let interface = net.interface().to_vec();
+        let mut pins = vec![None; net.edge_count()];
+        for (i, &t) in pinned.iter().enumerate() {
+            for k in 0..width {
+                pins[interface[i * (width + 1) + k]] = Some(t >> k & 1 == 1);
+            }
+        }
+        let mut counter = Counter::default();
+        match counter.count(&net, &pins, &mut meter) {
+            Ok(count) => {
+                let signs = count.to_string().parse::<u64>().expect("count fits u64");
+                if signs > 0 {
+                    total += signs;
+                    tuples.push(pinned.clone());
+                }
+            }
+            Err(error) => {
+                record["list_error"] = format!("{error}").into();
+                break;
+            }
+        }
+        checked += 1;
+        let mut carry = true;
+        for slot in pinned.iter_mut() {
+            if carry {
+                if *slot + 1 < v {
+                    *slot += 1;
+                    carry = false;
+                } else {
+                    *slot = 0;
+                }
+            }
+        }
+        if carry {
+            break 'outer;
+        }
+    }
+    record["list_complete"] = (build_error.is_none() && record.get("list_error").is_none() && checked == v.pow(m as u32)).into();
+    record["tuples_checked"] = checked.into();
+    record["distinct_tuples"] = tuples.len().into();
+    record["tuples"] = json!(tuples);
+    record["signed_sum"] = total.to_string().into();
+    record["list_ms"] = (start.elapsed().as_millis() as u64).into();
 }
 
 /// Markdown table of one `runs/` directory, from the raw JSON records and the
@@ -575,6 +715,7 @@ fn table(dir: &str) {
         match v.get(key) {
             Some(Value::Number(k)) => k.to_string(),
             Some(Value::String(s)) => s.clone(),
+            Some(Value::Bool(b)) => b.to_string(),
             _ => "-".into(),
         }
     };
@@ -584,14 +725,14 @@ fn table(dir: &str) {
                 let agree = if n(&v, key) == n(reference, ref_key) { "yes" } else { "NO" };
                 let mut parts = vec![
                     n(&v, key),
-                    agree,
+                    agree.to_string(),
                     format!("{} bits", n(&v, "free_bits")),
                     n(&v, "edges"),
                     n(&v, "functional_assignments"),
                     n(&v, "meter_steps"),
                 ];
                 if let Some(t) = v.get("distinct_tuples") {
-                    parts.push(format!("distinct {} (list complete: {})", n(&v, "distinct_tuples"), n(&v, "list_complete")));
+                    parts.push(format!("distinct {} (list complete: {}, tuples verified: {}, count with all listed blocked: {})", n(&v, "distinct_tuples"), n(&v, "list_complete"), n(&v, "tuples_verified"), n(&v, "blocked_count")));
                 }
                 parts.push(format!("{} ms", n(&v, "total_ms")));
                 parts.join(", ")
@@ -610,7 +751,7 @@ fn table(dir: &str) {
             .as_ref()
             .map(|g| format!("{}, {}, {}, {}", n(g, "system_solutions"), n(g, "verified_tuples"), n(g, "field_ops"), n(g, "total_ms")))
             .unwrap_or_else(|| "not recorded".into());
-        let bits = (instance.fb.len() - 1).count_ones().max(1) as usize;
+        let bits = Index::Binary.bits(instance.fb.len());
         println!(
             "| `{id}` | {} | {} | {} / {} | {} / {} | {} | {} | {} | {} |",
             instance.m,
@@ -636,11 +777,14 @@ fn table(dir: &str) {
 /// 1. Fixture: `[9]G`, `[27]G`, `[36]G` equal the published coordinates and
 ///    `[9]G + [27]G = [36]G`; `[251]G = O`.
 /// 2. Lookup on its own: for every table row and sign of every instance, the
-///    network restricted to that `(index, sign)` has count 1 and its witness
-///    decodes to the row's coordinates with the chosen sign.
-/// 3. `[9]G + [27]G = [36]G` as an instance: the count is at least 1 and a
-///    witness is the signed tuple `((0, 1), (+, +))`.
-/// 4. Both encodings equal the reference on every instance.
+///    network of one summand whose looked-up point equals the row's
+///    coordinates with the chosen sign has count 1, and its witness decodes
+///    to that `(index, sign)`.
+/// 3. `[9]G + [27]G = [36]G` as an instance: with both indices and signs
+///    pinned to it, the network has exactly the one assignment (counted
+///    beside one free bit pair, so 2).
+/// 4. Both encodings equal the reference, in process on `SELFTEST_SOLVED`;
+///    on the other instances by the per-instance runs of `runs/`.
 fn selftest() -> Value {
     let g = generator();
     assert!(on_curve(g.0, g.1), "generator on the short-Weierstrass curve");
@@ -671,34 +815,46 @@ fn selftest() -> Value {
                     let curve = tensor_curve(&mut meter);
                     let mut encoder = Encoder::new();
                     let (word, sign, point) = summand(&mut encoder, index, &instance.fb, &meter).expect("summand");
-                    let index_width = index.bits(width);
-                    let expected: Vec<u64> = match index {
-                        Index::Binary => (0..index_width).map(|k| u64::from(j >> k & 1 == 1)).collect(),
-                        Index::OneHot => (0..index_width).map(|k| u64::from(k == j)).collect(),
-                    };
-                    for (k, e) in expected.into_iter().enumerate() {
-                        encoder.assert_equal(&word.bit(k).expect("bit"), &Encoder::constant(1, &e.into())?, &meter).expect("pin index");
-                    }
-                    encoder.assert_equal(&sign, &Encoder::constant(1, &u64::from(s).into())?, &meter).expect("pin sign");
+                    // The index and sign stay free; the looked-up point must
+                    // equal the row's coordinates with the chosen sign. A
+                    // fully pinned network has no free input bit, so the
+                    // lookup is exercised through the free inputs instead.
                     let mut y = instance.fb[j].1;
                     if s {
                         y = sub(0, y);
                     }
                     let expected_point = Encoder::constant_point(&curve, &Point::Affine { x: instance.fb[j].0.into(), y: y.into() }).expect("constant point");
+                    for bit in &word {
+                        encoder.mark_interface(bit, &meter).expect("mark index");
+                    }
+                    encoder.mark_interface(&sign, &meter).expect("mark sign");
                     encoder.assert_point_equal(&point, &expected_point, &meter).expect("assert lookup");
                     let net = encoder.finish(&meter).expect("network");
-                    let mut counter = Counter::default();
-                    let count = counter.count(&net, &vec![None; net.edge_count()], &mut meter).expect("lookup count");
+                    let pins = vec![None; net.edge_count()];
+                    let count = Counter::default().count(&net, &pins, &mut meter).expect("lookup count");
                     assert_eq!(count, BigUint::from(1u8), "{} {:?} row {j} sign {s}: lookup count", instance.id, index);
+                    let witness = Counter::default().witness(&net, &pins, &mut meter).expect("lookup witness").expect("one witness");
+                    assert_eq!(witness.len(), index.bits(width) + 1, "{} {:?}: witness width", instance.id, index);
+                    let (found, signs) = decode(&witness, 1, index, width);
+                    assert_eq!((found[0], signs[0]), (j, s), "{} {:?} row {j} sign {s}: witness", instance.id, index);
                     lookup_rows += 1;
                 }
             }
-            // 4. The encoding against the reference.
+            // 4. The encoding against the reference, in process for the
+            //    small instances. The larger ones are counted by the timed
+            //    per-instance runs, which are compared with the `brute`
+            //    records of the same directory.
             let mut record = json!({});
-            solve(instance, index, false, &mut record);
+            if SELFTEST_SOLVED.contains(&instance.id) {
+                solve(instance, index, Listing::None, &mut record);
+            } else {
+                agree.push(json!({ "instance": instance.id, "encoding": index.name(), "reference_signed": signed, "reference_distinct": distinct, "in_process": false }));
+                continue;
+            }
             assert!(record.get("error").is_none(), "{} {:?}: {:?}", instance.id, index, record);
             let count = record["count"].as_str().and_then(|c| c.parse::<u64>().ok()).expect("count");
-            let ok = count == signed && record["witness_verified"] == json!(true);
+            // An instance without a solution has no witness to check.
+            let ok = count == signed && (signed == 0 || record["witness_verified"] == json!(true));
             assert!(ok, "{} {:?}: count {count}, reference {signed}, record {record}", instance.id, index);
             agree.push(json!({ "instance": instance.id, "encoding": index.name(), "count": count, "reference_signed": signed, "reference_distinct": distinct, "ms": record["total_ms"] }));
             if instance.id == "F2" {
@@ -707,7 +863,9 @@ fn selftest() -> Value {
         }
     }
     // 3. The known relation `[9]G + [27]G = [36]G`: with both indices and
-    //    signs pinned to it, the network admits exactly that assignment.
+    //    signs pinned to it, the network admits exactly that assignment. One
+    //    extra free bit pair (a bit and its negation on the interface) keeps a
+    //    free input in the network, so the count is over two assignments.
     let f2 = &all[0];
     assert_eq!(f2.id, "F2");
     let mut relation = json!({});
@@ -716,22 +874,26 @@ fn selftest() -> Value {
         let curve = tensor_curve(&mut meter);
         let mut encoder = Encoder::new();
         let mut points = Vec::new();
-        for j in 0..2u64 {
-            let (word, sign, point) = summand(&mut encoder, index, &f2.fb, &meter).expect("summand");
-            for k in 0..index.bits(2) {
-                let e = match index { Index::Binary => j >> k & 1 == 1, Index::OneHot => u64::from(k) == j };
-                encoder.assert_equal(&word.bit(k).expect("bit"), &Encoder::constant(1, &u64::from(e).into())?, &meter).expect("pin index");
+        for j in 0..2usize {
+            let (index_bits, sign, point) = summand(&mut encoder, index, &f2.fb, &meter).expect("summand");
+            for (k, bit) in index_bits.iter().enumerate() {
+                let e = match index { Index::Binary => j >> k & 1 == 1, Index::OneHot => k == j };
+                encoder.assert_equal(bit, &Encoder::constant(1, &u64::from(e).into()).expect("constant"), &meter).expect("pin index");
             }
-            encoder.assert_equal(&sign, &Encoder::constant(1, &0u8.into())?, &meter).expect("pin sign");
+            encoder.assert_equal(&sign, &Encoder::constant(1, &0u8.into()).expect("constant"), &meter).expect("pin sign");
             points.push(point);
         }
         let acc = encoder.point_add(&curve, &points[0], &points[1], &meter).expect("add");
         let q = Encoder::constant_point(&curve, &Point::Affine { x: f2.target.0.into(), y: f2.target.1.into() }).expect("constant point");
         encoder.assert_point_equal(&acc, &q, &meter).expect("assert sum");
+        let free = encoder.input_word(1, &meter).expect("free bit");
+        let flipped = encoder.not(&free, &meter).expect("not");
+        encoder.mark_interface(&free, &meter).expect("mark");
+        encoder.mark_interface(&flipped, &meter).expect("mark");
         let net = encoder.finish(&meter).expect("network");
         let count = Counter::default().count(&net, &vec![None; net.edge_count()], &mut meter).expect("relation count");
-        assert_eq!(count, BigUint::from(1u8), "[9]G + [27]G = [36]G as {:?}: count {count}", index);
-        relation[index.name()] = json!({"count": count.to_string(), "edges": net.edge_count(), "free_bits": net.input_bit_count()});
+        assert_eq!(count, BigUint::from(2u8), "[9]G + [27]G = [36]G as {index:?}: count {count}");
+        relation[index.name()] = json!({"count_including_free_pair": count.to_string(), "edges": net.edge_count()});
     }
     json!({ "selftest": "ok", "lookup_rows_checked": lookup_rows, "planted_relation": relation, "least_witness_F2": f2_witness, "encodings": agree })
 }
