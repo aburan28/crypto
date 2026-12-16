@@ -85,7 +85,14 @@ impl Curve {
         if disc == 0 {
             None
         } else {
-            Some(Self { p, a1, a2, a3, a4, a6 })
+            Some(Self {
+                p,
+                a1,
+                a2,
+                a3,
+                a4,
+                a6,
+            })
         }
     }
 
@@ -98,7 +105,11 @@ impl Curve {
     pub fn nn(&self, x: u64) -> u64 {
         addm(
             addm(
-                addm(powm(x, 3, self.p), mulm(self.a2, mulm(x, x, self.p), self.p), self.p),
+                addm(
+                    powm(x, 3, self.p),
+                    mulm(self.a2, mulm(x, x, self.p), self.p),
+                    self.p,
+                ),
                 mulm(self.a4, x, self.p),
                 self.p,
             ),
@@ -157,7 +168,11 @@ impl Curve {
         };
         let r = subm(
             subm(
-                subm(addm(mulm(lambda, lambda, p), mulm(self.a1, lambda, p), p), 0, p),
+                subm(
+                    addm(mulm(lambda, lambda, p), mulm(self.a1, lambda, p), p),
+                    0,
+                    p,
+                ),
                 self.a2,
                 p,
             ),
@@ -199,7 +214,9 @@ impl Curve {
 }
 
 fn binom(n: usize, k: usize) -> u64 {
-    if k > n { return 0; }
+    if k > n {
+        return 0;
+    }
     let k = k.min(n - k);
     let mut r = 1u128;
     for i in 0..k {
@@ -219,7 +236,9 @@ fn det_mod(mut a: Vec<Vec<u64>>, p: u64) -> u64 {
                 break;
             }
         }
-        let Some(j) = piv else { return 0; };
+        let Some(j) = piv else {
+            return 0;
+        };
         if i != j {
             a.swap(i, j);
             d = subm(0, d, p);
@@ -252,7 +271,9 @@ pub struct FastNet<'a> {
 impl<'a> FastNet<'a> {
     pub fn new(curve: &'a Curve, bases: &[(u64, u64)]) -> Self {
         assert!(!bases.is_empty() && bases.len() <= 2, "rank 1 or 2 only");
-        assert!(bases.iter().all(|q| curve.on_curve(Some(*q)) && curve.zfun(q.0, q.1) != 0));
+        assert!(bases
+            .iter()
+            .all(|q| curve.on_curve(Some(*q)) && curve.zfun(q.0, q.1) != 0));
         for i in 0..bases.len() {
             for j in (i + 1)..bases.len() {
                 assert_ne!(bases[i].0, bases[j].0, "distinct x coordinates required");
@@ -276,7 +297,11 @@ impl<'a> FastNet<'a> {
     }
 
     fn mono(&self, x: u64, n: usize, d: usize, p: u64) -> u64 {
-        if d > n { 0 } else { mulm(binom(n, d), powm(x, (n - d) as u64, p), p) }
+        if d > n {
+            0
+        } else {
+            mulm(binom(n, d), powm(x, (n - d) as u64, p), p)
+        }
     }
 
     /// Confluent determinant for an index vector of L1 norm at most 4.
@@ -295,18 +320,28 @@ impl<'a> FastNet<'a> {
         let mut mmat: Vec<Vec<u64>> = Vec::new();
         for i in 0..v.len() {
             let vi = v[i];
-            if vi == 0 { continue; }
+            if vi == 0 {
+                continue;
+            }
             let (x, y) = self.bases[i];
             let m = vi.unsigned_abs() as usize;
             let eps: i64 = if vi > 0 { 1 } else { -1 };
             let h = m * (m - 1) / 2;
             z = mulm(z, if h % 2 == 0 { 1 } else { p - 1 }, p);
-            let sumtail: usize = v.iter().skip(i + 1).map(|a| m * a.unsigned_abs() as usize).sum();
+            let sumtail: usize = v
+                .iter()
+                .skip(i + 1)
+                .map(|a| m * a.unsigned_abs() as usize)
+                .sum();
             let exp_sign = m * u + sumtail;
             if eps == -1 && exp_sign % 2 == 1 {
                 z = mulm(z, p - 1, p);
             }
-            let neg_eps_z = if eps == 1 { subm(0, self.curve.zfun(x, y), p) } else { self.curve.zfun(x, y) };
+            let neg_eps_z = if eps == 1 {
+                subm(0, self.curve.zfun(x, y), p)
+            } else {
+                self.curve.zfun(x, y)
+            };
             z = mulm(z, powm(neg_eps_z, h as u64, p), p);
             for j in (i + 1)..v.len() {
                 if v[j] * vi > 0 {
@@ -317,13 +352,25 @@ impl<'a> FastNet<'a> {
                     z = mulm(z, powm(inv_diff, exponent as u64, p), p);
                 }
             }
-            let mut b = vec![if eps == 1 { y } else { self.curve.neg(Some((x, y))).unwrap().1 }];
+            let mut b = vec![if eps == 1 {
+                y
+            } else {
+                self.curve.neg(Some((x, y))).unwrap().1
+            }];
             let zz = self.curve.zfun(x, y);
             let denom = if eps == 1 { zz } else { subm(0, zz, p) };
             let inv_denom = invm(denom, p);
             for d in 1..m {
                 let nd = match d {
-                    1 => addm(addm(mulm(3 % p, mulm(x, x, p), p), mulm(mulm(2 % p, a2, p), x, p), p), self.curve.a4, p),
+                    1 => addm(
+                        addm(
+                            mulm(3 % p, mulm(x, x, p), p),
+                            mulm(mulm(2 % p, a2, p), x, p),
+                            p,
+                        ),
+                        self.curve.a4,
+                        p,
+                    ),
                     2 => addm(mulm(3 % p, x, p), a2, p),
                     3 => 1 % p,
                     _ => 0,
@@ -382,10 +429,19 @@ impl<'a> FastNet<'a> {
             assert!(wb % p != 0, "W_b vanished for admissible halving vector");
             let u: Vec<i64> = v.iter().zip(&b).map(|(a, c)| (a + c) / 2).collect();
             let wvec: Vec<i64> = v.iter().zip(&b).map(|(a, c)| (a - c) / 2).collect();
-            let mut up = u.clone(); let mut um = u.clone();
-            let mut wp = wvec.clone(); let mut wm = wvec.clone();
-            up[0] += 1; um[0] -= 1; wp[0] += 1; wm[0] -= 1;
-            let t1 = mulm(mulm(self.w(&up), self.w(&um), p), powm(self.w(&wvec), 2, p), p);
+            let mut up = u.clone();
+            let mut um = u.clone();
+            let mut wp = wvec.clone();
+            let mut wm = wvec.clone();
+            up[0] += 1;
+            um[0] -= 1;
+            wp[0] += 1;
+            wm[0] -= 1;
+            let t1 = mulm(
+                mulm(self.w(&up), self.w(&um), p),
+                powm(self.w(&wvec), 2, p),
+                p,
+            );
             let t2 = mulm(mulm(self.w(&wp), self.w(&wm), p), powm(self.w(&u), 2, p), p);
             mulm(subm(t1, t2, p), invm(wb, p), p)
         };
@@ -395,8 +451,10 @@ impl<'a> FastNet<'a> {
 
     pub fn x_regular(&mut self, v: &[i64]) -> u64 {
         let p = self.curve.p;
-        let mut vp = v.to_vec(); vp[0] += 1;
-        let mut vm = v.to_vec(); vm[0] -= 1;
+        let mut vp = v.to_vec();
+        vp[0] += 1;
+        let mut vm = v.to_vec();
+        vm[0] -= 1;
         let lhs = mulm(self.bases[0].0 % p, powm(self.w(v), 2, p), p);
         subm(lhs, mulm(self.w(&vp), self.w(&vm), p), p)
     }
@@ -473,10 +531,18 @@ pub struct WeightOracle<'a> {
 impl<'a> WeightOracle<'a> {
     pub fn new(curve: &'a Curve, bases: &[(u64, u64)], endpoints: Vec<u64>, rank: usize) -> Self {
         assert_eq!(bases.len(), rank);
-        Self { net: FastNet::new(curve, bases), endpoints, rank }
+        Self {
+            net: FastNet::new(curve, bases),
+            endpoints,
+            rank,
+        }
     }
     pub fn vec_i(&self, i: i64) -> Vec<i64> {
-        if self.rank == 1 { vec![i] } else { vec![i, -1] }
+        if self.rank == 1 {
+            vec![i]
+        } else {
+            vec![i, -1]
+        }
     }
     pub fn omega(&mut self, v: &[i64]) -> u64 {
         let p = self.net.curve.p;
@@ -512,14 +578,24 @@ impl<'a> WeightOracle<'a> {
         let mut total = 0u64;
         for x in -r..=r {
             let xx = (x * x) as u64;
-            if xx > j { continue; }
+            if xx > j {
+                continue;
+            }
             let term = self.sphere_sum(c + x * place, k - 1, j - xx, b_radix);
             total = addm(total, term, p);
         }
         total
     }
-    pub fn extract_witness(&mut self, c: i64, k: usize, j: u64, b_radix: u64) -> Option<(i64, Vec<i64>)> {
-        if self.net.curve.p == 0 { return None; }
+    pub fn extract_witness(
+        &mut self,
+        c: i64,
+        k: usize,
+        j: u64,
+        b_radix: u64,
+    ) -> Option<(i64, Vec<i64>)> {
+        if self.net.curve.p == 0 {
+            return None;
+        }
         if k == 0 {
             if j == 0 && self.omega_i(c) != 0 {
                 return Some((c, vec![]));
@@ -530,7 +606,9 @@ impl<'a> WeightOracle<'a> {
         let place = b_radix.pow((k - 1) as u32) as i64;
         for x in -r..=r {
             let xx = (x * x) as u64;
-            if xx > j { continue; }
+            if xx > j {
+                continue;
+            }
             let c2 = c + x * place;
             let s = self.sphere_sum(c2, k - 1, j - xx, b_radix);
             if s != 0 {
@@ -554,7 +632,11 @@ pub fn balanced_digits(b_radix: u64, k: usize, mut t: i64) -> Option<Vec<i64>> {
         t = (t - x) / b;
         let _ = &mut x;
     }
-    if t == 0 { Some(out) } else { None }
+    if t == 0 {
+        Some(out)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -578,14 +660,22 @@ mod tests {
         assert!(c2.mul(3, Some(p2)).is_none());
         let mut o2 = WeightOracle::new(&c2, &[p2], vec![0, 3], 1);
         for i in 0..3 {
-            assert_eq!(o2.omega_i(i) != 0, c2.mul(i, Some(p2)).is_none(), "F2 i={i}");
+            assert_eq!(
+                o2.omega_i(i) != 0,
+                c2.mul(i, Some(p2)).is_none(),
+                "F2 i={i}"
+            );
         }
         let c3 = Curve::new(3, [0, 0, 0, 2, 1]).unwrap();
         let p3 = (0u64, 1u64);
         assert!(c3.mul(7, Some(p3)).is_none());
         let mut o3 = WeightOracle::new(&c3, &[p3], vec![0, 1, 4, 7], 1);
         for i in 0..7 {
-            assert_eq!(o3.omega_i(i) != 0, c3.mul(i, Some(p3)).is_none(), "F3 i={i}");
+            assert_eq!(
+                o3.omega_i(i) != 0,
+                c3.mul(i, Some(p3)).is_none(),
+                "F3 i={i}"
+            );
         }
     }
 
@@ -597,10 +687,16 @@ mod tests {
         assert!(c13.mul(9, Some(p13)).is_none());
         for k in 2..8i64 {
             let q = c13.mul(k, Some(p13)).unwrap();
-            if q.0 == p13.0 { continue; }
+            if q.0 == p13.0 {
+                continue;
+            }
             let mut o = WeightOracle::new(&c13, &[p13, q], vec![0, 1, 4, 9], 2);
             for i in -2..12i64 {
-                assert_eq!(o.omega_i(i) != 0, c13.mul(i, Some(p13)) == Some(q), "F13 k={k} i={i}");
+                assert_eq!(
+                    o.omega_i(i) != 0,
+                    c13.mul(i, Some(p13)) == Some(q),
+                    "F13 k={k} i={i}"
+                );
             }
         }
         // F17 nonmember: P order 3, Q order 5, M=15 annihilates both.
@@ -620,7 +716,12 @@ mod tests {
         let c47 = Curve::new(47, [0, 0, 0, 1, 8]).unwrap();
         let p47 = (0u64, 14u64);
         assert!(c47.mul(49, Some(p47)).is_none());
-        let mut o = WeightOracle::new(&c47, &[p47, c47.mul(2, Some(p47)).unwrap()], build_chain(49, 3, 1), 2);
+        let mut o = WeightOracle::new(
+            &c47,
+            &[p47, c47.mul(2, Some(p47)).unwrap()],
+            build_chain(49, 3, 1),
+            2,
+        );
         // toy parameters a=2, B=3, g=1 => k0=1, J in [0,2]
         let centers = [0i64, 3, 6];
         let mut found = None;
