@@ -1,117 +1,131 @@
-# Resume: crypto @ research/prime-correlated-la-followup-20261214 (is the ap_chain m=2 relation-matrix deviation an artifact?)
+# Resume: crypto @ aburan28/laughing-carson-2blaef
 
-<!-- Written for a fresh session holding none of this conversation. This single-slot checkpoint is per-worktree and is
-     replaced per branch (see git log .resume/RESUME.md); the previous content belonged to
-     research/prime-correlated-la-spectral-20261213 (PR #8148, merged 73e3f263d9) and stays in history there.
-     S3 is not to be relied on (owner, 2026-12-14): the pushed origin branch IS this checkpoint, and raw bytes over
-     the policy threshold go to the private Git store isogeny-labs/artifacts. -->
+<!-- Written for a fresh session with none of this conversation. A reader must
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
-Decide whether the `ap_chain` m = 2 relation-matrix deviation reported (outside its frozen falsifier) by
-isogeny-labs/crypto#8148 — lower rank over `F_r` than both nulls and a much smaller giant component of the signed
-relation graph, with no mechanism given — is an artifact of target ORDER, DUPLICATE targets, the AP CODE PATH,
-the STEP `T`, or factor-base COVERAGE, or survives all five controls. Draft PR
-https://github.com/isogeny-labs/crypto/pull/8170 is already open: extend it, never open another.
-No `PCC-*` id is minted (no coordinate-input evaluator); every number is `[pcc:unverified]`.
+
+Extend the PKM `m = 3` `fp20` Kummer ladder to **`t = 6` and `t = 7`** on the
+sparse tower engine (`f4_fp_tower`). Tracking: `docs/ACTIVE.md` (bottom of
+Active items) and draft PR #8443. Evidence dir:
+`research/pkm_tower_t6t7_fp20_20261216/`.
+
+Owner request, verbatim: "run t=6 and t=7 on the sparse engine".
+
+This continues the merged Spec A study
+(`research/pkm_f4_profile_fp20_20261215/`, PR #8423, merged
+2026-12-16T00:23Z as `12308af0dc`). Read that directory's §6 **and §7**
+first: §7 withdraws §6.4's verdict after an owner review.
+
+## Lead / hypothesis
+
+Lead: the PKM / radical-symmetric tower solving-degree question — does the F4
+solving degree plateau or grow with tower height `t`?
+
+Merged evidence, Kummer arm, `p = 786433`, seed 1347112276
+(`[pcc:unverified]`): `D_obs` = **5, 6, 6, 7** at `t` = 2, 3, 4, 5. The
+syzygy first fall degree is flat at 4 across those heights and is **not** an
+upper bound on the solving degree (PR #8423 §7.1, with a verified
+counterexample), so it predicts nothing here. No `D_reg` exists at `m = 3`
+for `t <= 4` under Amendment 36's reading rule; `t = 5` is a bound (`> 14`).
+
+**Pre-registered prediction, fixed before any outcome of this effort:** the
+fit `D_obs = 4 + ceil(t/2)` reproduces all four merged cells and predicts
+**7 at `t = 6`** and **8 at `t = 7`**. A cell landing elsewhere falsifies the
+fit. Either outcome is a valid recorded result; four points are not a law.
+
+Standing caveat that must travel with any result: the ladder is
+**arm-specific**. The Dec-14 *symmetric* arm
+(`research/prime_field_pkm_tower_m3_n21_20261214/`, PR #8313) records
+`D = 6` at the same `p`, `m`, `t = 5`, `N = 15` where this Kummer arm records
+`D = 7`.
 
 ## Spec
-- Frozen before any measurement: `research/prime_correlated_la_ap_followup_20261214/PROTOCOL.md`
-  (sha256 9ccbbd3e4b7e10e6a75c875d527316f345ef8de482bde12059605fe82ffc9aa0) and `SEEDS.json`
-  (sha256 7581274dece93ae61fa0c74991bb984fb1c0b7a2cacfd27fdd264c68c42f3109; experiment-seeds/v1,
-  root 0x20261214AFC0DE01, A/A root 0x20261214AFC0DE0A, primary reps 0-9, confirm reps 10-19, density reps 0-4).
-- Instances: the four 14-20 bit curves of #8148, independently recomputed and asserted by the crate, plus a new
-  22-bit rung p = 4194301, b = 13, r = 4196809, G = (2, 6144).
-- Rust crate (zero dependencies): `research/prime_correlated_la_ap_followup_20261214/native/apctl/`.
-  `cargo test --release`; `cargo clippy --all-targets --release -- -D warnings`.
-- Arms: iid, iid_AA, er_null, ap_chain, ap_shuffled, ap_dedup, ap_nonconsec, ap_step_g, ap_step_2g, ap_step_fb,
-  planted_block. m = 2 only.
-- Key identity under test (identity I, char != 2): for weight-2 signed rows,
-  `rank = (# non-isolated columns) - (# balanced components containing an edge)`. The crate computes it two ways
-  (union-find + balance, and exact Gaussian elimination over `F_r`) and a mismatch VOIDS the cell.
-- Lean obligation: `research/prime_correlated_la_ap_followup_20261214/lean/` (v4.35.0, core only, 0 sorry),
-  closing the "iterated peeling to a fixpoint" gap #8148 recorded.
 
-## Run
-    cd research/prime_correlated_la_ap_followup_20261214/native/apctl
-    CHECKPOINT_SKIP="<reason>" BENCHREC_SKIP="<reason>" exp compute -- taskset -c 20 \
-      ./target/release/apctl run --manifest ../../SEEDS.json --panel primary --out ../../results/primary --replay-check
-    # then --panel confirm, then --panel density
+- Instrument: `examples/pkm_tower_pilot` (already built at
+  `target/release/examples/pkm_tower_pilot`; rebuild with
+  `cargo build --release --example pkm_tower_pilot`, ~17 min).
+- Engine: `--engine tower` (`f4_fp_tower`, the sparse rewriting engine). It is
+  the only engine that reaches these heights: dense `f4_fp` cannot allocate
+  at `t = 5` in 13.5 GB, where the tower engine finishes in ~270 s.
+- Cells: `--p 786433 --kinds kummer --m 3 --controls tower --t-min T
+  --max-t-m3 T --planted 0 --random 1 --ladder-t none --verify --trace
+  --max-nnz 2000000000`, `T` in {6, 7}.
+- `--trace` is on this time, which the merged study lacked at `t = 5`: it
+  records per-step peak memory and `muladds`.
+- One draw per cell (`--random 1`), because of cost; a second draw only if
+  time allows. The merged `t = 5` cell has two draws, both `D = 7`, one
+  consistent and one refutation.
+- Every cell under `ulimit -v 13500000` so a blow-up fails cleanly rather
+  than OOM-killing the container. A censored or killed cell is **retained and
+  reported as a bound, never re-rolled or replaced**.
 
 ## State
-(updated 2026-12-15T17:55Z, after a second usage-limit stop at about 04:30Z on 2026-12-15)
-- Protocol and seeds FROZEN and pushed (`8a7353d641`), byte-identical since. Post-freeze additions are in
-  `PROTOCOL_ADDENDUM.md` (§1-6 written before the panels ran; §7 to be added for the post-hoc diagnostics).
-- Harness complete: all 14 arms, signed-graph statistics, Markowitz SGE, `consec_overlap`, exact `F_r` rank,
-  plain and negation-map rho, and `native/apctl/src/diag.rs` (post-hoc diagnostics, `apctl diag`).
-  `cargo test --release`: 38 pass. `cargo clippy --all-targets --release -- -D warnings`: clean.
-- ALL THREE PANELS RE-RUN with the committed code and `--replay-check` (2026-12-15T04:26-04:40Z):
-  `results/{primary,confirm,density}/` hold results-summary.json, cells.jsonl, the replay receipt and the
-  SVGs. Replay byte-identical; cells sha256 reproduce the store pointers exactly across the code revision
-  (primary 1fbd1d17..., confirm 1c59312a..., density 12b64ce5...). Receipts pin sources_sha256
-  05e86fd10e730729e6cf33fe11d4528635786f4709eb6de4c4557980e50e3a8d.
-- Decisions (primary): R replicated 4/4; A1 order is not the cause (ap_reorder), consecutiveness needed
-  (frozen text on ap_shuffled reads "order is the cause"); A2 exact form NOT met on primary (1 cell of 50 with
-  126 duplicate +-class probes), every duplicate-free cell deviates, ap_dedup matrices byte-identical to
-  ap_chain (statistical form vacuous); confirm panel: exact form met (0 duplicates); A3 clean 0/75; A4
-  step-independent; A5 not explained by coverage; frozen power rule met, addendum star rule not met (floor
-  effect on `components`). `decisions.overall.decision` = "survives the controls" on primary AND confirm.
-- Brief reading: the brief's falsifier statistics (2-core rows, SGE muls) show NO deviation (|d| <= 1.3);
-  the deviation lives on giant/components/rank. Mechanism (post hoc, `results/addendum/posthoc.json`):
-  rows come in complete bipartite blocks between step-orbit clusters of the factor base; 55-57% of
-  ap_chain rows are implied by another row via a weight-2 relation of [k]T (wrong-step control 0%).
-- Lean: `lean/SignedRelationGraph.lean` PASS, 23 theorems, 0 trusted, 0 sorry, `lean/lean-toolchain`
-  added (v4.35.0); receipt regenerated 2026-12-15.
-- NOT yet done: PROTOCOL_ADDENDUM.md §7, REPORT.md, README status line, session-log entry, docs/ACTIVE.md
-  tick, bench record close, PR body + ready + auto-merge + track.
 
-## Blockers (do not silently work around)
-- The S3 resume-checkpoint hook cannot upload on this host: no AWS profile `ecc-challenges-new`, no
-  `CHECKPOINT_UPLOAD_TOKEN`, no `/home/adamburan/.config/checkpoint/upload-token`. Same blocker the #8148 session
-  recorded. The pushed origin branch is the checkpoint; experiment launchers are run with an explicit
-  `CHECKPOINT_SKIP=<reason>` that names this, never with a silent bypass.
-- The repository-wide `bench-records` gate fails on ~161 older records not belonging to this branch (#8148's
-  session log); expect to need `BENCHREC_SKIP` on pushes for the same reason, and say so on the PR.
-- research-kb has no shared catalog at /home/adamburan/work/research-kb/data in this session.
+Done (2026-12-16):
+- Branch fast-forwarded to `origin/main` (`cb54b0dbe7`); the old remote
+  branch was deleted on merge and has been recreated by the first push.
+- `docs/ACTIVE.md` line added at the **bottom** of Active items (the top is
+  the conflict-hot insert region) and committed alone (`5d03de0e1e`).
+- Draft PR #8443 opened with the run report and the pre-registered
+  prediction.
+- `t = 6` launched (see "Runs in flight").
+
+## Next steps
+
+1. Watch `t = 6` to completion or to its cap; record the row.
+2. Run `t = 7` the same way afterwards (not concurrently: 4 cores, 15 GB, and
+   the two would contend). Expect it may not fit — the Dec-14 `N = 21`
+   symmetric cell died on allocation at 13.5 GB after 2,353 s.
+3. Run `--engine dreg --hky-cmax 14 --dreg-syz-max 8` at `t = 6, 7` for the
+   first fall degree at those heights, for the record (cheap: 3 s at `t = 5`).
+4. Tabulate with the merged study's `tabulate.py`, extend the figure, write
+   the evidence README, session log, tick `docs/ACTIVE.md`, fill the PR's
+   "How it was checked", mark #8443 ready, enable auto-merge, track to merge.
+
+## Runs in flight
+
+`t = 6` (`N = 18`), started 2026-12-16T04:2xZ, in `/home/user/crypto`:
+`ulimit -v 13500000; target/release/examples/pkm_tower_pilot --p 786433
+--kinds kummer --m 3 --controls tower --t-min 6 --max-t-m3 6 --planted 0
+--random 1 --ladder-t none --verify --budget 10800 --engine tower --trace
+--max-nnz 2000000000 --out
+research/pkm_tower_t6t7_fp20_20261216/tower-m3-fp20-t6.jsonl`
+Log: `/tmp/claude-0/s/004980741579/scratchpad/t6.log` (trace, one line per
+step). At step 18 it was at degree 6, 16,401 cols, 385 MB peak. Rows are
+appended per system as they finish, so a kill still leaves finished rows.
 
 ## Stop and success conditions
-Done when: `results/{primary,confirm,density}/` hold results-summary.json, per-matrix cells.jsonl, the replay
-receipt and the SVGs; REPORT.md states one of the frozen decision words with the controls' verdicts and the
-matched negation-map rho reference with the §5a band; the Lean file builds with 0 sorry and an axiom receipt;
-raw files over the policy threshold are pointed at the isogeny-labs/artifacts store; a bench.record/v1 record is
-closed; the session log is appended; `docs/ACTIVE.md` line 62 is ticked; the PR body is lint-prose clean, the PR
-is ready with auto-merge, and it is tracked to merge.
 
-## Lead / hypothesis
-H_artifact: the #8148 ap_chain m = 2 fragmentation is produced by one of order / duplicates / code path / step /
-coverage, and vanishes under the matching control. H_structure: it survives all five. Pre-registered decision
-rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcomes are seen.
+Budget: this container only. No cloud spend, no isolab-eks submission. Per
+cell: `--budget 10800` and the 13.5 GB address-space cap, whichever binds.
 
-## Open questions
-- Mechanism: #8148 guessed "a fixed difference T makes every pair of consecutive AP targets satisfy a 4-term
-  relation among factor-base points" but did not test it. Identity I says the rank deficit IS the fragmentation,
-  so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
+Success = a recorded `solving_degree_max` for `t = 6` and for `t = 7`, each
+either measured or censored with its reason, read against the pre-registered
+prediction. A censored cell is a result, not a failure to report.
 
-## Next steps
-1. PROTOCOL_ADDENDUM.md §7 (post-hoc additions, decide nothing), REPORT.md with the decision word
-   "reproduced adverse effect (open lead)" (= PROTOCOL.md "survives the controls"), SVG figures exist.
-2. Session log (docs/session-logs/2026-12-15.md, four headings), `docs/ACTIVE.md` line 62 tick
-   (`conductor check --scope path:docs/ACTIVE.md` first), bench record close, PR body (lint-prose),
-   `gh pr ready 8170`, `gh pr merge 8170 --auto --merge`, track to merge, `conductor task done T-738`.
-
-## Lead / hypothesis
-H_artifact: the #8148 ap_chain m = 2 fragmentation is produced by one of order / duplicates / code path / step /
-coverage, and vanishes under the matching control. H_structure: it survives all five. Pre-registered decision
-rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcomes are seen.
+Standing: stage diagnostic of the solver axis only. No `S`, no pipeline
+price, no claim against matched negation-map Pollard rho, no `benchmarks/`
+row and no leaderboard change. Every figure `[pcc:unverified]`. Authorized
+scope: public/toy synthetic 20-bit curves only.
 
 ## Open questions
-- Mechanism: #8148 guessed "a fixed difference T makes every pair of consecutive AP targets satisfy a 4-term
-  relation among factor-base points" but did not test it. Identity I says the rank deficit IS the fragmentation,
-  so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
 
-## Next steps
-1. Run primary (with `--replay-check`), then confirm, then density. Keep every failure and censored cell.
-   If a cell is too slow on the shared host, re-run with `--max-p` and let the receipt record the censoring.
-2. REPORT.md with one of the frozen decision words; figures (SVG, then PNG/PDF via `rsvg-convert`;
-   `typst` is NOT installed here, so there is no combined PDF).
-3. Bench record (`tools/benchrec.py`), artifacts study for the two over-threshold cells.jsonl files,
-   session log, PR body + lint-prose + ready + auto-merge, track to merge, `conductor task done T-738`.
+- Does `D_obs` reach 7 at `t = 6` and 8 at `t = 7`, as the fit predicts?
+- Does the sparse engine's memory stay modest at `t = 6, 7`? At `t = 4` it
+  peaked at 112 MB and at step 18 of `t = 6` it was at 385 MB, which is far
+  below the dense engine's multi-GB footprint.
+
+## Recorded blocker, carried forward from PR #8423
+
+`scripts/checkpoint.sh push|gate` cannot upload in this container: no
+`CHECKPOINT_UPLOAD_TOKEN`, no `/root/.config/checkpoint/upload-token`, and no
+`aws` executable (so the script's ambient-keys branch, which requires
+`command -v aws`, cannot be taken); the ambient `AWS_*` values are the agent
+proxy's placeholders and S3 is not a proxy-authenticated host. The same
+missing `aws` blocks `tools/artifacts/artifacts.py push`. This file is
+therefore committed to Git as the durable medium, and each run carries a
+recorded `CHECKPOINT_SKIP=<reason>`, which appends a bypass entry to
+`pcc/ledger.jsonl` so the skip is never invisible.
+
+<!-- checkpoint: complete -->

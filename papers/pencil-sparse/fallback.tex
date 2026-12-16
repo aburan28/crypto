@@ -1,0 +1,45 @@
+\page{14}
+\head{14. Reachable storage through erasure}
+Keep a fixed arena of $6p$ mask bits per installation in the
+block construction. The isolated recorder computes the same
+epoch sizes as the guard using its own input history. The guard
+never inspects the arena. When another epoch would exceed it
+the sampler aborts before the first receipt of that epoch.
+No provision for longer tapes is used on any reachable path.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[draw] (x) at (0,0) {paid receipt};
+\node[draw,fill=sea!10] (a) at (3.6,.85) {sampler flags};
+\node[draw,fill=sea!10] (b) at (3.6,-.85) {recorder masks};
+\node[draw] (c) at (8,.85) {list or abort};
+\node[draw] (d) at (8,-.85) {archive};
+\draw[->] (x)--(a);\draw[->] (x)--(b);
+\draw[->] (a)--(c);\draw[->] (b)--(d);
+\end{tikzpicture}
+
+\small Both consumers see the input. Neither reads the other's memory.
+\end{center}
+
+For bare acceptance retain just the recorder's ordinary product
+bitmaps. Exact positions use $w=1$. The recorder thus preserves
+more evidence than the verifier can ask for directly. All of
+this memory counts, even for products outside the visible union.
+
+\head{Movement and clearing}
+With $k$ epochs in total, encoding and decoding cost
+$O(p(1+k)+N)$ word operations, including scans of missing
+columns, resetting snapshots, copying fields, transmission and
+clearing. Since $k=O(1+N/p)$ the cost is $O(p+N)$.
+At freeze one can copy into contiguous scan order, keeping both
+copies and charging their full size. Even simultaneous arrays
+in the block rule need $O(pU_w)$ bits including the sampler.
+Aborts may clear all allocated arrays and are charged for that
+work. Earlier peaks still count.
+
+The combined bounds concern histories actually reachable from
+the policy on arbitrary input outcomes. An independent service
+required to record every possible tape of the deadline length,
+including tapes the guard would cut off, has a different domain
+as discussed in the
+\href{https://github.com/isogeny-labs/crypto/pull/8001}{archive study}.
