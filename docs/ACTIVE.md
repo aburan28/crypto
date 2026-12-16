@@ -67,6 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Count six-letter triple gaps and determine sharp density bounds (Codex, started 2026-12-14, branch codex/six-letter-counts, PR #8183)
+- [x] Determine the minimum group order for orbit-profile gaps (Codex, started 2026-12-14, branch codex/minimum-order-census, PR #8174)
 - [ ] Iteration-2 measurement layer for the Amadori L1-L6 run (PR #8328 follow-up): independent replay receipts from a no-shared-code checker (`measurement/amo_replay`: 100% of accepted scalars/tuples/sets/oracles re-derived — 1177 checks, 0 mismatches, coverage 1.000), per-run iteration-2 `metrics.json` (`measurement/amo_metrics`), frozen L2/L4 toy-parity regression fixtures with independent re-verification tests, native L4 unit tests, `REPORT.md` addendum (OpenCode, started 2026-12-14, branch opencode/amadori-measurement-20261214, PR #8361) [pcc:unverified]
 - [x] Bound three-letter rank gaps uniformly in word length (Codex, started 2026-12-14, branch codex/three-letter-permutation-bound, PR #8159)
 - [x] SAT-guided guess for prime-field point-decomposition systems: f4_fp::solve cost with no guess, with a variable chosen by a SAT solver search statistic, and with a random guess (OpenCode, started and completed 2026-12-15, branch opencode/sat-guided-guess-20261215, PR #8437; on the 38 frozen systems of #8312 a guess costs 14.6x to 1124x less field ops than no guess and every arm returns the same solutions, but the cost is identical for every unknown of a system because the systems are symmetric in them, so SAT-guided equals random: 0 wins, 0 losses, 38 ties; all [pcc:unverified]) [pcc:unverified]
@@ -454,6 +455,7 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [x] Bound the fixture 4 dictionary by integer class partitions (Codex, started 2026-12-12, branch codex/k3-partition-20261212, PR #7948)
 - [ ] Sync the crypto IC curve mirror with cryptanalysis main and restore the lost S56 registry record (OpenCode, started 2026-12-12, branch research/mirror-ecdb-lab-curves-20261211, PR #7902): paired follow-up to cryptanalysis PR #2626 (merged); byte-identical docs/curves/ic/curves.yaml + mirror-lock.json update, restore the s56 registry record, sources and docs lost in the 2026-11-23 merge, regenerate covers.json/cover-links.yaml and browser data.json, sync the drifted validate_semantics.py/test pair with cryptanalysis main, session-log entry [pcc:unverified]
 - [x] Integrate S4 fiber interpolation into crypto, ic and the Semaev example (Codex, started 2026-12-12, branch codex/s4-fiber-cli-20261212, PR #7911)
+- [x] Audit sparse exceptional prime products and the genus-three cutoff (Codex, started 2026-12-12, branch lane/quartic-prefix-20261212, PR #8012)
 - [x] Shorten genus-three certification lists with a growing prime product (Codex, started 2026-12-12, branch lane/quartic-shortlist-20261212, PR #8006)
 - [x] Sieve small Euler factors in the missed genus-three family (Codex, started 2026-12-12, branch lane/quartic-selberg-20261212, PR #7935)
 - [x] Bound exceptional genus-three sign orbits by a power saving (Codex, started 2026-12-12, branch lane/quartic-density-20261212, PR #7915)
@@ -995,6 +997,7 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [x] Bound the fixture 4 dictionary by integer class partitions (Codex, started 2026-12-12, branch codex/k3-partition-20261212, PR #7948)
 - [ ] Sync the crypto IC curve mirror with cryptanalysis main and restore the lost S56 registry record (OpenCode, started 2026-12-12, branch research/mirror-ecdb-lab-curves-20261211, PR #7902): paired follow-up to cryptanalysis PR #2626 (merged); byte-identical docs/curves/ic/curves.yaml + mirror-lock.json update, restore the s56 registry record, sources and docs lost in the 2026-11-23 merge, regenerate covers.json/cover-links.yaml and browser data.json, sync the drifted validate_semantics.py/test pair with cryptanalysis main, session-log entry [pcc:unverified]
 - [x] Integrate S4 fiber interpolation into crypto, ic and the Semaev example (Codex, started 2026-12-12, branch codex/s4-fiber-cli-20261212, PR #7911)
+- [x] Count exceptional symplectic returns in the genus-three class bound (Codex, started 2026-12-12, branch lane/quartic-mixing-20261212, PR #7981)
 - [x] Bound the weight-seven contribution in the genus-three trace (Codex, started 2026-12-12, branch lane/quartic-siegel-20261212, PR #7957)
 - [x] Localize genus-three incidence near extreme trace (Codex, started 2026-12-12, branch lane/quartic-extreme-20261212, PR #7967)
 - [x] Match the genus-three class and finite curve exponents (Codex, started 2026-12-12, branch lane/quartic-endpoint-20261212, PR #7970)
