@@ -46,7 +46,17 @@ pub struct Options {
     pub walk: Option<WalkOptions>,
     /// Share public coefficient doubling chains for independent target sampling.
     pub joint_targets: bool,
+    /// When set, relation-collection target coefficients are drawn from the
+    /// child stream `arithmetic::keyed_stream(key, COEFFICIENT_DOMAIN)`
+    /// instead of the caller generator, so two runs with one key draw the
+    /// same coefficients whatever else each run consumes. A keyed run takes
+    /// the composed paths below, never `is_control`. `None` keeps the bytes
+    /// drawn today.
+    pub coefficient_key: Option<[u8; 32]>,
 }
+
+/// Domain label of the relation-collection coefficient stream.
+pub const COEFFICIENT_DOMAIN: &[u8] = b"hashed-ecdl-tensor/optimized/coefficient/v1";
 
 // The direct map visitor rejects sequences and duplicate fields even after
 // null. Reuse the existing no-procedural-macro record path in both repos.
@@ -57,6 +67,7 @@ struct OptionRecord {
     extra_scans: Option<usize>,
     walk: Option<WalkOptions>,
     joint_targets: Option<bool>,
+    coefficient_key: Option<[u8; 32]>,
 }
 json_record!(
     OptionRecord,
@@ -67,7 +78,8 @@ json_record!(
         relation_graph,
         extra_scans,
         walk,
-        joint_targets
+        joint_targets,
+        coefficient_key
     }
 );
 
@@ -76,17 +88,25 @@ impl serde::Serialize for Options {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        serde::Serialize::serialize(
-            &OptionRecord {
-                subgroup_provenance: Some(self.subgroup_provenance),
-                batch_chunk: Some(self.batch_chunk),
-                relation_graph: Some(self.relation_graph),
-                extra_scans: Some(self.extra_scans),
-                walk: self.walk.clone(),
-                joint_targets: Some(self.joint_targets),
-            },
-            serializer,
-        )
+        // A receipt written without a key keeps its bytes: the field is left
+        // out rather than written as null, so earlier records replay identically.
+        let record = serde_json::to_value(OptionRecord {
+            subgroup_provenance: Some(self.subgroup_provenance),
+            batch_chunk: Some(self.batch_chunk),
+            relation_graph: Some(self.relation_graph),
+            extra_scans: Some(self.extra_scans),
+            walk: self.walk.clone(),
+            joint_targets: Some(self.joint_targets),
+            coefficient_key: self.coefficient_key,
+        })
+        .map_err(serde::ser::Error::custom)?;
+        let Value::Object(mut fields) = record else {
+            return Err(serde::ser::Error::custom("options record must be an object"));
+        };
+        if self.coefficient_key.is_none() {
+            fields.remove("coefficient_key");
+        }
+        serde::Serialize::serialize(&Value::Object(fields), serializer)
     }
 }
 
@@ -107,6 +127,7 @@ impl<'de> serde::Deserialize<'de> for Options {
                 let (mut subgroup_provenance, mut batch_chunk, mut relation_graph) =
                     (None, None, None);
                 let (mut extra_scans, mut walk, mut joint_targets) = (None, None, None);
+                let mut coefficient_key = None;
                 macro_rules! field {
                     ($field:ident) => {{
                         if $field.is_some() {
@@ -122,6 +143,7 @@ impl<'de> serde::Deserialize<'de> for Options {
                     "extra_scans",
                     "walk",
                     "joint_targets",
+                    "coefficient_key",
                 ];
                 while let Some(key) = map.next_key::<String>()? {
                     match key.as_str() {
@@ -131,6 +153,7 @@ impl<'de> serde::Deserialize<'de> for Options {
                         "extra_scans" => field!(extra_scans),
                         "walk" => field!(walk),
                         "joint_targets" => field!(joint_targets),
+                        "coefficient_key" => field!(coefficient_key),
                         _ => return Err(serde::de::Error::unknown_field(&key, FIELDS)),
                     }
                 }
@@ -143,6 +166,7 @@ impl<'de> serde::Deserialize<'de> for Options {
                     extra_scans: extra_scans.unwrap_or(defaults.extra_scans),
                     walk: walk.unwrap_or(defaults.walk),
                     joint_targets: joint_targets.unwrap_or(defaults.joint_targets),
+                    coefficient_key: coefficient_key.unwrap_or(defaults.coefficient_key),
                 })
             }
         }
@@ -159,6 +183,7 @@ impl Default for Options {
             extra_scans: 0,
             walk: None,
             joint_targets: true,
+            coefficient_key: None,
         }
     }
 }
@@ -187,6 +212,7 @@ impl Options {
             && !self.relation_graph
             && self.extra_scans == 0
             && self.walk.is_none()
+            && self.coefficient_key.is_none()
     }
 }
 
@@ -271,6 +297,23 @@ pub(crate) fn increment(value: &mut u64, amount: usize) -> Result<()> {
 pub(crate) enum Query<'a> {
     Checked(&'a Point),
     Proven(&'a SubgroupPoint),
+}
+
+/// Source of the relation-phase target coefficients.
+enum Coefficients<'a> {
+    /// The caller generator, as in every run before `coefficient_key` existed.
+    Caller(&'a mut dyn RandomSource),
+    /// The child stream of `Options::coefficient_key`.
+    Keyed(crate::arithmetic::Seeded),
+}
+
+impl RandomSource for Coefficients<'_> {
+    fn fill(&mut self, bytes: &mut [u8]) -> Result<()> {
+        match self {
+            Self::Caller(rng) => rng.fill(bytes),
+            Self::Keyed(stream) => stream.fill(bytes),
+        }
+    }
 }
 
 /// Solve with explicit policies, retaining full witness and certificate replay.
@@ -436,14 +479,21 @@ pub fn solve(
             )?),
             None => None,
         };
+        let mut coefficients = match options.coefficient_key {
+            Some(key) => Coefficients::Keyed(crate::arithmetic::keyed_stream(
+                &key,
+                COEFFICIENT_DOMAIN,
+            )),
+            None => Coefficients::Caller(rng),
+        };
         for _ in 0..attempts {
             crate::collector_metrics::phase("relation_target")?;
             let (point, u, v) = if let Some(walk) = &mut walk {
-                let next = walk.next_trusted(rng, &mut statistics.walk, meter)?;
+                let next = walk.next_trusted(&mut coefficients, &mut statistics.walk, meter)?;
                 (next.subgroup_point, next.labels.u, next.labels.v)
             } else {
-                let u = random_below(curve.order(), rng, meter)?;
-                let v = random_below(curve.order(), rng, meter)?;
+                let u = random_below(curve.order(), &mut coefficients, meter)?;
+                let v = random_below(curve.order(), &mut coefficients, meter)?;
                 let point = if options.joint_targets {
                     if joint.is_none() {
                         joint = Some(context.joint_table(&g, q, meter)?);
@@ -567,4 +617,90 @@ pub fn solve(
         return Ok(certificate);
     }
     Err(Error::Limit("fresh-seed trials exhausted".into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::arithmetic::{keyed_stream, Seeded};
+    use crate::Limits;
+
+    fn order() -> BigUint {
+        BigUint::from(1u32 << 20)
+    }
+
+    #[test]
+    fn keyed_coefficients_ignore_and_preserve_the_caller_generator() {
+        let mut caller = Seeded(1);
+        let untouched = Seeded(1);
+        let mut advanced = Seeded(2);
+        let mut meter = Meter::new(Limits::default());
+        for key in [[7u8; 32], [9u8; 32]] {
+            let mut first = Coefficients::Keyed(keyed_stream(&key, COEFFICIENT_DOMAIN));
+            let mut second = Coefficients::Keyed(keyed_stream(&key, COEFFICIENT_DOMAIN));
+            let mut other = Coefficients::Caller(&mut advanced);
+            for _ in 0..8 {
+                let a = random_below(&order(), &mut first, &mut meter).unwrap();
+                let b = random_below(&order(), &mut second, &mut meter).unwrap();
+                assert_eq!(a, b, "one key gives one coefficient sequence");
+                random_below(&order(), &mut other, &mut meter).unwrap();
+            }
+        }
+        let mut fresh = Seeded(1);
+        assert_eq!(
+            random_below(&order(), &mut caller, &mut meter).unwrap(),
+            random_below(&order(), &mut fresh, &mut meter).unwrap(),
+            "a keyed draw consumes no caller bytes"
+        );
+        assert_eq!(untouched.0, 1);
+    }
+
+    #[test]
+    fn distinct_keys_give_distinct_coefficient_sequences() {
+        let mut meter = Meter::new(Limits::default());
+        let mut left = Coefficients::Keyed(keyed_stream(&[1u8; 32], COEFFICIENT_DOMAIN));
+        let mut right = Coefficients::Keyed(keyed_stream(&[2u8; 32], COEFFICIENT_DOMAIN));
+        let mut differ = false;
+        for _ in 0..4 {
+            differ |= random_below(&order(), &mut left, &mut meter).unwrap()
+                != random_below(&order(), &mut right, &mut meter).unwrap();
+        }
+        assert!(differ);
+    }
+
+    #[test]
+    fn caller_coefficients_match_the_direct_draw() {
+        let mut caller = Seeded(5);
+        let mut direct = Seeded(5);
+        let mut meter = Meter::new(Limits::default());
+        let mut coefficients = Coefficients::Caller(&mut caller);
+        for _ in 0..4 {
+            assert_eq!(
+                random_below(&order(), &mut coefficients, &mut meter).unwrap(),
+                random_below(&order(), &mut direct, &mut meter).unwrap()
+            );
+        }
+        assert_eq!(caller.0, direct.0);
+    }
+
+    #[test]
+    fn coefficient_key_round_trips_and_old_records_still_parse() {
+        let text = serde_json::to_string(&Options::default()).unwrap();
+        assert!(!text.contains("coefficient_key"), "{text}");
+        let old = text.replace("\"coefficient_key\":null,", "").replace(",\"coefficient_key\":null", "");
+        let parsed: Options = serde_json::from_str(&old).unwrap();
+        assert_eq!(parsed, Options::default());
+        assert!(parsed.is_control());
+
+        let mut key = [0u8; 32];
+        key[0] = 200;
+        let mut options = Options::default();
+        options.coefficient_key = Some(key);
+        let parsed: Options = serde_json::from_str(&serde_json::to_string(&options).unwrap()).unwrap();
+        assert_eq!(parsed, options);
+        assert!(!parsed.is_control(), "a keyed run takes the composed path");
+
+        let short = old.replace("\"joint_targets\":true", "\"joint_targets\":true,\"coefficient_key\":[1,2,3]");
+        assert!(serde_json::from_str::<Options>(&short).is_err());
+    }
 }

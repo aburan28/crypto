@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Container entry point for one frozen, zero-retry H123 scientific execution.
+set -euo pipefail
+[[ $# == 5 ]] || { echo 'usage: run SOURCE_REVISION PROTOCOL_SHA MANIFEST_SHA PRODUCER_SHA VERIFIER_SHA' >&2; exit 2; }
+revision=$1
+expected_protocol=$2
+expected_manifest=$3
+expected_producer=$4
+expected_verifier=$5
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+for digest in "$expected_protocol" "$expected_manifest" "$expected_producer" "$expected_verifier"; do
+  [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+done
+
+bundle=${H123_BUNDLE_DIR:-/opt/isolab/h123-hasse-jets}
+output=${H123_OUTPUT_DIR:-/work}
+producer=${H123_PRODUCER:-/usr/local/bin/h123-hasse-jets}
+verifier=${H123_VERIFIER:-/usr/local/bin/h123-hasse-jets-verify}
+mutator=${H123_MUTATOR:-/usr/local/bin/h123-hasse-jets-mutate}
+mkdir -p "$output/run-1" "$output/run-2" "$output/mutations"
+
+test "$(sha256sum "$producer" | cut -d' ' -f1)" = "$expected_producer"
+test "$(sha256sum "$verifier" | cut -d' ' -f1)" = "$expected_verifier"
+test "$(sha256sum "$bundle/protocol.md" | cut -d' ' -f1)" = "$expected_protocol"
+test "$(sha256sum "$bundle/source-manifest.json" | cut -d' ' -f1)" = "$expected_manifest"
+(cd "$bundle" && sha256sum -c SHA256SUMS)
+chmod 0555 "$producer" "$verifier" "$mutator"
+
+started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+start_ns=$(date +%s%N)
+"$producer" "$bundle/panel.json" "$bundle/seeds.json" "$output/run-1" \
+  > "$output/producer-1.stdout" 2> "$output/producer-1.stderr"
+"$producer" "$bundle/panel.json" "$bundle/seeds.json" "$output/run-2" \
+  > "$output/producer-2.stdout" 2> "$output/producer-2.stderr"
+for name in result.json ledger.tsv calibration.tsv seed-streams.tsv costs.tsv; do
+  cmp "$output/run-1/$name" "$output/run-2/$name"
+done
+"$verifier" "$bundle/panel.json" "$bundle/seeds.json" "$output/run-1" \
+  > "$output/verifier-1.stdout" 2> "$output/verifier-1.stderr"
+"$verifier" "$bundle/panel.json" "$bundle/seeds.json" "$output/run-2" \
+  > "$output/verifier-2.stdout" 2> "$output/verifier-2.stderr"
+cmp "$output/verifier-1.stdout" "$output/verifier-2.stdout"
+cmp "$output/verifier-1.stderr" "$output/verifier-2.stderr"
+
+for kind in coordinate jet bit pair control seed cost; do
+  mutation="$output/mutations/$kind"
+  "$mutator" "$output/run-1" "$kind" "$mutation" \
+    > "$output/mutation-$kind-producer.stdout" 2> "$output/mutation-$kind-producer.stderr"
+  set +e
+  "$verifier" "$bundle/panel.json" "$bundle/seeds.json" "$mutation" \
+    > "$output/mutation-$kind-verifier.stdout" 2> "$output/mutation-$kind-verifier.stderr"
+  status=$?
+  set -e
+  printf '%s\n' "$status" > "$output/mutation-$kind-verifier.exit"
+  [[ "$status" -ne 0 ]]
+done
+finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+end_ns=$(date +%s%N)
+
+verdict=$(jq -er .verdict "$output/run-1/result.json")
+jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finished" \
+  --arg verdict "$verdict" --argjson elapsed_ns "$((end_ns-start_ns))" \
+  '{schema:"isogeny-labs/h123-hasse-jets-run/v1",source_revision:$revision,
+    started_at:$started,finished_at:$finished,elapsed_ns:$elapsed_ns,verdict:$verdict,
+    producer_executions:2,verifier_executions:2,replay_byte_identical:true,
+    required_mutations:["coordinate","jet","bit","pair","control","seed","cost"],
+    all_mutations_refused:true,timing_scope:"non-scientific end-to-end process wall time"}' \
+  > "$output/run.json"
+install -m644 "$bundle/build-info.json" "$bundle/protocol.md" "$bundle/registration.md" \
+  "$bundle/source-manifest.json" "$bundle/panel.json" "$bundle/seeds.json" "$output/"
+(cd "$output" && find . -type f ! -name SHA256SUMS -printf '%P\0' |
+  sort -z | xargs -0 sha256sum > SHA256SUMS)
+printf 'verdict=%s\n' "$verdict"

@@ -1,0 +1,118 @@
+{
+  "branch": "research/prime-correlated-la-spectral-20261213",
+  "closed_utc": "2026-12-14T02:49:06+00:00",
+  "commands": [
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "20",
+        "research/prime_correlated_la_spectral_20261213/native/correlated-la/target/release/correlated-la",
+        "--manifest",
+        "research/prime_correlated_la_spectral_20261213/SEEDS.json",
+        "--out",
+        "research/prime_correlated_la_spectral_20261213/results/primary/results-summary.json",
+        "--panel",
+        "primary",
+        "--replay-check"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-14T02:48:27+00:00",
+      "wall_s": 23.049
+    }
+  ],
+  "commit": "361a34ffd1bf932297be8619aa07afccf09e97b3",
+  "commit_dirty": true,
+  "created_utc": "2026-12-14T02:48:22+00:00",
+  "curve_uid": null,
+  "entries": [],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261214T0248Z-subexp3-correlated-la-primary",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 10,
+      "name": "harvest_cost_m3_p1048573_iid",
+      "note": "relation harvest only (275-row m=3 matrix, p=1048573): 105897 group adds / sqrt(n=1046993); reference = plain rho 2260.6 adds / sqrt(n), no negation map; C_LA, C_descent, C_recovery not measured so total is unknown",
+      "reference": 2.21,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "S",
+      "value": 103.5
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 10,
+      "name": "harvest_cost_m2_p1048573_iid",
+      "note": "relation harvest only (875-row m=2 matrix, p=1048573): 1305414 group adds / sqrt(n); same rho reference",
+      "reference": 2.21,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "S",
+      "value": 1275.8
+    }
+  ],
+  "problem": "ic:subexp3-correlated-la",
+  "raw": [
+    {
+      "bytes": 421992,
+      "path": "research/prime_correlated_la_spectral_20261213/results/primary/results-summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c5/c516e42c10cecc2ea56b52b05a2243f13cb8d249f3b4b7bab26bec6a9beba1cc",
+      "sha256": "c516e42c10cecc2ea56b52b05a2243f13cb8d249f3b4b7bab26bec6a9beba1cc",
+      "uploaded": false
+    },
+    {
+      "bytes": 356674,
+      "path": "research/prime_correlated_la_spectral_20261213/results/primary/results-summary.cells.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/22/2241f4cacecfa94b7f3719baf45d716109759e88fe66ae60f543e8248e34c66d",
+      "sha256": "2241f4cacecfa94b7f3719baf45d716109759e88fe66ae60f543e8248e34c66d",
+      "uploaded": false
+    },
+    {
+      "bytes": 422810,
+      "path": "research/prime_correlated_la_spectral_20261213/results/confirm/results-summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c8/c888c05975ad8593f9d6d477475a56ac421d008bb0375b42bdf3482fed427f97",
+      "sha256": "c888c05975ad8593f9d6d477475a56ac421d008bb0375b42bdf3482fed427f97",
+      "uploaded": false
+    },
+    {
+      "bytes": 357359,
+      "path": "research/prime_correlated_la_spectral_20261213/results/confirm/results-summary.cells.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/82/821c1cbf68ab9645a7a629f6805a91a6735548bc49fd15cfb4706f346c165377",
+      "sha256": "821c1cbf68ab9645a7a629f6805a91a6735548bc49fd15cfb4706f346c165377",
+      "uploaded": false
+    },
+    {
+      "bytes": 3171,
+      "path": "research/prime_correlated_la_spectral_20261213/SEEDS.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/86/867d8a069bb6ab810b8b3bb1ca81dc56768c470c7c004572b00c9dbac06299a7",
+      "sha256": "867d8a069bb6ab810b8b3bb1ca81dc56768c470c7c004572b00c9dbac06299a7",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_correlated_la_spectral_20261213/results/figure-stats-primary.pdf",
+    "png": [
+      "research/prime_correlated_la_spectral_20261213/results/figure-stats-primary.png"
+    ],
+    "svg": [
+      "research/prime_correlated_la_spectral_20261213/results/figure-stats-primary.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "subexp3-correlated-la-primary",
+  "status": "measured",
+  "summary": "SUBEXP-3 closure study, primary panel 10 seeds x 8 cells; statistics of correlated-target relation matrices vs iid/ER nulls; cost metrics are harvest-only, not a solver [pcc:unverified]",
+  "validation": null
+}

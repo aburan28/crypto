@@ -1,0 +1,17 @@
+digraph result {
+  graph [rankdir=TB, bgcolor="#ffffff", nodesep=.24, ranksep=.31, margin=0, pad=.11]
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, margin=".18,.11", color="#bdd1db", fillcolor="#eff5f8", fontcolor="#102d43", penwidth=1.3]
+  edge [color="#597782", arrowsize=.64, penwidth=1.2]
+  products [label="P-192   /   shared products\n120 edges on 80 line components",fillcolor="#16354a",fontcolor=white,color="#16354a"]
+  cubics [label="Small fields   /   smooth cubics\nSame moving divisor of degree five",fillcolor="#16354a",fontcolor=white,color="#16354a"]
+  pivot [label="A private signed coordinate exposes\neach remaining component"]
+  unit [label="The quotient is y / (x − 1)\nwith a nonconstant principal divisor"]
+  zero [label="All 40 dependencies cancel\nevery component and fixed column",fillcolor="#dff4ee",color="#78b6a4"]
+  three [label="The signed coefficient is −3\nThe image point has order three",fillcolor="#fff0d9",color="#dfb06c"]
+  end [label="Both give zero in the Jacobian and in the elliptic group",fillcolor="#edf1f5"]
+  products -> pivot -> zero -> end
+  cubics -> unit -> three -> end
+  {rank=same; products; cubics}
+  {rank=same; pivot; unit}
+  {rank=same; zero; three}
+}

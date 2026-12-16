@@ -4183,19 +4183,19 @@ mod tests {
         assert_eq!(
             corpus["summary"],
             json!({
-                "odd_maps": 33_766,
-                "direct_prime_maps": 32_312,
+                "odd_maps": 33_767,
+                "direct_prime_maps": 32_313,
                 "normalized_prime_maps": 30,
                 "odd_extension_maps": 1_424,
                 "quadratic_extension_maps": 73,
                 "unsupported_higher_extension_maps": 1_351,
-                "maps_with_named_subgroups": 1_119,
+                "maps_with_named_subgroups": 1_120,
                 "maps_without_named_subgroups": 32_647,
-                "named_subgroup_records": 1_125,
-                "supported_named_subgroup_records": 849,
+                "named_subgroup_records": 1_126,
+                "supported_named_subgroup_records": 850,
                 "supported_quadratic_extension_named_subgroup_records": 11,
                 "supported_ramified_repeated_support_records": 158,
-                "supported_ordinary_fiber_records": 691,
+                "supported_ordinary_fiber_records": 692,
                 "unsupported_without_primality_certificate": 259,
                 "unsupported_nonprime_named_subgroup_order": 0,
                 "unsupported_kernel_intersection": 0,
@@ -4210,19 +4210,19 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["odd_maps_sha256"],
-            "4ed4ea578fca4d16ee533215eb38fe8710656ea0ff3735b21df35cebc70d3c2d"
+            "0ae7d9b185f3a18da2e8913689c32332f736c67d43957fcc877f38ab94e5708b"
         );
         assert_eq!(
             corpus["membership"]["all_bindings_sha256"],
-            "b38a28b435f40b784d8702748d363a674edce6e05917a749f62c866a8a4be90e"
+            "ac15d437d4a790e30fcdc52d67bb5f94caffe52731dc9009ef8ce162ed08d812"
         );
         assert_eq!(
             corpus["membership"]["supported_bindings_sha256"],
-            "361ded60afb5472169af6a5aac808a3d26cbb9785f58ad32fc7bc40198d89f44"
+            "4b0f9e76b19ea54393626449d2c63d58f817884d880a5b1077c54f728746b5aa"
         );
         assert_eq!(
             corpus["membership"]["supported_direct_bindings_sha256"],
-            "361ded60afb5472169af6a5aac808a3d26cbb9785f58ad32fc7bc40198d89f44"
+            "4b0f9e76b19ea54393626449d2c63d58f817884d880a5b1077c54f728746b5aa"
         );
         assert_eq!(
             corpus["membership"]["supported_direct_bindings_sha256"],
@@ -4230,7 +4230,7 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["supported_prime_field_bindings_sha256"],
-            "1a7d144a2a6919223c699c34ca12648b7b6901799d250810abf213ee373dfbec"
+            "41157fb1b2c81c5fc4cac985187e228c9900b8c2a36547fde372452c998be00a"
         );
         assert_ne!(
             corpus["membership"]["supported_prime_field_bindings_sha256"],

@@ -1,0 +1,18 @@
+{
+  "schema": "isogeny-labs/h119-smooth-holonomy-index-transfer-seeds/v1",
+  "protocol_id": "H119-SMOOTH-HOLONOMY-INDEX-TRANSFER-OOS-001",
+  "master_seed_hex": "3bd0ff4a84042fe75cd0643ec56f8775e7a59a70c71de3464f8248fecf93f1db",
+  "master_seed_derivation": "SHA-256 of UTF-8 H119-SMOOTH-HOLONOMY-INDEX-TRANSFER-OOS-001|master|2026-12-11",
+  "child_derivation": "SHA-256(domain || 0x00 || raw_master_seed || replicate_u64_be || slug_len_u16_be || curve_slug); take the first 8 digest bytes as an unsigned big-endian u64",
+  "prng": "source-defined SplitMix64 with wrapping u64 arithmetic and constants 0x9e3779b97f4a7c15, 0xbf58476d1ce4e5b9, 0x94d049bb133111eb",
+  "domains": {
+    "pair_null": "h119-smooth-holonomy-index-transfer/pair-null/v1",
+    "pair_placebo": "h119-smooth-holonomy-index-transfer/pair-placebo/v1"
+  },
+  "replicates": 4096,
+  "curve_identity": "canonical selector output p-A-B; frozen panel slugs will be appended to the protocol before candidate implementation",
+  "pairing": "Both primary bits use the same curves, targets and child stream; each null swap is applied to both bits for a paired family comparison.",
+  "placebo_offset_rule": "1 + child_seed mod (noncalibration_pair_count - 1)",
+  "randomness_exclusions": "Panel scan, field arithmetic, point enumeration, generator selection, index-table construction and affine calibration are deterministic and use no random source.",
+  "notes": "Frozen before structural panel selection, producer/verifier implementation and target-label scoring. No wall-clock, process, host or entropy-default seed is permitted."
+}
