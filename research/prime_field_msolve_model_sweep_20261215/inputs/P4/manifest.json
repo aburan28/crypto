@@ -1,0 +1,387 @@
+{
+  "controls": {
+    "all_planted_solutions_validate": true,
+    "external_solver_invoked": false,
+    "native_solver_invoked": false,
+    "system_count": 9
+  },
+  "coordinate_system_source_sha256": "0c2a676682613bac8e11f30ee599c513d8d792fd3d68b522b058e4c6c81b6483",
+  "evidence_status": "pcc:unverified",
+  "exporter_source_commit": "5928af6332b83d1793c5cc3ef32becb87cb4b669",
+  "exporter_source_sha256": "77a3ebe58bc0bf083205b1e3a14e1727dacd3ac5f47eb890ae3f0578fe0964d6",
+  "external_replay_required": true,
+  "monomial_order": "grevlex",
+  "schema": "ic.coordinate_rosetta.cas_sweep/v1",
+  "scope_boundary": "Input export only for a size sweep: no subgroup is selected; no basis, solving degree, solver cost, wall time or ECDLP advantage is produced.",
+  "sweep": {
+    "a": 5,
+    "base_scalars": [
+      9,
+      27
+    ],
+    "base_size": 2,
+    "p": 8209
+  },
+  "systems": [
+    {
+      "control_role": "reference",
+      "coordinate_model": "Montgomery x-only u",
+      "duplicate_of": null,
+      "equations": 3,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "montgomery-u-semaev.input.json",
+          "sha256": "46c62bee3c537f450ebbf781ccf8f0eea5af03acc8f62b19928ce58aa0e1cb74"
+        },
+        {
+          "format": "msolve",
+          "path": "montgomery-u-semaev.ms",
+          "sha256": "32f5ebc3bed397f1d85545711613297fac55be515790b1b7ccd3a4e378818620"
+        },
+        {
+          "format": "singular",
+          "path": "montgomery-u-semaev.sing",
+          "sha256": "ed5edbc871a7e498d62b5d6f8ba2b12d39f896a30362ae8173e027c80b0cad45"
+        },
+        {
+          "format": "magma",
+          "path": "montgomery-u-semaev.magma",
+          "sha256": "309900c7f95710813464210f98c2055e4dac860877b18e902233966fafef459f"
+        },
+        {
+          "format": "m4gb",
+          "path": "montgomery-u-semaev.m4gb",
+          "sha256": "805f74bb410c8268fc63306fdea666a371c3ab551752d83e656ea4677bdc4704"
+        }
+      ],
+      "input_monomials": 15,
+      "input_sha256": "46c62bee3c537f450ebbf781ccf8f0eea5af03acc8f62b19928ce58aa0e1cb74",
+      "known_solution_valid": true,
+      "max_input_degree": 4,
+      "name": "montgomery-u-semaev",
+      "variables": 2
+    },
+    {
+      "control_role": "aa_control",
+      "coordinate_model": "Montgomery x-only u",
+      "duplicate_of": "montgomery-u-semaev",
+      "equations": 3,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "montgomery-u-aa.input.json",
+          "sha256": "46c62bee3c537f450ebbf781ccf8f0eea5af03acc8f62b19928ce58aa0e1cb74"
+        },
+        {
+          "format": "msolve",
+          "path": "montgomery-u-aa.ms",
+          "sha256": "32f5ebc3bed397f1d85545711613297fac55be515790b1b7ccd3a4e378818620"
+        },
+        {
+          "format": "singular",
+          "path": "montgomery-u-aa.sing",
+          "sha256": "135b0263a57b0686c85078ae733c6b45debf9642f0c677228f6c174eae558cc5"
+        },
+        {
+          "format": "magma",
+          "path": "montgomery-u-aa.magma",
+          "sha256": "44a940c4d392bc2634ec1c760577fd84c4123aa99a41b595d5e8fab37037992b"
+        },
+        {
+          "format": "m4gb",
+          "path": "montgomery-u-aa.m4gb",
+          "sha256": "805f74bb410c8268fc63306fdea666a371c3ab551752d83e656ea4677bdc4704"
+        }
+      ],
+      "input_monomials": 15,
+      "input_sha256": "46c62bee3c537f450ebbf781ccf8f0eea5af03acc8f62b19928ce58aa0e1cb74",
+      "known_solution_valid": true,
+      "max_input_degree": 4,
+      "name": "montgomery-u-aa",
+      "variables": 2
+    },
+    {
+      "control_role": "matched_model",
+      "coordinate_model": "short Weierstrass x-only",
+      "duplicate_of": null,
+      "equations": 3,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "weierstrass-x-semaev.input.json",
+          "sha256": "45e97aa284cf000557ad5c72267a7a6917ac2cbdb09d832dafed752909e9698c"
+        },
+        {
+          "format": "msolve",
+          "path": "weierstrass-x-semaev.ms",
+          "sha256": "552a8cd705d9128e874aea31a99fa3a962ccd58db336c8a76be20478a2a044e8"
+        },
+        {
+          "format": "singular",
+          "path": "weierstrass-x-semaev.sing",
+          "sha256": "0c13a8cf2c95f57058a93c4680d3b29c506def7107e4fa2c7c9c8a78b3d6ce35"
+        },
+        {
+          "format": "magma",
+          "path": "weierstrass-x-semaev.magma",
+          "sha256": "f72a07f72f81a64818ab2c2dfbf6c1a87721d12df29fdbdeaf0df329c4aa7cb3"
+        },
+        {
+          "format": "m4gb",
+          "path": "weierstrass-x-semaev.m4gb",
+          "sha256": "fc8231f312d4f816e52dd4773a092ae23b0269565a4d53055b5c686816b83bef"
+        }
+      ],
+      "input_monomials": 15,
+      "input_sha256": "45e97aa284cf000557ad5c72267a7a6917ac2cbdb09d832dafed752909e9698c",
+      "known_solution_valid": true,
+      "max_input_degree": 4,
+      "name": "weierstrass-x-semaev",
+      "variables": 2
+    },
+    {
+      "control_role": "auxiliary_variable_candidate",
+      "coordinate_model": "Montgomery affine (u,v,lambda)",
+      "duplicate_of": null,
+      "equations": 7,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "montgomery-affine-slope.input.json",
+          "sha256": "ad0dfafd87cdeda72e39ed69f2ade2fd4ac2ac3d39838a615dfeffed1da073cc"
+        },
+        {
+          "format": "msolve",
+          "path": "montgomery-affine-slope.ms",
+          "sha256": "287b343a6dbef374b760b147b92347396b0dd7d0a31185ebafd8bfb385282917"
+        },
+        {
+          "format": "singular",
+          "path": "montgomery-affine-slope.sing",
+          "sha256": "ed822bf46d00bd9f79c47cedc712054b10c6ceb1b7e712aeb44b18e422c0f0bb"
+        },
+        {
+          "format": "magma",
+          "path": "montgomery-affine-slope.magma",
+          "sha256": "e24dd3b1139126e8eaf1e3f14db99b3d30568946429cb3c75505858b57b3bd94"
+        },
+        {
+          "format": "m4gb",
+          "path": "montgomery-affine-slope.m4gb",
+          "sha256": "f126d13767c30d9c84e20504a9ac2e0ecc4a5988378059b7674550ead8ba69af"
+        }
+      ],
+      "input_monomials": 26,
+      "input_sha256": "ad0dfafd87cdeda72e39ed69f2ade2fd4ac2ac3d39838a615dfeffed1da073cc",
+      "known_solution_valid": true,
+      "max_input_degree": 3,
+      "name": "montgomery-affine-slope",
+      "variables": 5
+    },
+    {
+      "control_role": "quotient_reference",
+      "coordinate_model": "w=u+1/u on the 2-isogenous curve",
+      "duplicate_of": null,
+      "equations": 3,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "quotient-w-squarefree.input.json",
+          "sha256": "96ff27a6d8f230d70d55c613bd9c967b2b148b23d971add98d1b0ead3289b56c"
+        },
+        {
+          "format": "msolve",
+          "path": "quotient-w-squarefree.ms",
+          "sha256": "188668772e54c2c73e960148bb97e0e3edd85679c06ab1c21b163c5f79f74a29"
+        },
+        {
+          "format": "singular",
+          "path": "quotient-w-squarefree.sing",
+          "sha256": "ba49e9fd3c987b0307ef43cb12eede0e33ace5087c0dc205d72425ef52649644"
+        },
+        {
+          "format": "magma",
+          "path": "quotient-w-squarefree.magma",
+          "sha256": "f64fca06a98dc41b797673ae3cf0615a9c0e9c5c372dda6db2bff4f84b38feae"
+        },
+        {
+          "format": "m4gb",
+          "path": "quotient-w-squarefree.m4gb",
+          "sha256": "a46a595288bcdb36055ff378c8671f01b39fec356855506cc71e11f1000ddae4"
+        }
+      ],
+      "input_monomials": 15,
+      "input_sha256": "96ff27a6d8f230d70d55c613bd9c967b2b148b23d971add98d1b0ead3289b56c",
+      "known_solution_valid": true,
+      "max_input_degree": 4,
+      "name": "quotient-w-squarefree",
+      "variables": 2
+    },
+    {
+      "control_role": "multiplicity_candidate",
+      "coordinate_model": "w=u+1/u, unsquare-free norm h3^4",
+      "duplicate_of": null,
+      "equations": 3,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "quotient-w-raw-norm.input.json",
+          "sha256": "e1f2b1fb4658f2a281b9d843e35759097a594e2e25a012fd1f4338bddf58bc47"
+        },
+        {
+          "format": "msolve",
+          "path": "quotient-w-raw-norm.ms",
+          "sha256": "bd627b5be3bce37cbacc5973adb0b7015d4741577ae1a9e593b219f842bb7b25"
+        },
+        {
+          "format": "singular",
+          "path": "quotient-w-raw-norm.sing",
+          "sha256": "5543663ff47ea4ae5081763a856dae7b0c05dbe83eb4ddbbb97aa0acd2a786ac"
+        },
+        {
+          "format": "magma",
+          "path": "quotient-w-raw-norm.magma",
+          "sha256": "524f09bc233f421ae44a35406b431a9d099697b83eaca6ffe1df01b43438392d"
+        },
+        {
+          "format": "m4gb",
+          "path": "quotient-w-raw-norm.m4gb",
+          "sha256": "16798a4337b23dc70766fb5ed3692b72157ca1fdbb0b2b08af84af284710dcc4"
+        }
+      ],
+      "input_monomials": 87,
+      "input_sha256": "e1f2b1fb4658f2a281b9d843e35759097a594e2e25a012fd1f4338bddf58bc47",
+      "known_solution_valid": true,
+      "max_input_degree": 16,
+      "name": "quotient-w-raw-norm",
+      "variables": 2
+    },
+    {
+      "control_role": "matched_model",
+      "coordinate_model": "twisted Edwards y-only",
+      "duplicate_of": null,
+      "equations": 3,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "edwards-y-semaev.input.json",
+          "sha256": "fb152e736ce007bc5192984a2bb38a221cab568501ddfb4b1dad44bb89394b1c"
+        },
+        {
+          "format": "msolve",
+          "path": "edwards-y-semaev.ms",
+          "sha256": "ef251111d3d9a146f19100b3cc2e27765f20cc307232ef6aa54d38edd82f9dd1"
+        },
+        {
+          "format": "singular",
+          "path": "edwards-y-semaev.sing",
+          "sha256": "eef9d25a55e478c91c4730b6ee60c5232ae7ddf634550c5ee9ce649d232d6e0e"
+        },
+        {
+          "format": "magma",
+          "path": "edwards-y-semaev.magma",
+          "sha256": "bae526ac4bd938225536cdfc813b6db5424c3dc8b6349999097c0eae3ee2627e"
+        },
+        {
+          "format": "m4gb",
+          "path": "edwards-y-semaev.m4gb",
+          "sha256": "af8e4dec7468846295bd2fb2ce88f9615b431e54feb467d0758f0b64b650a911"
+        }
+      ],
+      "input_monomials": 11,
+      "input_sha256": "fb152e736ce007bc5192984a2bb38a221cab568501ddfb4b1dad44bb89394b1c",
+      "known_solution_valid": true,
+      "max_input_degree": 4,
+      "name": "edwards-y-semaev",
+      "variables": 2
+    },
+    {
+      "control_role": "bilinear_candidate",
+      "coordinate_model": "twisted Edwards affine + product auxiliary",
+      "duplicate_of": null,
+      "equations": 9,
+      "expected_outcome": "planted_solution",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "edwards-affine-bilinear.input.json",
+          "sha256": "9f6a000c1b506ae0ac0af70be3c68aca746d9cadf28dd0f34eb20fae15883073"
+        },
+        {
+          "format": "msolve",
+          "path": "edwards-affine-bilinear.ms",
+          "sha256": "57672d2b87567adf4910c8e780d0c4b5b24b97d9fe6374aa1a15a83174fd7e9b"
+        },
+        {
+          "format": "singular",
+          "path": "edwards-affine-bilinear.sing",
+          "sha256": "faa4031c5e8cc192d0388dd4649c56eae2ac9637f8a8f3fe8be4f2e958e8105d"
+        },
+        {
+          "format": "magma",
+          "path": "edwards-affine-bilinear.magma",
+          "sha256": "9f23e5df871afab40373e6fe025bcf5a100ab87c3f2a33e85dd7cecf4ea392cf"
+        },
+        {
+          "format": "m4gb",
+          "path": "edwards-affine-bilinear.m4gb",
+          "sha256": "a63f6c20179ce8970f6ae8370e7ee3693722737c2125ae832a3d8d25e51321c4"
+        }
+      ],
+      "input_monomials": 28,
+      "input_sha256": "9f6a000c1b506ae0ac0af70be3c68aca746d9cadf28dd0f34eb20fae15883073",
+      "known_solution_valid": true,
+      "max_input_degree": 2,
+      "name": "edwards-affine-bilinear",
+      "variables": 7
+    },
+    {
+      "control_role": "negative_control",
+      "coordinate_model": "Montgomery x-only u",
+      "duplicate_of": null,
+      "equations": 3,
+      "expected_outcome": "inconsistent",
+      "files": [
+        {
+          "format": "canonical-json",
+          "path": "montgomery-u-unsatisfiable-control.input.json",
+          "sha256": "7b492bbf6139518a638a293383ee83093841bfe1760d72aacafb76a28c3e7779"
+        },
+        {
+          "format": "msolve",
+          "path": "montgomery-u-unsatisfiable-control.ms",
+          "sha256": "cb002e55e703cec08876d5f460a28904cf19060d9121d9246382bb855196cdae"
+        },
+        {
+          "format": "singular",
+          "path": "montgomery-u-unsatisfiable-control.sing",
+          "sha256": "951d38c5fb71aa9cdd50bd1467e636e849b320f5b5f2e9f2db1effd5fcd3032d"
+        },
+        {
+          "format": "magma",
+          "path": "montgomery-u-unsatisfiable-control.magma",
+          "sha256": "8f1dce126e70819067c1d9c5ece02cc59feb2a5221d9bbb4ca068ff8851655eb"
+        },
+        {
+          "format": "m4gb",
+          "path": "montgomery-u-unsatisfiable-control.m4gb",
+          "sha256": "46382c77d5dd308d6c36424285ad4fe69756513fe9b454759f7b27740dc4be7f"
+        }
+      ],
+      "input_monomials": 15,
+      "input_sha256": "7b492bbf6139518a638a293383ee83093841bfe1760d72aacafb76a28c3e7779",
+      "known_solution_valid": true,
+      "max_input_degree": 4,
+      "name": "montgomery-u-unsatisfiable-control",
+      "variables": 2
+    }
+  ]
+}
