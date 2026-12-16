@@ -1,6 +1,7 @@
 # Is the AP-chain relation-matrix deviation at m = 2 an artifact? Order, selection, duplicate-target, step and coverage controls (follow-up to #8148)
 
-Status: in progress. The draft PR (isogeny-labs/crypto#8170) was opened as the task's first step (owner rule,
+Status: complete. Decision: **reproduced adverse effect (open lead)** — "survives the controls" in the frozen vocabulary
+of `PROTOCOL.md` (`REPORT.md`). The draft PR (isogeny-labs/crypto#8170) was opened as the task's first step (owner rule,
 2026-11-16) and is the only PR for this work.
 
 ## Question
@@ -12,14 +13,17 @@ targets**, of the **AP code path**, of the **step** `T`, or of the factor-base *
 survive all five controls?
 
 ## Layout
-- `PROTOCOL.md`, `SEEDS.json` — frozen before any statistic of this study was measured (commit `8a7353d641`).
+- `PROTOCOL.md`, `SEEDS.json` — frozen before any statistic of this study was measured (commit `8a7353d641`);
+  `PROTOCOL_ADDENDUM.md` — the post-freeze arms, statistics, proofs and readouts (§1–§9), none changing a frozen rule.
 - `native/apctl/` — zero-dependency Rust crate: independent `F_p`/curve arithmetic, the schedules and the
   controls, the signed-graph statistics, exact rank over `F_r` by sparse elimination, the matched Pollard rho
   reference (plain and negation-map), the SVG figures and the panel driver.
-- `results/{primary,confirm,density}/` — `results-summary.json`, per-matrix `results-summary.cells.jsonl`,
-  the replay receipt and the figures.
+- `results/{primary,confirm,density}/` — `results-summary.json` (every rule verdict and the decision word),
+  per-matrix `results-summary.cells.jsonl`, the replay receipt and the figures;
+  `results/addendum/posthoc.json` — the post-hoc mechanism diagnostics (labelled; decides nothing).
 - `lean/SignedRelationGraph.lean` — switching invariance, iterated peeling to a fixpoint (the gap #8148
-  recorded), and the weight-2 cycle cases, in left-null-space form; core Lean 4 only.
+  recorded), the weight-2 cycle cases, row operations and the AP support bound, in left-null-space form; core
+  Lean 4 only, toolchain pinned in `lean/lean-toolchain`, receipt under `lean/receipt/`.
 - `REPORT.md` — the result, with the decision word.
 
 ## Standing

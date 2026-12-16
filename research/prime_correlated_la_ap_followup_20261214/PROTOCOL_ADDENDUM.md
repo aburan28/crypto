@@ -19,7 +19,7 @@ Every instance of this study has **prime** group order `r`, so for every `T != O
 instances, and `ord(T)` is not a free parameter: it is `r` for all seven AP arms, which the receipts
 record. P1's antecedent is therefore vacuous here, and P1 cannot be tested as written. Choosing a
 composite-order curve instead would have changed the instances, which the freeze forbids and which would
-also have broken comparability with isogeny-labs/crypto#8148 — the whole point of the follow-up.
+also have damaged comparability with isogeny-labs/crypto#8148 — the whole point of the follow-up.
 
 **What was done instead.** The *mechanism* P1 is about is a target stream that revisits a small set of
 points. That is reproduced directly, without needing a small-order `T`, by the new arm **`ap_cycle`**:
@@ -82,3 +82,50 @@ frozen text and cannot weaken any verdict.
 The frozen rules are phrased over "4 primary sizes" (the instances inherited from #8148) while the frozen
 instance table also carries the new 22-bit rung. Every rule is evaluated on the four frozen sizes, exactly
 as written, and the 22-bit counts are reported beside them (`*_all_sizes` fields) and never folded in.
+
+## 7. Readouts and diagnostics added after the panels were read (2026-12-15; decide nothing)
+Recorded in `results/addendum/posthoc.json` (`apctl diag`, labelled POST HOC in the document itself) and in the
+`decisions` object of every `results-summary.json`. No frozen rule reads any of them; no threshold, seed, root,
+arm, instance or panel offset of the frozen text was changed, and the per-cell rows reproduce the first run's
+sha256 exactly (`1fbd1d17…` primary, `1c59312a…` confirm, `12b64ce5…` density). The frozen protocol file and
+`SEEDS.json` are byte-identical to the freeze.
+
+1. **Rule A5 is now evaluated as frozen.** The first version of `run` did not evaluate A5 at all. `decisions`
+   now computes the `ap_chain`/`iid` ratio of `giant / n_cols` for every density cell and reads the frozen text:
+   ratio rising monotonically towards 1 and `|d| < 3` at the highest `δ` is the *coverage artifact*; a ratio
+   that is flat or falls is *not explained by coverage*; anything else is inconclusive.
+2. **A2 is reported in its two forms instead of one string.** The exact form (`dup_targets = 0` in every primary
+   `ap_chain` cell) and the corroborating statistical form are separate fields, with the per-cell reading
+   (every duplicate-free cell against the `iid` distribution of the same cell). The statistical form turns out to
+   be **vacuous by construction**: a duplicate `±`-class probe contributes exactly the rows of its earlier twin,
+   which are already present, so `ap_dedup`'s matrices are byte-identical to `ap_chain`'s (the receipts count the
+   identical rows). The exact form is **not met on the primary panel** (one cell of fifty) and met on the
+   held-out confirm panel. The verdict says so; it does not say "excluded" on the strength of the vacuous form.
+3. **A1 carries the frozen-text reading on the frozen arm.** The same rule text is applied to `ap_shuffled`
+   (`verdict_frozen_reading_on_ap_shuffled`) and recorded beside the §3 reading on `ap_reorder` (`verdict`) and
+   the consecutiveness reading, so the report can state what the frozen text outputs on the frozen arm.
+4. **The power rule is reported in two forms:** the frozen rule (`planted_block` on `giant` against both nulls at
+   every cell) and the stricter §3 rule (adds `planted_star` on `components`), with the per-cell `components`
+   values that show the floor effect. The `planted_star` reading on `giant` is labelled post hoc.
+5. **The decision word is computed by the binary** from the rule verdicts (`decisions.overall.decision`), with
+   the standing of the panel (deciding, held-out, density) beside it.
+6. **Post-hoc statistics** (`results/addendum/posthoc.json`, primary reps 0–9 unless stated):
+   - the **link graph on rows**: two rows of targets `R_0 + [j]T` and `R_0 + [j']T` are linked when they share one
+     column with the same sign and their other signed terms differ by `±[j' − j]T` — the hypothesis of the Lean
+     lemma `shift_support_edge`; its connected components are **blocks** (the independent relations), and the
+     **seed graph** is one representative row per block. Negative control: the same rows scored against a step
+     they were not produced with (`ap_chain_wrong_step`);
+   - the **step-orbit graph** on the factor base (edges `{u, v}` with `P_v ∓ P_u = [±k]T`, `1 ≤ k ≤ probes`) and
+     the number of orbit-cluster pairs the rows of each arm connect;
+   - the brief's **"rank increment per row (running)"**, summarised as the exact rank of the first quarter, half
+     and three quarters of the rows in probe order, divided by that row count;
+   - a **small-base sweep** at `p = 262147`, `n_cols ∈ {40, 80, 140, 210}`, 5 seeds, arms `iid` and `ap_chain`
+     (the frozen density panel starts at 210), with the window widened to `W = max(16·rows, ⌈40·rows/δ⌉)` so the
+     quota is reachable at tiny coverage — a post-hoc window rule, labelled.
+7. **Figure.** `figure-controls.svg` now carries the `ap_reorder` pairs, since rule A1 is read on `ap_reorder` (§3).
+8. **Lean pin.** `lean/lean-toolchain` (`leanprover/lean4:v4.35.0`) added; the receipt is regenerated by
+   `tools/lean/proof-gate.sh` (PASS, 23 theorems, 0 trusted, 0 sorry).
+9. **One frozen-design limitation, reported not repaired.** The frozen generator rule ("smallest `x ≥ 1` with a
+   nonzero smaller-y root") is the factor-base rule, so `G = P_0` and the two step arms `ap_step_g` and
+   `ap_step_fb` are the same arm. The step control therefore has two distinct steps (`G` and `[2]G`), not three.
+   Neither was changed: the frozen text is read as written and the coincidence is stated in `REPORT.md`.
