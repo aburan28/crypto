@@ -24,56 +24,51 @@ counter and every solution identical.
 - **Round 1 (null, recorded):** `KIC_SCAN_LOOKAHEAD` 32→64 — 10 paired
   rounds, cycles median ratio 0.984, L1-d misses 1.016, inside A/A spread.
   Not kept; knob stays (default 32 = old constant).
-- **Round 2 (KEEP candidate, pending identity tests):** shared
-  partition-disjoint filter in `fold_partitioned` — under Top layout each
-  partition owns a contiguous filter-word run, so the build fills one shared
-  buffer and skips the 7 sequential merge passes. Commits `f54f6c57a9`
-  (+ Send fix, + absolute-index fix; binary `dac3232c…`). Measurements
-  (`research/ic_e2e_perf_20261215/round2/`, record
-  `20261215T1926Z-ic-e2e-perf-loop-20261215`): instructions 2.6604B →
-  2.6092B (−1.94%, no arm overlap), minor faults −20% (n53), −9% (n31),
-  −38% (n41); cycles median ratio 0.949 (4/6, noisy); gate: all counters +
-  32/32 verification identical on all three rungs; wall-ratio component
-  fails on this host exactly as baseline does (co-tenant memory pressure).
+- **Round 2 (KEEP, verified):** shared partition-disjoint filter in
+  `fold_partitioned`. Both identity tests pass (`the_partitioned_fold_build_*`);
+  gate: all counters + 32/32 verification identical on all three rungs;
+  instructions −1.94% (no arm overlap), minor faults −20/−9/−38%, cycles
+  median ratio 0.949 (noisy). The 9 failures in the broader koblitz suite
+  are pre-existing on main (ecbench policy mismatch, byte-identical files)
+  or load-flaky (ml_dataset time budgets at load 50–110) — none from this
+  change; all `koblitz_index_calculus` tests pass.
+- Branch merged `origin/main` (150 commits; no source-file overlap — every
+  measurement stands on the merged tree). Merge `3e1594c44e`.
 
 ## Spec
 
 - Protocol: `research/ic_e2e_perf_20261215/PROTOCOL.md`.
-- Baseline binary: `research/ic_e2e_perf_20261215/baseline/ic-77b62e9b1e`
-  (`da147db2…`). Candidate: `candidate/ic-shared-filter` (`dac3232c…`).
+- Baseline binary: `baseline/ic-77b62e9b1e` (`da147db2…`). Round-2
+  candidate: `candidate/ic-shared-filter` (`dac3232c…`, pre-merge build of
+  the same code; the merged tree rebuilds to a new binary).
 - Host: shared Zen 5 container, 8 logical CPUs, THP 2 MiB allocation
-  frequently failing (`compact_fail` 21.2M vs `compact_success` 6.4M) —
-  huge pages do not take effect here; walls are contended-evidence only,
-  instructions/minor-faults are the decision metrics.
+  frequently failing; walls are contended-evidence only, instructions and
+  minor-fault counts are the decision metrics.
 
 ## State
 
-- 2026-12-16T00:40Z: round-2 measurements committed and pushed; plan §5 has
-  four new rows. Identity tests (`cargo test --release --lib
-  the_partitioned_fold_build`, build 3c source) building in background,
-  log `/tmp/opencode/ic-test.log`.
+- 2026-12-16T02:20Z: merge pushed; build 4 (merged tree) running
+  (`/tmp/opencode/ic-build4.log`).
 
 ## Next steps
 
-1. Identity-test verdict (`/tmp/opencode/ic-test.log`): the two-pass table
-   identity and thread-count independence tests must pass. If they do, the
-   round is a keep — no further code needed; update the PR #8352 body with
-   the round results and mark the loop's status.
-2. Re-profile the candidate on n53 (`tools/profile.sh cpu`) to re-rank the
-   phases after the merge removal (last profile: build ~26%, scan 22.3%,
-   `IndividualLogSolver::solve_impl` 10.3%).
-3. Round 3 candidates, in order of the fresh profile: the keying kernels
-   (row add / row key / stream push), the scan's admission loop
-   (software-pipeline `fill_block` with the next block's rests/keys), or
-   `solve_impl`.
-4. When the loop stops (three no-keep rounds or no candidate above noise):
+1. Build 4 completion → copy to `candidate/ic-shared-filter-merged`,
+   record SHA-256, gate smoke (all three rungs, counters identical).
+2. Re-profile the merged candidate on n53 (`tools/profile.sh cpu`) to
+   re-rank phases after the merge removal; pick round 3.
+3. Round 3 candidates: scan admission-loop pipelining (overlap `fill_block`
+   / test loop with the next block's keying), the build's keying kernels
+   (row add / row key / stream push), or `IndividualLogSolver::solve_impl`
+   (10.3% — profile its children first).
+4. Report the pre-existing ecbench policy mismatch on PR #8352 with the
+   evidence above.
+5. When the loop stops (three no-keep rounds or no candidate above noise):
    tick the ACTIVE.md line, mark PR #8352 ready, enable auto-merge.
 
 ## Runs in flight
 
-- `exp build --name ic-e2e-perf-test -- cargo test --release --lib
-  the_partitioned_fold_build` in this worktree, log
-  `/tmp/opencode/ic-test.log`.
+- `exp build --name ic-e2e-perf-build4 -- cargo build --release --bin ic`,
+  log `/tmp/opencode/ic-build4.log`.
 
 ## Stop and success conditions
 
@@ -84,6 +79,5 @@ counter and every solution identical.
 ## Open questions
 
 - Does the merge removal move the CI host's build as the local instruction
-  counts imply? The PR reports the local numbers and says so.
-- `solve_impl`'s 10.3%: what is inside it (relation certification vs the
-  sparse solve)? Not yet profiled by child.
+  counts imply? The PR reports local numbers and says so.
+- Round-3 target choice waits on the merged candidate's fresh profile.
