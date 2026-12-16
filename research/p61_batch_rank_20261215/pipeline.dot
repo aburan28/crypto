@@ -1,0 +1,14 @@
+digraph batch {
+  graph [rankdir=LR, nodesep=0.22, ranksep=0.36, pad=0.08, bgcolor="white"];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", margin="0.13,0.09", color="#3a628e", fillcolor="#e8f2ff"];
+  edge [color="#647786", arrowsize=0.7];
+  pool [label="K shared anchors\npay on each new block"];
+  trial [label="One fresh point\nper trial"];
+  tests [label="Test all K differences\ninclude every miss",fillcolor="#fff0e0",color="#a45629"];
+  row [label="Keep one edge\non a successful trial", fillcolor="#e7f5ed",color="#397956"];
+  block [label="n edges with distinct\nfresh endpoints"];
+  pool -> tests;
+  trial -> tests;
+  tests -> row -> block;
+  {rank=same; pool; trial}
+}
