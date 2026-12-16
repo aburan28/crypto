@@ -54,9 +54,8 @@ pub const SEED_DOMAIN: &str = "prime-field-amadori-leads/2026-12-14/v1";
 /// this const scrambled the bytes after `901dda` and broke every derived
 /// stream.
 pub const MASTER_SEED: [u8; 32] = [
-    0x85, 0xb1, 0xe2, 0xa3, 0xc3, 0xa8, 0x2d, 0x1b, 0xca, 0xcf, 0x90, 0x1d, 0xdf, 0xda, 0x7e,
-    0x34, 0x66, 0x77, 0x84, 0x0e, 0xc9, 0xf3, 0x7e, 0x8a, 0x4d, 0xc6, 0x2b, 0xa2, 0x56, 0x1d,
-    0xb4, 0xf6,
+    0x85, 0xb1, 0xe2, 0xa3, 0xc3, 0xa8, 0x2d, 0x1b, 0xca, 0xcf, 0x90, 0x1d, 0xdf, 0xda, 0x7e, 0x34,
+    0x66, 0x77, 0x84, 0x0e, 0xc9, 0xf3, 0x7e, 0x8a, 0x4d, 0xc6, 0x2b, 0xa2, 0x56, 0x1d, 0xb4, 0xf6,
 ];
 
 /// `SHA-256(domain || 0x00 || master || 0x00 || fixture_id || 0x00 ||
@@ -261,7 +260,7 @@ pub fn sqrt_counted(f: &Fp64, a: u64, led: &mut Ledger) -> Option<u64> {
             }
             let mut q = p - 1;
             let mut s = 0u32;
-            while q % 2 == 0 {
+            while q.is_multiple_of(2) {
                 q /= 2;
                 s += 1;
             }
@@ -271,7 +270,7 @@ pub fn sqrt_counted(f: &Fp64, a: u64, led: &mut Ledger) -> Option<u64> {
             let mut m = s;
             let mut c = z;
             let mut t = pow_counted(f, a, q, led);
-            let mut r = pow_counted(f, a, (q + 1) / 2, led);
+            let mut r = pow_counted(f, a, q.div_ceil(2), led);
             loop {
                 if t == f.one {
                     return Some(r);
@@ -403,7 +402,11 @@ pub fn s3_roots_canonical(
         let y = f.mul(f.neg(a0), a1_inv);
         led.field_add += 1;
         led.field_mul += 1;
-        return vec![RootKey { field: 0, v0: f.from_mont(y), v1: 0 }];
+        return vec![RootKey {
+            field: 0,
+            v0: f.from_mont(y),
+            v1: 0,
+        }];
     }
 
     // D = a1² - 4·a2·a0 (Montgomery)
@@ -428,7 +431,11 @@ pub fn s3_roots_canonical(
     led.field_mul += 1;
 
     match legendre_counted(f, d) {
-        Leg::Zero => vec![RootKey { field: 0, v0: f.from_mont(neg_a1_den), v1: 0 }],
+        Leg::Zero => vec![RootKey {
+            field: 0,
+            v0: f.from_mont(neg_a1_den),
+            v1: 0,
+        }],
         Leg::Residue => {
             let s = match sqrt_counted(f, d, led) {
                 Some(s) => s,
@@ -441,8 +448,16 @@ pub fn s3_roots_canonical(
             let r2 = f.sub(neg_a1_den, si);
             led.field_add += 1;
             vec![
-                RootKey { field: 0, v0: f.from_mont(r1), v1: 0 },
-                RootKey { field: 0, v0: f.from_mont(r2), v1: 0 },
+                RootKey {
+                    field: 0,
+                    v0: f.from_mont(r1),
+                    v1: 0,
+                },
+                RootKey {
+                    field: 0,
+                    v0: f.from_mont(r2),
+                    v1: 0,
+                },
             ]
         }
         Leg::NonResidue => {
@@ -461,15 +476,23 @@ pub fn s3_roots_canonical(
             led.field_add += 1;
             let c0 = f.from_mont(neg_a1_den);
             vec![
-                RootKey { field: 1, v0: c0, v1: f.from_mont(c1) },
-                RootKey { field: 1, v0: c0, v1: f.from_mont(c1n) },
+                RootKey {
+                    field: 1,
+                    v0: c0,
+                    v1: f.from_mont(c1),
+                },
+                RootKey {
+                    field: 1,
+                    v0: c0,
+                    v1: f.from_mont(c1n),
+                },
             ]
         }
     }
 }
 
 thread_local! {
-    static NU_CACHE: RefCell<Option<(u64, u64)>> = RefCell::new(None);
+    static NU_CACHE: RefCell<Option<(u64, u64)>> = const { RefCell::new(None) };
 }
 
 fn smallest_nonresidue_cached(f: &Fp64) -> u64 {
@@ -500,7 +523,10 @@ pub struct GroupCtx<'a> {
 impl<'a> GroupCtx<'a> {
     pub fn neg(&mut self, p: Pt) -> Pt {
         self.led.field_add += 1;
-        Pt { x: p.x, y: self.f.neg(p.y) }
+        Pt {
+            x: p.x,
+            y: self.f.neg(p.y),
+        }
     }
 
     pub fn add(&mut self, p: Option<Pt>, q: Option<Pt>) -> Option<Pt> {
@@ -544,10 +570,7 @@ impl<'a> GroupCtx<'a> {
 
     pub fn double(&mut self, p: Option<Pt>) -> Option<Pt> {
         let f = self.f;
-        let p = match p {
-            None => return None,
-            Some(p) => p,
-        };
+        let p = p?;
         if p.y == 0 {
             return None; // 2-torsion: doubling is infinity
         }
@@ -608,7 +631,7 @@ impl<'a> GroupCtx<'a> {
 pub fn sign_patterns(mask: u32) -> [i32; 4] {
     [
         1,
-        ((mask >> 0) & 1) as i32 * 2 - 1,
+        (mask & 1) as i32 * 2 - 1,
         ((mask >> 1) & 1) as i32 * 2 - 1,
         ((mask >> 2) & 1) as i32 * 2 - 1,
     ]
@@ -663,7 +686,7 @@ pub fn draw_base(
     led: &mut Ledger,
 ) -> Result<Vec<BasePoint>, String> {
     let r = curve.n;
-    if r < 3 || r % 2 == 0 {
+    if r < 3 || r.is_multiple_of(2) {
         return Err("base construction needs an odd group order".into());
     }
     let seed = child_stream_seed(fixture_id, replicate, "base-selection", attempt);
@@ -702,7 +725,12 @@ pub fn draw_base(
             // the draw itself was consumed; the pair stays marked used
             continue;
         }
-        out.push(BasePoint { x: xc, y: f.from_mont(rp.y), u, v });
+        out.push(BasePoint {
+            x: xc,
+            y: f.from_mont(rp.y),
+            u,
+            v,
+        });
     }
     Ok(out)
 }
@@ -725,12 +753,12 @@ pub fn partition_sizes(s: usize, unequal: bool) -> Result<[usize; 4], String> {
             rem -= 1;
             i += 1;
         }
-        if sizes.iter().any(|&z| z == 0) {
+        if sizes.contains(&0) {
             return Err("unequal profile needs every part positive".into());
         }
         Ok(sizes)
     } else {
-        if s % 4 != 0 {
+        if !s.is_multiple_of(4) {
             return Err("balanced profile needs s divisible by 4".into());
         }
         Ok([s / 4; 4])
@@ -792,7 +820,11 @@ pub struct CandidateOutcome {
 pub fn label_sum(base: &[BasePoint], idx: &[usize], signs: &[i32; 4], label: usize, r: u64) -> u64 {
     let mut acc = 0u64;
     for j in 0..4 {
-        let c = if label == 0 { base[idx[j]].u } else { base[idx[j]].v };
+        let c = if label == 0 {
+            base[idx[j]].u
+        } else {
+            base[idx[j]].v
+        };
         let c = if signs[j] < 0 { (r - c) % r } else { c };
         acc = (acc + c) % r;
     }
@@ -834,10 +866,22 @@ pub fn join_and_verify(
                 }
                 ctx.led.candidate_tuples += 1;
                 let pts_m: [Pt; 4] = [
-                    Pt { x: f.to_mont(base[idx[0]].x), y: f.to_mont(base[idx[0]].y) },
-                    Pt { x: f.to_mont(base[idx[1]].x), y: f.to_mont(base[idx[1]].y) },
-                    Pt { x: f.to_mont(base[idx[2]].x), y: f.to_mont(base[idx[2]].y) },
-                    Pt { x: f.to_mont(base[idx[3]].x), y: f.to_mont(base[idx[3]].y) },
+                    Pt {
+                        x: f.to_mont(base[idx[0]].x),
+                        y: f.to_mont(base[idx[0]].y),
+                    },
+                    Pt {
+                        x: f.to_mont(base[idx[1]].x),
+                        y: f.to_mont(base[idx[1]].y),
+                    },
+                    Pt {
+                        x: f.to_mont(base[idx[2]].x),
+                        y: f.to_mont(base[idx[2]].y),
+                    },
+                    Pt {
+                        x: f.to_mont(base[idx[3]].x),
+                        y: f.to_mont(base[idx[3]].y),
+                    },
                 ];
                 for mask in 0u32..8 {
                     let signs = sign_patterns(mask);
@@ -914,16 +958,38 @@ pub fn join_base(
     led: &mut Ledger,
     stop_on_success: bool,
 ) -> Result<(PairTable, PairTable, Vec<CandidateOutcome>, JoinSummary), String> {
-    let part_x: Vec<Vec<u64>> = (0..4).map(|p| parts_idx[p].iter().map(|&i| base[i].x).collect()).collect();
+    let part_x: Vec<Vec<u64>> = (0..4)
+        .map(|p| parts_idx[p].iter().map(|&i| base[i].x).collect())
+        .collect();
     let a = curve.f.from_mont(curve.a);
     let b = curve.f.from_mont(curve.b);
     let cands_before = led.candidate_tuples;
-    let t1 = build_pair_table(curve, &part_x[0], &part_x[1], &parts_idx[0], &parts_idx[1], a, b, led);
-    let t2 = build_pair_table(curve, &part_x[2], &part_x[3], &parts_idx[2], &parts_idx[3], a, b, led);
+    let t1 = build_pair_table(
+        curve,
+        &part_x[0],
+        &part_x[1],
+        &parts_idx[0],
+        &parts_idx[1],
+        a,
+        b,
+        led,
+    );
+    let t2 = build_pair_table(
+        curve,
+        &part_x[2],
+        &part_x[3],
+        &parts_idx[2],
+        &parts_idx[3],
+        a,
+        b,
+        led,
+    );
     let outcomes = join_and_verify(curve, g, q, base, &t1, &t2, r, led, stop_on_success)?;
-    let mut summary = JoinSummary::default();
-    summary.side1_keys = t1.len();
-    summary.side2_keys = t2.len();
+    let mut summary = JoinSummary {
+        side1_keys: t1.len(),
+        side2_keys: t2.len(),
+        ..Default::default()
+    };
     for k in t1.keys() {
         if t2.contains_key(k) {
             summary.common_keys += 1;
@@ -961,10 +1027,22 @@ pub fn affine_oracle(
                 for &i4 in &parts_idx[3] {
                     let idx = [i1, i2, i3, i4];
                     let pts_m = [
-                        Pt { x: f.to_mont(base[i1].x), y: f.to_mont(base[i1].y) },
-                        Pt { x: f.to_mont(base[i2].x), y: f.to_mont(base[i2].y) },
-                        Pt { x: f.to_mont(base[i3].x), y: f.to_mont(base[i3].y) },
-                        Pt { x: f.to_mont(base[i4].x), y: f.to_mont(base[i4].y) },
+                        Pt {
+                            x: f.to_mont(base[i1].x),
+                            y: f.to_mont(base[i1].y),
+                        },
+                        Pt {
+                            x: f.to_mont(base[i2].x),
+                            y: f.to_mont(base[i2].y),
+                        },
+                        Pt {
+                            x: f.to_mont(base[i3].x),
+                            y: f.to_mont(base[i3].y),
+                        },
+                        Pt {
+                            x: f.to_mont(base[i4].x),
+                            y: f.to_mont(base[i4].y),
+                        },
                     ];
                     for mask in 0u32..8 {
                         let signs = sign_patterns(mask);
@@ -1033,10 +1111,22 @@ pub fn affine_oracle_all(
     }
     for quadruple in combos(n, 4) {
         let pts_m = [
-            Pt { x: f.to_mont(base[quadruple[0]].x), y: f.to_mont(base[quadruple[0]].y) },
-            Pt { x: f.to_mont(base[quadruple[1]].x), y: f.to_mont(base[quadruple[1]].y) },
-            Pt { x: f.to_mont(base[quadruple[2]].x), y: f.to_mont(base[quadruple[2]].y) },
-            Pt { x: f.to_mont(base[quadruple[3]].x), y: f.to_mont(base[quadruple[3]].y) },
+            Pt {
+                x: f.to_mont(base[quadruple[0]].x),
+                y: f.to_mont(base[quadruple[0]].y),
+            },
+            Pt {
+                x: f.to_mont(base[quadruple[1]].x),
+                y: f.to_mont(base[quadruple[1]].y),
+            },
+            Pt {
+                x: f.to_mont(base[quadruple[2]].x),
+                y: f.to_mont(base[quadruple[2]].y),
+            },
+            Pt {
+                x: f.to_mont(base[quadruple[3]].x),
+                y: f.to_mont(base[quadruple[3]].y),
+            },
         ];
         for mask in 0u32..8 {
             let signs = sign_patterns(mask);
@@ -1123,9 +1213,7 @@ pub fn s3_resultant_zero(
         let p3 = (m[1][2] * m[2][0]) % p;
         let p4 = (m[1][0] * m[2][1]) % p;
         let p5 = (m[1][1] * m[2][0]) % p;
-        let d = (m[0][0] * ((p0 + p - p1) % p) % p
-            + p
-            - (m[0][1] * ((p2 + p - p3) % p)) % p
+        let d = (m[0][0] * ((p0 + p - p1) % p) % p + p - (m[0][1] * ((p2 + p - p3) % p)) % p
             + (m[0][2] * ((p4 + p - p5) % p)) % p)
             % p;
         let term = (rows[0][j] * d) % p;
@@ -1180,8 +1268,24 @@ pub struct Fixture {
 /// (primality, group order, generator order, curve equation).
 pub fn toy_fixtures() -> Vec<Fixture> {
     vec![
-        Fixture { id: "T101", p: 101, a: 59, b: 6, r: 107, g: (78, 4), q: (28, 28) },
-        Fixture { id: "T211", p: 211, a: 166, b: 158, r: 227, g: (155, 121), q: (79, 79) },
+        Fixture {
+            id: "T101",
+            p: 101,
+            a: 59,
+            b: 6,
+            r: 107,
+            g: (78, 4),
+            q: (28, 28),
+        },
+        Fixture {
+            id: "T211",
+            p: 211,
+            a: 166,
+            b: 158,
+            r: 227,
+            g: (155, 121),
+            q: (79, 79),
+        },
         Fixture {
             id: "T1009",
             p: 1009,
@@ -1196,7 +1300,15 @@ pub fn toy_fixtures() -> Vec<Fixture> {
 
 pub fn ladder_fixtures() -> Vec<Fixture> {
     vec![
-        Fixture { id: "T16", p: 65353, a: 1, b: 16, r: 65003, g: (1, 15165), q: (0, 0) },
+        Fixture {
+            id: "T16",
+            p: 65353,
+            a: 1,
+            b: 16,
+            r: 65003,
+            g: (1, 15165),
+            q: (0, 0),
+        },
         Fixture {
             id: "T20",
             p: 550813,
@@ -1221,7 +1333,11 @@ pub fn ladder_fixtures() -> Vec<Fixture> {
 /// Validate a fixture: p prime, curve nonsingular, r prime, g on the curve
 /// with order r, and (when `check_target`) q on the curve. Setup work is
 /// charged to `led`.
-pub fn validate_fixture(fx: &Fixture, check_target: bool, led: &mut Ledger) -> Result<FastCurve, String> {
+pub fn validate_fixture(
+    fx: &Fixture,
+    check_target: bool,
+    led: &mut Ledger,
+) -> Result<FastCurve, String> {
     if !is_prime_u64(fx.p) {
         return Err(format!("{}: p is not prime", fx.id));
     }
@@ -1242,7 +1358,11 @@ pub fn validate_fixture(fx: &Fixture, check_target: bool, led: &mut Ledger) -> R
         return Err(format!("{}: G is not on the curve", fx.id));
     }
     // [r]G = O
-    let mut ctx_check = GroupCtx { f: &curve.f, a: curve.a, led };
+    let mut ctx_check = GroupCtx {
+        f: &curve.f,
+        a: curve.a,
+        led,
+    };
     if ctx_check.mul(g, fx.r).is_some() {
         return Err(format!("{}: G does not have order r", fx.id));
     }
@@ -1288,7 +1408,7 @@ pub fn ladder_base_size(r: u64) -> u64 {
         }
         k += 1;
     }
-    ((k + 3) / 4) * 4
+    k.div_ceil(4) * 4
 }
 
 pub const LADDER_CAP: u64 = 64;
@@ -1314,7 +1434,11 @@ pub fn ladder_case(
         arm: "pair-root-join".into(),
         fixture_id: fixture_id.into(),
         seed_id: replicate,
-        profile: if unequal { "4:2:1:1".into() } else { "balanced".into() },
+        profile: if unequal {
+            "4:2:1:1".into()
+        } else {
+            "balanced".into()
+        },
         base_size: s as usize,
         part_sizes: sizes,
         status: "capped".into(),
@@ -1328,7 +1452,16 @@ pub fn ladder_case(
     for attempt in 0..LADDER_CAP {
         led.base_attempts += 1;
         record.attempts_used = attempt + 1;
-        let base = draw_base(curve, g, q, s as usize, fixture_id, replicate, attempt as u32, led)?;
+        let base = draw_base(
+            curve,
+            g,
+            q,
+            s as usize,
+            fixture_id,
+            replicate,
+            attempt as u32,
+            led,
+        )?;
         let parts_idx: Vec<Vec<usize>> = (0..4)
             .map(|p| {
                 let off: usize = (0..p).map(|j| sizes[j]).sum();
@@ -1500,10 +1633,22 @@ fn verify_set(
         let signs = sign_patterns(mask);
         ctx.led.sign_pattern_checks += 1;
         let pts_m = [
-            Pt { x: f.to_mont(base[idx[0]].x), y: f.to_mont(base[idx[0]].y) },
-            Pt { x: f.to_mont(base[idx[1]].x), y: f.to_mont(base[idx[1]].y) },
-            Pt { x: f.to_mont(base[idx[2]].x), y: f.to_mont(base[idx[2]].y) },
-            Pt { x: f.to_mont(base[idx[3]].x), y: f.to_mont(base[idx[3]].y) },
+            Pt {
+                x: f.to_mont(base[idx[0]].x),
+                y: f.to_mont(base[idx[0]].y),
+            },
+            Pt {
+                x: f.to_mont(base[idx[1]].x),
+                y: f.to_mont(base[idx[1]].y),
+            },
+            Pt {
+                x: f.to_mont(base[idx[2]].x),
+                y: f.to_mont(base[idx[2]].y),
+            },
+            Pt {
+                x: f.to_mont(base[idx[3]].x),
+                y: f.to_mont(base[idx[3]].y),
+            },
         ];
         if ctx.signed_sum(&pts_m, &signs).is_some() {
             continue;
@@ -1543,8 +1688,9 @@ pub fn toy_parity_case(
     // shared base: 16 labeled points, four parts of four by draw order
     let base = draw_base(&curve, g, q, 16, fx.id, replicate, 0, led)?;
     let parts_idx: Vec<Vec<usize>> = (0..4).map(|p| (p * 4..p * 4 + 4).collect()).collect();
-    let parts_x: Vec<Vec<u64>> =
-        (0..4).map(|p| parts_idx[p].iter().map(|&i| base[i].x).collect()).collect();
+    let parts_x: Vec<Vec<u64>> = (0..4)
+        .map(|p| parts_idx[p].iter().map(|&i| base[i].x).collect())
+        .collect();
 
     // ── join arm ──
     let mut join_led = Ledger::default();
@@ -1602,8 +1748,7 @@ pub fn toy_parity_case(
         for i2 in 0..4 {
             for i3 in 0..4 {
                 for i4 in 0..4 {
-                    let (x1, x2, x3, x4) =
-                        (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
+                    let (x1, x2, x3, x4) = (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
                     // Same-x pairs make the "quadratic" linear (a2 = 0): the
                     // formal-degree-2 Sylvester resultant then has a zero column
                     // and vanishes regardless of the linear roots, so the
@@ -1666,8 +1811,7 @@ pub fn toy_parity_case(
             for i2 in 0..4 {
                 for i3 in 0..4 {
                     for i4 in 0..4 {
-                        let (x1, x2, x3, x4) =
-                            (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
+                        let (x1, x2, x3, x4) = (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
                         let r1 = s3_roots_canonical(f, x1, x2, a_can, b_can, led);
                         let r2 = s3_roots_canonical(f, x3, x4, a_can, b_can, led);
                         if !r1.iter().any(|k| r2.contains(k)) {
@@ -1758,7 +1902,11 @@ mod tests {
             .step_by(2)
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect();
-        assert_eq!(bytes, MASTER_SEED.to_vec(), "MASTER_SEED const != manifest hex");
+        assert_eq!(
+            bytes,
+            MASTER_SEED.to_vec(),
+            "MASTER_SEED const != manifest hex"
+        );
     }
 
     #[test]
@@ -1820,7 +1968,10 @@ mod tests {
         let mut checked = 0usize;
         for fixture in v["fixtures"].as_array().unwrap() {
             let id = fixture["id"].as_str().unwrap();
-            let fx = toy_fixtures().into_iter().find(|f| f.id == id).expect("toy fixture");
+            let fx = toy_fixtures()
+                .into_iter()
+                .find(|f| f.id == id)
+                .expect("toy fixture");
             let mut led = Ledger::default();
             let curve = validate_fixture(&fx, true, &mut led).unwrap();
             let g = curve.point(fx.g.0, fx.g.1);
@@ -1902,7 +2053,7 @@ mod tests {
         // exactness: k^4 >= 3r and (k-1)^4 < 3r before the rounding
         for &r in &[65003u64, 550657, 16782299] {
             let s = ladder_base_size(r);
-            assert!(s % 4 == 0);
+            assert!(s.is_multiple_of(4));
             let k = s; // rounded-up value satisfies the bound
             assert!((k as u128).pow(4) >= 3 * r as u128);
         }
@@ -2008,8 +2159,7 @@ mod tests {
             for i2 in 0..4 {
                 for i3 in 0..4 {
                     for i4 in 0..4 {
-                        let (x1, x2, x3, x4) =
-                            (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
+                        let (x1, x2, x3, x4) = (base[i1].x, base[i2].x, base[i3].x, base[i4].x);
                         // Same-x pairs make the "quadratic" linear (a2 = 0).
                         // The formal-degree-2 Sylvester resultant then has a
                         // zero column and is 0 regardless of the linear
@@ -2084,12 +2234,20 @@ mod tests {
             let oracle_set: HashSet<[usize; 4]> = oracle.iter().map(|o| o.idx).collect();
             assert_eq!(join_set, oracle_set, "{}: join/oracle mismatch", fx.id);
             // with 16 points the expected relation count is 8·256/r ≥ 2
-            assert!(summary.informative > 0, "{}: no informative relation", fx.id);
+            assert!(
+                summary.informative > 0,
+                "{}: no informative relation",
+                fx.id
+            );
             let o = outcomes.iter().find(|o| o.informative).unwrap();
             let nb = (fx.r - o.b_label) % fx.r;
             let dinv = inv_mod_u64(nb, fx.r);
             let d = ((o.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
-            let mut ctx = GroupCtx { f, a: curve.a, led: &mut led };
+            let mut ctx = GroupCtx {
+                f,
+                a: curve.a,
+                led: &mut led,
+            };
             assert_eq!(ctx.mul(g, d), Some(q), "{}: recovery failed", fx.id);
         }
     }
