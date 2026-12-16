@@ -1,161 +1,117 @@
-# Resume: crypto @ aburan28/laughing-carson-2blaef
+# Resume: crypto @ research/prime-correlated-la-followup-20261214 (is the ap_chain m=2 relation-matrix deviation an artifact?)
 
-<!-- Written for a fresh session with none of this conversation. A reader must
-     be able to continue the work from this file and the checkpoint alone.
-     Replace every placeholder line below; keep it current as the work moves. -->
+<!-- Written for a fresh session holding none of this conversation. This single-slot checkpoint is per-worktree and is
+     replaced per branch (see git log .resume/RESUME.md); the previous content belonged to
+     research/prime-correlated-la-spectral-20261213 (PR #8148, merged 73e3f263d9) and stays in history there.
+     S3 is not to be relied on (owner, 2026-12-14): the pushed origin branch IS this checkpoint, and raw bytes over
+     the policy threshold go to the private Git store isogeny-labs/artifacts. -->
 
 ## Goal
-
-Execute **Spec A** of the prime-field best-lead dispatch card
-(`research/prime_field_best_lead_runspecs_20261210/README.md`, landed in
-PR #7688): the lead-1 F4 profiling run on one PKM `m = 3` `fp20` Kummer-tower
-system. Tracking: `docs/ACTIVE.md` (bottom of Active items) and draft
-PR #8423. New evidence dir: `research/pkm_f4_profile_fp20_20261215/`.
-
-Spec A separates the two independent causes of the ~5e9-op F4 wall that sits
-behind every falsified prime-field algebraic arm, because they have opposite
-fixes:
-
-- **Axis 1 (decisive) — solving degree.** The exact integer terminating degree
-  and the Macaulay shape, read against the LFD / affine-Semaev `d_reg` bound.
-- **Axis 2 — machine attainment.** Roofline %-of-peak and a reference-solver
-  op-count on the byte-identical Macaulay matrix.
-
-## Lead / hypothesis
-
-Lead: the PKM / radical-symmetric divisor tower solving-degree question — the
-best live prime-field ECDLP lead, and the one quantity every sub-√p claim
-reduces to. Factor base `V = {x : L(x) = 0}`, `L` a composite of degree-2 maps,
-`|V| = 2^t ≈ p^(1/m)`.
-
-Hypothesis under test (Spec A's fork): is the F4 wall on this formulation an
-**algebraic** cost (the terminating degree is already at the LFD / `d_reg`
-bound, so the Macaulay matrix is intrinsically huge) or an **implementation**
-gap (the degree is above the bound and/or the solver runs far below roofline)?
-A finding either way is a valid recorded outcome; it decides whether solver
-engineering can help at all or only the exponent (Spec B) can.
-
-Prior state to beat/compare, all `[pcc:unverified]`: `m = 3` finished degrees
-are **6, 6, 7 at t = 3, 4, 5**; `t = 6` died at 13.2–13.3 GiB with `D ≥ 7`.
-Standing constraint from the corpus: over `F_p` the field equation `x^p − x`
-has degree `p`, so last-fall machinery does not port directly and the
-controlling invariant is the degree of regularity of the affine Semaev ideal
-(`research/notes/index-calculus/RESEARCH_INDEX_CALCULUS_FACTOR_BASE.md`
-§3.2–3.3).
+Decide whether the `ap_chain` m = 2 relation-matrix deviation reported (outside its frozen falsifier) by
+isogeny-labs/crypto#8148 — lower rank over `F_r` than both nulls and a much smaller giant component of the signed
+relation graph, with no mechanism given — is an artifact of target ORDER, DUPLICATE targets, the AP CODE PATH,
+the STEP `T`, or factor-base COVERAGE, or survives all five controls. Draft PR
+https://github.com/isogeny-labs/crypto/pull/8170 is already open: extend it, never open another.
+No `PCC-*` id is minted (no coordinate-input evaluator); every number is `[pcc:unverified]`.
 
 ## Spec
+- Frozen before any measurement: `research/prime_correlated_la_ap_followup_20261214/PROTOCOL.md`
+  (sha256 9ccbbd3e4b7e10e6a75c875d527316f345ef8de482bde12059605fe82ffc9aa0) and `SEEDS.json`
+  (sha256 7581274dece93ae61fa0c74991bb984fb1c0b7a2cacfd27fdd264c68c42f3109; experiment-seeds/v1,
+  root 0x20261214AFC0DE01, A/A root 0x20261214AFC0DE0A, primary reps 0-9, confirm reps 10-19, density reps 0-4).
+- Instances: the four 14-20 bit curves of #8148, independently recomputed and asserted by the crate, plus a new
+  22-bit rung p = 4194301, b = 13, r = 4196809, G = (2, 6144).
+- Rust crate (zero dependencies): `research/prime_correlated_la_ap_followup_20261214/native/apctl/`.
+  `cargo test --release`; `cargo clippy --all-targets --release -- -D warnings`.
+- Arms: iid, iid_AA, er_null, ap_chain, ap_shuffled, ap_dedup, ap_nonconsec, ap_step_g, ap_step_2g, ap_step_fb,
+  planted_block. m = 2 only.
+- Key identity under test (identity I, char != 2): for weight-2 signed rows,
+  `rank = (# non-isolated columns) - (# balanced components containing an edge)`. The crate computes it two ways
+  (union-find + balance, and exact Gaussian elimination over `F_r`) and a mismatch VOIDS the cell.
+- Lean obligation: `research/prime_correlated_la_ap_followup_20261214/lean/` (v4.35.0, core only, 0 sorry),
+  closing the "iterated peeling to a fixpoint" gap #8148 recorded.
 
-- Spec text: `research/prime_field_best_lead_runspecs_20261210/README.md`,
-  section "Spec A".
-- Instrument (Rust-first, pre-registered): `examples/pkm_tower_pilot.rs`, the
-  measurement `research/notes/index-calculus/RESEARCH_PKM_TOWER_ORACLE.md`
-  §5.2 pre-registers for exactly this question. Build:
-  `cargo build --release --example pkm_tower_pilot`.
-- Engine: `--engine f4` (degree-bounded `f4_fp`). Systems: `--kinds kummer`,
-  `--m 3`. Controls available and to be used: `tower` (the measured system),
-  `null` (same support, random coefficients, planted zero), `ladder`
-  (instrument power). `--verify` checks every tower, Vélu map and planted
-  decomposition before anything is measured.
-- Reported fields (per row, JSONL via `--out`): `solving_degree_max`, `cols`,
-  `rows`, `entries`, `macaulay_rank`, `muladds`, `ms`, `inconsistent`,
-  `radix`, `weights`, `null_width`.
-- Reference-solver arm: `--export-magma-rows ROWS.jsonl --export-dir DIR`
-  rebuilds the committed row's system and emits a Magma script timing
-  `GroebnerBasis` (F4) on the byte-identical system.
-- Prior committed runs for cross-checking: `research/pkm_tower_pilot_20260924/`
-  (pilot, `f4_fp`) and `research/pkm_tower_round2_20260925/` (round 2,
-  `f4_fp_tower`).
+## Run
+    cd research/prime_correlated_la_ap_followup_20261214/native/apctl
+    CHECKPOINT_SKIP="<reason>" BENCHREC_SKIP="<reason>" exp compute -- taskset -c 20 \
+      ./target/release/apctl run --manifest ../../SEEDS.json --panel primary --out ../../results/primary --replay-check
+    # then --panel confirm, then --panel density
 
 ## State
+(updated 2026-12-15T17:55Z, after a second usage-limit stop at about 04:30Z on 2026-12-15)
+- Protocol and seeds FROZEN and pushed (`8a7353d641`), byte-identical since. Post-freeze additions are in
+  `PROTOCOL_ADDENDUM.md` (§1-6 written before the panels ran; §7 to be added for the post-hoc diagnostics).
+- Harness complete: all 14 arms, signed-graph statistics, Markowitz SGE, `consec_overlap`, exact `F_r` rank,
+  plain and negation-map rho, and `native/apctl/src/diag.rs` (post-hoc diagnostics, `apctl diag`).
+  `cargo test --release`: 38 pass. `cargo clippy --all-targets --release -- -D warnings`: clean.
+- ALL THREE PANELS RE-RUN with the committed code and `--replay-check` (2026-12-15T04:26-04:40Z):
+  `results/{primary,confirm,density}/` hold results-summary.json, cells.jsonl, the replay receipt and the
+  SVGs. Replay byte-identical; cells sha256 reproduce the store pointers exactly across the code revision
+  (primary 1fbd1d17..., confirm 1c59312a..., density 12b64ce5...). Receipts pin sources_sha256
+  05e86fd10e730729e6cf33fe11d4528635786f4709eb6de4c4557980e50e3a8d.
+- Decisions (primary): R replicated 4/4; A1 order is not the cause (ap_reorder), consecutiveness needed
+  (frozen text on ap_shuffled reads "order is the cause"); A2 exact form NOT met on primary (1 cell of 50 with
+  126 duplicate +-class probes), every duplicate-free cell deviates, ap_dedup matrices byte-identical to
+  ap_chain (statistical form vacuous); confirm panel: exact form met (0 duplicates); A3 clean 0/75; A4
+  step-independent; A5 not explained by coverage; frozen power rule met, addendum star rule not met (floor
+  effect on `components`). `decisions.overall.decision` = "survives the controls" on primary AND confirm.
+- Brief reading: the brief's falsifier statistics (2-core rows, SGE muls) show NO deviation (|d| <= 1.3);
+  the deviation lives on giant/components/rank. Mechanism (post hoc, `results/addendum/posthoc.json`):
+  rows come in complete bipartite blocks between step-orbit clusters of the factor base; 55-57% of
+  ap_chain rows are implied by another row via a weight-2 relation of [k]T (wrong-step control 0%).
+- Lean: `lean/SignedRelationGraph.lean` PASS, 23 theorems, 0 trusted, 0 sorry, `lean/lean-toolchain`
+  added (v4.35.0); receipt regenerated 2026-12-15.
+- NOT yet done: PROTOCOL_ADDENDUM.md §7, REPORT.md, README status line, session-log entry, docs/ACTIVE.md
+  tick, bench record close, PR body + ready + auto-merge + track.
 
-Done (2026-12-15, this worktree):
-- Branch fast-forwarded to `origin/main` (`25d7d25405`); all prior
-  Spec-A-card commits are already merged via PR #7688 (merge `a60750ada5`).
-- `docs/ACTIVE.md` line added at the **bottom** of Active items (deliberate:
-  the top of the list is the conflict-hot insert region) and committed alone
-  (`548b4e23f7`); branch pushed; draft PR #8423 opened with the run report
-  (run hash `rh1-6057df903b09c044`, thinking `xhigh`).
-- Capability survey: `ca-icx` (`cryptanalysis/suite`, bin `src/bin/icx.rs`) is
-  the binary-field GF(2^k) IC path and its `prime` subcommand has **no** PKM /
-  tower support, so the correct existing Rust instrument for Spec A is
-  crypto's `examples/pkm_tower_pilot.rs` + `src/cryptanalysis/ic_framework/
-  prime_tower.rs`.
-- `cargo build --release --example pkm_tower_pilot` started.
-
-**Host gaps in this container (record, do not work around):** `perf`,
-`msolve`, `cocoa5`/Magma and the `aws` CLI are all absent. Consequences:
-%-of-peak must fall back to counted ops and wall time (`tools/optlevel/run.sh`,
-`tools/profile.sh`); the reference-solver arm can be **exported** but not
-executed here; `tools/profile.sh` and `perf stat` additionally match the
-benchrec hook's `BENCH_RE`, so Axis 2 needs an open `bench.record/v1` (or an
-explicit, recorded `BENCHREC_SKIP=<reason>`).
-
-## Next steps
-
-1. Wait for `cargo build --release --example pkm_tower_pilot` to finish; check
-   `target/release/examples/pkm_tower_pilot` exists.
-2. Confirm this resume note is pushed (`scripts/checkpoint.sh gate`). The
-   checkpoint hook's `LAUNCH_RE` matches `cargo run ... --release`, so the
-   pilot run is **blocked** until the gate passes. If the S3 push cannot
-   complete in this container, the sanctioned escape is
-   `CHECKPOINT_SKIP=<reason>` in the command, which appends a bypass entry to
-   `pcc/ledger.jsonl` and attempts a push — use it only after a genuine push
-   attempt, and record the blocker.
-3. Run Axis 1 (the decisive axis), smallest first, into
-   `research/pkm_f4_profile_fp20_20261215/`:
-   `target/release/examples/pkm_tower_pilot --kinds kummer --m 3 --engine f4
-   --controls tower,null,ladder --verify --out <dir>/axis1.jsonl` with the
-   `fp20` prime pinned by `--p` and the tower height swept with
-   `--t-min` / `--max-t`, plus `--cap` and `--max-nnz` so a cell that blows up
-   stops instead of taking the host down. Keep satisfiable and unsatisfiable
-   natural targets; planted decompositions are interface controls only.
-4. Axis 1 read-out: tabulate `solving_degree_max` against the LFD / affine
-   Semaev `d_reg` bound, with `rows`/`cols`/`entries`/`macaulay_rank`/`muladds`
-   per cell, and compare `m = 3` against the known 6, 6, 7 at `t = 3, 4, 5`.
-5. Axis 2 where possible: `--export-magma-rows` the measured row (artifact for
-   an off-host reference solver), and counted-ops/wall attainment via
-   `tools/optlevel/run.sh`. Record `perf`/`msolve`/Magma absence as blockers
-   with what each leaves unrun.
-6. Apply the Spec A kill rule and write the verdict into the evidence dir:
-   degree at the bound **and** solver >50% peak on a sparse/block-Wiedemann
-   path ⇒ wall is fundamental for this formulation, only the exponent
-   (Spec B) can help; otherwise an implementation gap.
-7. Session log entry (`docs/session-logs/2026-12-15.md`), tick the ACTIVE.md
-   line, mark PR #8423 ready, enable auto-merge, track it to merge.
-
-## Runs in flight
-
-`cargo build --release --example pkm_tower_pilot` in `/home/user/crypto`
-(background task `b1rn4aui6`, output
-`/tmp/claude-0/-home-user/fd710d1c-6501-585c-9443-3d8fe667c652/tasks/b1rn4aui6.output`).
-No measurement has been taken yet; no Spec A cell has been run.
+## Blockers (do not silently work around)
+- The S3 resume-checkpoint hook cannot upload on this host: no AWS profile `ecc-challenges-new`, no
+  `CHECKPOINT_UPLOAD_TOKEN`, no `/home/adamburan/.config/checkpoint/upload-token`. Same blocker the #8148 session
+  recorded. The pushed origin branch is the checkpoint; experiment launchers are run with an explicit
+  `CHECKPOINT_SKIP=<reason>` that names this, never with a silent bypass.
+- The repository-wide `bench-records` gate fails on ~161 older records not belonging to this branch (#8148's
+  session log); expect to need `BENCHREC_SKIP` on pushes for the same reason, and say so on the PR.
+- research-kb has no shared catalog at /home/adamburan/work/research-kb/data in this session.
 
 ## Stop and success conditions
+Done when: `results/{primary,confirm,density}/` hold results-summary.json, per-matrix cells.jsonl, the replay
+receipt and the SVGs; REPORT.md states one of the frozen decision words with the controls' verdicts and the
+matched negation-map rho reference with the §5a band; the Lean file builds with 0 sorry and an axiom receipt;
+raw files over the policy threshold are pointed at the isogeny-labs/artifacts store; a bench.record/v1 record is
+closed; the session log is appended; `docs/ACTIVE.md` line 62 is ticked; the PR body is lint-prose clean, the PR
+is ready with auto-merge, and it is tracked to merge.
 
-Budget: this container only; no cloud spend, no isolab-eks submission (Spec A
-is the *local* axis; the host-blocked D(8,3) / Panel A work is Spec B and is
-explicitly out of scope here). Every cell bounded by `--cap` / `--max-nnz` so
-a blow-up stops the cell, not the host; a censored or OOM-killed cell is
-retained and reported, never replaced or re-rolled.
-
-Success = the terminating solving degree and Macaulay shape of at least one
-`m = 3` `fp20` cell are measured with controls passing, and the Spec A fork
-(algebraic vs implementation) is answered on that evidence, with every host
-blocker recorded. Failure/blocker = the gate, the build, or every cell
-censoring — recorded honestly, with no substitute claim.
-
-Standing: stage diagnostic of the solver axis only. It prices no pipeline,
-reports no `S`, and claims no improvement over matched negation-map Pollard
-rho. Every figure `[pcc:unverified]`. Authorized scope: public/toy synthetic
-20-bit curves only.
+## Lead / hypothesis
+H_artifact: the #8148 ap_chain m = 2 fragmentation is produced by one of order / duplicates / code path / step /
+coverage, and vanishes under the matching control. H_structure: it survives all five. Pre-registered decision
+rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcomes are seen.
 
 ## Open questions
+- Mechanism: #8148 guessed "a fixed difference T makes every pair of consecutive AP targets satisfy a 4-term
+  relation among factor-base points" but did not test it. Identity I says the rank deficit IS the fragmentation,
+  so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
 
-- Which exact 20-bit prime is the registered `fp20` rung with `2^t | p − 1`?
-  `docs/ic/STANDARD_PANEL.md`'s smallest registered prime alias is `P24a`, so
-  `fp20` is below the panel's alias ladder and the prime must be pinned from
-  the registry / exhaustive-ground-truth set (or by `--p`), not hand-picked.
-- Does `tools/optlevel/run.sh` produce a usable attainment figure with no
-  hardware PMU in this container, or does it also need `perf`?
+## Next steps
+1. PROTOCOL_ADDENDUM.md §7 (post-hoc additions, decide nothing), REPORT.md with the decision word
+   "reproduced adverse effect (open lead)" (= PROTOCOL.md "survives the controls"), SVG figures exist.
+2. Session log (docs/session-logs/2026-12-15.md, four headings), `docs/ACTIVE.md` line 62 tick
+   (`conductor check --scope path:docs/ACTIVE.md` first), bench record close, PR body (lint-prose),
+   `gh pr ready 8170`, `gh pr merge 8170 --auto --merge`, track to merge, `conductor task done T-738`.
 
-<!-- checkpoint: complete -->
+## Lead / hypothesis
+H_artifact: the #8148 ap_chain m = 2 fragmentation is produced by one of order / duplicates / code path / step /
+coverage, and vanishes under the matching control. H_structure: it survives all five. Pre-registered decision
+rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcomes are seen.
+
+## Open questions
+- Mechanism: #8148 guessed "a fixed difference T makes every pair of consecutive AP targets satisfy a 4-term
+  relation among factor-base points" but did not test it. Identity I says the rank deficit IS the fragmentation,
+  so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
+
+## Next steps
+1. Run primary (with `--replay-check`), then confirm, then density. Keep every failure and censored cell.
+   If a cell is too slow on the shared host, re-run with `--max-p` and let the receipt record the censoring.
+2. REPORT.md with one of the frozen decision words; figures (SVG, then PNG/PDF via `rsvg-convert`;
+   `typst` is NOT installed here, so there is no combined PDF).
+3. Bench record (`tools/benchrec.py`), artifacts study for the two over-threshold cells.jsonl files,
+   session log, PR body + lint-prose + ready + auto-merge, track to merge, `conductor task done T-738`.
