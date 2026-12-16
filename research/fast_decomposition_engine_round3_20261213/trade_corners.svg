@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="DejaVu Sans, sans-serif">
+  <rect width="760" height="420" fill="#ffffff"/>
+  <text x="24" y="28" font-size="17" font-weight="bold">Fast decomposition engine round 3: the yield-vs-oracle trade, two corners (toy panel)</text>
+  <text x="24" y="48" font-size="12" fill="#444">4-fold sumset size |Σ4(V)| (as a fraction of its unordered-tuple count) vs membership-oracle cost per query, toy primes [SCRATCH-UNCERTIFIED]</text>
+
+  <!-- axes -->
+  <line x1="70" y1="340" x2="700" y2="340" stroke="#333" stroke-width="1.5"/>
+  <line x1="70" y1="340" x2="70" y2="80" stroke="#333" stroke-width="1.5"/>
+  <text x="660" y="362" font-size="12" fill="#333">oracle cost per query (probes, log scale)</text>
+  <text x="14" y="90" font-size="12" fill="#333">|Σ4| / tuples</text>
+
+  <!-- y grid: 1.0, birthday expectation band, AP corner -->
+  <line x1="70" y1="100" x2="700" y2="100" stroke="#ddd"/>
+  <text x="36" y="104" font-size="11" fill="#666">1.00</text>
+  <line x1="70" y1="220" x2="700" y2="220" stroke="#e8c8c8" stroke-dasharray="4 3"/>
+  <text x="36" y="224" font-size="11" fill="#a66">~birthday</text>
+  <line x1="70" y1="330" x2="700" y2="330" stroke="#ddd"/>
+  <text x="36" y="334" font-size="11" fill="#666">0.0</text>
+
+  <!-- x ticks (log): 1, B, B^2 -->
+  <line x1="120" y1="340" x2="120" y2="346" stroke="#333"/>
+  <text x="110" y="360" font-size="11" fill="#333">1</text>
+  <line x1="385" y1="340" x2="385" y2="346" stroke="#333"/>
+  <text x="372" y="360" font-size="11" fill="#333">B</text>
+  <line x1="650" y1="340" x2="650" y2="346" stroke="#333"/>
+  <text x="636" y="360" font-size="11" fill="#333">B²</text>
+
+  <!-- generic pair-spectrum point: cost B^2, |Sigma4| ~ full -->
+  <g>
+    <circle cx="650" cy="112" r="7" fill="#2a6fbd"/>
+    <text x="560" y="98" font-size="12" fill="#2a6fbd">generic pair spectrum</text>
+    <text x="560" y="112" font-size="11" fill="#2a6fbd">(θ=1 measured; D=B² probes)</text>
+  </g>
+
+  <!-- GP corner: cost ~DLP (off chart right), |Sigma4| ~ full -->
+  <g>
+    <circle cx="690" cy="104" r="7" fill="#b8860b"/>
+    <text x="500" y="132" font-size="12" fill="#b8860b">geometric base: 68/70, 308/330, 1225/1365</text>
+    <text x="500" y="146" font-size="11" fill="#b8860b">(prime-order curves; oracle needs dlog, √r)</text>
+  </g>
+
+  <!-- AP corner: cost 1, |Sigma4| = (4B-3)/B^4 ~ collapse -->
+  <g>
+    <circle cx="120" cy="326" r="7" fill="#a02020"/>
+    <text x="140" y="316" font-size="12" fill="#a02020">arithmetic-progression base: |Σ4| = 4B−3 exactly</text>
+    <text x="140" y="330" font-size="11" fill="#a02020">(1 probe, yield r^(−4/5))</text>
+  </g>
+
+  <!-- the trade line annotation -->
+  <path d="M 130 320 C 260 300, 420 170, 640 110" fill="none" stroke="#888" stroke-dasharray="6 4"/>
+  <text x="210" y="250" font-size="12" fill="#555">attempts × C_query ≈ r·B/|Σ4(V)| · C_query</text>
+  <text x="210" y="266" font-size="12" fill="#555">every known polylog oracle collapses |Σ4|; every full-|Σ4| base has no sublinear oracle</text>
+
+  <!-- C2 annotation -->
+  <text x="24" y="398" font-size="12" fill="#444">C2 kill (Lead D, PR #7867): the S3 quadratic in z always splits over F_p — χ(discriminant) ∈ {0,+1} — so its residue indicator is constant.</text>
+  <text x="24" y="414" font-size="11" fill="#666">Source: research/fast_decomposition_engine_round3_20261213/REPORT.md · runs/raw-result.json · 8/8 tests · PR #8158 [pcc:unverified]</text>
+</svg>

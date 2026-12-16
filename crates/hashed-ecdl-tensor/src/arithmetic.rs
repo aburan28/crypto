@@ -3,6 +3,7 @@
 use crate::{integrity, invalid, overflow, BigInt, BigUint, Error, Meter, Result};
 use num_integer::Integer;
 use num_traits::{One, ToPrimitive, Zero};
+use sha2::{Digest, Sha256};
 
 /// Reduce a signed integer to its canonical residue.
 pub fn residue(a: &BigInt, modulus: &BigUint) -> BigUint {
@@ -264,6 +265,29 @@ impl RandomSource for Seeded {
         }
         Ok(())
     }
+}
+
+/// Domain label of the versioned child-stream derivation in [`keyed_stream`].
+pub const STREAM_DOMAIN_LABEL: &[u8] = b"isogeny-labs/stream/v1";
+
+/// Derive one child generator from a master key and a domain label.
+///
+/// Encoding: SHA-256 of the ASCII bytes of [`STREAM_DOMAIN_LABEL`], one zero
+/// byte, the 32 master-key bytes, then the domain label. The seed is the
+/// unsigned big-endian integer of the first eight digest bytes. Distinct
+/// labels give independent streams of one public master key, so a phase can
+/// keep its own stream whatever other phases consume. Public fixture
+/// material only, like [`Seeded`].
+pub fn keyed_stream(master: &[u8; 32], domain: &[u8]) -> Seeded {
+    let mut hasher = Sha256::new();
+    hasher.update(STREAM_DOMAIN_LABEL);
+    hasher.update([0u8]);
+    hasher.update(master);
+    hasher.update(domain);
+    let digest = hasher.finalize();
+    let mut head = [0u8; 8];
+    head.copy_from_slice(&digest[..8]);
+    Seeded(u64::from_be_bytes(head))
 }
 
 /// Uniform rejection sampling from `[0,n)` given uniform random bytes.
@@ -691,5 +715,49 @@ mod tests {
             assert_eq!(actual, expected);
             assert_eq!(checked.0, original.0);
         }
+    }
+
+    #[test]
+    fn keyed_stream_is_deterministic_and_separated_by_label_and_key() {
+        let master = [0x42u8; 32];
+        let other = [0x43u8; 32];
+        assert_eq!(
+            keyed_stream(&master, b"relation").0,
+            keyed_stream(&master, b"relation").0
+        );
+        let seeds = [
+            keyed_stream(&master, b"relation").0,
+            keyed_stream(&master, b"verification").0,
+            keyed_stream(&other, b"relation").0,
+        ];
+        for (i, left) in seeds.iter().enumerate() {
+            for right in &seeds[i + 1..] {
+                assert_ne!(left, right);
+            }
+        }
+        // A child stream is not the master key read as an integer.
+        let mut as_bytes = [0u8; 8];
+        as_bytes.copy_from_slice(&master[..8]);
+        for seed in seeds {
+            assert_ne!(seed, u64::from_be_bytes(as_bytes));
+        }
+    }
+
+    #[test]
+    fn keyed_stream_matches_its_written_encoding() {
+        let mut master = [0u8; 32];
+        master[31] = 7;
+        let mut hasher = Sha256::new();
+        hasher.update(b"isogeny-labs/stream/v1");
+        hasher.update([0u8]);
+        hasher.update(master);
+        hasher.update(b"hashed-ecdl-tensor/optimized/coefficient/v1");
+        let digest = hasher.finalize();
+        let mut head = [0u8; 8];
+        head.copy_from_slice(&digest[..8]);
+        assert_eq!(
+            keyed_stream(&master, b"hashed-ecdl-tensor/optimized/coefficient/v1").0,
+            u64::from_be_bytes(head)
+        );
     }
 }

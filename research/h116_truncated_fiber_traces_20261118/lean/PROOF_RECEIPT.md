@@ -544,3 +544,16 @@ two. The final additive proof adds no characteristic premise. The pinned
 failures and zero trusted/native decisions. Construction of the Prym and the
 Jacobian isogeny remain explicit geometric obligations.
 [pcc:unverified]
+
+The return-cohomology checkpoint adds two theorems to the separate
+`H116ReturnPhase` module. `certifiedDivisionPoint` converts an explicit
+certificate `m*u=1+k*r` and `[r]Q=0` into `[m]([u]Q)=Q`.
+`rationalSubgroup_returnCocycle_isCoboundary` proves that an additive
+Frobenius map fixing `Q` also fixes this division point and that every supplied
+division lift has return displacement equal to the `(sigma-I)` coboundary of
+its torsion difference. The focused pinned-Mathlib build completes 1,290 jobs.
+The axiom prints are `[propext]` and
+`[propext, Classical.choice, Quot.sound]`; there is no `sorryAx`, custom axiom
+or `native_decide`. The theorem proves the generic rational-subgroup
+mechanism, not the Rust curve implementation or a scalar decoder.
+[pcc:unverified]

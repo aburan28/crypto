@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1") revision=$2 requested_output=$3
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$revision" ]]
+[[ -z $(git -C "$source_dir" status --porcelain --untracked-files=no) ]]
+[[ ! -e "$requested_output" ]] || { echo "output already exists: $requested_output" >&2; exit 2; }
+
+mode=taskq/deploy/eks-karpenter/h126-marked-cubic-phase
+workflow=.github/workflows/h126-marked-cubic-phase.yml
+study=research/h126_chiral_cubic_twist_20261213
+parent=research/h125_integral_prym_frobenius_20261213/evidence/features.tsv
+for path in "$workflow" "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/Dockerfile" "$mode/publish-image" "$mode/RESUME.md" "$study/DERIVATION_PROTOCOL.md" "$study/SEEDS.json" "$study/h126_derivation_producer.rs" "$study/h126_derivation_verifier.rs" "$study/h126_derivation_mutator.rs" "$parent"; do
+  [[ -f "$source_dir/$path" ]] || { echo "missing source input: $path" >&2; exit 2; }
+done
+cmp "$0" "$source_dir/$mode/build-bundle"
+
+cd "$source_dir"
+mkdir -p "$requested_output/bin" "$requested_output/input" "$requested_output/source"
+output=$(realpath "$requested_output")
+install -m555 "$mode/run" "$output/run"
+install -m555 "$mode/verify-artifacts" "$output/verify-artifacts"
+install -m444 "$study/DERIVATION_PROTOCOL.md" "$output/DERIVATION_PROTOCOL.md"
+install -m444 "$study/SEEDS.json" "$output/SEEDS.json"
+install -m444 "$parent" "$output/input/h125-features.tsv"
+install -m444 "$study"/*.rs "$output/source/"
+
+for program in producer verifier mutator; do
+  rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+    --target x86_64-unknown-linux-musl "$study/h126_derivation_${program}.rs" \
+    -o "$output/bin/$program"
+  file "$output/bin/$program" | grep -Eq 'statically linked|static-pie linked'
+  if readelf -l "$output/bin/$program" | grep -q INTERP; then
+    echo "H126 $program binary must not contain an ELF interpreter" >&2
+    exit 1
+  fi
+  "$output/bin/$program" --self-test > "$output/$program-selftest.txt"
+done
+chmod 0555 "$output/bin/"*
+
+git ls-files -z -- "$workflow" "$mode" "$study" "$parent" \
+  | sort -z | xargs -0 sha256sum > "$output/source.sha256"
+sha256sum -c "$output/source.sha256" > "$output/source-check.txt"
+protocol_sha=$(sha256sum "$output/DERIVATION_PROTOCOL.md" | cut -d' ' -f1)
+input_sha=$(sha256sum "$output/input/h125-features.tsv" | cut -d' ' -f1)
+producer_sha=$(sha256sum "$output/bin/producer" | cut -d' ' -f1)
+verifier_sha=$(sha256sum "$output/bin/verifier" | cut -d' ' -f1)
+mutator_sha=$(sha256sum "$output/bin/mutator" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg protocol "$protocol_sha" --arg input "$input_sha" \
+  --arg producer "$producer_sha" --arg verifier "$verifier_sha" --arg mutator "$mutator_sha" \
+  --arg built "$(date -u +%FT%TZ)" \
+  '{schema:"h126.marked-cubic-phase-build/v1",source_repository:"https://github.com/isogeny-labs/crypto",
+    source_revision:$revision,protocol_sha256:$protocol,input_sha256:$input,
+    binary_sha256:{producer:$producer,verifier:$verifier,mutator:$mutator},
+    rust_toolchain:"1.100.0",target:"x86_64-unknown-linux-musl",built_at:$built,
+    scientific_run_executed:false,signed_pcc:false}' > "$output/build-info.json"
+(
+  cd "$output"
+  : > bundle.sha256
+  find . -type f ! -name bundle.sha256 -printf '%P\0' | sort -z | xargs -0 sha256sum > bundle.sha256
+)
