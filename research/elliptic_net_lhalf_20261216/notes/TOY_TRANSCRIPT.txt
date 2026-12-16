@@ -1,0 +1,122 @@
+
+== 1. Parameters and base-Y chain ==
+paper_parameters(6): {'a': 3, 'd': 5, 'g': 1, 'A_rad': 2, 'B': 5, 'Y': 5}
+chain(3, B=3, g=1) = [0, 3], diffs=[3]
+chain(7, B=3, g=1) = [0, 1, 4, 7], diffs=[1, 3, 3]
+chain(15, B=3, g=1) = [0, 3, 6, 15], diffs=[3, 3, 9]
+chain(49, B=3, g=1) = [0, 1, 4, 13, 22, 49], diffs=[1, 3, 9, 9, 27]
+chain(59, B=3, g=1) = [0, 1, 2, 5, 32, 59], diffs=[1, 1, 3, 27, 27]
+chain(49, B=3, g=2) = [0, 1, 4, 49], diffs=[1, 3, 45]
+
+== 2. Elliptic-net / EDS weight identities ==
+F2 rank1: W/C identities checked (78 cached W values)
+F3 rank1: W/C identities checked (83 cached W values)
+F13 rank1: W/C identities checked (68 cached W values)
+F47 rank1: W/C identities checked (78 cached W values)
+F47 rank2: W/C identities checked (714 cached W values)
+F17 rank2 nonmember: W/C identities checked (700 cached W values)
+Example 3.3 Omega(i), i=0,1,8,9: [10, 0, 0, 4]
+F2 order3: gate support Omega(i)!=0 iff [i]P=O over 3 periods
+F3 order7: gate support Omega(i)!=0 iff [i]P=O over 3 periods
+F13 order9: gate support Omega(i)!=0 iff [i]P=O over 3 periods
+F47 rank2 Q=2P: Omega((i,-1))!=0 iff i=2 mod 49 for i in [-10,19]
+F17 nonmember: Omega((i,-1))=0 for all i in [-6,25]: all zero, 32 values
+Proposition 3.2 telescoping identity checked at 5 indices
+net comparisons: 150
+
+== 3. Balanced digit / sphere isolation ==
+  isolation B=3, a=2, k=1: J*=2, balanced=3, min_gap=None, vectors=3
+  isolation B=3, a=3, k=2: J*=3, balanced=9, min_gap=None, vectors=9
+  isolation B=5, a=3, k=2: J*=12, balanced=25, min_gap=2, vectors=37
+  isolation B=5, a=4, k=2: J*=16, balanced=25, min_gap=2, vectors=49
+  isolation B=7, a=3, k=2: J*=27, balanced=49, min_gap=2, vectors=89
+  r=49, B=3, k0=1: all residues covered, interval width=2<r
+  r=59, B=3, k0=1: all residues covered, interval width=2<r
+  r=49 nearest order center A=16, C=48, values=[47, 48, 49], multiples=[49]
+isolated balanced values checked: 111
+
+== 4. Rank-1 order recovery ==
+F2 char 2: order=3 mode=direct (direct limit 48)
+F3 char 3: order=7 mode=direct (direct limit 48)
+F47 order 49: mode=spheres, order=49, k0=1, witnesses=[49, 98, 147], queries=131, time=0.020s
+F47 order 59: mode=spheres, order=59, k0=1, witnesses=[59, 118], queries=130, time=0.023s
+  note: for r=49 the literal full A-range also yields 2r and 3r witnesses;
+  the least witness is still r=49 (see README edge-case note).
+
+== 5. Rank-2 log search Q=[k]P (sphere branch) ==
+  Q=[2]P -> log=2, hits=[(2, 2, 1, 1), (51, 2, 0, 17)]
+  Q=[5]P -> log=5, hits=[(5, 5, 1, 2)]
+  Q=[17]P -> log=17, hits=[(17, 17, 1, 6)]
+  Q=[25]P -> log=25, hits=[(25, 25, 1, 8)]
+  Q=[46]P -> log=46, hits=[(46, 46, 1, 15)]
+  rank-2 sphere log tests: 5 cases, queries=280, time=0.163s
+  special Q=[0]P -> log=0, mode=special_case Q=O,+-P, queries=0
+  special Q=[1]P -> log=1, mode=special_case Q=O,+-P, queries=0
+  special Q=[48]P -> log=48, mode=special_case Q=O,+-P, queries=0
+  multi-digit k0=2, J=2: digits=(-1, 1), i=2, sum=34; recursive sphere_sum matched direct enumeration
+  F47 order 59, Q=[10]P -> log=10, hits=[(10, 10)]
+
+== 6. Non-member targets: all zero weights / no solution ==
+  rank-2 nonmember: found=False, all_zero=True, queries=6, omega_nonzero=0
+  explicit Omega((i,-1))=0 for all i in [-5,24]
+  end-to-end nonmember F17: order= 3 ok= False blocks= [(3, 3, 0, True), (5, 1, None, False)]
+  end-to-end member F17 Q=[2]P: order= 3 log= 2
+
+== 7. Pohlig-Hellman digit recovery and failures ==
+  F2 char2 order4 k=0: digits=[0, 0] log=0
+  F2 char2 order4 k=1: digits=[1, 0] log=1
+  F2 char2 order4 k=2: digits=[0, 1] log=2
+  F2 char2 order4 k=3: digits=[1, 1] log=3
+  F7 order4 k=0: digits=[0, 0]
+  F7 order4 k=1: digits=[1, 0]
+  F7 order4 k=2: digits=[0, 1]
+  F7 order4 k=3: digits=[1, 1]
+  F7 noncyclic P=(1,0), Q=(6,0): order= 2 ok= False mode= missing digit
+  end-to-end noncyclic nonmember: order= 2 ok= False
+  F3 p=3 block k=0: digits=[0]
+  F3 p=3 block k=1: digits=[1]
+  F3 p=3 block k=2: digits=[2]
+  F5 p=5 block k=0: digits=[0]
+  F5 p=5 block k=1: digits=[1]
+  F5 p=5 block k=2: digits=[2]
+  F5 p=5 block k=3: digits=[3]
+  F5 p=5 block k=4: digits=[4]
+  F3 order6: all k=0..5 recovered via 2-block + 3-block CRT
+
+== 8. End-to-end multiple small curves / mixed blocks ==
+  F2 order3: k=0 -> order=3, log=0, N_E=3, blocks=[(3, 3, 'direct')], time=0.000s
+  F2 order3: k=1 -> order=3, log=1, N_E=3, blocks=[(3, 3, 'direct')], time=0.000s
+  F2 order3: k=2 -> order=3, log=2, N_E=3, blocks=[(3, 3, 'direct')], time=0.000s
+  F2 order4: k=0 -> order=4, log=0, N_E=4, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F2 order4: k=1 -> order=4, log=1, N_E=4, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F2 order4: k=2 -> order=4, log=2, N_E=4, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F2 order4: k=3 -> order=4, log=3, N_E=4, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F3 order7: k=0 -> order=7, log=0, N_E=7, blocks=[(7, 7, 'direct')], time=0.000s
+  F3 order7: k=1 -> order=7, log=1, N_E=7, blocks=[(7, 7, 'direct')], time=0.000s
+  F3 order7: k=5 -> order=7, log=5, N_E=7, blocks=[(7, 7, 'direct')], time=0.000s
+  F3 order6: k=0 -> order=6, log=0, N_E=6, blocks=[(2, 2, 'pohlig_hellman_2_or_p'), (3, 3, 'pohlig_hellman_2_or_p')], time=0.000s
+  F3 order6: k=2 -> order=6, log=2, N_E=6, blocks=[(2, 2, 'pohlig_hellman_2_or_p'), (3, 3, 'pohlig_hellman_2_or_p')], time=0.000s
+  F3 order6: k=5 -> order=6, log=5, N_E=6, blocks=[(2, 2, 'pohlig_hellman_2_or_p'), (3, 3, 'pohlig_hellman_2_or_p')], time=0.000s
+  F5 order5: k=0 -> order=5, log=0, N_E=5, blocks=[(5, 5, 'pohlig_hellman_2_or_p')], time=0.000s
+  F5 order5: k=3 -> order=5, log=3, N_E=5, blocks=[(5, 5, 'pohlig_hellman_2_or_p')], time=0.000s
+  F7 order4: k=0 -> order=4, log=0, N_E=8, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F7 order4: k=1 -> order=4, log=1, N_E=8, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F7 order4: k=2 -> order=4, log=2, N_E=8, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F7 order4: k=3 -> order=4, log=3, N_E=8, blocks=[(2, 4, 'pohlig_hellman_2_or_p')], time=0.000s
+  F17 order3: k=0 -> order=3, log=0, N_E=15, blocks=[(3, 3, 'direct'), (5, 1, 'direct')], time=0.000s
+  F17 order3: k=1 -> order=3, log=1, N_E=15, blocks=[(3, 3, 'direct'), (5, 1, 'direct')], time=0.000s
+  F17 order3: k=2 -> order=3, log=2, N_E=15, blocks=[(3, 3, 'direct'), (5, 1, 'direct')], time=0.000s
+  F47 order49: k=0 -> order=49, log=0, N_E=49, blocks=[(7, 49, 'spheres')], time=0.019s
+  F47 order49: k=2 -> order=49, log=2, N_E=49, blocks=[(7, 49, 'spheres')], time=0.049s
+  F47 order49: k=17 -> order=49, log=17, N_E=49, blocks=[(7, 49, 'spheres')], time=0.070s
+  F47 order49: k=48 -> order=49, log=48, N_E=49, blocks=[(7, 49, 'spheres')], time=0.038s
+  F47 order59: k=0 -> order=59, log=0, N_E=59, blocks=[(59, 59, 'spheres')], time=0.022s
+  F47 order59: k=1 -> order=59, log=1, N_E=59, blocks=[(59, 59, 'spheres')], time=0.027s
+  F47 order59: k=10 -> order=59, log=10, N_E=59, blocks=[(59, 59, 'spheres')], time=0.062s
+end-to-end cases: 29, total time=0.290s
+  F47 P(order7), Q(order49) nonmember: order= 7 ok= False
+  F47 with exact paper parameters n=6: order=49, log=2, mode= direct
+
+================================================================
+PASS toy Sections 3-4 pipeline: 1293 checks passed, 0 failed in 0.609s
+================================================================
