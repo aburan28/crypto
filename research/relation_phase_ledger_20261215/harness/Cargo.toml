@@ -1,0 +1,16 @@
+[package]
+name = "relation-phase-ledger-harness"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "relation-phase-ledger"
+path = "../run-v1.rs"
+
+[dependencies]
+certified-relations = { path = "../../../crates/certified-relations", features = ["p53-fold", "quotient-discriminator", "phase-ledger"] }
+relation-replay-checker = { path = "../../../crates/relation-replay-checker", features = ["phase-ledger"] }
+serde_json = "1"
