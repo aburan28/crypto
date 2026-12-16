@@ -191,3 +191,15 @@ records the handoff instead.
   owner-frozen card.
 - PR #8045 is the owner of the `:97` correction; it is unmerged, and nothing
   here edits that line.
+
+## 7. A note on the figures
+
+`make_visuals.py` regenerates everything. `RESULTS/negation_ratio.svg` (vector)
+and `FINDINGS.pdf` are committed; the PNG render is **not**, because at
+readable resolution it is ~194 KiB and the artifact policy sends a
+data-suffixed file over 64 KiB to the store
+(`docs/artifacts.md`, `.artifacts/config.json`), which needs the S3
+credentials this container does not have. Degrading the image to squeak under
+the limit would be gaming the rule rather than following it, and the SVG is
+the better artifact anyway. Run `python3 -I make_visuals.py` to produce the
+PNG locally; `.gitignore` here keeps it out of Git.
