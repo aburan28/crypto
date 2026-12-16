@@ -350,10 +350,15 @@ impl MatchedFixture {
     /// size sweeps, not a qualification fixture.
     fn at(spec: &SweepSpec) -> Self {
         let p = spec.p;
-        assert!(p >= 101 && p % 2 == 1, "sweep prime must be odd and at least 101");
+        assert!(
+            p >= 101 && p % 2 == 1,
+            "sweep prime must be odd and at least 101"
+        );
         assert!(spec.a % p != 2 && spec.a % p != p - 2, "curve is singular");
-        assert!(spec.base_scalars.iter().any(|&s| s == 9) && spec.base_scalars.iter().any(|&s| s == 27),
-            "the base must contain [9]G and [27]G");
+        assert!(
+            spec.base_scalars.contains(&9) && spec.base_scalars.contains(&27),
+            "the base must contain [9]G and [27]G"
+        );
         let curve = MontgomeryCurve {
             p,
             a: spec.a % p,
@@ -371,14 +376,21 @@ impl MatchedFixture {
             let Some(candidate) = curve.lift_x(x) else {
                 continue;
             };
-            let base: Vec<Point> = spec.base_scalars.iter().map(|&s| curve.scalar_mul(s, candidate)).collect();
+            let base: Vec<Point> = spec
+                .base_scalars
+                .iter()
+                .map(|&s| curve.scalar_mul(s, candidate))
+                .collect();
             if !base.iter().copied().all(ordinary)
-                || ![9, 27, 36].iter().all(|&s| ordinary(curve.scalar_mul(s, candidate)))
+                || ![9, 27, 36]
+                    .iter()
+                    .all(|&s| ordinary(curve.scalar_mul(s, candidate)))
             {
                 continue;
             }
             let distinct = |project: fn(&MontgomeryCurve, Point) -> u64| -> bool {
-                let mut values: Vec<u64> = base.iter().map(|&point| project(&curve, point)).collect();
+                let mut values: Vec<u64> =
+                    base.iter().map(|&point| project(&curve, point)).collect();
                 values.sort_unstable();
                 values.dedup();
                 values.len() == base.len()
@@ -395,7 +407,11 @@ impl MatchedFixture {
         let left = curve.scalar_mul(9, generator);
         let right = curve.scalar_mul(27, generator);
         let target = curve.add(left, right);
-        let factor_points: Vec<Point> = spec.base_scalars.iter().map(|&s| curve.scalar_mul(s, generator)).collect();
+        let factor_points: Vec<Point> = spec
+            .base_scalars
+            .iter()
+            .map(|&s| curve.scalar_mul(s, generator))
+            .collect();
         // x-only and y-only coordinates identify P and -P, so the control is
         // inconsistent exactly when no pair of base points has x or y equal
         // to the control's.
@@ -1781,17 +1797,35 @@ mod tests {
             (8_209, vec![9, 27, 1, 2, 3, 4, 5, 6]),
             (16_427, vec![9, 27, 1, 2]),
         ] {
-            let spec = SweepSpec { p, a: 5, base_scalars: base };
+            let spec = SweepSpec {
+                p,
+                a: 5,
+                base_scalars: base,
+            };
             let fixture = MatchedFixture::at(&spec);
             assert_eq!(fixture.factor_points.len(), spec.base_scalars.len());
-            assert_eq!(fixture.target, fixture.curve.scalar_mul(36, fixture.generator));
+            assert_eq!(
+                fixture.target,
+                fixture.curve.scalar_mul(36, fixture.generator)
+            );
             let systems = matched_systems(&fixture);
             assert_eq!(systems.len(), 9);
-            for system in systems.iter().filter(|s| s.expected_outcome == ExpectedOutcome::PlantedSolution) {
-                assert!(system.validates_known_solution(), "{} at p={p}", system.name);
+            for system in systems
+                .iter()
+                .filter(|s| s.expected_outcome == ExpectedOutcome::PlantedSolution)
+            {
+                assert!(
+                    system.validates_known_solution(),
+                    "{} at p={p}",
+                    system.name
+                );
                 // a degree-B square-free factor-base polynomial in each coordinate
                 let b = spec.base_scalars.len() as u32;
-                assert!(system.equations[..2].iter().all(|e| e.degree() == b), "{} at p={p}", system.name);
+                assert!(
+                    system.equations[..2].iter().all(|e| e.degree() == b),
+                    "{} at p={p}",
+                    system.name
+                );
             }
             let control = &systems[8];
             assert_eq!(control.name, "montgomery-u-unsatisfiable-control");
@@ -1811,7 +1845,11 @@ mod tests {
     fn sweep_at_the_fixture_base_is_not_the_qualification_fixture() {
         // the sweep generator needs no subgroup, so its F_1019 instance is a
         // different input from degree_cas_systems() even at base size two
-        let systems = sweep_cas_systems(&SweepSpec { p: FIXTURE_P, a: FIXTURE_A, base_scalars: vec![9, 27] });
+        let systems = sweep_cas_systems(&SweepSpec {
+            p: FIXTURE_P,
+            a: FIXTURE_A,
+            base_scalars: vec![9, 27],
+        });
         let fixture = degree_cas_systems();
         assert_eq!(systems.len(), fixture.len());
         for (sweep, fixture) in systems.iter().zip(&fixture) {
