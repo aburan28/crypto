@@ -1,0 +1,11 @@
+{
+  "schema": "static-custody-packaging-failure/v1",
+  "error": "TypeError: TarFile.__init__() got an unexpected keyword argument filters",
+  "phase": "tarfile.open w:xz wrapper rejected filters before any member was written",
+  "failed_archive_exists": true,
+  "failed_archive_bytes": 32,
+  "failed_archive_sha256": "0040f94d11d0039505328a90b2ff48968db873e9e7967307631bf40ef5679275",
+  "raw_inspection_source_and_metadata_outputs_unchanged": true,
+  "no_custody_success_claimed": true,
+  "successor": "Use an explicit stdlib lzma.LZMAFile filter stream with a plain tar stream in separate v2 archive/directory; preserve failed v1 archive and receipt. No source/profile/budget change."
+}

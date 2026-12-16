@@ -1,47 +1,91 @@
-# Resume: crypto @ research/prime-correlated-la-spectral-20261213 (Lead E, SUBEXP-3 closure: correlated-target relation-matrix statistics)
+# Resume: crypto @ aburan28/charming-clarke-qfc2gp
 
-<!-- Written for a fresh session with none of this conversation. The previous content of this file belonged to another
-     branch (agy/akg-barycentric-...); it was replaced because this worktree's lead is different.
-     Merge of origin/main 2026-12-14: this single-slot checkpoint is per-worktree and is replaced per branch
-     (see git log .resume/RESUME.md); the eds-height note from main is preserved in history at commit afea16a5c4. -->
+<!-- Written for a fresh session with none of this conversation. A reader must
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
-Test at toy sizes (14-20 bit prime-field curves) whether correlated relation-target streams (ap_chain, doubling,
-low_x) change the relation matrix (2-core, exact Markowitz SGE muls over F_n, singular values, co-occurrence
-Fiedler gap) relative to iid targets and a matched Erdos-Renyi null, with planted block/star/pendant matrices as
-positive controls. Expected decision: negative-for-this-protocol (closure of SUBEXP-3). No PCC id is minted;
-every number is `[pcc:unverified]`. Draft PR https://github.com/isogeny-labs/crypto/pull/8148 (do not open another).
 
-## Spec
-- `research/prime_correlated_la_spectral_20261213/PROTOCOL.md` (frozen) and `SEEDS.json` (experiment-seeds/v1,
-  root 0x20261213E0C0FFEE, A/A root 0x20261214A0A0A0A0, primary reps 0-9, confirm reps 10-19).
-- Rust crate (zero deps): `research/prime_correlated_la_spectral_20261213/native/correlated-la/`
-  (`cargo test --release`: 17 tests; `cargo clippy --all-targets --release -- -D warnings`).
-- Run: `taskset -c 20 ./target/release/correlated-la --manifest ../../SEEDS.json --out ../../results-summary.json --replay-check [--panel confirm]`
-- Lean obligation: `research/prime_correlated_la_spectral_20261213/lean/RelationMatrix.lean` (v4.35.0, no Mathlib).
-- Related, not duplicated: PR #8125 (research/prime-ic-novel-leads-20261213).
+Settle the first unchecked `docs/ACTIVE.md` item: **re-measure the prime-field
+fast-rho step rate on an idle host, and settle whether the negation map pays.**
+Tracking: `docs/ACTIVE.md` line 76 and draft PR #8439. Branch
+`aburan28/charming-clarke-qfc2gp`, based on `main` @ `57f7cdc974`.
 
-## State
-(updated 2026-12-14T03:30Z)
-- Measurement, controls, post-hoc diagnostic, Lean (proof-gate PASS), REPORT.md and bench record are DONE and in the worktree; PR body/ready/auto-merge/tracking remain.
-- Decision: inconclusive for full H0 (m=2 Fiedler channel no power); frozen falsifier negative; replicated adverse ap_chain m=2 rank/connectivity deviation.
-- Conductor task T-703 (claimed); link-pr refused (project not linked to a repository).
-- S3 checkpoint upload impossible here (no AWS profile / CHECKPOINT_UPLOAD_TOKEN); CHECKPOINT_SKIP not used; origin branch is the checkpoint.
+This is the prime-field rho *reference* every IC comparison divides by, so its
+true cost is upstream of every prime-field IC claim.
 
-## Runs in flight
-None. Primary and confirm panels finished and replay-verified.
+## Key decomposition (the main analytical result so far)
 
-## Stop and success conditions
-Done when: results-summary.json + cells.jsonl + replay.json + SVGs in the research dir, REPORT.md (with decision word),
-Lean file builds with 0 sorry and an axiom audit, session log appended, ACTIVE.md line ticked, PR body updated and
-lint-prose clean, PR marked ready, auto-merge enabled, PR merged or tracked.
+The item bundles two questions with different dependencies:
 
-## Lead / hypothesis
-SUBEXP-3: correlated target schedules (ap_chain, doubling, low_x) leave the relation matrix statistically identical to iid and Erdos-Renyi nulls; falsifier = |d|>=3 vs both nulls on core_rows or sge_muls at two sizes; planted matrices are the power control.
+- **(A) Does the negation map pay its √2?** This is a question about **step
+  counts**, which are **host-independent**. It does NOT need an idle host. It
+  is settled by an A/B of step counts with the map on vs off on identical
+  curves and seeds, compared as a *ratio* (expected 1/√2 ≈ 0.707 if the map
+  pays). The ratio form also sidesteps the literature's constant-convention
+  ambiguity (√(πn/4) vs √(πn/2) for "the rho expectation") entirely.
+- **(B) Why is the 56-bit rate 1.3e7 steps/s when §1's 106 ns batched add
+  implies ~1e8/s?** This is a question about **steps per second** and does
+  need an idle, uncontended host.
 
-## Open questions
-- S3 checkpoint upload credentials are absent in this session (see State); a human must supply CHECKPOINT_UPLOAD_TOKEN if an S3 copy is required.
+## State of the evidence
 
-## Next steps
-1. Run primary panel + replay check; read results-summary.json (falsifier, positive_control_power, calibration).
-2. Run confirm panel; write REPORT.md; Lean file; commit; push; lint PR body; ready; auto-merge; track.
+Verified against primary sources this session, all `[pcc:unverified]`:
+
+1. `RESEARCH_PRIME_FAST_ECDLP.md:97` on `main` still reads "the step counts
+   match `√(πn/4)` ... so the negation map is delivering its √2".
+2. **PR #8045, which `docs/ACTIVE.md` says corrected that line, is OPEN and
+   UNMERGED.** The correction is not on `main`.
+3. That file's last touch is `1e85fdf181` "Restore main content deleted by
+   sparse branch merges" — the same commit `docs/ACTIVE.md` item 78 blames for
+   the `reproduction.lock.json` mismatches.
+4. Recomputed the table's own 11 rows independently (deterministic
+   Miller–Rabin for `p`, `p` = largest prime below `2^bits` with `p ≡ 3 mod 4`;
+   `n ≈ p` within Hasse, which matters only at 16–20 bits). Reproduces
+   `docs/ACTIVE.md`'s figures exactly: **10/11 rows above the discounted
+   `√(πn/8)`, geometric mean 1.574**.
+5. Sharper than the item states: restricted to the **walk-dominated rows**
+   (≥ 36 bits, per the doc's own set-up caveat) the geometric mean is
+   **1.98× the discounted prediction and 1.40× the undiscounted one** — i.e.
+   on exactly the rows where walking dominates, step counts sit ~40% *above*
+   plain rho, the opposite of a √2 gain.
+6. Outlier to explain: the **32-bit row** is the only one below both
+   predictions (0.448 undiscounted / 0.633 discounted) — it would beat plain
+   rho by 2.2×, which no correct implementation should.
+
+## Hypothesis under test
+
+The negation map as implemented does not pay its √2; the most likely mechanism
+is **fruitless cycles** (the map's known pathology — Bernstein–Lange–Schwabe)
+plus the cost of the "deterministic fruitless-2-cycle escape" the doc mentions,
+which together can exceed the √2 the map buys.
+
+Discriminating test (host-independent, arm 3 isolates the mechanism):
+an independent from-scratch r-adding walk, three arms on identical curves and
+seeds — **plain**, **negation-naive** (no escape), **negation-escape** —
+reporting step-count ratios and a fruitless-cycle counter.
+
+## Where the work is
+
+- `research/prime_rho_negation_audit_20261216/` (evidence dir for this task).
+- Scratch analysis script reproducing item 4/5:
+  `/tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/rho_out.txt`
+  (regenerable; the script is inlined in the session log entry).
+
+## Blockers
+
+- **Native Rust A/B is not runnable in this container.** The full `crypto_lib`
+  build needs ~1.5 GB of target/; this container has ~0.9 GB free (97% full).
+  The same wall stopped the g3 round-2 run. A native map-on/map-off A/B of the
+  repo's own `rho_parallel` needs a disk-capable host.
+- **(B), the steps/s re-measure, needs an idle host** and, per CLAUDE.md §9a,
+  the `isolab-eks` route with an owner-frozen task card. Not authorized here;
+  loading instructions alone does not authorize an experiment.
+- S3 checkpoint push may fail: `pcc/README.md` records the credentials as
+  invalid since 2026-11-25 (`docs/ACTIVE.md` item 79).
+
+## Next step
+
+Run the three-arm step-count A/B locally in pure Python (no timing claim, no
+`benchmarks/` row, no leaderboard row — a local development check), at bit
+sizes where it is cheap (24/28/32 bits, many seeds), and report the measured
+map-on/map-off ratio against the 0.707 the √2 claim predicts.
