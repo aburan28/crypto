@@ -1,0 +1,24 @@
+{
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "crypto-prime-field-sat-guided-guess-20261215",
+  "schema_version": 1,
+  "frozen_utc": "2026-12-15T19:30:00Z",
+  "master_seed_hex_256": "2abd399864ba547c68516ce0e8ac88303f59c4c4c8ea9e80638a428f35ad6fdf",
+  "master_seed_derivation": "SHA-256 of UTF-8 'isogeny-labs/crypto/sat-guided-guess/2026-12-15/v1'",
+  "child_derivation": "none: no stream of this study draws a random number",
+  "streams": {
+    "systems": {
+      "kind": "frozen public fixtures, no seed",
+      "source": "examples/prime_field_sat_cnf.rs `systems()` (PR #8312); reference answers by exhaustive enumeration"
+    },
+    "sat_probe": {
+      "kind": "solver default seed",
+      "solver": "kissat, default options, --seed not passed (default 0)",
+      "budget": "--conflicts=20000 --time=60",
+      "note": "a time-limited stop depends on wall time; the raw log records which limit ended the run and the conflicts reached"
+    },
+    "engine": {"kind": "deterministic", "note": "f4_fp::solve on a specialised system; no random stream"},
+    "random_arm": {"kind": "exact expectation", "note": "uniform mean of the measured cost over the unknowns of the system; no sampling, so no stream"},
+    "scheduling": "none: cases are independent and their inputs do not depend on order"
+  }
+}

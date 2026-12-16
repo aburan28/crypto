@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="330" viewBox="0 0 940 330">
+<title>Last two probe levels in the compiled interval tree</title>
+<desc>Every prefix of depth d minus two contributes one read at n minus one and two at n. Each read requires at least 1410 times its offset in flat instructions.</desc>
+<rect width="940" height="330" fill="#eff5f5"/>
+<g font-family="DejaVu Sans" fill="#153746">
+  <text x="26" y="40" font-size="25" font-weight="bold">One subtree for every prefix of length d − 2</text>
+  <g fill="none" stroke="#286568" stroke-width="4">
+    <path d="M214 170H256V106H307 M256 170V236H307"/>
+    <path d="M457 106H499V79H543 M499 106V133H543 M457 236H499V209H543 M499 236V263H543"/>
+  </g>
+  <rect x="29" y="140" width="186" height="60" fill="#954e2b"/>
+  <g fill="#156869">
+    <rect x="307" y="78" width="150" height="56"/><rect x="307" y="208" width="150" height="56"/>
+  </g>
+  <g font-size="23" font-weight="bold" fill="white" text-anchor="middle">
+    <text x="122" y="178">Read n − 1</text>
+    <text x="382" y="114">Read n</text><text x="382" y="244">Read n</text>
+  </g>
+  <g fill="#286568">
+    <circle cx="543" cy="79" r="7"/><circle cx="543" cy="133" r="7"/>
+    <circle cx="543" cy="209" r="7"/><circle cx="543" cy="263" r="7"/>
+  </g>
+  <g font-size="20">
+    <text x="588" y="93" font-weight="bold">Instructions counted</text>
+    <text x="588" y="139" fill="#954e2b">One copy of 1410(n − 1)</text>
+    <text x="588" y="174" fill="#156869">Two copies of 1410n</text>
+    <path d="M588 196H888" stroke="#153746" stroke-width="2"/>
+    <text x="588" y="235" font-weight="bold">At least 1410(3n − 1)</text>
+    <text x="28" y="309">All four leaf answers can be zero. Their instructions are omitted from the bound.</text>
+  </g>
+</g>
+</svg>
