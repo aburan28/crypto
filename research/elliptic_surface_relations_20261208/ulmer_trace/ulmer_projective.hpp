@@ -28,6 +28,7 @@ inline Line rational_projective(const Field& f, Projective form) {
         Line line{};
         for (int i = 0; i < 3; ++i) {
             const F value = f.mul(form[i], inverse);
+            const PauseFieldCount check(f.fast);
             assert(value == f.of(value[0]));
             line[i] = value[0];
         }
@@ -50,7 +51,7 @@ inline F section_value(const Field& f, const Line& line, const Point& at) {
 inline Line pencil_center(const Field& f, const Point& X, const Point& X2) {
     const auto chord = cross(f,coordinates(f,X),coordinates(f,X2));
     Projective conjugate;
-    for (int i = 0; i < 3; ++i) conjugate[i] = f.pow(chord[i],f.p);
+    for (int i = 0; i < 3; ++i) conjugate[i] = f.frobenius(chord[i]);
     return rational_projective(f,cross(f,chord,conjugate));
 }
 

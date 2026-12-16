@@ -1,149 +1,131 @@
-# Resume: crypto @ opencode/aps-equal-core-20261214
+# Resume: crypto @ aburan28/laughing-carson-2blaef
 
 <!-- Written for a fresh session with none of this conversation. A reader must
-     be able to continue the work from this file and the checkpoint alone.
-     Replace every placeholder line below; keep it current as the work moves. -->
+     be able to continue the work from this file and the checkpoint alone. -->
 
 ## Goal
 
-Execute the same-target equal-core APS versus rho comparison protocol
-(crypto#5176, research/aps_parallel_equal_core_20261124/PROTOCOL.md) on the
-31-bit prime-field one-relation APS implementation. The protocol was specified
-and merged on 2026-11-24/25 together with a registered V2 held-out panel
-(research/prime31_aps_parallel_20261125/HELDOUT_V2_REGISTRATION.md); the
-implementation, A/B development panels and runners were built in the same
-window. What remains open (ACTIVE.md line "Execute the equal-core APS versus
-rho protocol ... PR #8268") is the admitted same-host A/A control, the host
-isolation evidence, the 720-call held-out run, and the frozen analysis.
+Extend the PKM `m = 3` `fp20` Kummer ladder to **`t = 6` and `t = 7`** on the
+sparse tower engine (`f4_fp_tower`). Tracking: `docs/ACTIVE.md` (bottom of
+Active items) and draft PR #8443. Evidence dir:
+`research/pkm_tower_t6t7_fp20_20261216/`.
+
+Owner request, verbatim: "run t=6 and t=7 on the sparse engine".
+
+This continues the merged Spec A study
+(`research/pkm_f4_profile_fp20_20261215/`, PR #8423, merged
+2026-12-16T00:23Z as `12308af0dc`). Read that directory's §6 **and §7**
+first: §7 withdraws §6.4's verdict after an owner review.
 
 ## Lead / hypothesis
 
-Lead: prime31 APS one-relation method (Amadori–Pintore–Sala FFA 2018 style,
-m=3 S3 pair search, generic MITM-equivalent per the example's own header) run
-on 4 physical cores against 4-core folded negation rho on the same public
-target, at equal core budget and equal 2 GiB memory ceiling.
+Lead: the PKM / radical-symmetric tower solving-degree question — does the F4
+solving degree plateau or grow with tower height `t`?
 
-Hypothesis under test: queued APS cold wall is below folded shared-DP rho cold
-wall on the registered 48-target V2 panel, with the paired geometric-mean
-rho/APS wall ratio above 1 (95% cluster bootstrap over the 48 cases). The
-archived development baseline (protocol PROTOCOL.md) says the S3 query phase
-is 57.65% of serial cold time, so a perfect N-way split gives an idealized
-floor; the measured run decides whether real overheads leave a win. A loss or
-unresolved ordering is a valid recorded outcome.
+Merged evidence, Kummer arm, `p = 786433`, seed 1347112276
+(`[pcc:unverified]`): `D_obs` = **5, 6, 6, 7** at `t` = 2, 3, 4, 5. The
+syzygy first fall degree is flat at 4 across those heights and is **not** an
+upper bound on the solving degree (PR #8423 §7.1, with a verified
+counterexample), so it predicts nothing here. No `D_reg` exists at `m = 3`
+for `t <= 4` under Amendment 36's reading rule; `t = 5` is a bound (`> 14`).
+
+**Pre-registered prediction, fixed before any outcome of this effort:** the
+fit `D_obs = 4 + ceil(t/2)` reproduces all four merged cells and predicts
+**7 at `t = 6`** and **8 at `t = 7`**. A cell landing elsewhere falsifies the
+fit. Either outcome is a valid recorded result; four points are not a law.
+
+Standing caveat that must travel with any result: the ladder is
+**arm-specific**. The Dec-14 *symmetric* arm
+(`research/prime_field_pkm_tower_m3_n21_20261214/`, PR #8313) records
+`D = 6` at the same `p`, `m`, `t = 5`, `N = 15` where this Kummer arm records
+`D = 7`.
 
 ## Spec
 
-- Protocol: research/aps_parallel_equal_core_20261124/PROTOCOL.md (design
-  draft; this host is an amendment: 32 physical cores Threadripper PRO 9975WX,
-  local dedicated window instead of EKS).
-- Runbook: research/prime31_aps_parallel_20261125/HELDOUT_V2_RUNBOOK.md
-  (frozen commands, SHA-256 pins of runner/analyzer/A-A scripts, verified
-  equal to this worktree at cba4ef10e1).
-- Frozen inputs: heldout_v2_seed_manifest.json (sha256 b9d5cb5d...), 48 public
-  Q, 240 streams (5 replicates x 48 cases x arms queued_aps/folded_rho/
-  unfolded_rho), caller answers in heldout_v2_caller_answers.json.
-- Binary: research/prime31_ic_20261115/native/examples/prime31_aps_one_relation.rs
-  (source sha256 255c29f7... matching the runbook pin), built with
-  `cargo build --locked --release --example prime31_aps_one_relation` in
-  research/prime31_ic_20261115/native (cargo 1.100.1, stable).
-- Curve: p=2147483647, n=2147446831, generator (625037715,2100627251).
+- Instrument: `examples/pkm_tower_pilot` (already built at
+  `target/release/examples/pkm_tower_pilot`; rebuild with
+  `cargo build --release --example pkm_tower_pilot`, ~17 min).
+- Engine: `--engine tower` (`f4_fp_tower`, the sparse rewriting engine). It is
+  the only engine that reaches these heights: dense `f4_fp` cannot allocate
+  at `t = 5` in 13.5 GB, where the tower engine finishes in ~270 s.
+- Cells: `--p 786433 --kinds kummer --m 3 --controls tower --t-min T
+  --max-t-m3 T --planted 0 --random 1 --ladder-t none --verify --trace
+  --max-nnz 2000000000`, `T` in {6, 7}.
+- `--trace` is on this time, which the merged study lacked at `t = 5`: it
+  records per-step peak memory and `muladds`.
+- One draw per cell (`--random 1`), because of cost; a second draw only if
+  time allows. The merged `t = 5` cell has two draws, both `D = 7`, one
+  consistent and one refutation.
+- Every cell under `ulimit -v 13500000` so a blow-up fails cleanly rather
+  than OOM-killing the container. A censored or killed cell is **retained and
+  reported as a bound, never re-rolled or replaced**.
 
 ## State
 
-Done (2026-12-14, this worktree):
-- Task record: docs/ACTIVE.md line + draft PR #8268; branch pushed.
-- All five runbook SHA-256 pins verified equal to the worktree files.
-- Native example builds clean (9.2 s release; 3 warnings, none blocking).
-- test_run_heldout_v2_linux.py: 2 tests OK (wait4 accounting, watchdog kill).
-- Host evidence: HOST_EVIDENCE_20261214.jsonl (cores 12-15/44-47 reserved;
-  pkm job moved off; samples contended=false). Batch CPU pool per machine
-  rules: 4-31,36-63.
-- A/A control admitted and reviewed: 30/30 calls recovered dev Q0, answers
-  stable A/B, noise geometric means within 7% of 1 (queued_aps wall max|log|
-  0.302, the loosest); AA_ADMISSION_20261214.json (admitted=false) kept for
-  the checker; AA_RAW_20261214.jsonl sha256 c8b23621c66c63c3...
-- V2_ADMISSION_20261214.json (admitted=true) built; held-out preflight
-  passed: 720 calls.
-- Dev-Q0 medians (4 cores): queued_aps 3.68 ms wall, folded_rho 2.72 ms,
-  unfolded_rho 3.15 ms - single-target observation only, not the comparison.
-- In flight: the 720-call held-out run (shell sh_275ca7b94001l2xhTtG9iEfbRl),
-  raw records moved to the artifact store (clyde-frog) under
-research/prime31_aps_parallel_20261125/.artifacts.json; isolation record
-V2_ISOLATION_20261214.jsonl.
+Done (2026-12-16):
+- Branch fast-forwarded to `origin/main` (`cb54b0dbe7`); the old remote
+  branch was deleted on merge and has been recreated by the first push.
+- `docs/ACTIVE.md` line added at the **bottom** of Active items (the top is
+  the conflict-hot insert region) and committed alone (`5d03de0e1e`).
+- Draft PR #8443 opened with the run report and the pre-registered
+  prediction.
+- `t = 6` launched (see "Runs in flight").
 
-Nothing has been measured yet on V2 targets; no V2 Q has entered either solver
-(the registration says so; keep it true until the admitted run).
+## Next steps
 
-## Next steps (DONE 2026-12-14; retained for the record)
-
-The full sequence below was executed; see docs/session-logs/2026-12-14.md and
-PR #8268. Remaining follow-ups: PR check-in after CI (auto-merge is enabled),
-N=1,2,8 scaling diagnostics if the owner wants them, and the S3 token for
-future runs.
-
-1. Write the dedicated-host evidence: under
-   `exp compute -- python3 tools/isolated_bench.py reserve --cpus 12-15,44-47
-   --out <evidence>.jsonl --label aps-eqcore-hostcheck -- python3 -c "import
-   time; time.sleep(30)"` (a quiet-machine sample; refuse-on-load is the point).
-2. Build AA_ADMISSION.json from heldout_v2_admission.template.json with
-   admitted=false, binary path/sha256 (target/release/examples/
-   prime31_aps_one_relation), source_commit cba4ef10e1 (+branch), compiler
-   flags (none beyond --locked --release), physical_cpu_ids [12,13,14,15],
-   memory 2147483648, timeout 30, dedicated-host evidence path+sha256, A/A
-   evidence left empty.
-3. A/A control, under the same isolated reserve:
-   `python3 run_aa_control_v2.py --admission AA_ADMISSION.json --output
-   AA_RAW.jsonl` (preflight), then `--execute`. Review
-   `python3 check_aa_control_v2.py --admission AA_ADMISSION.json --records
-   AA_RAW.jsonl`.
-4. Build V2_ADMISSION.json with admitted=true and the AA_RAW.jsonl
-   path+sha256. Preflight: `python3 run_heldout_v2.py --admission
-   V2_ADMISSION.json --output V2_RAW.jsonl`.
-5. Held-out run under reserve: `python3 run_heldout_v2.py --admission
-   V2_ADMISSION.json --output V2_RAW.jsonl --execute` (720 calls; resumable
-   with --resume; never edit a raw record).
-6. `python3 analyze_heldout_v2.py --admission V2_ADMISSION.json --records
-   V2_RAW.jsonl`; then `sage -python verify_heldout_v2_outcomes.sage
-   --admission V2_ADMISSION.json --records V2_RAW.jsonl` (sage on PATH via
-   miniforge env or record a blocker).
-7. Commit evidence + analysis + session log to the branch; update PR #8268;
-   benchrec gate before push (aws credentials are ABSENT in this environment -
-   if the record requires S3, record the blocker instead of skipping).
-
-All commands run in /home/adamburan/work/crypto-aps-eqcore/research/
-prime31_aps_parallel_20261125 unless stated otherwise.
+1. Watch `t = 6` to completion or to its cap; record the row.
+2. Run `t = 7` the same way afterwards (not concurrently: 4 cores, 15 GB, and
+   the two would contend). Expect it may not fit — the Dec-14 `N = 21`
+   symmetric cell died on allocation at 13.5 GB after 2,353 s.
+3. Run `--engine dreg --hky-cmax 14 --dreg-syz-max 8` at `t = 6, 7` for the
+   first fall degree at those heights, for the record (cheap: 3 s at `t = 5`).
+4. Tabulate with the merged study's `tabulate.py`, extend the figure, write
+   the evidence README, session log, tick `docs/ACTIVE.md`, fill the PR's
+   "How it was checked", mark #8443 ready, enable auto-merge, track to merge.
 
 ## Runs in flight
 
-none - the 720-call run completed and was analyzed, sage-replayed and claimed
-(PCC-20261214-8277e4). Original record:
-
-720-call held-out run: `exp compute -- python3 ../../tools/isolated_bench.py
-reserve --cpus 12-15,44-47 --out V2_ISOLATION_20261214.jsonl --label
-aps-eqcore-v2-heldout --settle 15 --max-other-cpu 40 --max-psi 12 -- python3
-run_heldout_v2.py --admission V2_ADMISSION_20261214.json --output
-V2_RAW_20261214.jsonl --execute` in
-research/prime31_aps_parallel_20261125 (OpenCode background shell
-sh_275ca7b94001l2xhTtG9iEfbRl, PID 2507639). Progress lines on stderr
-(N/720). Expected finish: minutes. On exit, check V2_RAW_20261214.jsonl has
-1440 lines (720 started + 720 outcomes) before analyzing.
+`t = 6` (`N = 18`), started 2026-12-16T04:2xZ, in `/home/user/crypto`:
+`ulimit -v 13500000; target/release/examples/pkm_tower_pilot --p 786433
+--kinds kummer --m 3 --controls tower --t-min 6 --max-t-m3 6 --planted 0
+--random 1 --ladder-t none --verify --budget 10800 --engine tower --trace
+--max-nnz 2000000000 --out
+research/pkm_tower_t6t7_fp20_20261216/tower-m3-fp20-t6.jsonl`
+Log: `/tmp/claude-0/s/004980741579/scratchpad/t6.log` (trace, one line per
+step). At step 18 it was at degree 6, 16,401 cols, 385 MB peak. Rows are
+appended per system as they finish, so a kill still leaves finished rows.
 
 ## Stop and success conditions
 
-Budget: local host only; each call capped at 30 s wall and 2 GiB address
-space; no cloud spend. Stop rule: any preflight failure stops before V2
-targets are used; a censored/failed held-out call is retained, never replaced.
-Success = admitted run completes all 720 scheduled calls with verified answers
-and the analyzer reports its paired statistic; failure/blocker = any missing
-evidence, S3/benchrec wall, or unresolved ordering (all recorded honestly).
+Budget: this container only. No cloud spend, no isolab-eks submission. Per
+cell: `--budget 10800` and the 13.5 GB address-space cap, whichever binds.
+
+Success = a recorded `solving_degree_max` for `t = 6` and for `t = 7`, each
+either measured or censored with its reason, read against the pre-registered
+prediction. A censored cell is a result, not a failure to report.
+
+Standing: stage diagnostic of the solver axis only. No `S`, no pipeline
+price, no claim against matched negation-map Pollard rho, no `benchmarks/`
+row and no leaderboard change. Every figure `[pcc:unverified]`. Authorized
+scope: public/toy synthetic 20-bit curves only.
 
 ## Open questions
 
-- Is the S3 artifact path needed for the raw JSONL (benchrec rule) or may the
-  committed-in-git JSONL stand (development-panel precedent committed 172-550
-  KB JSON files)? aws CLI exists but has no credentials here.
-- Does the parallel session working on g14 in ~/work/aps-prime-field-goals
-  generate load that disturbs the 12-15 window? isolated_bench settle sample
-  answers this at run time.
+- Does `D_obs` reach 7 at `t = 6` and 8 at `t = 7`, as the fit predicts?
+- Does the sparse engine's memory stay modest at `t = 6, 7`? At `t = 4` it
+  peaked at 112 MB and at step 18 of `t = 6` it was at 385 MB, which is far
+  below the dense engine's multi-GB footprint.
+
+## Recorded blocker, carried forward from PR #8423
+
+`scripts/checkpoint.sh push|gate` cannot upload in this container: no
+`CHECKPOINT_UPLOAD_TOKEN`, no `/root/.config/checkpoint/upload-token`, and no
+`aws` executable (so the script's ambient-keys branch, which requires
+`command -v aws`, cannot be taken); the ambient `AWS_*` values are the agent
+proxy's placeholders and S3 is not a proxy-authenticated host. The same
+missing `aws` blocks `tools/artifacts/artifacts.py push`. This file is
+therefore committed to Git as the durable medium, and each run carries a
+recorded `CHECKPOINT_SKIP=<reason>`, which appends a bypass entry to
+`pcc/ledger.jsonl` so the skip is never invisible.
 
 <!-- checkpoint: complete -->

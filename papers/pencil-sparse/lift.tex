@@ -1,0 +1,61 @@
+\page{21}
+\head{21. From three matchings to closed circuits}
+For independent sums $a,b,c$ put $\phi(i,j)=i(b-a)+j(c-a)$.
+At cell $z=(i,j)$ put a black vertex at $iu_1+ju_2$ for
+$u_1=(3/2,-\sqrt3/2)$ and $u_2=(3/2,\sqrt3/2)$, and a white vertex
+a unit to its right. From black join whites in cells
+$z,z-e_1,z-e_2$. Give black label $\phi(z)$ and white label
+$a-\phi(z)$. The three edge sums are $a,b,c$ respectively.
+Translate the initial cell to the black copy of $s$ for §17's walk.
+
+\begin{center}
+\begin{tikzpicture}[scale=.8]
+\foreach \i in {-1,0,1,2}{
+\foreach \j in {0,1}{
+\pgfmathsetmacro{\xx}{1.5*(\i+\j)}
+\pgfmathsetmacro{\yy}{.8660254*(\j-\i)}
+\draw[sea,very thick] (\xx,\yy)--++(1,0);
+\draw[ink,very thick] (\xx,\yy)--++(-.5,.8660254);
+\draw[rust,very thick] (\xx,\yy)--++(-.5,-.8660254);
+\fill[ink] (\xx,\yy) circle (.09);
+\filldraw[fill=white,draw=ink] (\xx+1,\yy) circle (.09);
+}}
+\draw[densely dashed,thick] (-1,0)--(.5,.866)--(.5,-.866)--cycle;
+\foreach \y/\col/\name in {1/sea/a,0/ink/b,-1/rust/c}{
+\draw[\col,very thick] (6.2,\y)--(7.35,\y);
+\node[anchor=west] at (7.55,\y) {sum $\name$};}
+\end{tikzpicture}
+
+\small A dual triangle surrounds one label copy. The alternating
+$b,a$ walk from black travels to the upper left.
+\end{center}
+
+Put $R=\lceil\log_2 p\rceil^2$. Except with probability $O(R^2/p)$
+there is no nonzero period of maximum coordinate at most $100R$,
+by uniform independent differences. Then $\phi$ is onto and the
+quotient by its kernel is a torus with $p$ hexagonal faces.
+Open edges with retained coupons and all equal-label stays.
+An open walk projects to a valid walk after deleting stays.
+Each nonloop coupon opens two edges, one per black endpoint.
+
+If the black copies of $s,t$ disconnect, the boundary of the
+first cluster crosses each face an even number of times. The
+corresponding closed dual edges split into simple circuits by tracing
+unused edges and splitting at repetitions. Any path between those
+vertices crosses some circuit oddly by parity. A circuit of length
+$\ell<R$ bounds an injective planar disk. A dual step changes cell
+coordinates by at most one, so the lift closes and the disk fits
+in a box of width $4R$ without identifications. It must enclose
+one of the two vertices if crossed oddly. There are at most
+$O(\ell^2 6^\ell)$ such short circuits by counting start faces
+within distance $O(\ell)$, and at most $p6^\ell$ circuits of
+any length. This uses the contour idea of
+\href{https://www.ihes.fr/~duminil/publi/2017percolation.pdf}{Duminil-Copin, §1, (1.1)}.
+
+Except with additional probability $O(R^4/p)$ no short circuit
+around either endpoint has duplicate coupons. Fix the differences.
+Black labels in either patch are the endpoint plus fixed offsets.
+Different edges of the same sum have distinct black labels, since
+each color is a matching. A duplicate requires these labels to sum
+to $a$ plus a fixed difference. This fixes the uniform $a$ for
+each of $O(R^4)$ pairs. All exceptions count against reliability.

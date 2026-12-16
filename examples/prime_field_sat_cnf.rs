@@ -996,10 +996,317 @@ fn main() {
                 writeln!(w, "{row}").unwrap();
             }
         }
+        Some("guess") => guess::run(&find_system(&args[2]), &args[3], args.get(4).map(|s| s.parse().unwrap()), args.get(5).map(String::as_str) == Some("all_p")),
+        Some("gtable") => guess::table(&args[2], &args[3]),
         _ => {
             eprintln!("{usage}");
             std::process::exit(2);
         }
+    }
+}
+
+/// SAT-guided guessing (`research/prime_field_sat_guided_guess_20261215/`).
+mod guess {
+    use super::*;
+
+    /// Substitute `x_i = a` into `f` and drop variable `i`.
+    pub fn specialise_guess(f: &Poly, i: usize, a: u64, p: u64) -> Poly {
+        f.iter()
+            .map(|(e, c)| {
+                let mut e2 = e.clone();
+                let k = e2.remove(i);
+                (e2, (0..k).fold(*c, |acc, _| mulmod(acc, a, p)))
+            })
+            .collect()
+    }
+
+    fn mulmod(a: u64, b: u64, p: u64) -> u64 {
+        ((a as u128 * b as u128) % p as u128) as u64
+    }
+
+    /// The frozen engine options of the `engine` subcommand.
+    fn options(sys: &System, budget: u64) -> f4_fp::F4Options {
+        let max_degree = 4 * sys.domain[0].len() as u32 + 8;
+        f4_fp::F4Options::new(Ordering::Grevlex, max_degree).with_budget(Duration::from_secs(budget))
+    }
+
+    #[derive(serde::Serialize, Clone)]
+    pub struct EngineRun {
+        pub verdict: String,
+        pub solutions: usize,
+        pub field_ops: u64,
+        pub degree_reached: u32,
+        pub timed_out: bool,
+        pub wall_s: f64,
+    }
+
+    fn solve(polys: &[Poly], n: usize, p: u64, opts: &f4_fp::F4Options) -> (EngineRun, Vec<Vec<u64>>) {
+        let t = Instant::now();
+        let rep = f4_fp::solve(polys, n, p, opts);
+        let (verdict, sols) = match rep.verdict {
+            f4_fp::Verdict::Inconsistent => ("unsat".to_string(), Vec::new()),
+            f4_fp::Verdict::Solutions(v) => ("sat".to_string(), v),
+            f4_fp::Verdict::Undetermined => ("undetermined".to_string(), Vec::new()),
+        };
+        let nsol = sols.len();
+        (
+            EngineRun { verdict, solutions: nsol, field_ops: rep.field_ops, degree_reached: rep.degree_reached, timed_out: rep.timed_out, wall_s: t.elapsed().as_secs_f64() },
+            sols,
+        )
+    }
+
+    fn canon(mut pts: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
+        pts.sort();
+        pts.dedup();
+        pts
+    }
+
+    #[derive(serde::Serialize)]
+    struct Probe {
+        conflicts: u64,
+        decisions: u64,
+        status: String,
+        ended_by: String,
+        added_lines: usize,
+        hits: Vec<u64>,
+        occ: Vec<u64>,
+        pick: usize,
+        kissat_version: String,
+        wall_s: f64,
+    }
+
+    /// Run kissat for a fixed conflict/time budget and score the unknowns
+    /// by the clauses it added (the protocol's rule).
+    fn sat_probe(sys: &System, cnf: &Cnf, vars: &[Vec<Lit>], dir: &std::path::Path) -> Probe {
+        let dimacs_file = dir.join(format!("{}.cnf", sys.name));
+        std::fs::write(&dimacs_file, dimacs(cnf)).unwrap();
+        let proof = dir.join(format!("{}.drat", sys.name));
+        let log = dir.join(format!("{}.kissat.log", sys.name));
+        let t = Instant::now();
+        let out = std::process::Command::new("kissat")
+            .args(["--no-binary", "--flushproof=1", "--conflicts=20000", "--time=60"])
+            .arg(&dimacs_file)
+            .arg(&proof)
+            .output()
+            .expect("kissat not found");
+        let wall = t.elapsed().as_secs_f64();
+        let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+        std::fs::write(&log, &text).unwrap();
+        let stat = |k: &str| stat(&text, k).parse::<u64>().unwrap_or(0);
+        let status = if text.lines().any(|l| l.starts_with("s SATISFIABLE")) {
+            "SAT"
+        } else if text.lines().any(|l| l.starts_with("s UNSATISFIABLE")) {
+            "UNSAT"
+        } else {
+            "limit"
+        };
+        let ended_by = if status != "limit" {
+            "solved".to_string()
+        } else if stat("conflicts") >= 20000 {
+            "conflicts".to_string()
+        } else {
+            "time".to_string()
+        };
+        // Bits of every unknown, as sets of DIMACS variables.
+        let n = vars.len();
+        let maxv = vars.iter().flatten().copied().max().unwrap_or(0) as usize;
+        let mut owner = vec![usize::MAX; maxv + 1];
+        for (j, b) in vars.iter().enumerate() {
+            for &l in b {
+                owner[l as usize] = j;
+            }
+        }
+        let (mut hits, mut occ) = (vec![0u64; n], vec![0u64; n]);
+        let mut added = 0usize;
+        for line in std::fs::read_to_string(&proof).unwrap().lines() {
+            if line.starts_with('d') || line.starts_with('s') {
+                continue;
+            }
+            added += 1;
+            let mut seen = vec![false; n];
+            for tok in line.split_whitespace().skip_while(|t| *t == "a") {
+                let Ok(l) = tok.parse::<i64>() else { continue };
+                if l == 0 {
+                    continue;
+                }
+                let j = owner.get(l.unsigned_abs() as usize).copied().unwrap_or(usize::MAX);
+                if j != usize::MAX {
+                    occ[j] += 1;
+                    seen[j] = true;
+                }
+            }
+            for j in 0..n {
+                hits[j] += seen[j] as u64;
+            }
+        }
+        let version = text.lines().find(|l| l.contains("kissat-") || l.to_lowercase().contains("version")).map(|l| l.trim().to_string()).unwrap_or_default();
+        let mut pick = 0;
+        for j in 1..n {
+            if (hits[j], occ[j]) > (hits[pick], occ[pick]) {
+                pick = j;
+            }
+        }
+        Probe { conflicts: stat("conflicts"), decisions: stat("decisions"), status: status.into(), ended_by, added_lines: added, hits, occ, pick, kissat_version: version, wall_s: wall }
+    }
+
+    #[derive(serde::Serialize)]
+    struct Candidate {
+        unknown: usize,
+        field_ops: u64,
+        max_branch_ops: u64,
+        undetermined_branches: usize,
+        solutions: usize,
+        same_as_reference: bool,
+    }
+
+    #[derive(serde::Serialize)]
+    struct Record {
+        name: String,
+        family: String,
+        p: u64,
+        unknowns: usize,
+        base_sizes: Vec<usize>,
+        reference_solutions: usize,
+        no_guess: EngineRun,
+        no_guess_same: bool,
+        sat: Probe,
+        candidates: Vec<Candidate>,
+        /// Present only with the `all_p` control: totals over all of `F_p`.
+        all_p_totals: Option<Vec<u64>>,
+        budget_s: u64,
+    }
+
+    pub fn run(sys: &System, out: &str, budget: Option<u64>, all_p: bool) {
+        let budget = budget.unwrap_or(1800);
+        let (refstat, refn) = reference(sys);
+        let reference = canon(enumerate(sys));
+        assert_eq!(refn, reference.len());
+        assert_eq!(refstat == "sat", !reference.is_empty());
+        let n = sys.domain.len();
+        let dir = std::path::Path::new(out).parent().unwrap().to_path_buf();
+        std::fs::create_dir_all(&dir).unwrap();
+        let (cnf, vars) = encode(sys.p, n, &sys.polys);
+        // The probe runs first and sees no engine cost.
+        let sat = sat_probe(sys, &cnf, &vars, &dir);
+        let opts = options(sys, budget);
+        let (no_guess, sols) = solve(&sys.polys, n, sys.p, &opts);
+        let mut full: Vec<Vec<u64>> = Vec::new();
+        for s in &sols {
+            full.push(s.clone());
+        }
+        let no_guess_same = no_guess.verdict != "undetermined" && canon(full) == reference;
+        let mut candidates = Vec::new();
+        let mut all_p_totals = if all_p { Some(Vec::new()) } else { None };
+        for i in 0..n {
+            let (mut total, mut maxb, mut undet, mut sols) = (0u64, 0u64, 0usize, Vec::new());
+            let values: Vec<u64> = if all_p { (0..sys.p).collect() } else { sys.domain[i].clone() };
+            for v in values {
+                let polys: Vec<Poly> = sys.polys.iter().map(|f| specialise_guess(f, i, v, sys.p)).collect();
+                let (r, s) = solve(&polys, n - 1, sys.p, &opts);
+                total += r.field_ops;
+                maxb = maxb.max(r.field_ops);
+                undet += r.timed_out as usize;
+                for pt in s {
+                    let mut pt2 = pt.clone();
+                    pt2.insert(i, v);
+                    sols.push(pt2);
+                }
+            }
+            let same = undet == 0 && canon(sols.clone()) == reference;
+            if let Some(t) = all_p_totals.as_mut() {
+                t.push(total);
+            }
+            candidates.push(Candidate { unknown: i, field_ops: total, max_branch_ops: maxb, undetermined_branches: undet, solutions: sols.len(), same_as_reference: same });
+            eprintln!("{} x{}={} ops undet={} same={}", sys.name, i, total, undet, same);
+        }
+        let rec = Record {
+            name: sys.name.clone(),
+            family: sys.family.clone(),
+            p: sys.p,
+            unknowns: n,
+            base_sizes: sys.domain.iter().map(|d| d.len()).collect(),
+            reference_solutions: reference.len(),
+            no_guess,
+            no_guess_same,
+            sat,
+            candidates,
+            all_p_totals,
+            budget_s: budget,
+        };
+        let mut w = BufWriter::new(std::fs::File::create(out).unwrap());
+        serde_json::to_writer(&mut w, &rec).unwrap();
+        w.flush().unwrap();
+    }
+
+    /// The Markdown table of the report from the raw records.
+    pub fn table(raw_dir: &str, out: &str) {
+        let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(raw_dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect();
+        paths.sort();
+        let mut recs: Vec<serde_json::Value> = paths.iter().map(|p| serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()).collect();
+        let order = |r: &serde_json::Value| {
+            let n = r["name"].as_str().unwrap().to_string();
+            let fam = r["family"].as_str().unwrap().to_string();
+            let rest: String = n.chars().skip_while(|c| *c != '_' && !c.is_ascii_digit()).collect();
+            (match fam.as_str() { "T" => 0, "A" => 1, _ => 2 }, rest)
+        };
+        recs.sort_by_key(order);
+        let mut w = BufWriter::new(std::fs::File::create(out).unwrap());
+        writeln!(w, "| system | ref. solutions | no guess: field ops | SAT pick | SAT-guided: field ops | random: field ops | oracle: field ops | correctness (no guess / SAT-guided / random) | probe: conflicts, ended by |").unwrap();
+        writeln!(w, "|---|---:|---:|---|---:|---:|---:|---|---|").unwrap();
+        let (mut wins, mut losses, mut ties) = (0, 0, 0);
+        for r in &recs {
+            let cands = r["candidates"].as_array().unwrap();
+            let cost = |c: &serde_json::Value| -> Option<u64> {
+                if c["undetermined_branches"].as_u64().unwrap() > 0 { None } else { c["field_ops"].as_u64() }
+            };
+            let pick = r["sat"]["pick"].as_u64().unwrap() as usize;
+            let costs: Vec<Option<u64>> = cands.iter().map(cost).collect();
+            let sat_cost = costs[pick];
+            let mean = if costs.iter().all(Option::is_some) { Some(costs.iter().map(|c| c.unwrap() as f64).sum::<f64>() / costs.len() as f64) } else { None };
+            let oracle = costs.iter().flatten().copied().min();
+            let ng = &r["no_guess"];
+            let ng_cost = if ng["timed_out"].as_bool().unwrap_or(false) { None } else { ng["field_ops"].as_u64() };
+            let fmt = |o: Option<u64>| o.map(|v| v.to_string()).unwrap_or_else(|| "undetermined".into());
+            let sat_same = cands[pick]["same_as_reference"].as_bool().unwrap();
+            let rnd_same = cands.iter().all(|c| c["same_as_reference"].as_bool().unwrap());
+            match (sat_cost, mean) {
+                (Some(a), Some(m)) if (a as f64) < m => wins += 1,
+                (Some(a), Some(m)) if (a as f64) > m => losses += 1,
+                (Some(_), Some(_)) => ties += 1,
+                _ => {}
+            }
+            let corr = |ok: bool, undet: bool| if undet { "undetermined".to_string() } else if ok { "same".to_string() } else { "**DIFFERENT**".to_string() };
+            writeln!(
+                w,
+                "| {} | {} | {} | x{} ({} hits) | {} | {} | {} | {} / {} / {} | {}, {} |",
+                r["name"].as_str().unwrap(),
+                r["reference_solutions"],
+                if ng_cost.is_none() { format!("undetermined ({} spent, budget {} s)", ng["field_ops"], r["budget_s"]) } else { ng["field_ops"].to_string() },
+                pick + 1,
+                r["sat"]["hits"],
+                fmt(sat_cost),
+                mean.map(|m| format!("{:.0}", m)).unwrap_or_else(|| "undetermined".into()),
+                oracle.map(|v| v.to_string()).unwrap_or_else(|| "undetermined".into()),
+                corr(ng["verdict"] != "undetermined" && r["no_guess_same"].as_bool().unwrap(), ng["verdict"] == "undetermined"),
+                corr(sat_same, sat_cost.is_none()),
+                corr(rnd_same, mean.is_none()),
+                r["sat"]["conflicts"],
+                r["sat"]["ended_by"].as_str().unwrap()
+            )
+            .unwrap();
+        }
+        writeln!(w, "\nSAT-guided versus random, paired by system: {} wins, {} losses, {} ties ({} systems undetermined). One-sided sign test p = {:.4}. [pcc:unverified]", wins, losses, ties, recs.len() - wins - losses - ties, sign_p(wins, wins + losses)).unwrap();
+        w.flush().unwrap();
+    }
+
+    /// One-sided exact sign test: P(X >= wins) for X ~ Bin(wins + losses, 1/2).
+    pub fn sign_p(wins: usize, n: usize) -> f64 {
+        (wins..=n).map(|k| {
+            let mut c = 1f64;
+            for i in 0..k { c = c * (n - i) as f64 / (i + 1) as f64; }
+            c
+        }).sum::<f64>()
+            / 2f64.powi(n as i32)
     }
 }
 
@@ -1070,6 +1377,70 @@ fn stat(text: &str, key: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn specialise_guess_recovers_the_solutions() {
+        for name in ["toy_p17_sat", "toy_p17_unsat"] {
+            let sys = find_system(name);
+            let n = sys.domain.len();
+            let reference = enumerate(&sys);
+            let mut all = Vec::new();
+            for i in 0..n {
+                for &v in &sys.domain[i] {
+                    let polys: Vec<Poly> = sys.polys.iter().map(|f| guess::specialise_guess(f, i, v, sys.p)).collect();
+                    assert!(polys.iter().all(|f| f.iter().all(|(e, _)| e.len() == n - 1)));
+                    // A specialised point satisfies the specialised system iff
+                    // the point with `v` inserted satisfies the original one.
+                    for u in &sys.domain[1 - i] {
+                        let mut pt = vec![0u64; n];
+                        pt[i] = v;
+                        pt[1 - i] = *u;
+                        let spec_pt = vec![*u];
+                        let orig = sys.polys.iter().all(|q| eval_poly(q, &pt, sys.p) == 0);
+                        let spec = polys.iter().all(|q| eval_poly(q, &spec_pt, sys.p) == 0);
+                        assert_eq!(orig, spec, "{name} x{i}={v}");
+                        if orig {
+                            all.push(pt);
+                        }
+                    }
+                }
+            }
+            all.sort();
+            all.dedup();
+            let mut reference = reference;
+            reference.sort();
+            assert_eq!(all, reference, "{name}");
+        }
+    }
+
+    #[test]
+    fn guess_record_matches_the_engine_and_the_reference() {
+        // The smallest system end to end: no guess, the SAT probe, every
+        // candidate, and the correctness flags against the enumeration.
+        let out = std::env::temp_dir().join(format!("prime_field_sat_guess_{}.json", std::process::id()));
+        guess::run(&find_system("toy_p17_unsat"), out.to_str().unwrap(), Some(60), false);
+        let t = std::fs::read_to_string(&out).unwrap();
+        let r: serde_json::Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(json_field(&t, "no_guess_same"), "true");
+        let cands = r["candidates"].as_array().unwrap();
+        assert_eq!(cands.len(), 2);
+        for c in cands {
+            assert_eq!(c["same_as_reference"], true);
+            assert_eq!(c["solutions"], 0);
+        }
+        let pick = r["sat"]["pick"].as_u64().unwrap() as usize;
+        assert_eq!(r["sat"]["hits"].as_array().unwrap().len(), 2);
+        let hits: Vec<u64> = r["sat"]["hits"].as_array().unwrap().iter().map(|h| h.as_u64().unwrap()).collect();
+        assert!(hits[pick] == hits.iter().copied().max().unwrap());
+        let _ = std::fs::remove_file(&out);
+    }
+
+    #[test]
+    fn sign_test_and_pick_tie_break() {
+        assert!((guess::sign_p(2, 2) - 0.25).abs() < 1e-12);
+        assert!((guess::sign_p(7, 8) - 0.03515625).abs() < 1e-9);
+        assert!((guess::sign_p(0, 3) - 1.0).abs() < 1e-12);
+    }
 
     /// A satisfying Tseitin encoding: with the inputs fixed, every satisfying
     /// assignment of the auxiliary variables agrees with gate semantics, and
