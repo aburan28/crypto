@@ -6,7 +6,7 @@ pub(super) fn load(
     lat: &Lattice,
     rank: usize,
     old: &str,
-    b: u8,
+    mut take: impl FnMut(&[u8; 16]) -> bool,
 ) -> Vec<Point> {
     let gram = gram(lat, rank);
     let plan = evaluate::Plan::new(g, e, &[], &[]);
@@ -22,15 +22,16 @@ pub(super) fn load(
         let n = u(10) as usize;
         let h = i32::from(row[6]);
         let mut ties = vec![];
+        let selected = take(row);
         if h > 18 {
             for _ in 0..n {
                 let v = high.next().unwrap();
-                if row[8] > b {
+                if selected {
                     ties.push(v.map(|x| i32::from(x as i8)))
                 }
             }
         }
-        if row[8] <= b {
+        if !selected {
             continue;
         }
         let s = u(0);

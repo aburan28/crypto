@@ -3,6 +3,7 @@
 use super::*;
 use std::io::{BufWriter, Write as IoWrite};
 mod census;
+pub(in crate::k3::panel) mod free;
 
 const NEVER: u8 = 255;
 #[derive(Clone, Copy)]

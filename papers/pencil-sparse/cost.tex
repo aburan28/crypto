@@ -1,0 +1,47 @@
+\page{06a}
+\head{6a. Blockage without an independence assumption}
+Fix a triple in $\mathcal G$. Use either of two laws
+on independent extended receipt tapes in the probability model.
+\begin{enumerate}
+\item Use $H,H,Q$ draws from the three colors.
+\item Treat one marked site as present in this probability bound.
+Use $H-p$ independent first draws uniform over all products
+except that mark and ordinary independent $H,Q$ draws of the
+other two colors. Section 10 accounts for the paid earlier hit.
+\end{enumerate}
+For $l_a,l_b,l_c$ distinct specified products per color the
+chance they are all missing is at most
+\[
+ \left(e^{1-D}/r\right)^{l_a+l_b}\exp(-D l_c/r).
+\]
+Indeed $(1-l/p)^n\le e^{-nl/p}$. For the restricted alphabet
+replace $p$ in the denominator by $p-1$. An absence test
+including the supplied site is impossible.
+
+\head{One price per disjoint neighborhood}
+Each blocked step in the selection has a missing dense coupon
+among at most $4r$ candidates or, for a rise, all $r$ third
+links missing. The latter case is one explanation.
+Assign one explanation to each selected step. Within any such
+assignment, the required absences add across steps by disjointness.
+Sum the displayed upper bounds over the assignments by distributivity.
+For $b'$ selected steps the result is at most
+\[
+ \left(4r\,e^{1-D}/r+e^{-D}\right)^{b'}=\rho^{b'},
+ \qquad \rho=(4e+1)e^{-D}< e^{-997}.
+\]
+This multiplies numerical bounds on joint absence. Independent
+occupancy indicators would give an unjustified shortcut.
+
+\head{Sum over directed obstructions}
+For each length $d'$ use §6's start bound and at most $4^{d'}$
+direction strings. Each candidate trail fixes the selection.
+The chance a rectangle fails is bounded by
+\[
+ \sum_{d'\ge1}4d'\,4^{d'}\rho^{d'/12}
+ =4z/(1-z)^2<10^{-4},\qquad z=4\rho^{1/12}.
+\]
+This uses the contour idea of
+\href{https://www.ihes.fr/~duminil/publi/2017percolation.pdf}{Duminil-Copin, (1.1)}.
+Reverse steps need no blocked coupon. Keeping only one missing
+third link per blocked rise would lose the uniform exponential cost.

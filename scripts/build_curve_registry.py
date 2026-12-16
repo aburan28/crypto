@@ -161,10 +161,24 @@ PANEL = REPO / "docs/ic/standard_panel.json"
 PANEL_ALIAS = re.compile(r"^(?:K([01])-(\d{2,3})|B(\d{2,3})[a-z]|P(\d{2,3})[a-z])$")
 
 
+# Deliberately corrupted negative controls. `changed-generator` plants a bad
+# generator (x = 0x1) on a curve that otherwise shares (p, a, b) with the real
+# record, so Registry.add -- keyed on model_sha256, i.e. the curve model alone --
+# merges the two into one curve with two representations, and ecdb then serves
+# the mutated one as a second role='generator' point that is not on its curve.
+#
+# Only this one control is excluded. `changed-source`, `empty-chain` and `valid`
+# carry the real generator, and a wider keyword filter is wrong: directories
+# such as research/n83_k16627_m4_capacity_20261017/negative/ hold negative
+# *results*, not corrupted records.
+MUTATED_GENERATOR_CONTROLS = re.compile(r"/changed-generator/")
+
+
 def tracked(*patterns: str) -> list[Path]:
     out = subprocess.run(["git", "ls-files", "-z", "--", *patterns], cwd=REPO,
                          capture_output=True, check=True).stdout
-    return [REPO / p for p in out.decode().split("\0") if p]
+    return [REPO / p for p in out.decode().split("\0")
+            if p and not MUTATED_GENERATOR_CONTROLS.search("/" + p)]
 
 
 def _int(v) -> int | None:

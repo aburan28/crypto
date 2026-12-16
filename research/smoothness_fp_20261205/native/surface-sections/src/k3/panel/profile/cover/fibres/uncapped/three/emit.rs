@@ -103,7 +103,7 @@ pub(super) fn catalog(
             q: label_at(g, e, &v, 0),
             v,
             h,
-            length: if a.cap == 0 { 1 } else { 2 },
+            length: if a.cap == 0 { 1 } else if a.id >= 10000 { 3 } else { 2 },
             extremal: false,
         };
         let p = sections::polynomial(g, e, &req);

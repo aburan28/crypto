@@ -1,0 +1,50 @@
+\page{18}
+\head{18. Short periods force long certificates}
+The other parity in §17 could shorten a route. We must obstruct
+both at once. For an integer $\sqrt p\le r\le p/64$ put
+$H=\lfloor p/(16r)\rfloor$. Take coprime $x,y$ from
+$1,\ldots,H$ and require $\lambda=x/y$ in the field.
+There are at least $H^2/4$ distinct such slopes. Indeed the
+noncoprime count is bounded by
+\[
+ H^2\sum_{n\ge2}n^{-2}\le H^2(1/4+\textstyle\int_2^\infty v^{-2}dv)
+ =3H^2/4.
+\]
+Equal slopes give equal cross products over the integers since
+$H^2<p$. Reduction of fractions then gives identical pairs.
+Each such quotient has a short primitive period $(x,-y)$.
+
+\begin{center}
+\begin{tikzpicture}[scale=.85]
+\draw[->,ink] (-5.8,0)--(5.8,0);
+\draw[sea,line width=4pt] (-.7,0)--(.7,0);
+\foreach \x/\lab in {-5/{-p/2},0/0,5/{p/2}}{
+\draw (\x,.1)--(\x,-.1);
+\node[below] at (\x,-.1) {$\lab$};}
+\fill[rust] (-3.3,0) circle (3pt) (2.7,0) circle (3pt);
+\node[above,rust] at (-3.3,.15) {$yd$};
+\node[above,rust] at (2.7,.15) {$yf$};
+\draw[sea] (-.7,.2)--(-.7,.45)--(.7,.45)--(.7,.2);
+\node[above,sea] at (0,.48) {$[-rH,rH]$};
+\end{tikzpicture}
+
+\small After clearing the denominator, both destinations can miss the reachable arc.
+\end{center}
+
+Every attainable normalized coordinate in $r$ steps, multiplied
+by $y$, is represented by an integer $iy+jx$ of magnitude at most
+$rH\le p/16$. Given the slope, $yd,yf$ retain their independent
+laws. With probability at least $1/2$ both miss this interval
+modulo $p$ for large $p$. Call the intersection of these tests,
+including $u\ne0$, the event $E_r$. Since $H\ge p/(32r)$,
+\[
+ \Pp(E_r)\ge c_* p/r^2
+\]
+for an absolute $c_*>0$. On $E_r$ even an arbitrary exact
+combination of the complete rows has support larger than $r$.
+
+Using just the first destination would be incorrect. For instance
+$a=s+t$ supplies a one-term route while one can still choose $u,\lambda$ so $yd$ misses
+the interval and the shortest even walk is long. Full rank also says little about this metric.
+For $a\ne b$ the first two complete matchings already have rank
+$p-1$, regardless of the separation of the prescribed labels.

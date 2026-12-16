@@ -1,0 +1,56 @@
+\page{04}
+\head{4. Stretch the patch, keep the area}
+Presample the sums $a,b,c$ in purchase order. Given $U=b-a\ne0$
+put $\lambda=(c-a)/U$, $d=(t-s)/U$. Then $\lambda,a$ are
+independent uniform and $d$ is independent uniform nonzero.
+For an integer cell $z=(x,y)$ set
+\[
+ B_z=s+U(x+y\lambda),\qquad W_z=a-B_z,\qquad
+ k=\left\lfloor\sqrt{p/r}/100\right\rfloor .
+\]
+Use the patch $[0,X]\times[0,Y]$ with
+$X=(18k+1)r$ and $Y=9k$. Here $k\to\infty$ uniformly.
+A nonzero difference of patch coordinates forbids at most
+one slope for injectivity on the black labels. The number of forbidden slopes is
+bounded by
+\[
+ (2X+1)(2Y+1)=(648/10^4+o(1))p<p/10 .
+\]
+Avoid those slopes. White labels are also distinct and the
+three sums differ, since slopes zero and one would give
+short periods.
+
+\head{Place the black target at any offset}
+Map coarse points by $\psi(i,j)=(r(i+j),j)$. Require $d=x+y\lambda$
+at a destination of the form
+\[
+       (x,y)=\psi(I,J')+(u,0),\quad
+       8k\le I,J'\le9k,\quad 0\le u<r .
+\]
+All these points are distinct and inside the patch. None gives
+zero since the origin is elsewhere. The conditional probability
+is exactly $r(k+1)^2/(p-1)$. Testing only $u=0$ would divide
+this probability by $r$.
+
+\begin{center}
+\begin{tikzpicture}[scale=.56]
+\draw[gray] (0,0) rectangle (18.65,9);
+\foreach \i in {0,...,9}{
+\draw[gray!45] (\i,0)--++(9,9);
+\draw[gray!45] (\i,\i)--++(9,0);}
+\fill[sea!40] (8,4)--(9,4)--(10,5)--(9,5)--cycle;
+\fill[rust!35] (16,8)--(17,8)--(18,9)--(17,9)--cycle;
+\draw[very thick,sea,->] (0,0)--(2,2)--(5,2)--(7,4)--(8,4);
+\draw[very thick,rust,->] (8,4)--(9,4)--(13,8)--(16,8);
+\node[below] at (0,0) {$s$};
+\node[above] at (16.7,9) {targets};
+\node[below] at (9.7,4) {marks};
+\end{tikzpicture}
+
+\small Horizontal units $rk$, vertical units $k$. Offsets omitted.
+\end{center}
+
+Finally $B_z=W_{z'}$ fixes the still uniform $a$ by $z+z'$.
+The same count bounds all forbidden coordinate sums by $p/10$.
+Call the joint event $\mathcal G$. Its probability is uniformly
+bounded below. Only analysis sees all three sums in advance.

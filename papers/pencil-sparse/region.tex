@@ -1,0 +1,46 @@
+\page{24}
+\head{24. An explicit search region}
+Use $R=\lceil\log_2 p\rceil^2$ as in §21. For each visited
+cell of the reference walk, include both sides of every cell
+within maximum coordinate displacement $8R$ in a plane lift.
+Project to the quotient and take the union. This prescription
+uses no search over translated copies of a fundamental domain.
+
+\begin{center}
+\begin{tikzpicture}[scale=.53]
+\foreach \x/\y in {0/0,1/0,2/0,3/0,4/0,4/1,4/2,4/3}{
+\fill[sea!14] (\x-1.5,\y-1.5) rectangle ++(3,3);}
+\draw[step=1,gray!40] (-2,-2) grid (6,5);
+\draw[sea,very thick,->] (0,0)--(4,0)--(4,3);
+\fill[ink] (0,0) circle (3pt);
+\draw[rust,thick,dashed] (1.5,-1.5) rectangle ++(3,3);
+\node[align=left,anchor=west] at (7,2)
+ {Both sides of each cell.\\Merge repeated labels\\on the same side only.};
+\end{tikzpicture}
+
+\small Overlapping coordinate boxes along the reference walk, schematic width.
+\end{center}
+
+For two near edges one can pass between any two endpoints along
+their common hexagon in at most three primal steps. Each changes
+cell coordinates by at most one. Starting on a reference edge
+and lifting successively along faces, the endpoints at depth $j$
+therefore have representatives within $3j+1$ of a reference cell.
+This proves §22's inclusion, including the first open contact.
+The argument selects representatives along the chain. A box
+may wrap or overlap other boxes.
+
+\head{Price repeated cells before deduplication}
+Generate each instance directly. Relative to the starting black
+cell, displacement $(i,j)$ gives black label
+$s+i(b-a)+j(c-a)$ and the white label is its reflection in $a$.
+Use the pair (side, label) as key. Since $\phi$ is onto, this
+is exactly coset equality on each side.
+Before deduplication the number of records is at most
+\[
+ V=2(4m_*+1)(16R+1)^2=p^{1/2+o(1)} .
+\]
+Sort by merging in $O(V\log p)$ operations and $O(V)$ words,
+including all temporary arrays. Deduplicate and use binary search
+to locate reflected neighbors. Section 34 prices repeated checks.
+The size cap holds even on exceptional geometries.
