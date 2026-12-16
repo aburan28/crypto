@@ -7,11 +7,11 @@
 //!
 //! No PCC claim, leaderboard row or speed claim is produced here. All numbers
 //! are `[pcc:unverified]`.
-use std::{fs, path::PathBuf, time::Duration};
+use std::{fs, path::PathBuf, time::{Duration, Instant}};
 
 use clap::{Parser, Subcommand};
 use crypto_lib::cryptanalysis::{
-    aps_pair_root_join as prj, aps_rr_divisor as rr,
+    aps_pair_root_join as prj, aps_rr_divisor as rr, aps_rr_native as rrn,
 };
 use crypto_lib::cryptanalysis::aps_pair_root_join::{ladder_fixtures, toy_fixtures};
 use serde::Serialize;
@@ -55,6 +55,23 @@ enum Command {
         /// Directory containing ladder_*.json and rho_*.json records.
         #[arg(long)]
         dir: PathBuf,
+    },
+    /// EXP-AMO-L2B panel: native non-F4 RR-divisor solver (toy + holdout
+    /// cells against the oracle/Split4/Expanded4, ladder rungs against the
+    /// exhaustive oracle, charged cost against the break-even ceiling).
+    RrNative {
+        /// Output directory for the per-cell records.
+        #[arg(long)]
+        out: PathBuf,
+        /// F4 degree bound for the comparator arms.
+        #[arg(long, default_value_t = 24)]
+        degree: u32,
+        /// Per-arm solver budget in milliseconds.
+        #[arg(long, default_value_t = 60000)]
+        budget_ms: u64,
+        /// Skip the ladder rungs (toy + holdout cells only).
+        #[arg(long, default_value_t = false)]
+        skip_rungs: bool,
     },
     /// Both panels.
     All {
@@ -585,6 +602,288 @@ fn run_analyse(dir: &PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// EXP-AMO-L2B panel: the native non-F4 RR-divisor solver.
+///
+/// Per cell (P_toy + holdout H16 x seeds 0,1,2): whole-V native solve vs the
+/// exhaustive oracle; per-part native solve vs Split4/Expanded4; charged cost
+/// of the native arm vs the frozen break-even ceiling C_Split4*N_whole/N_part
+/// and vs the F4 whole-V cost. Ladder rungs: native whole-V vs the exhaustive
+/// oracle at the first base draw, with the frozen attempt loop (stop on the
+/// first base carrying a verified informative relation).
+fn run_rr_native(out: &PathBuf, degree: u32, budget_ms: u64, skip_rungs: bool) -> Result<(), String> {
+    use crypto_lib::cryptanalysis::prime_fast::Pt;
+    fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    let head = git_head();
+    let mut fixtures: Vec<prj::Fixture> = toy_fixtures();
+    fixtures.extend(rrn::holdout_fixtures());
+    let mut all_pass = true;
+    for fx in &fixtures {
+        for replicate in 0u8..3 {
+            let mut setup_led = prj::Ledger::default();
+            let curve = prj::validate_fixture(fx, true, &mut setup_led)?;
+            let g = curve.point(fx.g.0, fx.g.1);
+            let q = curve.point(fx.q.0, fx.q.1);
+            let base = prj::draw_base(&curve, g, q, 16, fx.id, replicate, 0, &mut setup_led)?;
+
+            // -- native whole-V vs exhaustive oracle --
+            let t0 = Instant::now();
+            let mut nctr = rrn::NativeCounters::default();
+            let mut solve_led = prj::Ledger::default();
+            let (verified_wv, wv_roots) =
+                rrn::native_solve_whole_v(&curve, &base, g, q, fx.r, &mut solve_led, &mut nctr);
+            let native_whole_v_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            // exact scalar replay of a recovered relation: the first verified
+            // informative root, recomputed from its labels and checked
+            // against [d]G = Q from the fixture alone.
+            let cell_replay = match wv_roots.iter().find(|d| matches!(
+                d.class,
+                crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
+            )) {
+                Some(d) => {
+                    let nb = (fx.r - d.b_label % fx.r) % fx.r;
+                    let dinv = if nb == 0 { 0 } else {
+                        crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(nb, fx.r)
+                    };
+                    let d_rec = ((d.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
+                    let mut rled = prj::Ledger::default();
+                    let mut rctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut rled };
+                    let identity = rctx.mul(g, d_rec) == Some(q);
+                    let ok = d_rec == d.d && identity && nb != 0;
+                    if !ok { all_pass = false; }
+                    Some(serde_json::json!({
+                        "x": d.x, "signs": d.signs,
+                        "a_label": d.a_label, "b_label": d.b_label,
+                        "d_solver": d.d, "d_recomputed": d_rec,
+                        "d_matches": d_rec == d.d, "group_identity_ok": identity,
+                        "passed": ok,
+                    }))
+                }
+                None => None,
+            };
+            let mut oled = prj::Ledger::default();
+            let oracle = prj::affine_oracle_all(&curve, &base, fx.r, &mut oled)?;
+            let oracle_tuples: std::collections::HashSet<[usize; 4]> =
+                oracle.iter().map(|o| o.idx).collect();
+            let wv_parity = verified_wv == oracle_tuples;
+            if !wv_parity {
+                all_pass = false;
+            }
+
+            // -- native per-part vs Split4/Expanded4 (via toy_parity_case) --
+            let toy_report = prj::toy_parity_case(
+                fx, replicate, degree, Duration::from_millis(budget_ms), &mut prj::Ledger::default(),
+            )?;
+            let parts_idx: Vec<Vec<usize>> = (0..4).map(|pp| (pp * 4..pp * 4 + 4).collect()).collect();
+            let mut nctr2 = rrn::NativeCounters::default();
+            let mut led2 = prj::Ledger::default();
+            let (verified_pp, _pp_roots) =
+                rrn::native_solve_per_part(&curve, &base, &parts_idx, g, q, fx.r, &mut led2, &mut nctr2);
+            let split4_set: std::collections::HashSet<[usize; 4]> =
+                toy_report.split4_verified_tuples.iter().copied().collect();
+            let expanded4_set: std::collections::HashSet<[usize; 4]> =
+                toy_report.expanded4_verified_tuples.iter().copied().collect();
+            let pp_matches_split4 = verified_pp == split4_set;
+            let pp_matches_expanded4 = verified_pp == expanded4_set;
+            if !pp_matches_split4 || !pp_matches_expanded4 {
+                all_pass = false;
+            }
+
+            // -- charged cost + break-even ceiling --
+            let c_native = solve_led.total_field_ops() + solve_led.total_group_ops();
+            let c_split4 = toy_report.costs.split4.total_field_ops()
+                + toy_report.costs.split4.total_group_ops()
+                + toy_report.costs.split4_f4_field_mults;
+            let c_expanded4 = toy_report.costs.expanded4.total_field_ops()
+                + toy_report.costs.expanded4.total_group_ops()
+                + toy_report.costs.expanded4_f4_field_mults;
+            let n_whole = verified_wv.len() as u64;
+            let n_part = verified_pp.len() as u64;
+            let ceiling = if n_part > 0 {
+                (c_split4 as u128 * n_whole as u128 / n_part as u128).min(u64::MAX as u128) as u64
+            } else {
+                u64::MAX
+            };
+            let cost_gate = n_part > 0 && c_native < ceiling;
+
+            // F4 whole-V comparator cost (the stopped L2 formulation)
+            let l2 = rr::l2_parity_case(
+                fx, replicate, degree, Duration::from_millis(budget_ms), &mut prj::Ledger::default(),
+            )?;
+            let c_l2_f4 = l2.costs.l2_full.total_field_ops()
+                + l2.costs.l2_full.total_group_ops()
+                + l2.costs.f4_full.field_multiplications;
+
+            let record = serde_json::json!({
+                "schema": "exp-amo-l2b/cell/v1",
+                "source_commit": head,
+                "fixture_id": fx.id,
+                "replicate": replicate,
+                "base_points": base.len(),
+                "whole_v": {
+                    "parity": wv_parity,
+                    "verified_tuples": verified_wv.len(),
+                    "oracle_tuples": oracle_tuples.len(),
+                    "native_ms": native_whole_v_ms,
+                    "counters": nctr,
+                    "ledger": solve_led,
+                },
+                "per_part": {
+                    "matches_split4": pp_matches_split4,
+                    "matches_expanded4": pp_matches_expanded4,
+                    "verified_tuples": verified_pp.len(),
+                    "split4_tuples": split4_set.len(),
+                    "expanded4_tuples": expanded4_set.len(),
+                    "counters": nctr2,
+                    "ledger": led2,
+                },
+                "costs": {
+                    "c_native_whole_v": c_native,
+                    "c_split4": c_split4,
+                    "c_expanded4": c_expanded4,
+                    "c_l2_f4_whole_v": c_l2_f4,
+                    "n_whole": n_whole,
+                    "n_part": n_part,
+                    "break_even_ceiling": ceiling,
+                    "cost_gate_pass": cost_gate,
+                    "note": "C_native = whole-V native ledger field+group ops; root-finder fallback count in counters.rootfind_fallback (nonzero means those subsets' root-finding is uncharged). ceiling = C_Split4 * N_whole / N_part (floor).",
+                },
+                "l2_parity_verdict": l2.verdict,
+                "recovered_relation_replayed": cell_replay,
+            });
+            let path = out.join(format!("rr_native_{}_rep{}.json", fx.id, replicate));
+            write_json(&path, &record)?;
+            println!(
+                "L2B {} rep{}: wv_parity={} ({}/{}) per_part match_split4={} match_expanded4={} | C_native={} ceiling={} gate={} | C_Split4={} C_F4={} fallback={}",
+                fx.id, replicate, wv_parity, verified_wv.len(), oracle_tuples.len(),
+                pp_matches_split4, pp_matches_expanded4,
+                c_native, ceiling, cost_gate, c_split4, c_l2_f4, nctr.rootfind_fallback,
+            );
+            if !cost_gate {
+                println!("  L2B {} rep{}: COST GATE FAILED (c_native={} >= ceiling={})", fx.id, replicate, c_native, ceiling);
+            }
+        }
+    }
+
+    // -- ladder rungs: native whole-V vs oracle, frozen attempt loop --
+    if !skip_rungs {
+        for fx in ladder_fixtures() {
+            let mut led = prj::Ledger::default();
+            let curve = prj::validate_fixture(&fx, false, &mut led)?;
+            let g = curve.point(fx.g.0, fx.g.1);
+            for replicate in 0u8..3 {
+                // target Q = [d]G from the frozen target-selection stream
+                let d = prj::target_scalar(fx.id, replicate, fx.r);
+                let q: Pt = {
+                    let mut qled = prj::Ledger::default();
+                    let mut ctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut qled };
+                    ctx.mul(g, d).ok_or("target construction failed")?
+                };
+                let s = prj::ladder_base_size(fx.r) as usize;
+                let mut attempt = 0u64;
+                let mut found = false;
+                let mut replayed: Vec<serde_json::Value> = Vec::new();
+                let mut parity_checked = false;
+                let mut parity_ok = None as Option<bool>;
+                let t_start = Instant::now();
+                let mut total_field = 0u64;
+                let mut total_group = 0u64;
+                let mut subsets = 0u64;
+                while attempt < prj::LADDER_CAP {
+                    let mut led_a = prj::Ledger::default();
+                    let base = prj::draw_base(&curve, g, q, s, fx.id, replicate, attempt as u32, &mut led_a)?;
+                    let mut nctr = rrn::NativeCounters::default();
+                    let (verified, roots) =
+                        rrn::native_solve_whole_v(&curve, &base, g, q, fx.r, &mut led_a, &mut nctr);
+                    total_field += led_a.total_field_ops();
+                    total_group += led_a.total_group_ops();
+                    subsets += nctr.subsets_enumerated;
+                    // oracle parity at the first base draw of each rung
+                    if !parity_checked {
+                        parity_checked = true;
+                        let mut oled = prj::Ledger::default();
+                        let oracle = prj::affine_oracle_all(&curve, &base, fx.r, &mut oled)?;
+                        let oracle_tuples: std::collections::HashSet<[usize; 4]> =
+                            oracle.iter().map(|o| o.idx).collect();
+                        parity_ok = Some(verified == oracle_tuples);
+                        if verified != oracle_tuples {
+                            all_pass = false;
+                        }
+                    }
+                    // stop on the first verified informative relation,
+                    // capturing every informative verified relation of the
+                    // successful base for the scalar replay.
+                    let informative: Vec<&crypto_lib::cryptanalysis::aps_rr_divisor::DecodedRoot> =
+                        roots.iter()
+                            .filter(|d| matches!(
+                                d.class,
+                                crypto_lib::cryptanalysis::aps_rr_divisor::RootClass::Verified { informative: true }
+                            ))
+                            .collect();
+                    if !informative.is_empty() {
+                        found = true;
+                        // replay each recovered relation: recompute
+                        // d' = A*(-B)^-1 mod r from the labels, check it
+                        // against the solver's d and [d']G = Q from the
+                        // fixture alone.
+                        for d in &informative {
+                            let nb = (fx.r - d.b_label % fx.r) % fx.r;
+                            let dinv = if nb == 0 { 0 } else {
+                                crypto_lib::cryptanalysis::prime_fast::inv_mod_u64(nb, fx.r)
+                            };
+                            let d_rec = ((d.a_label as u128 * dinv as u128) % fx.r as u128) as u64;
+                            let mut rled = prj::Ledger::default();
+                            let mut rctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut rled };
+                            let identity = rctx.mul(g, d_rec) == Some(q);
+                            let ok = d_rec == d.d && identity && nb != 0;
+                            replayed.push(serde_json::json!({
+                                "x": d.x, "signs": d.signs,
+                                "a_label": d.a_label, "b_label": d.b_label,
+                                "d_solver": d.d, "d_recomputed": d_rec,
+                                "d_matches": d_rec == d.d, "group_identity_ok": identity,
+                                "passed": ok,
+                            }));
+                            if !ok { all_pass = false; }
+                        }
+                        break;
+                    }
+                    attempt += 1;
+                }
+                let attempts_used = if found { attempt + 1 } else { prj::LADDER_CAP };
+                let wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+                let record = serde_json::json!({
+                    "schema": "exp-amo-l2b/rung/v1",
+                    "source_commit": head,
+                    "fixture_id": fx.id,
+                    "replicate": replicate,
+                    "base_size": s,
+                    "attempts_used": attempts_used,
+                    "found_informative": found,
+                    "oracle_parity_first_base": parity_ok,
+                    "total_field_ops": total_field,
+                    "total_group_ops": total_group,
+                    "subsets_enumerated": subsets,
+                    "wall_ms": wall_ms,
+                    "recovered_relations_replayed": replayed,
+                });
+                let path = out.join(format!("rr_native_rung_{}_rep{}.json", fx.id, replicate));
+                write_json(&path, &record)?;
+                println!(
+                    "L2B rung {} rep{}: attempts={} found={} parity={:?} field={} group={} subsets={} wall_ms={:.0}",
+                    fx.id, replicate, attempts_used, found, parity_ok, total_field, total_group, subsets, wall_ms,
+                );
+                if !found {
+                    all_pass = false;
+                }
+            }
+        }
+    }
+
+    if !all_pass {
+        return Err("L2B parity/cost failure; see records".into());
+    }
+    Ok(())
+}
+
 fn main() {
     let args = Args::parse();
     let result = match args.command {
@@ -592,6 +891,7 @@ fn main() {
         Command::Ladder { out } => run_ladder(&out),
         Command::Replay { dir } => run_replay(&dir),
         Command::Analyse { dir } => run_analyse(&dir),
+        Command::RrNative { out, degree, budget_ms, skip_rungs } => run_rr_native(&out, degree, budget_ms, skip_rungs),
         Command::All { out } => {
             run_toy_parity(&out, 24, 60000).and_then(|()| run_ladder(&out))
         }
