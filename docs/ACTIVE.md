@@ -67,6 +67,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Count smooth genus-two theta divisors with one rational point over odd prime fields (Codex, started 2026-12-16, branch lane/genus2-theta-singletons, PR #8467)
+
 - [x] Resolve the two-prime plane-quartic sign orbits through 17 (Codex, started 2026-12-12, branch lane/quartic-orbits-20261212, PR #7903)
 - [x] Compare polynomial graphs for affine, homogeneous and Jacobian curve operations (Codex, started 2026-12-12, branch codex/coordinate-graphs-20261212, PR #7917)
 - [x] Classify six-letter triple fiber patterns and universal quotients (Codex, started 2026-12-14, branch codex/six-letter-triples, PR #8182)
