@@ -1,0 +1,39 @@
+\page{13}
+\head{13. An independent guard for expensive histories}
+On an infinite independent tape let $D_j$ be the number of
+all products still missing after $jE$ draws, $D_0=p$.
+The mask of epoch $j$ has exactly $D_j$ bits even for a partial
+last epoch. Up to any fixed finite number of epochs $k$,
+\[
+ \E D_j=p(1-1/p)^{jE}\le pe^{-j/2},\qquad
+ \mathrm{Var}(D_j)\le pe^{-j/2}.
+\]
+The variance bound uses the pairwise covariance in §3.
+Writing $H_k=\sum_{j<k}D_j$, Cauchy--Schwarz gives
+\[
+ \E H_k<3p,\qquad
+ \mathrm{Var}(H_k)\le
+ \left(\sum_{j<k}\sqrt{\mathrm{Var}(D_j)}\right)^2
+ \le p/(1-e^{-1/4})^2 .
+\]
+This needs no independence between epochs. Hence
+$\Pp(H_k>6p)=O(1/p)$ uniformly in $k$ and $w$.
+
+\head{Stop before opening an unaffordable epoch}
+The sampler sees each input itself. Keep an independent bitmap,
+the count still missing and the total number of mask bits
+reserved on this installation. Before taking the first draw
+of another epoch, check whether reserving its entire mask would
+exceed $6p$. If so, declare terminal failure before that draw.
+The recorder has no signal to send. Every actual prefix fits,
+including a failure at the guard or a stop inside an epoch.
+The sampler can reuse its own ordinary product bitmap in §26,
+though another $p$ bits would fit.
+
+Use deterministic extended tapes long enough for the entire
+deadline. Since $H_k$ is nondecreasing, a single bound at the
+last possible epoch covers all earlier tests. The three tapes
+cost $O(1/p)=o(\eta\delta)$ in total, without conditioning
+on what reached the guard. Section 31 includes this extra risk.
+The guard shortens histories and introduces no new submission.
+Bare acceptance simply keeps one bitmap per installation.

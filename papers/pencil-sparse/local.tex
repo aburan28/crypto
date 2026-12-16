@@ -1,0 +1,47 @@
+\page{22}
+\head{22. Local search cannot miss a global connection}
+Fix §21's good torus. Two edges are near if they share a face.
+Each has at most ten neighbors. Depth is distance in this
+edge adjacency graph to an edge of $\Gamma$.
+Assume every connected component of closed edges under this
+adjacency has size less than $R$. Let $\mathcal B$ be the union
+of those components meeting $\Gamma$ in a closed edge.
+
+Keep any region containing both endpoints of every edge of
+depth at most $R$. Use its induced open graph. Suppose the
+two black endpoints are connected in the full open graph.
+We claim their restricted distance satisfies
+\[
+                      D_{\rm loc}\le G+10|\mathcal B|. \tag{10}
+\]
+
+\head{Cut before assuming a local path}
+Give each vertex its distance from the black source in the
+restricted graph, capped at $H'=G+10|\mathcal B|+1$.
+Give unreachable and omitted vertices $H'$. Call the target
+value $D_c$. For each $0\le i<D_c$, form the cut in the full
+graph between values at most $i$ and larger values.
+By §21 its dual edges split into simple circuits. Some circuit
+crosses $\Gamma$ oddly, counting multiplicity along the walk.
+It has a globally open crossing. Otherwise the circuit is in
+one closed component, hence short, bounds a disk and separates
+the endpoints, contradicting the global connection.
+On a torus, odd intersection alone would not suffice.
+
+\head{Why the contact lies inside}
+Follow that dual circuit from an intersection with $\Gamma$ to
+the first open crossing. Starting on an open edge costs no steps.
+Otherwise the closed segment lies in one component of $\mathcal B$.
+To reach depth $j$ in it requires representatives of depths
+$0,\ldots,j$, since each near step increases depth by at most one.
+Hence the first open contact, including the final step, has depth
+at most $R$. This holds even with repeated edges.
+
+The contact belongs to the induced graph, so its two capped
+values differ by at most one. Its smaller value equals $i$.
+Distinct layers require distinct contacts on $\Gamma$ or
+near $\mathcal B$. Thus $D_c\le G+10|\mathcal B|<H'$, proving
+both connectivity and (10). The
+\href{https://github.com/isogeny-labs/crypto/blob/fd5c243c827f828628127a2111ae844f66522241/research/pencil_corridor_20261212/proof/Corridor.lean}{Lean proof} checks depth coverage,
+locality and the count given the cut trails. No unit difference
+is assumed for omitted open edges.

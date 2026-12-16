@@ -1,0 +1,39 @@
+\page{20}
+\head{20. Find a reference walk within the budget}
+Set $P_*=(J_0+o(1))R_*$ using the exact rule in §33
+with fixed integer $J_0$ chosen below. Impose the output cap $P_*$
+and set $m_*=\lfloor P_*/100\rfloor$. Since $q=o(\log p)$,
+$P_*=p^{1/2+o(1)}$. After purchasing $c$, fail on $b=a$.
+Otherwise compute the two field ratios $\lambda,d$ of §17 by
+inverting $b-a$ once, in $O(\log p)$ operations by powering.
+
+For each integer $0\le j\le m_*$ form the canonical residue
+$i=d-j\lambda\bmod p$. Retain the best feasible pair in the
+square, breaking ties by smaller $j$. For large $p$ this checks
+all possibilities because $m_*<p$. If none exists, declare
+failure. Otherwise this finds the same pair as §17 even if the
+unbounded minimization is performed over all nonnegative integers.
+The search takes $O(P_*+\log p)$ work and constant words.
+A scan of all $m_*^2$ pairs might exceed the work allowance.
+
+\begin{center}
+\begin{tikzpicture}[scale=.82]
+\draw[step=.6,gray!30] (0,0) grid (4.2,4.2);
+\draw[->] (0,0)--(4.6,0) node[right] {$i$};
+\draw[->] (0,0)--(0,4.5) node[above] {$j$};
+\foreach \i/\j in {6/0,3/1,0/2,5/4,2/5,7/7}{
+ \fill[ink] (.6*\i,.6*\j) circle (2.5pt);}
+\draw[very thick,sea] (0,0) rectangle (1.2,1.2);
+\draw[thick,rust] (0,1.2) circle (.12);
+\node[anchor=west,align=left] at (5,2.4)
+ {One residue per row.\\Keep the smallest feasible square.\\Schematic search region.};
+\end{tikzpicture}
+\end{center}
+
+Conditional on $u\ne0$, the empty-square probability is at most
+$2p/(m_*+1)^2$ by §17. Take $J_0$ so large that
+$2\cdot100^2/J_0^2<C/8$. Including $u=0$, this abort costs
+at most $(C/8+o(1))\eta\delta$. The estimate uses presampled
+sums. Reaching the third installation can only restrict this event.
+On continuation $G\le4m_*$. The sampler has yet to establish
+an actual route in the retained graph.
