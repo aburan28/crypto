@@ -22,6 +22,16 @@ pub(super) fn certify(
     opts: &F4Options,
     stats: &mut TraceStats,
 ) -> bool {
+    #[cfg(feature = "relation-native-symbolic-inventory")]
+    let symbolic_scope = relation_native_symbolic_inventory::begin_scope(
+        "root-pairgraph",
+        p,
+        input
+            .first()
+            .and_then(|f| f.first())
+            .map_or(0, |(m, _)| m.len()),
+        basis.len(),
+    );
     let accounted = visit_accounting_active() || crate::cryptanalysis::jv_bitops::enabled();
     if basis
         .iter()
@@ -114,6 +124,8 @@ pub(super) fn certify(
         certified[i * n + j] = true;
         certified[j * n + i] = true;
     }
+    #[cfg(feature = "relation-native-symbolic-inventory")]
+    symbolic_scope.complete(true);
     true
 }
 
