@@ -1,0 +1,40 @@
+{
+  "schema": "experiment-seeds/v1",
+  "study": "akg_s5_dual_isogeny_ntt_wiedemann_20261213",
+  "frozen": "2026-12-13",
+  "prng": "SplitMix64; stream_seed = master XOR FNV1a64(domain)",
+  "masters": {
+    "primary": "0x0000000020261215",
+    "aa_replicate": "0x0000000020261216"
+  },
+  "streams": [
+    "ntt_crossover/{fb_size}/roots_and_queries",
+    "pure_ic/{master}/{p}/rep/{rep}/generator_and_target",
+    "pure_ic/{master}/{p}/rep/{rep}/arm/{arm}/phase1_walks",
+    "pure_ic/{master}/{p}/rep/{rep}/arm/{arm}/phase2_wiedemann",
+    "pure_ic/{master}/{p}/rep/{rep}/arm/{arm}/phase3_descent"
+  ],
+  "dual_isogeny_curve": {
+    "p": 1009,
+    "a": 1,
+    "b": 18,
+    "order": 1044,
+    "rational_3_torsion_subgroups": 4
+  },
+  "ntt_crossover_degrees": [32, 64, 128, 256, 512, 1024],
+  "pure_ic_rungs": [
+    {"p": 5003, "a": 2, "b": 13, "n": 5011, "fb_size": 17},
+    {"p": 16411, "a": 2, "b": 11, "n": 16339, "fb_size": 25},
+    {"p": 65539, "a": 1, "b": 4, "n": 65423, "fb_size": 40},
+    {"p": 262147, "a": 1, "b": 6, "n": 262111, "fb_size": 63},
+    {"p": 1048583, "a": 2, "b": 22, "n": 1048799, "fb_size": 101},
+    {"p": 4194319, "a": 3, "b": 22, "n": 4194599, "fb_size": 161}
+  ],
+  "replicates_per_rung": 3,
+  "arms": [
+    "S4_Frozen_EtaleHorner_DenseGauss_Arity2",
+    "S5_EtaleAdaptive_SparseWiedemann_Arity2",
+    "S5_TruncCone_NTTWiedemann_Arity3"
+  ],
+  "status": "frozen before data"
+}

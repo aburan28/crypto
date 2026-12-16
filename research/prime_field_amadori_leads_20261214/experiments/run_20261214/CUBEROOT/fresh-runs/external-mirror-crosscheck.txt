@@ -1,0 +1,35 @@
+External mirror crosscheck, 2026-12-11.
+
+Reference: origin/main:research/kaarelson_mirror_20261210/engine_lexleast.rs
+compiled with `rustc -O --edition 2021` as /tmp/engine_lexleast.
+Candidate: ./target/release/lexleast (algebraic S3-chain oracle).
+Both binaries were run on identical arguments; only the lexLeast string and
+decoded points are compared below. All rows match exactly.
+
+args: 37 2 5 2 4 15
+  mirror: 01111001  [(3,36),(4,22)]
+  ours:   01111001  [(3,36),(4,22)]
+args: 101 3 7 2 2 18
+  mirror: none
+  ours:   none
+args: 101 3 7 2 3 12
+  mirror: 0111110010  [(7,88),(9,37)]
+  ours:   0111110010  [(7,88),(9,37)]
+args: 251 1 9 2 0 3
+  mirror: 000001001111  [(0,248),(7,205)]
+  ours:   000001001111  [(0,248),(7,205)]
+  (B = 16, a power of two: this row pins Nat.size B = 5, not bit_length(B-1) = 4.)
+args: 251 1 9 2 3 87
+  mirror: none
+  ours:   none
+args: 37 2 5 3 4 15
+  mirror: none
+  ours:   none
+args: 101 3 7 3 2 18
+  mirror: 010001100111  [(2,18),(3,12),(3,89)]
+  ours:   010001100111  [(2,18),(3,12),(3,89)]
+args: 251 1 9 3 0 3
+  mirror: 000001100111  [(0,3),(3,87),(3,164)]
+  ours:   000001100111  [(0,3),(3,87),(3,164)]
+
+These eight vectors are also pinned in lib.rs::tests::mirror_encoding_vectors.

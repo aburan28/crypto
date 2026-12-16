@@ -143,17 +143,66 @@ fn sub(x: u64, y: u64, p: u64) -> u64 {
 }
 
 fn prime(n: u64) -> bool {
+    // Deterministic Miller-Rabin. The bases {2,3,5,7,11,13,17,19,23,29,31,37}
+    // are a proven deterministic set for every n < 3,317,044,064,679,887,385,961,981,
+    // which covers all u64, so this returns exactly the trial-division answer
+    // at a fraction of the cost (the curve certificate primes are ~2^31).
     if n < 2 {
         return false;
     }
-    let mut d = 2;
-    while d <= n / d {
-        if n.is_multiple_of(d) {
-            return n == d;
+    const BASES: [u64; 12] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
+    for b in BASES {
+        if n == b {
+            return true;
         }
-        d += 1;
+        if n.is_multiple_of(b) {
+            return false;
+        }
+    }
+    let mut d = n - 1;
+    let mut s = 0u32;
+    while d.is_multiple_of(2) {
+        d /= 2;
+        s += 1;
+    }
+    for a in BASES {
+        if !miller_rabin(a, d, s, n) {
+            return false;
+        }
     }
     true
+}
+
+fn mulmod(a: u64, b: u64, m: u64) -> u64 {
+    ((a as u128 * b as u128) % m as u128) as u64
+}
+
+fn powmod(b: u64, e: u64, m: u64) -> u64 {
+    let mut result = 1u64;
+    let mut base = b % m;
+    let mut e = e;
+    while e > 0 {
+        if e & 1 == 1 {
+            result = mulmod(result, base, m);
+        }
+        base = mulmod(base, base, m);
+        e >>= 1;
+    }
+    result
+}
+
+fn miller_rabin(a: u64, d: u64, s: u32, n: u64) -> bool {
+    let mut x = powmod(a, d, n);
+    if x == 1 || x == n - 1 {
+        return true;
+    }
+    for _ in 1..s {
+        x = powmod(x, 2, n);
+        if x == n - 1 {
+            return true;
+        }
+    }
+    false
 }
 
 pub fn check_curve(e: Curve, ar: &mut Arithmetic) -> Result<(), String> {
@@ -681,6 +730,50 @@ pub fn solve(
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn trial_prime(n: u64) -> bool {
+        if n < 2 {
+            return false;
+        }
+        let mut d = 2;
+        while d <= n / d {
+            if n.is_multiple_of(d) {
+                return n == d;
+            }
+            d += 1;
+        }
+        true
+    }
+    #[test]
+    fn miller_rabin_prime_matches_trial_division() {
+        for n in 0..20_000u64 {
+            assert_eq!(prime(n), trial_prime(n), "n={n}");
+        }
+        // Curve constants and neighbours, Mersenne boundaries, Carmichael
+        // numbers, prime powers, and values near the u64 ceiling.
+        let cases = [
+            2147483647u64, 2147446831, 2147483646, 2147446830,
+            1u64 << 31, (1u64 << 31) - 2, (1u64 << 32) - 5, (1u64 << 32) - 15,
+            561, 1105, 1729, 2465, 2821, 6601, 8911, 10585, 15841, 29341, 52633,
+            16, 63, 1u64 << 40, (1u64 << 40) + 7,
+            u64::MAX, u64::MAX - 2, u64::MAX - 18,
+            18446744073709551557, 18446744073709546501,
+            4294967291, 4294967293, 4294967295,
+        ];
+        for &n in &cases {
+            assert_eq!(prime(n), trial_prime(n), "n={n}");
+        }
+        // Odd composites around the sqrt boundary of the curve constants.
+        for delta in 0..200u64 {
+            for n in [2147483647u64 + delta * 2, 2147446831 + delta * 2] {
+                assert_eq!(prime(n), trial_prime(n), "n={n}");
+            }
+        }
+    }
+    #[test]
+    fn check_curve_still_certifies_prime31() {
+        let mut ar = Arithmetic::default();
+        check_curve(PRIME31, &mut ar).unwrap();
+    }
     fn exhaustive(e: Curve, b: &Base, r: Point) -> Vec<Relation> {
         let mut ar = Arithmetic::default();
         let mut out = Vec::new();

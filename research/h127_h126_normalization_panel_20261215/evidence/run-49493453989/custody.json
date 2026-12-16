@@ -1,0 +1,88 @@
+{
+  "artifacts": [
+    {
+      "expires_at": "2027-01-14T08:03:01Z",
+      "id": 16857475166,
+      "internal_bundle_entries": 22,
+      "internal_bundle_sha256_passed": true,
+      "internal_source_entries": 17,
+      "internal_source_sha256_passed": true,
+      "name": "h127-panel-build-49493453989-1",
+      "size_bytes": 18925306,
+      "zip_integrity_passed": true,
+      "zip_sha256": "6bec0a89d3b7195fedf1fcbef3b7b98086a6b5d79a250170add5c78a21a21c1a"
+    },
+    {
+      "expires_at": "2027-01-14T08:04:45Z",
+      "id": 16856616807,
+      "name": "h127-panel-evidence-49493453989-1",
+      "retained_files": [
+        "h127-panel-receipts/oidc-claims.json"
+      ],
+      "size_bytes": 845,
+      "zip_integrity_passed": true,
+      "zip_sha256": "bd7191ea8f286ba097e495934320bab58f8f5afa2117eb74a0c337d3f964d2dd"
+    }
+  ],
+  "build_job": {
+    "conclusion": "success",
+    "id": 152365507817,
+    "name": "build",
+    "steps": {
+      "build_exact_static_binaries": "success",
+      "check_source_and_shell_contracts": "success",
+      "checkout_exact_source": "success",
+      "checkout_trusted_tooling": "success",
+      "install_pinned_rust": "success",
+      "retain_exact_build_closure": "success",
+      "validate_exact_source_identity": "success"
+    }
+  },
+  "controls_evaluated": 0,
+  "evidence_receipt_sha256": "97151a9e45bfd9b647f5543b70e193985718dbb670cd0d7071901d210a2181be",
+  "experiment_job": {
+    "conclusion": "failure",
+    "failed_step": "Obtain temporary AWS credentials",
+    "failure": "Not authorized to perform sts:AssumeRoleWithWebIdentity",
+    "id": 152365907402,
+    "name": "experiment",
+    "role_arn": "arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D",
+    "steps": {
+      "budget_and_pool_admission": "skipped",
+      "checkpoint_source": "skipped",
+      "collect_and_verify_payload": "success_no_scientific_payload",
+      "download_exact_build": "success",
+      "image_publication": "skipped",
+      "kubernetes_launch": "skipped",
+      "oidc_claim_recording": "success",
+      "poll_without_resubmission": "success_no_job",
+      "tooling_match": "success"
+    }
+  },
+  "merge_commit": "7c1f8e43ef91d4eedc271b8fd7d8db48cde00a10",
+  "mutation_executions": 0,
+  "panel_outcomes": 0,
+  "panel_sha256": "01ecd8251a8c1b21697e449f7fb40cf2d0da51dc4556bcde6b089a0acc0ccf7e",
+  "pcc_run_id": 49465227544,
+  "producer_executions": 0,
+  "protocol_sha256": "32273f205e7a64aa810559e677ba2336b25a288080488739a0ee244b9d81b370",
+  "replacement_fitted": false,
+  "replay_executions": 0,
+  "schema": "h127.h126-fresh-panel-preexecution-custody/v1",
+  "scientific_run_executed": false,
+  "selector_replay_byte_identical": true,
+  "signed_pcc": false,
+  "source_head": "0c7286fa5f66c1faafe114c3eaf2860b4dbb6311",
+  "source_pr": 8331,
+  "verifier_executions": 0,
+  "workflow": {
+    "conclusion": "failure",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "7c1f8e43ef91d4eedc271b8fd7d8db48cde00a10",
+    "run_attempt": 1,
+    "run_id": 49493453989,
+    "source_revision_input": "0c7286fa5f66c1faafe114c3eaf2860b4dbb6311",
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/49493453989"
+  }
+}
