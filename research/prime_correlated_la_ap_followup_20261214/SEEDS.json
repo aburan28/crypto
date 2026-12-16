@@ -1,0 +1,72 @@
+{
+ "experiment-seeds/v1": {
+  "study": "prime_correlated_la_ap_followup_20261214",
+  "created": "2026-12-14T06:05:00Z",
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "follows_up": "isogeny-labs/crypto#8148 (research/prime_correlated_la_spectral_20261213, merge 73e3f263d9)",
+  "prng": {
+   "name": "splitmix64",
+   "version": "1",
+   "note": "state += 0x9e3779b97f4a7c15; xorshift-multiply finalizer (0xbf58476d1ce4e5b9, 0x94d049bb133111eb); below(n) by rejection against the largest multiple of n below 2^64 (no modulo bias); shuffle = Fisher-Yates downward using below()"
+  },
+  "kdf": "child_seed = first 8 bytes big-endian of SHA256(stream-name-utf8 || root-string-utf8); the root string is the literal text in `root` / `root_aa`",
+  "root": "0x20261214AFC0DE01",
+  "root_aa": "0x20261214AFC0DE0A",
+  "streams": {
+   "ap_params": "ap_params|p=<p>|rep=<abs rep>  (root; draw order: T scalar = 1+below(r-1), then start scalar R_0 = 1+below(r-1); SHARED by ap_chain, ap_shuffled, ap_dedup, ap_nonconsec and the ap_step_* arms, which override only T)",
+   "iid": "iid|p=<p>|rep=<abs rep>  (root; uniform target scalars 1+below(r-1))",
+   "iid_aa": "iid|p=<p>|rep=<abs rep>  evaluated against root_aa (independent second iid panel, the A/A control)",
+   "shuffle": "shuffle|p=<p>|rep=<abs rep>  (root; Fisher-Yates order of the AP window for ap_shuffled)",
+   "nonconsec": "nonconsec|p=<p>|rep=<abs rep>  (root; uniform j in [1, r-1] for ap_nonconsec)",
+   "er_null": "er_null|p=<p>|rep=<abs rep>  (root; distinct uniform columns and random signs)",
+   "planted": "planted|planted_block|p=<p>|rep=<abs rep>  (root)",
+   "null_permutations": "perm|p=<p>|<arm a>|<arm b>|<stat>  (root; 10000 label shuffles, Fisher-Yates over splitmix64)",
+   "rho": "rho|p=<p>|rep=<abs rep>  (root; secret scalar = 1+below(r-1); walk table and start from child_seed xor 0xA5A5A5A5)",
+   "density_suffix": "every stream name in the density sub-panel gets the suffix |nc=<n_cols> appended (domain separation from the main ladder, which carries no suffix)",
+   "factor_base": "deterministic: the first n_cols points with x = 1, 2, ... having a nonzero smaller-y root (no randomness)",
+   "curve": "deterministic: a = 3, smallest b >= 1 with prime group order != p; generator = smallest x >= 1 with a nonzero smaller-y root (no randomness); recomputed and asserted by the binary before every run"
+  },
+  "stream_design": {
+   "shared": "ap_params is shared across all AP arms (paired A/B on T and R_0); the factor base, curve and generator are shared across every arm",
+   "independent": "iid, iid_aa, shuffle, nonconsec, er_null, planted, rho are independent streams with domain separation by name",
+   "arm_label_excluded": "the workload key (p, rep) excludes the arm label; arm-internal streams (shuffle, nonconsec) carry their own names, as the policy allows",
+   "duplicate_check": "no two logical stream identities in this manifest coincide; no intentional seed reuse except the declared ap_params pairing and the held-out panel offset"
+  },
+  "panels": {
+   "primary": {"offset": 0, "reps": 10, "decides": "R and A1-A5"},
+   "confirm": {"offset": 10, "reps": 10, "decides": "nothing; held-out replication, reported separately"},
+   "density": {"offset": 0, "reps": 5, "p": 262147, "arms": ["iid", "ap_chain", "er_null"]}
+  },
+  "permutations": 10000,
+  "ap_window_rule": "W = 16 * rows consecutive AP steps R_0 + j*T, j = 1..W; ap_chain and ap_shuffled draw from the same window; reaching the end of the window is a recorded shortfall, never hidden",
+  "arms": ["iid", "iid_AA", "er_null", "ap_chain", "ap_shuffled", "ap_dedup", "ap_nonconsec", "ap_step_g", "ap_step_2g", "ap_step_fb", "planted_block"],
+  "m": 2,
+  "instances": [
+   {"p": 16381, "bits": 14, "a": 3, "b": 12, "r": 16493, "generator": [1, 4], "fixture": "public-synthetic", "source": "same instance as isogeny-labs/crypto#8148"},
+   {"p": 65537, "bits": 16, "a": 3, "b": 73, "r": 65983, "generator": [1, 8894], "fixture": "public-synthetic", "source": "same instance as isogeny-labs/crypto#8148"},
+   {"p": 262147, "bits": 18, "a": 3, "b": 16, "r": 262027, "generator": [5, 50820], "fixture": "public-synthetic", "source": "same instance as isogeny-labs/crypto#8148"},
+   {"p": 1048573, "bits": 20, "a": 3, "b": 20, "r": 1046993, "generator": [5, 231632], "fixture": "public-synthetic", "source": "same instance as isogeny-labs/crypto#8148"},
+   {"p": 4194301, "bits": 22, "a": 3, "b": 13, "r": 4196809, "generator": [2, 6144], "fixture": "public-synthetic", "source": "new rung, found by apctl curves 4194301 before this manifest was frozen (deterministic instance rule, no statistic measured)"}
+  ],
+  "cells": [
+   {"p": 16381, "m": 2, "n_cols": 160, "rows": 200, "window": 3200, "coverage_delta": 3.0849, "rank_gauss": "all seeds"},
+   {"p": 65537, "m": 2, "n_cols": 260, "rows": 325, "window": 5200, "coverage_delta": 2.0411, "rank_gauss": "all seeds"},
+   {"p": 262147, "m": 2, "n_cols": 420, "rows": 525, "window": 8400, "coverage_delta": 1.3432, "rank_gauss": "all seeds"},
+   {"p": 1048573, "m": 2, "n_cols": 700, "rows": 875, "window": 14000, "coverage_delta": 0.9347, "rank_gauss": "all seeds"},
+   {"p": 4194301, "m": 2, "n_cols": 1200, "rows": 1500, "window": 24000, "coverage_delta": 0.6856, "rank_gauss": "seed 0 only (stop condition)"}
+  ],
+  "density_cells": [
+   {"p": 262147, "m": 2, "n_cols": 210, "rows": 263, "window": 4208, "coverage_delta": 0.3352},
+   {"p": 262147, "m": 2, "n_cols": 297, "rows": 372, "window": 5952, "coverage_delta": 0.6711},
+   {"p": 262147, "m": 2, "n_cols": 420, "rows": 525, "window": 8400, "coverage_delta": 1.3432},
+   {"p": 262147, "m": 2, "n_cols": 594, "rows": 743, "window": 11888, "coverage_delta": 2.6866},
+   {"p": 262147, "m": 2, "n_cols": 840, "rows": 1050, "window": 16800, "coverage_delta": 5.3787}
+  ],
+  "held_out": {
+   "reserved": true,
+   "derived_only_after_freeze": true,
+   "panel": "confirm",
+   "note": "abs reps 10..19; derived from the same root and KDF but not evaluated until the primary panel is complete and read; reported separately; the primary panel alone decides every rule in PROTOCOL.md"
+  }
+ }
+}

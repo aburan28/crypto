@@ -1,0 +1,13 @@
+card_id: CARD-p192-theta-six-20261215-1
+relay_verbatim: true
+outcome: executed_as_specified
+stopped_at_step: null
+recommendation: proceed_to_analysis
+reasons:
+  - "The saved executor report matches the reconstructed live launch and wait output byte for byte, including both receipt hashes, all output digests, and the order used by the live tool."
+  - "tools/task_card.py check-relay reported relay_verbatim=false with six apparent missing lines and no verify findings. The live tool prints the in-memory output map in card order. _atomic_json writes sorted keys, and check_relay reads the sorted receipt before building its order-sensitive comparison."
+  - "The final receipt and detached spec record one exact card command at the repository root with no retry. The command exited 0 after 246.85 seconds within the 1560-second card limit."
+  - "The recorded build, plan, and full argv match the pinned runner. Their exit files record 0 in execution order. Their respective wall times were 20.592, 19.025, and 207.065 seconds within limits of 300, 600, and 600 seconds. The resource envelope records CPU 0 and 1048576 KiB virtual memory, and the pinned runner applies taskset and ulimit."
+  - "All 47 card binds, both captured stream digests, and eight declared output digests verify. The three source and input manifests agree across all 36 entries. The binary and native result manifests also verify."
+  - "The receipt records 73 new paths inside write_scope. The Git-ignored binary is also inside write_scope and matches its manifest. The later report and session log edits are outside the receipt interval."
+interpretation: not_assessed

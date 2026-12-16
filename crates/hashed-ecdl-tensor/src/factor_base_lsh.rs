@@ -11,12 +11,17 @@ use crate::{integrity, invalid, BigUint, Error, Meter, Result};
 use num_traits::ToPrimitive;
 use std::collections::HashMap;
 
+// WIP toward the large-prime factor-base leads: only the tests construct the
+// index yet, so the lib target sees it as dead. Item-level allows per the
+// rust-lint exception convention; remove them when a non-test caller lands.
+#[allow(dead_code)]
 pub(crate) struct BitSampleIndex {
     width: u64,
     positions: Vec<u64>,
     buckets: HashMap<u32, Vec<usize>>,
 }
 
+#[allow(dead_code)]
 impl BitSampleIndex {
     pub(crate) fn new(
         points: &[Point],
