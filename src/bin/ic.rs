@@ -304,14 +304,18 @@ fn execute(cli: &Cli) -> Result<Value, String> {
 static BINARY_HASH: OnceLock<Option<String>> = OnceLock::new();
 static GIT_COMMIT: OnceLock<Option<String>> = OnceLock::new();
 /// The executable-hash worker's result channel, set by `start_binary_hash`.
-static BINARY_HASH_WORKER: OnceLock<std::sync::mpsc::Receiver<Option<String>>> =
-    OnceLock::new();
+/// `Receiver` is `Send` but not `Sync`; `recv` takes `&self`, and only the
+/// report thread ever joins this one, so the wrapper is sound.
+struct SyncReceiver(std::sync::mpsc::Receiver<Option<String>>);
+// SAFETY: `Receiver::recv` takes `&self`; concurrent receives are safe.
+unsafe impl Sync for SyncReceiver {}
+static BINARY_HASH_WORKER: OnceLock<SyncReceiver> = OnceLock::new();
 
 /// Hash of the executable that is producing this report.
 pub fn binary_hash() -> Option<String> {
     BINARY_HASH
         .get_or_init(|| match BINARY_HASH_WORKER.get() {
-            Some(rx) => rx.recv().ok().flatten(),
+            Some(rx) => rx.0.recv().ok().flatten(),
             // A caller that never went through `start_binary_hash` hashes
             // synchronously, as before.
             None => compute_binary_hash(),
@@ -371,7 +375,7 @@ fn compute_binary_hash() -> Option<String> {
             len,
             libc::PROT_READ,
             libc::MAP_PRIVATE,
-            libc::c_int(file.as_raw_fd()),
+            std::os::fd::AsRawFd::as_raw_fd(&file),
             0,
         )
     };
