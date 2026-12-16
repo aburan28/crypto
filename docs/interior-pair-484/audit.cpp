@@ -78,6 +78,17 @@ bool discard(double b,double B,double r,double R,int mode,double l,double u,doub
     I maxG=split==1?I(1):I(2);
     I minG=split==2?I(1):I(0);
     I match=high(lesser(u,(I(u)-2*dl+L)/2));
+    if(part==3||part==4){
+        if((x+z).l>2)return true;
+        I price=root(A*B*pos(2-x-z))+I(B)*root(lesser(maxG,pos(2-y-z)));
+        I walk=I(B)*root(10);
+        match=high(lesser(match,sq(price+walk)));
+        I maxContact=high(lesser(L,price*root(match)));
+        if(floor.l>maxContact.h)return true;
+        I loops=high(pos(2-circle(x,z,0,5)-circle(y,z,minG,5)));
+        I least=low(pos(I(l)-2*dh-maxContact-2*walk*root(match)));
+        if((sq(least)-S*I(B)*u*loops).l>0)return true;
+    }
     for(int pass=0;pass<3;pass++){
         if((y+z).l>2)return true;
         I room=high(lesser(maxG,2-y-z));

@@ -1,5 +1,3 @@
-> **Working draft.** The fixed-point cover passed. The independent interval cover still needs cases 3 and 4. Until then, replay will show two extra lines against the partial transcript.
-
 # More than 4.84 percent outside every pair
 
 **On the binary cube punctured at 111, every symmetric probability
@@ -642,7 +640,8 @@ There is no reliance on selecting a particular subdivision order.
   doublings are used in some tests. The program uses weights
   2,1,.5,1.2 for b,r,U,δ, eleven updates, divisor 250 and the
   previous g. It starts testing halves at depth 18, branching on
-  unresolved halves from depth 25. Interval count pending.
+  unresolved halves from depth 25. It excluded 153,413,009 boxes.
+  Cases 3 and 4 use the additional mass bounds for small b.
 * `verify.cpp` uses signed 128-bit integers in units of 10⁻⁸.
   Positive upper bounds round by ceiling division, lower bounds
   by floor division. Square roots proposed by floating point are
@@ -652,7 +651,7 @@ There is no reliance on selecting a particular subdivision order.
   the updated g and H₊ capped at n. Its slice depths are 17 and
   24. It excluded 302,086,038 boxes.
 
-The cases were run as separate processes. The completed lines in replay
+The cases were run as separate processes. The 43 lines in replay
 order are recorded in `check.txt`.
 
 Run `lean Pair484.lean` under Lean 4.35.0. The axiom audit passed
