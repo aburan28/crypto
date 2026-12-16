@@ -100,7 +100,7 @@ def main():
         fontweight="bold",
     )
     a.annotate(
-        "syzygy first fall degree  $ffd^{K}$  (flat at 4)",
+        "syzygy first fall degree  $ffd^{K}$  (flat at 4) —\nshown for reference; NOT an upper bound on $D_{obs}$",
         xy=(fts[0], ffd[fts[0]]),
         xytext=(2, -20),
         textcoords="offset points",
@@ -119,7 +119,7 @@ def main():
             fontsize=9,
         )
     a.annotate(
-        "gap widens: 1, 2, 2, 3",
+        "gap widens: 1, 2, 2, 3\n(a gap here implies nothing on its own)",
         xy=(3.5, 5.0),
         color=INK2,
         fontsize=9,
@@ -131,7 +131,7 @@ def main():
     a.set_xlabel("tower height  $t$   ($N = 3t$ unknowns)", color=INK, fontsize=10)
     a.set_ylabel("degree", color=INK, fontsize=10)
     a.set_title(
-        "The solving degree grows with tower height;\nthe bound it is read against does not",
+        "The solving degree grows with tower height (Kummer arm);\nthe first fall degree stays flat — it is not an upper bound",
         color=INK,
         fontsize=11,
         fontweight="bold",
@@ -219,8 +219,8 @@ def main():
     fig.text(
         0.5,
         0.028,
-        "PKM Kummer tower, $m = 3$, $p = 786433$ (fp20), seed 1347112276 — stage diagnostic of the solver axis; "
-        "no pipeline cost, no claim against matched rho. [pcc:unverified]",
+        "PKM Kummer tower, $m = 3$, $p = 786433$ (fp20), seed 1347112276 — stage diagnostic of the solver axis; no pipeline cost, no claim against matched rho.\n"
+        "Arm-specific: the symmetric arm records $D = 6$ at the same $(p, m, t)$ (PR #8313). $t = 5$ is two draws, both 7. [pcc:unverified]",
         color=INK2,
         fontsize=8.5,
         ha="center",
