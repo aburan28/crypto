@@ -296,6 +296,7 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
   closure on branch
   `research/h122-cubic-simplex-result-49090073943-20261213`, result PR pending).
   [pcc:unverified]
+- [ ] Price the μ_B splitter build cost and close A2 negative as a cost lead (G2.3 of the 2026-12-12 prime-field lead ledger; `mythos-run-rho/GOALS.md` G2.3): write the build cost of the μ_B tower (`IDEA-20261109-61a2cf`, cyclic B-isogeny splitter removing the p−1 obstruction) into the program's k-SUM cost model at 256 bits, and close A2 negative iff build ≥ tower saving. Desk cost-pricing over recorded numbers; no compute, no PCC claim (OpenCode, started 2026-12-13, branch opencode/a2-build-cost-pricing-20261213, PR #8067)
 - [ ] Preregister and test H120 multi-target holonomy cocycle complexity on a
   fresh prime-field panel.  Reduce H119's complete anti-fixed index sequence
   modulo every prime anti-order factor; measure frozen periodic linear
