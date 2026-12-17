@@ -1989,8 +1989,9 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     // one's `elapsed_seconds` is still its own descent wall, and
     // `descent_seconds_total` sums them, so the gated end-to-end figures
     // price the same work as a serial run; only the stage's own wall
-    // falls.  Every finished target is recorded and the state written at
-    // once, under a lock, so an interrupted batch keeps what it solved.
+    // falls.  Every finished target's solution is recorded and written
+    // under a lock, so an interrupted batch keeps what it solved; the
+    // run-state document is written once at the stage's end.
     {
         use rayon::prelude::*;
         use std::sync::Mutex;
@@ -2060,10 +2061,15 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     **failed_now += 1;
                 }
                 state.solved_targets = solutions.solutions.iter().filter(|s| s.verified).count();
+                // The resume-critical record is written per target: the
+                // skip decision on a resumed run reads `solutions.json`
+                // alone (its verified indices are the already-solved set),
+                // so the run-state document does not need its fsync here —
+                // a crash mid-solve leaves `state.json` at its pre-stage
+                // status, the solve stage re-runs, and the per-target
+                // solutions still skip.  It is written once at the stage's
+                // end, as before.
                 if let Err(e) = write_atomic(&sol_path, &**solutions) {
-                    return Some(e);
-                }
-                if let Err(e) = write_atomic(&state_path, &**state) {
                     return Some(e);
                 }
                 say(&format!(
