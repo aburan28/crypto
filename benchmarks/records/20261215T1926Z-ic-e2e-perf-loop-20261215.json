@@ -1,335 +1,407 @@
 {
-  "branch": "opencode/ic-e2e-perf-20261214",
-  "closed_utc": null,
-  "commands": [],
-  "commit": "d45982d2d0780953c3d401fe79e5bae694aa02c3",
-  "commit_dirty": false,
-  "created_utc": "2026-12-15T19:26:36+00:00",
-  "curve_uid": null,
-  "entries": [],
-  "host": {
-    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
-    "cpus_online": 64,
-    "hostname": "wrx90",
-    "isolation": "unstated",
-    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+ "branch": "opencode/ic-e2e-perf-20261214",
+ "closed_utc": null,
+ "commands": [],
+ "commit": "d45982d2d0780953c3d401fe79e5bae694aa02c3",
+ "commit_dirty": false,
+ "created_utc": "2026-12-15T19:26:36+00:00",
+ "curve_uid": null,
+ "entries": [],
+ "host": {
+  "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+  "cpus_online": 64,
+  "hostname": "wrx90",
+  "isolation": "unstated",
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+ },
+ "id": "20261215T1926Z-ic-e2e-perf-loop-20261215",
+ "metrics": [
+  {
+   "baseline": null,
+   "better": "lower",
+   "n": 3,
+   "name": "n53_ic_instructions_default",
+   "note": "median of 3 interleaved rounds; baseline binary da147db2; n53 rung, rho off; KIC defaults",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 2660246087.0
   },
-  "id": "20261215T1926Z-ic-e2e-perf-loop-20261215",
-  "metrics": [
-    {
-      "baseline": null,
-      "better": "lower",
-      "n": 3,
-      "name": "n53_ic_instructions_default",
-      "note": "median of 3 interleaved rounds; baseline binary da147db2; n53 rung, rho off; KIC defaults",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 2660246087.0
-    },
-    {
-      "baseline": 2660246087.0,
-      "better": "lower",
-      "n": 3,
-      "name": "n53_ic_instructions_scan_vfilter_off",
-      "note": "KIC_SCAN_VFILTER=0: +14.3% instructions; the block-fill scan feature earns its keep",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 3041151718.0
-    },
-    {
-      "baseline": 2660246087.0,
-      "better": "lower",
-      "n": 3,
-      "name": "n53_ic_instructions_walk_vfilter_off",
-      "note": "KIC_WALK_VFILTER=0: +1.7% instructions; the November feature measures positive",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 2706605419.0
-    },
-    {
-      "baseline": 2660246087.0,
-      "better": "lower",
-      "n": 3,
-      "name": "n53_ic_instructions_inv_tables_off",
-      "note": "KIC_INV_TABLES=0: +0.9% instructions; the November feature measures positive",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 2682911677.0
-    },
-    {
-      "baseline": 2660246087.0,
-      "better": "lower",
-      "n": 3,
-      "name": "n53_ic_instructions_filter_double_off",
-      "note": "KIC_FILTER_DOUBLE=0: +0.7% instructions (more admitted keys); doubling earns its keep",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 2679148951.0
-    },
-    {
-      "baseline": 2660246087.0,
-      "better": "lower",
-      "n": 3,
-      "name": "n53_ic_instructions_filter_layout_low",
-      "note": "KIC_FILTER_LAYOUT=low: +0.6% instructions",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 2676639597.0
-    },
-    {
-      "baseline": 2660400000.0,
-      "better": "lower",
-      "n": 6,
-      "name": "n53_ic_instructions_shared_filter",
-      "note": "candidate ic-shared-filter (dac3232c): median of 6 interleaved rounds; -1.94% vs baseline, no arm overlap; merge passes removed",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "ir",
-      "value": 2609235194.0
-    },
-    {
-      "baseline": 32000.0,
-      "better": "lower",
-      "n": 6,
-      "name": "n53_ic_minor_faults_shared_filter",
-      "note": "minor faults per n53 run: base median ~32k, candidate ~25.8k (-20%); merge's untouched-zero reads eliminated",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "count",
-      "value": 25750.0
-    },
-    {
-      "baseline": 3233000000.0,
-      "better": "lower",
-      "n": 6,
-      "name": "n53_ic_cycles_shared_filter",
-      "note": "median paired ratio 0.949 (4/6 rounds win); co-tenant noise, instructions are the deterministic metric",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "cycles_per_op",
-      "value": 3217000000.0
-    },
-    {
-      "baseline": 1.082,
-      "better": "lower",
-      "n": 5,
-      "name": "n31_workflow_process_wall_round3",
-      "note": "ic-merged-round3 (startup binary hash off the critical path, mmap + worker thread, digest pinned identical by two tests); median of 5 interleaved rounds, rho off; below the baseline's whole spread [0.998, 1.334]; paired ratios 0.72-0.97, 5/5 wins",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 0.968
-    },
-    {
-      "baseline": 1.395,
-      "better": "lower",
-      "n": 5,
-      "name": "n41_workflow_process_wall_round3",
-      "note": "same A/B; median 1.385 vs 1.395, 4/5 rounds win",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 1.385
-    },
-    {
-      "baseline": 5.422,
-      "better": "lower",
-      "n": 5,
-      "name": "n53_workflow_process_wall_round3",
-      "note": "same A/B; co-tenant bursts make walls noisy (base 3.16-7.49 s); 5/5 rounds win; mechanism is the deterministic startup hash",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 3.013
-    },
-    {
-      "baseline": 1.618,
-      "better": "lower",
-      "n": 5,
-      "name": "n31_workflow_process_wall_round4",
-      "note": "per-target state.json fsync deferred to stage end (solutions.json still per target; resume contract verified by code reading and a crafted mid-solve resume: re-run skipped the 10 retained solutions, completed 32/32); baseline arm = round-3 candidate; 5/5 paired wins, medians do not overlap",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 0.92
-    },
-    {
-      "baseline": 1.768,
-      "better": "lower",
-      "n": 5,
-      "name": "n41_workflow_process_wall_round4",
-      "note": "same A/B; 5/5 paired wins, medians do not overlap",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 1.356
-    },
-    {
-      "baseline": 8.529,
-      "better": "lower",
-      "n": 5,
-      "name": "n53_workflow_process_wall_round4",
-      "note": "same A/B; 4/5 paired wins (one lucky quiet baseline round); walls co-tenant-noisy",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 3.205
-    },
-    {
-      "baseline": 0.1328,
-      "better": "lower",
-      "n": 5,
-      "name": "ic_timer_sum_n31_round5",
-      "note": "artifact fsync dropped for factor_base/relation-units/logs (resume re-run contract verified: artifacts deleted with state complete -> all stages re-ran, completed); crossover numerator (select+collect+logs+pair-table timers), rho off; baseline arm = round-4 candidate; 5/5 wins no overlap",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 0.0813
-    },
-    {
-      "baseline": 0.2741,
-      "better": "lower",
-      "n": 5,
-      "name": "ic_timer_sum_n41_round5",
-      "note": "same A/B; 5/5 wins no overlap",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 0.1553
-    },
-    {
-      "baseline": 0.2849,
-      "better": "lower",
-      "n": 5,
-      "name": "ic_timer_sum_n53_round5",
-      "note": "same A/B; 5/5 wins no overlap",
-      "reference": null,
-      "reference_kind": null,
-      "spread": null,
-      "unit": "wall_s",
-      "value": 0.1952
-    }
-  ],
-  "problem": "kernel:ic_e2e_vfilter_admission",
-  "raw": [
-    {
-      "bytes": 2104,
-      "path": "research/ic_e2e_perf_20261215/knob_screen/results.tsv",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c8/c8633e0d4051a2416b1c26ea81ab0c2621b5cef8e276874b346b0d4529a31b13",
-      "sha256": "c8633e0d4051a2416b1c26ea81ab0c2621b5cef8e276874b346b0d4529a31b13",
-      "uploaded": false
-    },
-    {
-      "bytes": 2094,
-      "path": "research/ic_e2e_perf_20261215/knob_screen/knob_screen.sh",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/be/be2599eea4e41093588081e0b3d17bea3171a5612497331d373ef31351cd2845",
-      "sha256": "be2599eea4e41093588081e0b3d17bea3171a5612497331d373ef31351cd2845",
-      "uploaded": false
-    },
-    {
-      "bytes": 2246,
-      "path": "research/ic_e2e_perf_20261215/knob_screen/parse_knob_screen.py",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a5/a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
-      "sha256": "a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
-      "uploaded": false
-    },
-    {
-      "bytes": 785,
-      "path": "research/ic_e2e_perf_20261215/round2/ab-candidate-n53-r2.tsv",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/eb/eb85c1f85716d5854d17953d3a3d903d26499ecc9fb5c93406d4cf0b6392ac07",
-      "sha256": "eb85c1f85716d5854d17953d3a3d903d26499ecc9fb5c93406d4cf0b6392ac07",
-      "uploaded": false
-    },
-    {
-      "bytes": 665,
-      "path": "research/ic_e2e_perf_20261215/round2/ab-candidate-small.tsv",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a7/a733af9c1b03d0b22c524ef3cec5f5e8588a2893a97f6cce65d2656771ce77de",
-      "sha256": "a733af9c1b03d0b22c524ef3cec5f5e8588a2893a97f6cce65d2656771ce77de",
-      "uploaded": false
-    },
-    {
-      "bytes": 1506,
-      "path": "research/ic_e2e_perf_20261215/round2/ab_candidate.sh",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fc/fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
-      "sha256": "fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
-      "uploaded": false
-    },
-    {
-      "bytes": 684,
-      "path": "research/ic_e2e_perf_20261215/round3/ab-binary-hash.txt",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/88/88984489e131914bb4bf4e0b710e6cd804b8fe1df55ff7c16f1d3ddb168bae45",
-      "sha256": "88984489e131914bb4bf4e0b710e6cd804b8fe1df55ff7c16f1d3ddb168bae45",
-      "uploaded": false
-    },
-    {
-      "bytes": 2064,
-      "path": "research/ic_e2e_perf_20261215/round3/ab_binary_hash.py",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/81/81bd20a399992e6a2e2aa186c4890265e5de2b356812d3fd4cd273c6c4d11bc0",
-      "sha256": "81bd20a399992e6a2e2aa186c4890265e5de2b356812d3fd4cd273c6c4d11bc0",
-      "uploaded": false
-    },
-    {
-      "bytes": 683,
-      "path": "research/ic_e2e_perf_20261215/round4/ab-round4.txt",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ef/ef8354e52b4ddb289a118180a42f2504bb400cab4b86a7363ddb1625d77e5482",
-      "sha256": "ef8354e52b4ddb289a118180a42f2504bb400cab4b86a7363ddb1625d77e5482",
-      "uploaded": false
-    },
-    {
-      "bytes": 2134,
-      "path": "research/ic_e2e_perf_20261215/round4/ab_round4.py",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/43/43e7015f7e5d325ce98cdfe0cdc72e34e09812aba94e0347d63f96b3c2662f60",
-      "sha256": "43e7015f7e5d325ce98cdfe0cdc72e34e09812aba94e0347d63f96b3c2662f60",
-      "uploaded": false
-    },
-    {
-      "bytes": 2989,
-      "path": "research/ic_e2e_perf_20261215/round5/ab-round5.txt",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/29/29c79406a4b66493700aac37d07bfb205548626efa1352da10e20ba2dedaa1b4",
-      "sha256": "29c79406a4b66493700aac37d07bfb205548626efa1352da10e20ba2dedaa1b4",
-      "uploaded": false
-    },
-    {
-      "bytes": 3447,
-      "path": "research/ic_e2e_perf_20261215/round5/ab_round5.py",
-      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c4/c47da43f101537d00a68e4cbaacf217e8d6e900fd232012cd6030d60d8e1be5d",
-      "sha256": "c47da43f101537d00a68e4cbaacf217e8d6e900fd232012cd6030d60d8e1be5d",
-      "uploaded": false
-    }
-  ],
-  "repo": "crypto",
-  "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+  {
+   "baseline": 2660246087.0,
+   "better": "lower",
+   "n": 3,
+   "name": "n53_ic_instructions_scan_vfilter_off",
+   "note": "KIC_SCAN_VFILTER=0: +14.3% instructions; the block-fill scan feature earns its keep",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 3041151718.0
   },
-  "schema": "bench.record/v1",
-  "session": null,
-  "slug": "ic-e2e-perf-loop-20261215",
-  "status": "open",
-  "summary": "",
-  "validation": null
+  {
+   "baseline": 2660246087.0,
+   "better": "lower",
+   "n": 3,
+   "name": "n53_ic_instructions_walk_vfilter_off",
+   "note": "KIC_WALK_VFILTER=0: +1.7% instructions; the November feature measures positive",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 2706605419.0
+  },
+  {
+   "baseline": 2660246087.0,
+   "better": "lower",
+   "n": 3,
+   "name": "n53_ic_instructions_inv_tables_off",
+   "note": "KIC_INV_TABLES=0: +0.9% instructions; the November feature measures positive",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 2682911677.0
+  },
+  {
+   "baseline": 2660246087.0,
+   "better": "lower",
+   "n": 3,
+   "name": "n53_ic_instructions_filter_double_off",
+   "note": "KIC_FILTER_DOUBLE=0: +0.7% instructions (more admitted keys); doubling earns its keep",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 2679148951.0
+  },
+  {
+   "baseline": 2660246087.0,
+   "better": "lower",
+   "n": 3,
+   "name": "n53_ic_instructions_filter_layout_low",
+   "note": "KIC_FILTER_LAYOUT=low: +0.6% instructions",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 2676639597.0
+  },
+  {
+   "baseline": 2660400000.0,
+   "better": "lower",
+   "n": 6,
+   "name": "n53_ic_instructions_shared_filter",
+   "note": "candidate ic-shared-filter (dac3232c): median of 6 interleaved rounds; -1.94% vs baseline, no arm overlap; merge passes removed",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "ir",
+   "value": 2609235194.0
+  },
+  {
+   "baseline": 32000.0,
+   "better": "lower",
+   "n": 6,
+   "name": "n53_ic_minor_faults_shared_filter",
+   "note": "minor faults per n53 run: base median ~32k, candidate ~25.8k (-20%); merge's untouched-zero reads eliminated",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "count",
+   "value": 25750.0
+  },
+  {
+   "baseline": 3233000000.0,
+   "better": "lower",
+   "n": 6,
+   "name": "n53_ic_cycles_shared_filter",
+   "note": "median paired ratio 0.949 (4/6 rounds win); co-tenant noise, instructions are the deterministic metric",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "cycles_per_op",
+   "value": 3217000000.0
+  },
+  {
+   "baseline": 1.082,
+   "better": "lower",
+   "n": 5,
+   "name": "n31_workflow_process_wall_round3",
+   "note": "ic-merged-round3 (startup binary hash off the critical path, mmap + worker thread, digest pinned identical by two tests); median of 5 interleaved rounds, rho off; below the baseline's whole spread [0.998, 1.334]; paired ratios 0.72-0.97, 5/5 wins",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 0.968
+  },
+  {
+   "baseline": 1.395,
+   "better": "lower",
+   "n": 5,
+   "name": "n41_workflow_process_wall_round3",
+   "note": "same A/B; median 1.385 vs 1.395, 4/5 rounds win",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 1.385
+  },
+  {
+   "baseline": 5.422,
+   "better": "lower",
+   "n": 5,
+   "name": "n53_workflow_process_wall_round3",
+   "note": "same A/B; co-tenant bursts make walls noisy (base 3.16-7.49 s); 5/5 rounds win; mechanism is the deterministic startup hash",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 3.013
+  },
+  {
+   "baseline": 1.618,
+   "better": "lower",
+   "n": 5,
+   "name": "n31_workflow_process_wall_round4",
+   "note": "per-target state.json fsync deferred to stage end (solutions.json still per target; resume contract verified by code reading and a crafted mid-solve resume: re-run skipped the 10 retained solutions, completed 32/32); baseline arm = round-3 candidate; 5/5 paired wins, medians do not overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 0.92
+  },
+  {
+   "baseline": 1.768,
+   "better": "lower",
+   "n": 5,
+   "name": "n41_workflow_process_wall_round4",
+   "note": "same A/B; 5/5 paired wins, medians do not overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 1.356
+  },
+  {
+   "baseline": 8.529,
+   "better": "lower",
+   "n": 5,
+   "name": "n53_workflow_process_wall_round4",
+   "note": "same A/B; 4/5 paired wins (one lucky quiet baseline round); walls co-tenant-noisy",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 3.205
+  },
+  {
+   "baseline": 0.1328,
+   "better": "lower",
+   "n": 5,
+   "name": "ic_timer_sum_n31_round5",
+   "note": "artifact fsync dropped for factor_base/relation-units/logs (resume re-run contract verified: artifacts deleted with state complete -> all stages re-ran, completed); crossover numerator (select+collect+logs+pair-table timers), rho off; baseline arm = round-4 candidate; 5/5 wins no overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 0.0813
+  },
+  {
+   "baseline": 0.2741,
+   "better": "lower",
+   "n": 5,
+   "name": "ic_timer_sum_n41_round5",
+   "note": "same A/B; 5/5 wins no overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 0.1553
+  },
+  {
+   "baseline": 0.2849,
+   "better": "lower",
+   "n": 5,
+   "name": "ic_timer_sum_n53_round5",
+   "note": "same A/B; 5/5 wins no overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null,
+   "unit": "wall_s",
+   "value": 0.1952
+  },
+  {
+   "name": "ic_timer_sum_n31_round6",
+   "baseline": 0.082,
+   "value": 0.015,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "state.json renames without fsync (all 9 sites); crossover numerator (select+collect+logs+pair-table timers), rho off; baseline arm = round-5 candidate; paired ratio 0.173, 5/5 wins no overlap; pre-fix binary fc1fde3a",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "ic_timer_sum_n41_round6",
+   "baseline": 0.1687,
+   "value": 0.0191,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same A/B; paired ratio 0.121, 5/5 wins no overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "ic_timer_sum_n53_round6",
+   "baseline": 0.2458,
+   "value": 0.0856,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same A/B; paired ratio 0.348, 5/5 wins no overlap",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n31_gate_crossover_ratio_round6",
+   "baseline": 0.08,
+   "value": 0.25,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "gate runs/r6-gate-01, shipping binary c758be73 (includes resume fix: state.solved_targets seeded from verified solutions.json on a resumed solve; fresh-run output field-identical to pre-fix binary); counters identical, 32/32 confirmed all rungs; floor 0.04 cleared, crossover still no (ic_whole 0.0199 s vs rho 0.0051 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n41_gate_crossover_ratio_round6",
+   "baseline": 12.03,
+   "value": 29.27,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same gate; crossover yes (ic_whole 0.0273 s vs rho 0.7994 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n53_gate_crossover_ratio_round6",
+   "baseline": 29.88,
+   "value": 68.12,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same gate; crossover yes (ic_whole 0.1166 s vs rho 7.9430 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  }
+ ],
+ "problem": "kernel:ic_e2e_vfilter_admission",
+ "raw": [
+  {
+   "bytes": 2104,
+   "path": "research/ic_e2e_perf_20261215/knob_screen/results.tsv",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c8/c8633e0d4051a2416b1c26ea81ab0c2621b5cef8e276874b346b0d4529a31b13",
+   "sha256": "c8633e0d4051a2416b1c26ea81ab0c2621b5cef8e276874b346b0d4529a31b13",
+   "uploaded": false
+  },
+  {
+   "bytes": 2094,
+   "path": "research/ic_e2e_perf_20261215/knob_screen/knob_screen.sh",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/be/be2599eea4e41093588081e0b3d17bea3171a5612497331d373ef31351cd2845",
+   "sha256": "be2599eea4e41093588081e0b3d17bea3171a5612497331d373ef31351cd2845",
+   "uploaded": false
+  },
+  {
+   "bytes": 2246,
+   "path": "research/ic_e2e_perf_20261215/knob_screen/parse_knob_screen.py",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a5/a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
+   "sha256": "a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
+   "uploaded": false
+  },
+  {
+   "bytes": 785,
+   "path": "research/ic_e2e_perf_20261215/round2/ab-candidate-n53-r2.tsv",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/eb/eb85c1f85716d5854d17953d3a3d903d26499ecc9fb5c93406d4cf0b6392ac07",
+   "sha256": "eb85c1f85716d5854d17953d3a3d903d26499ecc9fb5c93406d4cf0b6392ac07",
+   "uploaded": false
+  },
+  {
+   "bytes": 665,
+   "path": "research/ic_e2e_perf_20261215/round2/ab-candidate-small.tsv",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a7/a733af9c1b03d0b22c524ef3cec5f5e8588a2893a97f6cce65d2656771ce77de",
+   "sha256": "a733af9c1b03d0b22c524ef3cec5f5e8588a2893a97f6cce65d2656771ce77de",
+   "uploaded": false
+  },
+  {
+   "bytes": 1506,
+   "path": "research/ic_e2e_perf_20261215/round2/ab_candidate.sh",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fc/fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
+   "sha256": "fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
+   "uploaded": false
+  },
+  {
+   "bytes": 684,
+   "path": "research/ic_e2e_perf_20261215/round3/ab-binary-hash.txt",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/88/88984489e131914bb4bf4e0b710e6cd804b8fe1df55ff7c16f1d3ddb168bae45",
+   "sha256": "88984489e131914bb4bf4e0b710e6cd804b8fe1df55ff7c16f1d3ddb168bae45",
+   "uploaded": false
+  },
+  {
+   "bytes": 2064,
+   "path": "research/ic_e2e_perf_20261215/round3/ab_binary_hash.py",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/81/81bd20a399992e6a2e2aa186c4890265e5de2b356812d3fd4cd273c6c4d11bc0",
+   "sha256": "81bd20a399992e6a2e2aa186c4890265e5de2b356812d3fd4cd273c6c4d11bc0",
+   "uploaded": false
+  },
+  {
+   "bytes": 683,
+   "path": "research/ic_e2e_perf_20261215/round4/ab-round4.txt",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ef/ef8354e52b4ddb289a118180a42f2504bb400cab4b86a7363ddb1625d77e5482",
+   "sha256": "ef8354e52b4ddb289a118180a42f2504bb400cab4b86a7363ddb1625d77e5482",
+   "uploaded": false
+  },
+  {
+   "bytes": 2134,
+   "path": "research/ic_e2e_perf_20261215/round4/ab_round4.py",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/43/43e7015f7e5d325ce98cdfe0cdc72e34e09812aba94e0347d63f96b3c2662f60",
+   "sha256": "43e7015f7e5d325ce98cdfe0cdc72e34e09812aba94e0347d63f96b3c2662f60",
+   "uploaded": false
+  },
+  {
+   "bytes": 2989,
+   "path": "research/ic_e2e_perf_20261215/round5/ab-round5.txt",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/29/29c79406a4b66493700aac37d07bfb205548626efa1352da10e20ba2dedaa1b4",
+   "sha256": "29c79406a4b66493700aac37d07bfb205548626efa1352da10e20ba2dedaa1b4",
+   "uploaded": false
+  },
+  {
+   "bytes": 3447,
+   "path": "research/ic_e2e_perf_20261215/round5/ab_round5.py",
+   "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c4/c47da43f101537d00a68e4cbaacf217e8d6e900fd232012cd6030d60d8e1be5d",
+   "sha256": "c47da43f101537d00a68e4cbaacf217e8d6e900fd232012cd6030d60d8e1be5d",
+   "uploaded": false
+  }
+ ],
+ "repo": "crypto",
+ "reports": {
+  "pdf": null,
+  "png": [],
+  "svg": []
+ },
+ "schema": "bench.record/v1",
+ "session": null,
+ "slug": "ic-e2e-perf-loop-20261215",
+ "status": "open",
+ "summary": "",
+ "validation": null
 }
