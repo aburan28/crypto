@@ -1,0 +1,102 @@
+census: 1000 curves, 2000 kernels, 1973 non-degenerate, 27 degenerate
+raw files (sha256, bytes): run_p53.jsonl 99c53b36673a.. 140404; run_p59.jsonl 6c377fdd4e25.. 142109; run_p61.jsonl d50a1cf003cf.. 142096; run_p67.jsonl 20a9af1282f4.. 142893; run_p71.jsonl 24abd2983af4.. 142688; run_p73.jsonl 3e721e832505.. 142491; run_p79.jsonl 0339ea1f08ca.. 143267; run_p83.jsonl ebf76e0008cc.. 144241; run_p89.jsonl b99af5658423.. 142756; run_p97.jsonl 337e2283bdb5.. 144285
+coverage: rows 1973; census non-degenerate kernels missing from the run 0; rows that are not non-degenerate census kernels 0; rows whose label, val, c or t differ from the census 0
+
+## per prime and label stratum (recomputed from the raw rows; informative = P_J != P_J(-T))
+| p | p mod 4 | label | n | build ok | informative | pass | mismatch | uninformative | gates ok | replay same N | perturb hits | swap-label passes |
+|--:|--:|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 53 | 1 | jac | 101 | 101 | 101 | 101 | 0 | 0 | 101 | 101 | 0 | 0 |
+| 53 | 1 | twist | 94 | 94 | 94 | 94 | 0 | 0 | 94 | 94 | 0 | 0 |
+| 59 | 3 | jac | 108 | 108 | 108 | 108 | 0 | 0 | 108 | 108 | 0 | 0 |
+| 59 | 3 | twist | 89 | 89 | 89 | 89 | 0 | 0 | 89 | 89 | 0 | 0 |
+| 61 | 1 | jac | 100 | 100 | 100 | 100 | 0 | 0 | 100 | 100 | 0 | 0 |
+| 61 | 1 | twist | 97 | 97 | 97 | 97 | 0 | 0 | 97 | 97 | 0 | 0 |
+| 67 | 3 | jac | 105 | 105 | 105 | 105 | 0 | 0 | 105 | 105 | 0 | 0 |
+| 67 | 3 | twist | 93 | 93 | 93 | 93 | 0 | 0 | 93 | 93 | 0 | 0 |
+| 71 | 3 | jac | 79 | 79 | 79 | 79 | 0 | 0 | 79 | 79 | 0 | 0 |
+| 71 | 3 | twist | 118 | 118 | 118 | 118 | 0 | 0 | 118 | 118 | 0 | 0 |
+| 73 | 1 | jac | 85 | 85 | 85 | 85 | 0 | 0 | 85 | 85 | 0 | 0 |
+| 73 | 1 | twist | 112 | 112 | 112 | 112 | 0 | 0 | 112 | 112 | 0 | 0 |
+| 79 | 3 | jac | 96 | 96 | 96 | 96 | 0 | 0 | 96 | 96 | 0 | 0 |
+| 79 | 3 | twist | 102 | 102 | 102 | 102 | 0 | 0 | 102 | 102 | 0 | 0 |
+| 83 | 3 | jac | 101 | 101 | 101 | 101 | 0 | 0 | 101 | 101 | 0 | 0 |
+| 83 | 3 | twist | 98 | 98 | 98 | 98 | 0 | 0 | 98 | 98 | 0 | 0 |
+| 89 | 1 | jac | 104 | 104 | 104 | 104 | 0 | 0 | 104 | 104 | 0 | 0 |
+| 89 | 1 | twist | 93 | 93 | 93 | 93 | 0 | 0 | 93 | 93 | 0 | 0 |
+| 97 | 1 | jac | 98 | 98 | 98 | 98 | 0 | 0 | 98 | 98 | 0 | 0 |
+| 97 | 1 | twist | 100 | 100 | 100 | 100 | 0 | 0 | 100 | 100 | 0 | 0 |
+| all | | jac | 977 | 977 | 977 | 977 | 0 | 0 | 977 | 977 | 0 | 0 |
+| all | | twist | 996 | 996 | 996 | 996 | 0 | 0 | 996 | 996 | 0 | 0 |
+| all | | both | 1973 | 1973 | 1973 | 1973 | 0 | 0 | 1973 | 1973 | 0 | 0 |
+
+## by prime (both labels)
+| p | n | informative | pass | mismatch | uninformative |
+|--:|--:|--:|--:|--:|--:|
+| 53 | 195 | 195 | 195 | 0 | 0 |
+| 59 | 197 | 197 | 197 | 0 | 0 |
+| 61 | 197 | 197 | 197 | 0 | 0 |
+| 67 | 198 | 198 | 198 | 0 | 0 |
+| 71 | 197 | 197 | 197 | 0 | 0 |
+| 73 | 197 | 197 | 197 | 0 | 0 |
+| 79 | 198 | 198 | 198 | 0 | 0 |
+| 83 | 199 | 199 | 199 | 0 | 0 |
+| 89 | 197 | 197 | 197 | 0 | 0 |
+| 97 | 198 | 198 | 198 | 0 | 0 |
+
+## strata
+- primary primes 53, 59, 61, label jac: kernels 309, informative 309, pass 309, mismatch 0, uninformative 0
+- primary primes 53, 59, 61, label twist: kernels 280, informative 280, pass 280, mismatch 0, uninformative 0
+- primary primes 53, 59, 61, label both: kernels 589, informative 589, pass 589, mismatch 0, uninformative 0
+- extension primes 67..97, label jac: kernels 668, informative 668, pass 668, mismatch 0, uninformative 0
+- extension primes 67..97, label twist: kernels 716, informative 716, pass 716, mismatch 0, uninformative 0
+- extension primes 67..97, label both: kernels 1384, informative 1384, pass 1384, mismatch 0, uninformative 0
+- p = 1 mod 4 (53, 61, 73, 89, 97): factor chi_p(-1) = +1, not exercised, label jac: kernels 488, informative 488, pass 488, mismatch 0, uninformative 0
+- p = 1 mod 4 (53, 61, 73, 89, 97): factor chi_p(-1) = +1, not exercised, label twist: kernels 496, informative 496, pass 496, mismatch 0, uninformative 0
+- p = 1 mod 4 (53, 61, 73, 89, 97): factor chi_p(-1) = +1, not exercised, label both: kernels 984, informative 984, pass 984, mismatch 0, uninformative 0
+- p = 3 mod 4 (59, 67, 71, 79, 83): factor chi_p(-1) = -1, exercised, label jac: kernels 489, informative 489, pass 489, mismatch 0, uninformative 0
+- p = 3 mod 4 (59, 67, 71, 79, 83): factor chi_p(-1) = -1, exercised, label twist: kernels 500, informative 500, pass 500, mismatch 0, uninformative 0
+- p = 3 mod 4 (59, 67, 71, 79, 83): factor chi_p(-1) = -1, exercised, label both: kernels 989, informative 989, pass 989, mismatch 0, uninformative 0
+- all ten primes, label jac: kernels 977, informative 977, pass 977, mismatch 0, uninformative 0
+- all ten primes, label twist: kernels 996, informative 996, pass 996, mismatch 0, uninformative 0
+- all ten primes, label both: kernels 1973, informative 1973, pass 1973, mismatch 0, uninformative 0
+
+## bounds on the per-kernel label error rate (mismatches among informative kernels)
+- all ten primes, both labels: 0/1973 mismatches; Clopper-Pearson 95% [0.00000, 0.00187]; Wilson 95% [0.00000, 0.00194]; closed form 1-(0.025)^(1/n) = 0.00187; rule of three 0.00152
+- label jac: 0/977 mismatches; Clopper-Pearson 95% [0.00000, 0.00377]; Wilson 95% [0.00000, 0.00392]; closed form 1-(0.025)^(1/n) = 0.00377; rule of three 0.00307
+- label twist: 0/996 mismatches; Clopper-Pearson 95% [0.00000, 0.00370]; Wilson 95% [0.00000, 0.00384]; closed form 1-(0.025)^(1/n) = 0.00370; rule of three 0.00301
+- p = 1 mod 4: 0/984 mismatches; Clopper-Pearson 95% [0.00000, 0.00374]; Wilson 95% [0.00000, 0.00389]; closed form 1-(0.025)^(1/n) = 0.00374; rule of three 0.00305
+- p = 3 mod 4: 0/989 mismatches; Clopper-Pearson 95% [0.00000, 0.00372]; Wilson 95% [0.00000, 0.00387]; closed form 1-(0.025)^(1/n) = 0.00372; rule of three 0.00303
+- primary primes 53, 59, 61: 0/589 mismatches; Clopper-Pearson 95% [0.00000, 0.00624]; Wilson 95% [0.00000, 0.00648]; closed form 1-(0.025)^(1/n) = 0.00624; rule of three 0.00509
+- p = 53: 0/195 mismatches; Clopper-Pearson 95% [0.00000, 0.01874]; Wilson 95% [0.00000, 0.01932]; closed form 1-(0.025)^(1/n) = 0.01874; rule of three 0.01538
+- p = 59: 0/197 mismatches; Clopper-Pearson 95% [0.00000, 0.01855]; Wilson 95% [0.00000, 0.01913]; closed form 1-(0.025)^(1/n) = 0.01855; rule of three 0.01523
+- p = 61: 0/197 mismatches; Clopper-Pearson 95% [0.00000, 0.01855]; Wilson 95% [0.00000, 0.01913]; closed form 1-(0.025)^(1/n) = 0.01855; rule of three 0.01523
+- p = 67: 0/198 mismatches; Clopper-Pearson 95% [0.00000, 0.01846]; Wilson 95% [0.00000, 0.01903]; closed form 1-(0.025)^(1/n) = 0.01846; rule of three 0.01515
+- p = 71: 0/197 mismatches; Clopper-Pearson 95% [0.00000, 0.01855]; Wilson 95% [0.00000, 0.01913]; closed form 1-(0.025)^(1/n) = 0.01855; rule of three 0.01523
+- p = 73: 0/197 mismatches; Clopper-Pearson 95% [0.00000, 0.01855]; Wilson 95% [0.00000, 0.01913]; closed form 1-(0.025)^(1/n) = 0.01855; rule of three 0.01523
+- p = 79: 0/198 mismatches; Clopper-Pearson 95% [0.00000, 0.01846]; Wilson 95% [0.00000, 0.01903]; closed form 1-(0.025)^(1/n) = 0.01846; rule of three 0.01515
+- p = 83: 0/199 mismatches; Clopper-Pearson 95% [0.00000, 0.01837]; Wilson 95% [0.00000, 0.01894]; closed form 1-(0.025)^(1/n) = 0.01837; rule of three 0.01508
+- p = 89: 0/197 mismatches; Clopper-Pearson 95% [0.00000, 0.01855]; Wilson 95% [0.00000, 0.01913]; closed form 1-(0.025)^(1/n) = 0.01855; rule of three 0.01523
+- p = 97: 0/198 mismatches; Clopper-Pearson 95% [0.00000, 0.01846]; Wilson 95% [0.00000, 0.01903]; closed form 1-(0.025)^(1/n) = 0.01846; rule of three 0.01515
+
+## controls recomputed from the raw rows
+- swapped-label control: informative kernels that pass under the opposite label: 0 of 1973
+- perturbed-quartic control: perturbed quartics reproducing P_J or P_J(-T): 0 of 1973; label test passing on the perturbed quartic: 0 of 1973
+- replay arm (fresh streams, second sigma, t' = t + 1 or t + 2): same N1, N2, N3 as the primary build on 1973 of 1973; replay build status ok on 1973
+- gates (status ok, C recount = census N, nJ = census and prime, c = f(t), label recomputed from val, aa, X integral and inside Weil): all satisfied on 1973 of 1973
+- #Jac(X)(F_p) = P_X(1) equals the label's prediction (#J for jac, P_J(-1) for twist) on 1973 of 1973
+- distinct curves in the run: 1000; distinct (curve) with both kernels non-degenerate: 973
+- nsign over all rows: {64: 1973}
+- nstab over all rows: {1: 1973}
+- status over all rows: {'ok': 1973}
+- X integral / inside Weil bound: 1973 / 1973 of 1973
+
+## replication arm: the 600 kernels of the committed run against this run, line by line
+- committed rows compared: 600; byte-identical lines in this run: 600; different or absent: 0
+- kernels not in the committed run (new data): 1373; informative 1373; pass 1373; mismatch 0
+  - bounds on the new kernels alone: 0/1373 mismatches; Clopper-Pearson 95% [0.00000, 0.00268]; Wilson 95% [0.00000, 0.00279]; closed form 1-(0.025)^(1/n) = 0.00268; rule of three 0.00218
+
+## agreement with the Rust `analyze` summary.txt
+- per-stratum lines identical: 20; different: 0 (of 20 expected)
+
+## failures, mismatches and build failures (verbatim)
+- none
