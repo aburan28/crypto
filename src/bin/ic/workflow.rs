@@ -750,10 +750,16 @@ fn write_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
 /// systems the `exists()` guard and the re-run path still make the run
 /// self-healing, just possibly after a wasted stage.
 ///
-/// The skip-decision records keep their `fsync`: `state.json`, the
-/// per-target `solutions.json` and the final report.  The fsync wait
-/// (tens of milliseconds on a contended host) otherwise lands inside
-/// the stage timers the end-to-end figures are built from.
+/// `state.json` — the skip-decision record — also renames without the
+/// `fsync`.  Every resume combination then self-heals: a process crash
+/// leaves the page cache intact, so the state stays current and the
+/// completed stages stay completed; a power cut may revert the state to
+/// its previous version (the rename is not durable), which makes the
+/// guarded stages re-run and the artifact guards above re-derive
+/// whatever they are missing.  The per-target `solutions.json` and the
+/// final report keep their `fsync`.  The fsync wait (tens of
+/// milliseconds on a contended host) otherwise lands inside the stage
+/// timers the end-to-end figures are built from.
 fn write_atomic_no_fsync<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
     let tmp = path.with_extension("json.tmp");
@@ -1292,7 +1298,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             elapsed_seconds: t0.elapsed().as_secs_f64(),
             reason: None,
         };
-        write_atomic(&state_path, &state)?;
+        write_atomic_no_fsync(&state_path, &state)?;
         if let Some(sr) = search_report {
             stage_reports
                 .push(json!({"stage":"select","status":"complete","ran":true,"search":sr}));
@@ -1343,7 +1349,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     // build from the amortized cost. Fresh runs charge it to selection.
     if select_ran {
         state.select.elapsed_seconds = t0.elapsed().as_secs_f64();
-        write_atomic(&state_path, &state)?;
+        write_atomic_no_fsync(&state_path, &state)?;
     }
     if let Some(report) = stage_reports.last_mut() {
         report["projected_predicate_cost"] =
@@ -1495,7 +1501,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             units.insert(u, doc);
             state.units_collected = units.len();
             state.relations_collected = units.values().map(|d| d.relations.len()).sum();
-            write_atomic(&state_path, &state)?;
+            write_atomic_no_fsync(&state_path, &state)?;
         }
         relation_unit_resources = Some(experiment::resource_delta(relation_resource_start));
     }
@@ -1512,7 +1518,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
         elapsed_seconds: state.collect.elapsed_seconds + t1.elapsed().as_secs_f64(),
         reason: None,
     };
-    write_atomic(&state_path, &state)?;
+    write_atomic_no_fsync(&state_path, &state)?;
     let trials_total: u64 = units.values().map(|d| d.count).sum();
     let summands_scanned_total: u64 = units.values().map(|d| d.summands_scanned).sum();
     let collect_elapsed = t1.elapsed().as_secs_f64();
@@ -1813,7 +1819,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                 extended += 1;
                 state.units_collected = units.len();
                 state.relations_collected = units.values().map(|d| d.relations.len()).sum();
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 outcome = solver.try_solve();
             }
         }
@@ -1870,7 +1876,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     elapsed_seconds: t2.elapsed().as_secs_f64(),
                     reason: None,
                 };
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 stage_reports.push(json!({"stage":"logs","status":"complete","ran":true,
                     "columns":report.columns,"trials":trials_total,"relations":report.relations,
                     "relations_loaded":merged,"rejected":report.rejected_relations,
@@ -1901,7 +1907,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     elapsed_seconds: t2.elapsed().as_secs_f64(),
                     reason: Some(reason.clone()),
                 };
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 stage_reports.push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason,
                     "relations_loaded":merged,"rejected":report.rejected_relations,
                     "duplicates":report.duplicate_relations,"units_used":units.len(),"units_extended":extended,
@@ -1921,7 +1927,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     elapsed_seconds: t2.elapsed().as_secs_f64(),
                     reason: Some(reason.clone()),
                 };
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 stage_reports
                     .push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason}));
                 overall_failed = Some(reason);
@@ -2132,7 +2138,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             )
         }),
     };
-    write_atomic(&state_path, &state)?;
+    write_atomic_no_fsync(&state_path, &state)?;
     let solve_elapsed = t2.elapsed().as_secs_f64();
     let solve_resources = experiment::resource_delta(solve_resource_start);
     stage_reports.push(json!({"stage":"solve","status":if all_verified{"complete"}else{"failed"},"ran":true,
