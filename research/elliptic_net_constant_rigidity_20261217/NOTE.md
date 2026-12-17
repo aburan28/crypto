@@ -15,6 +15,16 @@ scale-group product does not concentrate), PR #2969 (ZS-1a: weight tables are
 `Theta(B^2)`), crypto PRs #8503/#8529 (ideas, I1/I2 verification), and the
 Delphi program's `reference/ZS2_CONSTANT_CLOSED.md`.
 
+## 0. Update (same day): the half-line is not intrinsic
+
+Section 6 (added after sections 1–5 and 7) shows by exact computation that
+the multiplication quotient `Theta(Z^b,t)/Theta(Z,t)` has a theta expansion
+with no half-line — a lattice theta over `phi^2` (rank 2, `b <= 5`, exact) or
+`phi^3` (weight-1 coefficients, `b >= 6`, supported). The cone of (5.11) is an
+artefact of expanding `1/Theta`. If the rank-3 form exists for all `b`, the
+`n^{d/2}` factor and with it the constant `sqrt12` disappear (section 6).
+Sections 1–5 remain correct as a description of the preprint's own schedule.
+
 ## 1. Result in one paragraph
 
 The three numbers that make `c = sqrt12` — node count `Y^2`, frequency tuples
@@ -158,7 +168,70 @@ but it cannot cancel the reciprocal `1/W_{Y^j v}`: that factor vanishes
 *exactly* at the solution, which is the whole mechanism. Any use of the freedom
 must act on the cone structure, not on the denominator.
 
-## 6. What a drastic constant reduction would need
+## 6. The one lead that survives: the quotient has a half-line-free theta expansion (new, exact at toy scale)
+
+Question 6.1 below asked whether the signed cone of (5.11) is intrinsic. It is
+**not** an intrinsic property of the quotient; it is an artefact of expanding
+the *reciprocal* `1/Theta`. The quotient `H_b(Z,t) = Theta(Z^b,t)/Theta(Z,t)`
+is holomorphic in `Z` (every zero of `Theta(Z)` is a zero of `Theta(Z^b)`), so it
+is a weak Jacobi form of weight 0 and index `N/2`, `N = b^2 - 1`, with a theta
+decomposition `H_b = sum_{r<N} c_r(t) vartheta_{N,r}(Z,t)` and **no cone**:
+the quasi-periodicity `H_b(tZ) = (-1)^{b-1} t^{-T_b} Z^{-N} H_b(Z)` makes
+`f_{w+N} = (-1)^{b-1} t^{w+T_b} f_w` for the Laurent coefficients
+(`theta_level_expansion.py`, verified exactly for `b = 2..9`). What the exact
+computation adds (`lattice_theta_checks.py`, transcript `ALL OK`, `K = 160`):
+
+* **L1.** For `b in {2,3,4,5}` the coefficient series are unary theta
+  functions over `phi^2`: `phi(t)^2 c_r(t)` is a finite signed sum of *full*
+  two-sided series `sum_{nu in Z} chi(nu) t^{alpha nu^2 + beta nu + gamma}`
+  (weights 1 or 1/2, `chi = 1` or `(-1)^nu`); `theta_level_fit.py` finds the
+  decomposition for every `r` (`b=2`: `T(6,1,0) - T(6,5,1)`, the quintuple
+  product; `b=5, r=1`: `T(4,1,0)`; `r=8`: `-T(3,2,1)`; full list in
+  `theta_level_fit_transcript_b2_3_5.txt`). For `b in {6,7,8,9}` no eta-quotient
+  normalisation makes them unary, but `phi(t)^3 c_r(t)` has
+  `|[t^m]| <= 2 d(m)` up to `m = 200` for every `r` (the Hecke bound of a
+  *holomorphic* weight-1 form), while `phi^2 c_r` reaches `10^7`. This is the
+  Serre–Stark / Eichler–Zagier picture: `eta^k h_r` holomorphic with `k = 2`
+  (unary thetas, `b <= 5`) or `k = 3` (weight 1, i.e. binary thetas, `b >= 6`);
+  in neither case a mock or partial theta, hence no half-line.
+* **L2.** For `b = 5` and odd `w` the Laurent coefficients of `phi^2 H_5` are
+  *exactly* a rank-2 lattice theta with a character of modulus 12:
+  `[t^n Z^w] phi^2 H_5 = sum_{mu : (3 mu^2 + 3 mu w + w^2 - w)/12 = n} psi(mu mod 12, w mod 12)`,
+  `psi in {0, +-1}`: 532 coefficient equations in 24 unknowns, rank 12,
+  **zero inconsistencies**, all `n <= 160`, odd `|w| <= 72`. The exponent is a
+  positive-definite binary form in `(mu, w)` and `w` — the Laurent index that
+  the preprint splits by slope — is a lattice variable. The even-`w` part mixes
+  atoms with `alpha in {1,3}` and is a sum of at least two lattice thetas; a
+  single-form search (`den <= 24`) finds none, so it is open.
+* **L3.** `c(n,w)` of `phi^3 H_b` depends on `(2Nn - w^2 + (b-1)w, w mod N)`
+  and on nothing coarser (`b = 5,7,9`): the gluing modulus is exactly `N`, as
+  for a lattice theta of index `N/2`. A character `e(<a,mu>/N)` is a linear
+  phase of polynomial bit length, which Appendix A accepts, so a modulus
+  growing with `b` is not an obstruction.
+
+**Why this matters for the constant.** The `d` interval restrictions of
+Lemma 6.3 — the only source of the `n^{d/2}` factor in (10.2), the only
+place Section 9 and Lemma 9.1 are used, and the only lever (`smooth-cutoffs`)
+left in PR #2970's lattice — exist solely because (5.11) expands `1/Theta`.
+If `phi^3 H_b` is a rank-3 lattice theta for every `b` (true at rank 2 for
+`b <= 5` by L2, supported for `b >= 6` by L1/L3, not proved), then each
+quotient is a sum over `(mu_1, mu_2, w)` with a positive-definite quadratic
+exponent, the slope split and the signed differences of Section 7 disappear,
+and the per-tuple cost is `2^{O(s)} n^{O(1)}` instead of `SM n^{d/2}`. The
+remaining costs — nodes `Y^2`, tuples `Y^4` from the `2g` levels of `w` — are
+unchanged, so `log2 T = 6 n/d + O(d) + O(sqrt n)`, which has **no term forcing
+`d = O(sqrt(n/log n))`**: with `d ~ sqrt n` and `log2 Y ~ sqrt n` the bound
+becomes `2^{O(sqrt n)}`, i.e. `L_q[1/2, c]` for *every* `c > 0` (the
+`ln ln q` factor of `L[1/2]` would be gone). The maximum `t`-exponent over the
+digit box stays `O(K)` because `Q ~ w^2/(2N)` and `N ~ K/4`, so Lemma 7.2's
+node count is unaffected. Two caveats keep this a lead and not a result: the
+rank-3 form for general `b` has not been exhibited (next step: fit a ternary
+form for `b = 7` with the L2 linear-system method, or derive it from the
+Weil representation of `Z/N`), and every `2^{O(sqrt n)}` factor the preprint
+hides in `D*` then becomes the entire cost, so the practical crossover is a
+separate question. **Status: conjectural, toy-exact.**
+
+## 7. What a drastic constant reduction would need (as assessed before section 6)
 
 Everything above says the half-line is the obstruction, and the half-line is
 the Laurent expansion of a meromorphic Jacobi form (`1/Theta`, an Appell–Lerch
@@ -184,12 +257,14 @@ a real research problem and none a plan:
    ICDERIVE question (use the net as a relation source) is the only direction
    where the characteristic enters; this note does not advance it.
 
-## 7. Recommendation for the program
+## 8. Recommendation for the program
 
 - Record `fewer-levels` as closed (this note), beside ZS-1a/ZS-2, in the
   trunk `zhang-sphere-sum` option lattice and in the Delphi reference tree.
-- Stop spending attack rounds on EXP-ENET-CONSTFRONT; the constant is rigid for
-  structural reasons, not for lack of engineering.
+- Redirect EXP-ENET-CONSTFRONT from the preprint's option lattice (closed) to
+  the single question of section 6: exhibit `phi^3 H_b` as a rank-3 lattice
+  theta for `b >= 6` (ternary form plus character), then re-derive Sections
+  7–10 without Lemma 6.3's intervals.
 - Keep the verification backbone (I1 Lean rebuild, I2 toy) and redirect attack
   rounds to EXP-ENET-ICDERIVE, where the multiplier freedom of §5 and the
   single-denominator form A3 are the two facts most likely to matter.
@@ -198,3 +273,6 @@ a real research problem and none a plan:
 
 - `structure_checks.py` — the exact checks of §3, pure Python, deterministic.
 - `structure_checks_transcript.txt` — its output (`ALL OK`).
+- `theta_level_expansion.py` — Laurent/theta coefficients `c_r(t)` of `H_b` via (5.11), quasi-periodicity check, density diagnostics.
+- `theta_level_fit.py` — greedy exact decomposition of `phi^2 c_r` into full unary thetas; `theta_level_fit_transcript_b2_3_5.txt` its output for `b = 2, 3, 5` (`K = 160`).
+- `lattice_theta_checks.py` — checks L1–L3 of §6; `lattice_theta_checks_transcript.txt` its output (`ALL OK`, `K = 160`).
