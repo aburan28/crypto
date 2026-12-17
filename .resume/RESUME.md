@@ -16,26 +16,22 @@ counter and every solution identical.
 **Owner directive, 2026-12-16: keep iterating and get the gate to ρ parity
 on all three rungs.** Parity is defined by the gate's own crossover metric
 (`wall_of`, `scripts/ic_e2e_benchmark.py` line ~172):
-`precompute + pair_table + descent < rho_total`. Current gate state
-(`runs/r11-gate-00`, shipping binary `candidate/ic-merged-round11`, sha256
-`3a1ca1e5…`, commit pending at resume time):
+`precompute + pair_table + descent < rho_total`.
 
-| rung | ic_whole (s) | rho_total (s) | crossover ratio | status |
+**STATUS: ρ parity reached at round 12 — the loop is complete.** Gate
+`runs/r12-gate-00` and confirmation draw `runs/r12-gate-01` both PASS 3/3
+with crossover `yes` on every rung:
+
+| rung | ic_whole (s, r12-gate-00) | rho_total (s) | crossover ratio | status |
 | --- | --- | --- | --- | --- |
-| k0n31 | 0.00769 | 0.00604 | 0.79 | **no** — floor 0.04 cleared with margin, parity still ~1.27× short on this draw |
-| k0n41 | 0.03526 | 0.84519 | 23.97 | yes |
-| k0n53 | 0.26787 | 8.36175 | 31.22 | yes |
+| k0n31 | 0.00456 | 0.00636 | **1.39** | **yes — parity** (confirmation draw r12-gate-01: 1.01, also yes) |
+| k0n41 | 0.02804 | 0.75846 | 27.05 | yes |
+| k0n53 | 0.17773 | 7.46841 | 42.02 | yes |
 
-So only k0n31 lags. Ladder: 0.08 frozen → 0.25 r6 → 0.45 r7 → 0.59 r8 →
-0.69 r9 → 0.71 r10 → **0.79 r11**. The gate is a single draw per rung and ρ
-is noisy (0.0047–0.007 s across runs); the round-11 A/B's candidate median
-(0.00856 s paired median; crossover 3/15) straddles ρ, so parity is close
-but not yet reliable on every draw. After round 11 the cold
-`m_can_decompose` residual is the classes build (~1.11 ms:
-`batch_scalar_mul` anomaly — 35 same-scalar muls at ~32 µs/mul vs ~1 µs
-expected for a 20.4-bit mul); the witness fast path already bypasses the
-walk's 0.76 ms batch + 0.4 ms replay on the TRUE verdict. Round-12 lever:
-the classes build.
+Ladder: 0.08 frozen → 0.25 r6 → 0.45 r7 → 0.59 r8 → 0.69 r9 → 0.71 r10 →
+0.79 r11 → **1.39 r12**. The round-12 A/B's candidate median (0.00455 s)
+sits below every ρ draw observed this session (lowest 0.00476 s), so the
+crossover is robust against the ρ noise band, not a lucky draw.
 
 ## Rounds landed (all recorded in plan §5, the session log, the benchrec
 record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
@@ -123,7 +119,7 @@ record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
   counter mismatches across 30 runs; combined measured saving ~0.9–1.0 ms.
   Gate `runs/r10-gate-00` PASS 3/3 — crossover 0.7095 / 21.808 / 27.807
   (n31 still no; large-rung values noisy vs r9's 24.97/34.13, single draw).
-- **Round 11 (KEEP, commit pending at resume time):** the `m_can_decompose`
+- **Round 11 (KEEP, commit `4d45be52b9`):** the `m_can_decompose`
   verdict gets a witness-based fast path. For `m >= 3` on the fast path
   (n <= 63), a fixed-seed `StdRng` (seed `0x0dca_fe0c_a11e_7715`) runs up
   to 256 trials of m−1 random class additions via `fast.add`, checking
@@ -143,9 +139,43 @@ record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
   1.111 + reps 0.036 + batch 0.763 + ~0.4 replay/fingerprint).
   Gate `runs/r11-gate-00` PASS 3/3 — crossover 0.79 / 23.97 / 31.22
   (n31 still no; ic_whole 0.00769 s vs ρ 0.00604 s).
+- **Round 12 (KEEP, commit pending at resume time):** eliminate the
+  BinaryPoint round-trip in the cofactor-classes expansion. The
+  pre-registered hypothesis (`batch_scalar_mul` dominates the cold
+  `kic.mcd.classes` build) was **falsified by measurement**: a fine
+  `KIC_TIMING` probe (reverted after) charged the 1.385 ms cold build as
+  expansion loop 755 µs + HashMap dedup 674 µs ≈ 54%, with the batch only
+  17 % — the lever is the conversions, not per-op speed. Change
+  (`src/cryptanalysis/koblitz_index_calculus.rs`): `DerivedConstructions`
+  gains a second cell `classes_fast: OnceLock<(u64,
+  Arc<Vec<ArithFastPoint>>)>` beside `classes`, keyed by the same
+  `classes_fingerprint`; `distinct_cofactor_classes` (pub) delegates to a
+  shared `_fast`/`_general` split — the fast expansion stores words via
+  `entry(pack_fast(candidate)).or_insert(candidate)` (no `from_fast_point`
+  per class; identical `pack_fast` keys and insertion sequence, so class
+  order and the round-11 fixed-seed witness sampling are bit-exact);
+  `m_can_decompose_uncached` branches on fast availability before fetching
+  classes and consumes the cached words directly (no per-class
+  `to_fast_point` lift), `m == 1` becomes `contains(&None)` (Infinity ↔
+  None exact); the general path keeps the original cell and
+  `m_can_decompose_slow` unchanged. Semantic suite 992 passed; the 16
+  failures are the inherited reds — 14 exact members of the round-9
+  classified deadline-flake set plus one new member
+  (`frozen_wide_worker…`, heavy n=47/61 F4/F5 deadline-driven test), all
+  15 passing sequentially (`--test-threads=1`, 446 s, 15/15 pass; r9
+  protocol verdict: load flakes); the only remaining red is the known
+  pre-existing ecbench policy/registry mismatch (on the PR, not patched).
+  Paired A/B, 15 n31-only rounds (`RAYON_NUM_THREADS=1`, taskset 4-15,
+  base = `candidate/ic-merged-round11`): paired ic_whole cand/base median
+  **0.874, 15/15 wins** (cand median 0.00455 s vs base 0.00519 s — ~0.64 ms
+  saving, inside the 0.4–0.9 ms the conversion probe predicted),
+  **crossover base 5/15 → cand 15/15**, 0 counter mismatches across 30
+  runs. Gate `runs/r12-gate-00` PASS 3/3 — crossover **1.39 / 27.05 /
+  42.02, all yes: ρ parity reached**; confirmation draw
+  `runs/r12-gate-01` PASS 3/3 again (1.01 / 25.69 / 41.61, all yes).
 
-Loop status: one null, ten keeps; the stop rule (three consecutive
-no-keep rounds) has not triggered.
+Loop status: one null, eleven keeps; the stop rule's parity arm fired at
+round 12. **The loop is complete.**
 
 ## Spec
 
@@ -153,83 +183,79 @@ no-keep rounds) has not triggered.
 - Host: shared Zen 5 container, 8 logical CPUs; walls are co-tenant-noisy —
   instructions, minor-fault counts and paired per-round timer ratios are the
   decision metrics (PROTOCOL §10 interleave, ≥5 paired rounds).
-- Binaries: `candidate/ic-merged-round11` = shipping
-  `target/release/ic` = `3a1ca1e5…` (round-11 witness fast path). Previous:
-  `candidate/ic-merged-round10` = `1b7b056b…`.
+- Binaries: `candidate/ic-merged-round12` = shipping
+  `target/release/ic` = `96bb0286…` (round-12 classes fast cell). Previous:
+  `candidate/ic-merged-round11` = `3a1ca1e5…`.
   Baseline: `baseline/ic-77b62e9b1e` (`da147db2…`). Hashes in `SHA256SUMS`
-  (`sha256sum -c` from the repo root, all ten OK).
+  (`sha256sum -c` from the repo root, all eleven OK).
 - Toolchain: `export
   PATH=$HOME/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin:$PATH`;
   builds via `exp build --name <name> -- cargo build --release --bin ic`
-  (~9 min for a lib-crate change under load; ~14 s bin-only incremental).
+  (~6 min for a lib-crate change under load; ~14 s bin-only incremental).
   Candidate binaries are gitignored; SHA256SUMS + commits are the record.
-- A/B harness: `/tmp/opencode/ab_round11_n31.py` (n31-only variant; full
+- A/B harness: `/tmp/opencode/ab_round12_n31.py` (n31-only variant; full
   harness has k0n41/k0n53 RUNGS entries — restore them for full-rung
   rounds). Harnesses print to **stdout**; durable evidence is the 30
   per-run report JSONs + recomputed summary in
-  `research/ic_e2e_perf_20261215/round11/` (`ab_runs/`,
-  `ab_round11_n31_summary.json`) plus `round11/ab_stdout.txt`. For round
-  12: adapt base = `candidate/ic-merged-round11`, write stdout to a file.
+  `research/ic_e2e_perf_20261215/round12/` (`ab_runs/`,
+  `ab_round12_n31_summary.json`) plus `round12/ab_stdout.txt`.
 - Gate: `RAYON_NUM_THREADS=1 taskset -c 4-15 python3 scripts/ic_e2e_benchmark.py run --ic
   <bin> --output runs/<tag> --params <3 files>` then `… check --output
   runs/<tag> --reference docs/ic/ci/ic-e2e-reference-v7.json` (note
   `--output`, not positional).
-- PR body source: `/tmp/opencode/pr8352-body.md` (through round 10; update
-  to round 11 before the next push). `gh pr edit` fails on this repo —
+- PR body source: `/tmp/opencode/pr8352-body.md` (through round 11; update
+  to round 12 before the final push). `gh pr edit` fails on this repo —
   update with `gh api repos/isogeny-labs/crypto/pulls/8352 -X PATCH --input
   <payload>`; lint first with `tools/pcc/pcc.py lint-prose` (2 carried-over
   findings acceptable).
 
 ## State
 
-- 2026-12-17T~12:00Z: round 11 implemented (witness fast path,
-  `koblitz_index_calculus.rs` +24), semantic tests pass, A/B'd (KEEP:
-  0.836 paired median, 12/15, 0 mismatches), gated PASS 3/3 (k0n31 0.79),
-  and fully recorded (session log, plan §5, benchrec 52 metrics,
-  SHA256SUMS + promote, `round11/` evidence incl. recomputed A/B summary,
-  RESUME). **Commit + push pending** — working tree carries the round-11
-  change and all records and evidence. HEAD `0589c50d1f` = remote; the
-  round-11 commit will be the next one.
+- 2026-12-17T~13:00Z: round 12 implemented, tested (992 pass + 15/15
+  sequential re-pass = no regression), A/B'd (KEEP: 0.874 paired median,
+  15/15, 0 mismatches), gated PASS 3/3 twice (k0n31 1.39 and 1.01 — ρ
+  parity), and fully recorded (session log, plan §5, benchrec 57 metrics,
+  SHA256SUMS + promote, `round12/` evidence incl. recomputed A/B summary,
+  `runs/r12-gate-00/` and `runs/r12-gate-01/`, RESUME).
+  **Commit + push pending** — working tree carries the round-12 change and
+  all records and evidence. HEAD `4d45be52b9` = remote; the round-12 commit
+  will be the next one.
   origin/main is ~910 commits ahead of the merge-base
   (`12308af0dc`) and grew `docs/session-logs/2026-12-15.md` by 7880 lines
-  (no round-10/11 entries there — verified); the session-log conflict is
+  (no round-10/11/12 entries there — verified); the session-log conflict is
   resolved at PR-merge time by keeping both sides in time order (lesson
   `L-1e09e78e395f`).
-- Conductor: round-11 check `allow` (scopes `path:src/cryptanalysis/koblitz_index_calculus.rs`,
-  `path:src/bin/ic/workflow.rs`, `path:docs/session-logs/2026-12-15.md`,
-  mode `write_exclusive`). Round-10 check was `allow_with_warning`
-  (advisory overlap with stale Dec-12 `speculative_write` leases on
-  `benchmarks/records`).
+- Conductor: round-12 check `allow_with_warning` (only low-severity
+  advisory overlaps on `dir:benchmarks/records`, own-session
+  `speculative_write`); covers the full round-12 scope including record
+  paths.
 
 ## Next steps (pick up here)
 
-1. **Commit + push round 11** (code +24 in `koblitz_index_calculus.rs`,
-   session log, plan §5 row, benchrec record, SHA256SUMS, `round11/` and
-   `runs/r11-gate-00/` evidence), then update the PR #8352 body (lint with
-   `tools/pcc/pcc.py lint-prose`, then `gh api … -X PATCH`).
-2. **Round 12: attack the classes build for ρ parity (gate gap: ic_whole
-   0.00769 s vs ρ 0.00604 s, ~1.27× on the r11 draw; clean-run cand median
-   0.00856 s already straddles ρ).** The cold-mcd residual is the classes
-   build (~1.11 ms): `batch_scalar_mul` anomaly — 35 same-scalar muls take
-   1.11 ms (~32 µs/mul) vs ~1 µs expected for a 20.4-bit mul. Investigate
-   the batch API (`koblitz_fast_arith.rs`: `batch_scalar_mul` line 221,
-   `batch_add` line 266), find the per-mul overhead, and land a fix.
-   Conductor check, direction entry, implement, semantic tests, A/B vs
-   `candidate/ic-merged-round11` (≥ 10 paired n31 rounds, stdout to a
-   file), gate `runs/r12-gate-00`, records, commit + push, PR body.
-3. Repeat while the change is above noise; stop rule = three consecutive
-   no-keep rounds.
-4. When the loop stops: tick the ACTIVE.md line, mark PR #8352 ready
-   (`gh api … -X PATCH`), enable auto-merge; the PR body already reports
-   the pre-existing ecbench policy mismatch and the `probe_budget` red.
+The loop is complete; only PR close-out remains:
+
+1. **Commit + push round 12** (code in `koblitz_index_calculus.rs`,
+   session log, plan §5 row, benchrec record, SHA256SUMS, `round12/` and
+   `runs/r12-gate-00/` + `runs/r12-gate-01/` evidence), then update the
+   PR #8352 body (lint with `tools/pcc/pcc.py lint-prose`, then
+   `gh api … -X PATCH`).
+2. **Close out**: tick the `docs/ACTIVE.md` line for this task, mark PR
+   #8352 ready for review (`gh api … -X PATCH` `{"draft": false}`), enable
+   auto-merge (`gh pr merge 8352 --auto --merge`). The PR body already
+   reports the pre-existing ecbench policy mismatch, the `probe_budget`
+   red and the `benchrec.py gate` inherited problems.
+3. Merge set is `gate`, `size`, `artifacts` on the current head; fix any
+   failure caused by the change, report failures that are not this
+   change's (they are already on the PR body), record the episode per the
+   default workflow when the PR merges.
 
 ## Known host conditions (recorded, not this branch's)
 
 - Gate wall-ratio component failed here for baseline and candidate alike
   through round 7 (co-tenant memory pressure); from round 8 it passes on
-  this host with clean runs (`runs/r8-gate-00`, `runs/r9-gate-00`,
-  `runs/r10-gate-00`, `runs/r11-gate-00`). Counters + verification pass on
-  every rung every round.
+  this host with clean runs (`runs/r8-gate-00` through
+  `runs/r12-gate-01`). Counters + verification pass on every rung every
+  round.
 - `perf record` locked out post-restart (`perf_event_paranoid=4`, no
   password sudo) — profile via temporary `KIC_TIMING` instrumentation +
   report stage timers.
@@ -242,16 +268,16 @@ no-keep rounds) has not triggered.
 - `cargo test --release --bin ic`: 141 pass, 1 fail — pre-existing
   `probe_budget` red (deterministic on main and this branch; reported on
   PR #8352, fix belongs to main), 1 ignored.
-- `cargo test --release --lib koblitz`: reds fully classified after
-  round 9 — one deterministic ecbench policy/registry mismatch red on main
-  (reported on PR #8352) + 14 `ml_dataset::solvers::koblitz_m3::*`
-  deadline-family load flakes (zero code dependency on the loop's changes:
-  no `FactorBaseSpec`/`koblitz_factor_base_search`/`koblitz_index_calculus`
-  reference in `koblitz_m3.rs`; 6 reproduce on the stashed round-8
-  baseline, 7 pass recheck, 2 pass 3/3 sequential `--test-threads=1`).
-  Recorded on PR #8352, not patched.
+- `cargo test --release --lib koblitz`: reds fully classified — one
+  deterministic ecbench policy/registry mismatch red on main (reported on
+  PR #8352) + the `ml_dataset::solvers::koblitz_m3::*` deadline-family
+  load flakes (zero code dependency on the loop's changes; round-12 run:
+  15 failures, 14 exact members of the round-9 classified set + one new
+  member, all 15 pass sequentially per the round-9 protocol). Recorded on
+  PR #8352, not patched.
 - `benchrec.py gate`: 163 inherited problems across 553 records (the loop
-  record itself stays open until the loop stops).
+  record itself stays open until the loop stops — it is now stopped; the
+  record may be closed at PR time or left open per the tool's rules).
 - state.json status variants are `pending`/`complete`/`failed` only.
 
 ## Runs in flight
@@ -263,8 +289,9 @@ no-keep rounds) has not triggered.
 - Success per round: gate correctness/counters pass, ≥1 rung's deterministic
   metric or paired wall below the previous head's spread, no regression
   elsewhere (PROTOCOL.md).
-- ρ parity: gate crossover `yes` on all three rungs (k0n31 is the laggard;
-  needs ic_whole < ρ ≈ 0.0047–0.007 s across draws; r11 gate read 0.00769
-  s vs ρ 0.00604 s — ~1.27× short on that draw; clean A/B candidate median
-  0.00856 s with crossover 3/15 already straddles ρ).
-- Stop: three consecutive no-keep rounds, or no candidate above noise.
+- ρ parity: **reached at round 12** — gate crossover `yes` on all three
+  rungs on two independent draws (k0n31 1.39 and 1.01); the candidate's
+  A/B median ic_whole (0.00455 s) is below every ρ draw observed this
+  session (lowest 0.00476 s).
+- Stop: **fired** — the parity arm of the stop rule. Loop complete after
+  12 rounds (one null, eleven keeps).
