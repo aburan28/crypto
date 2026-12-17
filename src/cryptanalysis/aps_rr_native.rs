@@ -289,7 +289,7 @@ fn cz_split(
         roots.extend(r);
         return Some(true);
     }
-    for _attempt in 0..64u32 {
+    for _attempt in 0..ctr.cz_attempt_cap {
         let t = pow_x_plus_a_mod(f, h, *a, led, ctr); // (X+a)^((p-1)/2) mod h
         let mut t1 = t;
         t1[0] = f.sub(t1[0], f.one);
@@ -393,8 +393,19 @@ fn poly_mod(
 // The subset solver
 // ─────────────────────────────────────────────────────────────────────────
 
+/// One uncharged-fallback occurrence, recorded for failure-complete
+/// accounting (EXP-AMO-RH protocol, mechanism A3): the exact subset whose
+/// counted root-finder hit its attempt cap, the degree of the gcd it was
+/// asked to split, and how many roots the uncharged repo finder returned.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FallbackEvent {
+    pub x: [u64; 4],
+    pub gcd_degree: u32,
+    pub roots_returned: usize,
+}
+
 /// Solver-specific counters (the field/group work is in the [`Ledger`]).
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NativeCounters {
     pub subsets_enumerated: u64,
     pub gcd_nonconstant: u64,
@@ -402,10 +413,14 @@ pub struct NativeCounters {
     /// valid domain the monic gcd of the cleared P3/P4 is 1 or α²−t₀, i.e.
     /// degree 0 or 2. A higher-degree actual link gcd is a domain/arithmetic
     /// fault and must be flagged, never silently sent to the uncharged
-    /// generic fallback.
+    /// generic fallback. `#[serde(default)]` keeps v1 L2B records
+    /// (serialized before PR #8511) parseable by the replay tool.
+    #[serde(default)]
     pub gcd_degree_gt2: u64,
     /// Degree of every actual link gcd computed (0 = constant gcd, no
     /// solution; 2 = the reachable α²−t₀ case; higher = fault).
+    /// `#[serde(default)]` as above (v1 L2B records).
+    #[serde(default)]
     pub gcd_degree_histogram: BTreeMap<u32, u64>,
     pub prs_steps: u64,
     pub divmod_inversions: u64,
@@ -416,6 +431,51 @@ pub struct NativeCounters {
     pub back_substitutions: u64,
     pub decode_errors: u64,
     pub class_counts: BTreeMap<String, usize>,
+    /// Failure-complete stream of the uncharged-fallback path (A3): one
+    /// event per `rootfind_fallback` increment, never empty when the count
+    /// is nonzero. `#[serde(default)]` keeps v1 records parseable.
+    #[serde(default)]
+    pub fallback_events: Vec<FallbackEvent>,
+    /// Deterministic CZ attempt cap (frozen at 64 in the L2B protocol).
+    /// Production never changes it; tests may lower it to force the
+    /// fallback path and check event completeness. `#[serde(default)]`
+    /// keeps v1 records parseable.
+    #[serde(default = "default_cz_attempt_cap")]
+    pub cz_attempt_cap: u64,
+}
+
+fn default_cz_attempt_cap() -> u64 {
+    64
+}
+
+impl Default for NativeCounters {
+    fn default() -> Self {
+        Self {
+            subsets_enumerated: 0,
+            gcd_nonconstant: 0,
+            gcd_degree_gt2: 0,
+            gcd_degree_histogram: BTreeMap::new(),
+            prs_steps: 0,
+            divmod_inversions: 0,
+            rootfind_calls: 0,
+            rootfind_sqrts: 0,
+            rootfind_fallback: 0,
+            alpha_candidates: 0,
+            back_substitutions: 0,
+            decode_errors: 0,
+            class_counts: BTreeMap::new(),
+            fallback_events: Vec::new(),
+            cz_attempt_cap: default_cz_attempt_cap(),
+        }
+    }
+}
+
+impl NativeCounters {
+    /// `ledger_complete` is true exactly when the uncharged-fallback path
+    /// never fired (A3): no uncharged work is hidden by the record.
+    pub fn ledger_complete(&self) -> bool {
+        self.rootfind_fallback == 0 && self.fallback_events.is_empty()
+    }
 }
 
 /// Solve the link system for one abscissa 4-tuple and verify every candidate
@@ -572,9 +632,18 @@ pub fn solve_subset(
         Some(rs) => rs,
         None => {
             // deterministic attempt cap exhausted: fall back to the repo
-            // finder and record the (uncharged) fallback subset.
+            // finder and record the (uncharged) fallback subset. Failure-
+            // complete accounting (EXP-AMO-RH A3): one event per fallback,
+            // so the record enumerates every subset whose root-finding is
+            // uncharged instead of only counting them.
             ctr.rootfind_fallback += 1;
-            find_roots_fp64_cz(f, &g_can)
+            let rs = find_roots_fp64_cz(f, &g_can);
+            ctr.fallback_events.push(FallbackEvent {
+                x,
+                gcd_degree: deg as u32,
+                roots_returned: rs.len(),
+            });
+            rs
         }
     };
 
