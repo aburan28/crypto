@@ -171,6 +171,26 @@ jobs:
             # re-verified every one of them.
             git add -A
             git commit -m "pcc: signed lean verdicts for ${GITHUB_SHA}"
+            # The verdict computation runs for many minutes (a kernel gate
+            # per claim); main can advance during it, leaving this commit
+            # one fast-forward behind and the push declined. Rebase it onto
+            # the latest main before pushing. The commit only touches the
+            # ledger, so when the ledger did not move on main the rebase
+            # replays cleanly. If the ledger did move (another verdict
+            # landed), the rebase conflicts -- abort and ask for a
+            # re-dispatch rather than push a stale chain.
+            git fetch --no-tags origin main --quiet || true
+            if ! git rebase --onto FETCH_HEAD "$(git rev-parse HEAD^)" >/dev/null 2>&1; then
+              git rebase --abort >/dev/null 2>&1 || true
+              echo "::error::main (or the ledger) moved during signing and the verdict commit could not be rebased onto it; re-dispatch this lane"
+              exit 1
+            fi
+            # Guard against a silent auto-merge of two ledger appends into a
+            # broken hash chain: the rebased ledger must stay contiguous.
+            if ! python3 -c "import json,sys; e=[json.loads(l) for l in open('pcc/ledger.jsonl') if l.strip()]; sys.exit(0 if all(e[i]['prev']==e[i-1]['hash'] for i in range(1,len(e))) else 1)"; then
+              echo "::error::the ledger chain is not contiguous after the rebase (main's ledger moved during signing); re-dispatch this lane"
+              exit 1
+            fi
             if [ -n "${LEDGER_APP_TOKEN:-}" ]; then
               # Configure the app credentials exactly as actions/checkout
               # would (extraheader basic auth), push, and restore the
