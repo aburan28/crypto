@@ -1869,6 +1869,7 @@ pub(crate) struct DerivedConstructions {
     projected: OnceLock<(u64, Arc<ProjectedSignedOrbitMap>)>,
     index: OnceLock<(u64, Arc<HashMap<(BigUint, BigUint), usize>>)>,
     classes: OnceLock<(u64, Arc<Vec<BinaryPoint>>)>,
+    m_can_decompose: OnceLock<(u64, Arc<bool>)>,
 }
 
 impl Clone for DerivedConstructions {
@@ -2153,6 +2154,21 @@ impl FrobeniusFactorBase {
     /// representative, followed by Frobenius/negation expansion and class
     /// reachability. It can reject decompositions that cannot exist.
     pub fn m_can_decompose(&self, kc: &KoblitzCurve, m: usize) -> bool {
+        // The verdict is a function of the factor base, the curve and `m`
+        // alone.  A workflow builds two collectors over the same base with
+        // the same summand count, so without this cache the second
+        // construction repeats the whole sumset layer walk.  Keyed by the
+        // classes fingerprint mixed with `m`: a different curve, base or
+        // `m` rebuilds rather than answering from a stale cell.
+        let key = self.classes_fingerprint(kc).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+            ^ (m as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f);
+        *derived_or_build(&self.derived.m_can_decompose, key, || {
+            self.m_can_decompose_uncached(kc, m)
+        })
+    }
+
+    /// The uncached sumset walk behind [`Self::m_can_decompose`].
+    fn m_can_decompose_uncached(&self, kc: &KoblitzCurve, m: usize) -> bool {
         if self.points.is_empty() || m == 0 {
             return m == 0;
         }

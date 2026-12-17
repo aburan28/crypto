@@ -375,6 +375,78 @@
    "reference": null,
    "reference_kind": null,
    "spread": null
+  },
+  {
+   "name": "ic_whole_n31_round8",
+   "baseline": 0.05654,
+   "value": 0.03811,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "memoize the m_can_decompose verdict in FrobeniusFactorBase.derived (OnceLock cell keyed by classes-fingerprint xor m, via derived_or_build; rebuilds without overwriting on key mismatch): the logs extension's second collector construction no longer re-walks the sumset layer. 5 paired rounds, rho on, RAYON_NUM_THREADS=1, baseline arm = round-7 candidate; evidence research/ic_e2e_perf_20261215/round8/. Paired ratio 0.474, 5/5 wins (cand spread 0.0169-0.0482 s vs base 0.0364-0.1043 s); counters identical, 0 mismatches. Absolute stage timers inflated ~6x on this swap-saturated host (the round-7 binary itself read 0.0565 s here vs 0.0085 s in the round-7 A/B); only the paired same-window ratio is decision-grade. Measured cut (~0.018 s median) exceeds the mechanistic prediction (~0.0007 s); the paired protocol attributes the binary delta to the change.",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "ic_whole_n41_round8",
+   "baseline": 0.07543,
+   "value": 0.10093,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same A/B; paired ratio 0.949, 3/5 wins (the ~0.0007 s mechanistic saving is a small fraction of this pipeline and sits inside stage-timer noise)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "ic_whole_n53_round8",
+   "baseline": 0.34284,
+   "value": 0.27695,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same A/B; paired ratio 1.074, 2/5 wins (both arms spread 0.20-0.75 s; noise dominates at this size)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n31_gate_crossover_ratio_round8",
+   "baseline": 0.45,
+   "value": 0.585,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "gate runs/r8-gate-00 PASS 3/3 with the wall-ratio component passing on this host for the first time in the loop (clean runs, no spikes); shipping binary d85e8b00...; counters identical, 32/32 all rungs; rho/IC whole-process 0.08 (frozen) -> 0.45 (r7) -> 0.59 (r8) against the 0.04 floor; crossover still no (ic_whole 0.00812 s vs rho 0.00475 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n41_gate_crossover_ratio_round8",
+   "baseline": 33.04,
+   "value": 25.427,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same gate; crossover yes (ic_whole 0.0323 s vs rho 0.8206 s); the fall from 33.04 is same-host run-to-run noise (rho alone read 0.76-2.30 s across the A/B)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n53_gate_crossover_ratio_round8",
+   "baseline": 66.6,
+   "value": 32.407,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same gate; crossover yes (ic_whole 0.2470 s vs rho 8.0046 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
   }
  ],
  "problem": "kernel:ic_e2e_vfilter_admission",
