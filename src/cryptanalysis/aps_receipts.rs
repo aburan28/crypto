@@ -368,11 +368,9 @@ pub struct RhFixture {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind")]
 pub enum GeneratorSpec {
-    #[serde(rename_all = "snake_case")]
-    A3 {
-        bits: u32,
-        residue_mod_4: u32,
-    },
+    #[serde(rename = "a3")]
+    A3 { bits: u32, residue_mod_4: u32 },
+    #[serde(rename = "frozen")]
     Frozen,
 }
 
