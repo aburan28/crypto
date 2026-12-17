@@ -303,6 +303,78 @@
    "reference": null,
    "reference_kind": null,
    "spread": null
+  },
+  {
+   "name": "ic_whole_n31_round7",
+   "baseline": 0.01289,
+   "value": 0.00851,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "rayon pool capped at 8 in workflow::run (default all-core pool -> min(available_parallelism, 8); explicit RAYON_NUM_THREADS still wins); crossover numerator ic_whole = precompute + pair_table + descent_total stage timers, rho on; 5 paired rounds, baseline arm = round-6 candidate; paired ratio 0.648, 5/5 wins, candidate spread 0.0082-0.0086 s vs base 0.0119-0.0229 s (contention no longer inflates the priced walls); counters identical, 0 mismatches",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "ic_whole_n41_round7",
+   "baseline": 0.02031,
+   "value": 0.01643,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same A/B; paired ratio 0.796, 4/5 wins",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "ic_whole_n53_round7",
+   "baseline": 0.09708,
+   "value": 0.09307,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same A/B; paired ratio 0.941, 3/5 wins (one host-noise outlier in both arms; rho margin 66x); direct thread sweep 8/16/32/64 on n53: cap does not structurally slow the large batch (precompute 0.043 s at 8 vs 0.058 s at 64)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n31_gate_crossover_ratio_round7",
+   "baseline": 0.25,
+   "value": 0.45,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "gate runs/r7-gate-01, shipping binary eea0b5cb; r7-gate-00 also PASS 3/3, kept (host spike read n53 precompute 0.148 s); counters identical, 32/32 all rungs; floor 0.04 cleared with margin (frozen reference 0.08), crossover still no (ic_whole 0.0130 s vs rho 0.0059 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n41_gate_crossover_ratio_round7",
+   "baseline": 29.27,
+   "value": 33.04,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same gate; crossover yes (ic_whole 0.0252 s vs rho 0.8330 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
+  },
+  {
+   "name": "n53_gate_crossover_ratio_round7",
+   "baseline": 68.12,
+   "value": 66.6,
+   "n": 5,
+   "unit": "wall_s",
+   "better": "lower",
+   "note": "same gate; crossover yes (ic_whole 0.1185 s vs rho 7.8919 s)",
+   "reference": null,
+   "reference_kind": null,
+   "spread": null
   }
  ],
  "problem": "kernel:ic_e2e_vfilter_admission",
