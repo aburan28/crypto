@@ -186,10 +186,12 @@ jobs:
               # not consume the landing tier: retry before falling back.
               landed=""
               for attempt in 1 2 3; do
-                if git push -q origin HEAD:main 2>/dev/null; then
+                err="$(git push origin HEAD:main 2>&1 >/dev/null)"
+                if [ -z "$err" ]; then
                   landed=1
                   break
                 fi
+                echo "::warning::ledger-app push attempt $attempt failed: $(echo "$err" | tail -2 | tr '\n' ' ')"
                 sleep 5
               done
               if [ -n "$landed" ]; then
