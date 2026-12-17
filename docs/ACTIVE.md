@@ -67,6 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [ ] Land the I1 Lean rebuild and I2 section-5 toy end-to-end verification of the elliptic-net L[1/2] ECDLP preprint (Zhang, Dec 2026) as research artifacts: clean-room Lean audit logs, the F_47 order-49 toy scripts with the committed re-verification transcript and the stage-(a) bounds report (OpenCode, started 2026-12-16, branch research/ecdlp-net-lhalf-i1i2-report-20261217, PR #8529) [pcc:unverified]
+- [x] Assess the elliptic-net L[1/2] ECDLP preprint and record ranked follow-up ideas with verification experiments (opencode, started 2026-12-16 UTC, branch research/ecdlp-net-lhalf-ideas-20261216): research/elliptic_net_lhalf_ideas_20261216/ (PR #8503)
 - [x] Relocate prime-field certificate replay studies (#133-#187) from `isogeny-labs/isogeny-labs` website repo into `research/prime_field_certificate_replay_20261211/` (OpenCode, started and completed 2026-12-14, branch opencode/relocate-cert-replay-20261214; 63 files preserved verbatim as historical Python/C evidence) [pcc:unverified]
 - [x] Guard artifact control files against symbolic links before push side effects (Codex, started and completed 2026-12-13, branch codex/crypto-artifact-symlink-guard-20261213, PR #8057)
 - [x] Pin artifact-autofix trusted tool checkout to the workflow revision and document the blocked pull_request_target policy (Codex, started and completed 2026-12-13, branch codex/crypto-artifact-autofix-trust-20261213, PR #8044; hosted replay awaits owner Actions event-policy change)
