@@ -47,8 +47,8 @@ use std::collections::{BTreeMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::cryptanalysis::aps_pair_root_join::{BasePoint, Fixture, Ledger};
-use crate::cryptanalysis::aps_rr_divisor::{DecodedRoot, RootClass, decode_root};
-use crate::cryptanalysis::prime_fast::{Fp64, FastCurve, Pt, find_roots_fp64_cz};
+use crate::cryptanalysis::aps_rr_divisor::{decode_root, DecodedRoot, RootClass};
+use crate::cryptanalysis::prime_fast::{find_roots_fp64_cz, FastCurve, Fp64, Pt};
 
 // ─────────────────────────────────────────────────────────────────────────
 // Counted univariate polynomial arithmetic over F_p
@@ -115,7 +115,13 @@ fn poly_sqr(f: &Fp64, a: &[u64], led: &mut Ledger) -> Vec<u64> {
 
 /// Polynomial division by a nonzero b: returns (quotient, remainder).
 /// One inversion for the normalisation of b's leading coefficient.
-fn poly_divmod(f: &Fp64, a: &[u64], b: &[u64], led: &mut Ledger, ctr: &mut NativeCounters) -> (Vec<u64>, Vec<u64>) {
+fn poly_divmod(
+    f: &Fp64,
+    a: &[u64],
+    b: &[u64],
+    led: &mut Ledger,
+    ctr: &mut NativeCounters,
+) -> (Vec<u64>, Vec<u64>) {
     let mut rem = a.to_vec();
     poly_trim(&mut rem);
     let bl = b.len();
@@ -148,7 +154,13 @@ fn poly_divmod(f: &Fp64, a: &[u64], b: &[u64], led: &mut Ledger, ctr: &mut Nativ
 }
 
 /// Euclidean gcd over F_p, monic, with counted inversions.
-fn poly_gcd(f: &Fp64, mut a: Vec<u64>, mut b: Vec<u64>, led: &mut Ledger, ctr: &mut NativeCounters) -> Vec<u64> {
+fn poly_gcd(
+    f: &Fp64,
+    mut a: Vec<u64>,
+    mut b: Vec<u64>,
+    led: &mut Ledger,
+    ctr: &mut NativeCounters,
+) -> Vec<u64> {
     ctr.prs_steps += 1;
     while !(b.len() == 1 && b[0] == 0) {
         let (_q, r) = poly_divmod(f, &a, &b, led, ctr);
@@ -298,13 +310,23 @@ fn cz_split(
         };
         let ok1 = cz_split(f, &g1, led, ctr, a, roots);
         let ok2 = cz_split(f, &h2, led, ctr, a, roots);
-        return if ok1.is_some() && ok2.is_some() { Some(true) } else { None };
+        return if ok1.is_some() && ok2.is_some() {
+            Some(true)
+        } else {
+            None
+        };
     }
     None // cap exhausted
 }
 
 /// (X + a)^((p−1)/2) mod h, by binary exponentiation in F_p[X]/(h), counted.
-fn pow_x_plus_a_mod(f: &Fp64, h: &[u64], a: u64, led: &mut Ledger, ctr: &mut NativeCounters) -> Vec<u64> {
+fn pow_x_plus_a_mod(
+    f: &Fp64,
+    h: &[u64],
+    a: u64,
+    led: &mut Ledger,
+    ctr: &mut NativeCounters,
+) -> Vec<u64> {
     let exp = (f.p - 1) / 2;
     let mut base = vec![f.to_mont(a % f.p), f.one];
     let mut acc = vec![f.one]; // 1
@@ -321,13 +343,26 @@ fn pow_x_plus_a_mod(f: &Fp64, h: &[u64], a: u64, led: &mut Ledger, ctr: &mut Nat
     acc
 }
 
-fn poly_mul_mod(f: &Fp64, a: &[u64], b: &[u64], h: &[u64], led: &mut Ledger, ctr: &mut NativeCounters) -> Vec<u64> {
+fn poly_mul_mod(
+    f: &Fp64,
+    a: &[u64],
+    b: &[u64],
+    h: &[u64],
+    led: &mut Ledger,
+    ctr: &mut NativeCounters,
+) -> Vec<u64> {
     let prod = poly_mul(f, a, b, led);
     poly_mod(f, &prod, h, led, ctr)
 }
 
 /// Polynomial remainder mod monic h, counted.
-fn poly_mod(f: &Fp64, a: &[u64], h: &[u64], led: &mut Ledger, ctr: &mut NativeCounters) -> Vec<u64> {
+fn poly_mod(
+    f: &Fp64,
+    a: &[u64],
+    h: &[u64],
+    led: &mut Ledger,
+    ctr: &mut NativeCounters,
+) -> Vec<u64> {
     let mut rem = a.to_vec();
     poly_trim(&mut rem);
     let hl = h.len();
@@ -363,6 +398,15 @@ fn poly_mod(f: &Fp64, a: &[u64], h: &[u64], led: &mut Ledger, ctr: &mut NativeCo
 pub struct NativeCounters {
     pub subsets_enumerated: u64,
     pub gcd_nonconstant: u64,
+    /// Diagnostic (audit 2026-12-16, PR #8406 reachable-gcd theorem): on the
+    /// valid domain the monic gcd of the cleared P3/P4 is 1 or α²−t₀, i.e.
+    /// degree 0 or 2. A higher-degree actual link gcd is a domain/arithmetic
+    /// fault and must be flagged, never silently sent to the uncharged
+    /// generic fallback.
+    pub gcd_degree_gt2: u64,
+    /// Degree of every actual link gcd computed (0 = constant gcd, no
+    /// solution; 2 = the reachable α²−t₀ case; higher = fault).
+    pub gcd_degree_histogram: BTreeMap<u32, u64>,
     pub prs_steps: u64,
     pub divmod_inversions: u64,
     pub rootfind_calls: u64,
@@ -396,7 +440,12 @@ pub fn solve_subset(
     ctr.subsets_enumerated += 1;
 
     // e1..e4 in Montgomery form (canonical inputs, counted arithmetic)
-    let xm: [u64; 4] = [f.to_mont(x[0]), f.to_mont(x[1]), f.to_mont(x[2]), f.to_mont(x[3])];
+    let xm: [u64; 4] = [
+        f.to_mont(x[0]),
+        f.to_mont(x[1]),
+        f.to_mont(x[2]),
+        f.to_mont(x[3]),
+    ];
     let e1 = f.add(f.add(f.add(xm[0], xm[1]), xm[2]), xm[3]);
     led.field_add += 3;
     let mut e2 = 0u64;
@@ -481,19 +530,35 @@ pub fn solve_subset(
     let p3_zero = p3.len() == 1 && p3[0] == 0;
     let p4_zero = p4.len() == 1 && p4[0] == 0;
     let g_poly = if p3_zero && p4_zero {
-        *ctr.class_counts.entry("degenerate_both".to_string()).or_default() += 1;
+        *ctr.class_counts
+            .entry("degenerate_both".to_string())
+            .or_default() += 1;
         return vec![];
     } else if p3_zero {
-        *ctr.class_counts.entry("degenerate_p3".to_string()).or_default() += 1;
+        *ctr.class_counts
+            .entry("degenerate_p3".to_string())
+            .or_default() += 1;
         p4.clone()
     } else if p4_zero {
-        *ctr.class_counts.entry("degenerate_p4".to_string()).or_default() += 1;
+        *ctr.class_counts
+            .entry("degenerate_p4".to_string())
+            .or_default() += 1;
         p3.clone()
     } else {
         poly_gcd(f, p4.clone(), p3.clone(), led, ctr)
     };
 
     let deg = g_poly.len() - 1;
+    // Reachable-gcd diagnostic (audit 2026-12-16): record the degree of
+    // every actual link gcd and flag degree > 2 as a domain/arithmetic
+    // fault instead of silently routing it to the uncharged fallback.
+    *ctr.gcd_degree_histogram.entry(deg as u32).or_default() += 1;
+    if deg > 2 {
+        ctr.gcd_degree_gt2 += 1;
+        *ctr.class_counts
+            .entry("gcd_degree_gt2_fault".to_string())
+            .or_default() += 1;
+    }
     if deg == 0 {
         return vec![]; // constant gcd: no solution for this subset
     }
@@ -540,8 +605,13 @@ pub fn solve_subset(
         led.field_mul += 1;
         ctr.back_substitutions += 1;
         let root: Vec<u64> = vec![
-            x[0], x[1], x[2], x[3],
-            f.from_mont(alpha), f.from_mont(sigma), f.from_mont(tau),
+            x[0],
+            x[1],
+            x[2],
+            x[3],
+            f.from_mont(alpha),
+            f.from_mont(sigma),
+            f.from_mont(tau),
         ];
         match decode_root(curve, g, q, base, r, &root, led) {
             Ok(d) => {
@@ -563,7 +633,9 @@ pub fn solve_subset(
             }
             Err(e) => {
                 ctr.decode_errors += 1;
-                *ctr.class_counts.entry(format!("decode_error:{e}")).or_default() += 1;
+                *ctr.class_counts
+                    .entry(format!("decode_error:{e}"))
+                    .or_default() += 1;
             }
         }
     }
@@ -651,7 +723,15 @@ pub fn native_solve_per_part(
 /// [5]G = (579, 508) with [r]Q = O, 4a³ + 27b² = 976 ≠ 0. Derived and
 /// checked before the protocol was frozen.
 pub fn holdout_fixtures() -> Vec<Fixture> {
-    vec![Fixture { id: "H16", p: 1021, a: 1, b: 6, r: 991, g: (2, 1017), q: (579, 508) }]
+    vec![Fixture {
+        id: "H16",
+        p: 1021,
+        a: 1,
+        b: 6,
+        r: 991,
+        g: (2, 1017),
+        q: (579, 508),
+    }]
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -661,7 +741,9 @@ pub fn holdout_fixtures() -> Vec<Fixture> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cryptanalysis::aps_pair_root_join::{affine_oracle_all, draw_base, toy_fixtures, validate_fixture};
+    use crate::cryptanalysis::aps_pair_root_join::{
+        affine_oracle_all, draw_base, toy_fixtures, validate_fixture,
+    };
 
     #[test]
     fn prs_gcd_matches_brute_force_common_roots() {
@@ -704,7 +786,11 @@ mod tests {
             };
             let roots_a: Vec<u64> = (0..f.p).filter(|&x| eval_at(&pa, x) == 0).collect();
             let roots_b: Vec<u64> = (0..f.p).filter(|&x| eval_at(&pb, x) == 0).collect();
-            let mut common: Vec<u64> = roots_a.iter().filter(|r| roots_b.contains(r)).copied().collect();
+            let mut common: Vec<u64> = roots_a
+                .iter()
+                .filter(|r| roots_b.contains(r))
+                .copied()
+                .collect();
             common.sort_unstable();
             common.dedup();
             let found = roots_counted(&f, &g, &mut led, &mut ctr, 1).unwrap();
@@ -716,7 +802,10 @@ mod tests {
                 // be nonempty when the gcd lost its roots to the unit
                 // normalisation — but over a field that cannot happen, so
                 // both must be empty.
-                assert!(common.is_empty(), "trial {trial}: constant gcd but common roots {common:?}");
+                assert!(
+                    common.is_empty(),
+                    "trial {trial}: constant gcd but common roots {common:?}"
+                );
                 assert!(found.is_empty());
             } else {
                 assert_eq!(found, common, "trial {trial}: gcd roots != common roots");
@@ -768,8 +857,14 @@ mod tests {
             let mut expected = roots.clone();
             expected.sort_unstable();
             expected.dedup();
-            assert_eq!(found, expected, "prescribed-gcd deg {deg}: root finder mismatch");
-            assert!(g.len() == deg + 1, "prescribed-gcd deg {deg}: gcd degree != {deg}");
+            assert_eq!(
+                found, expected,
+                "prescribed-gcd deg {deg}: root finder mismatch"
+            );
+            assert!(
+                g.len() == deg + 1,
+                "prescribed-gcd deg {deg}: gcd degree != {deg}"
+            );
         }
     }
 
@@ -815,7 +910,12 @@ mod tests {
     fn elimination_gcd_for_test(curve: &FastCurve, x: [u64; 4], led: &mut Ledger) -> Vec<u64> {
         let f = &curve.f;
         // curve.a / curve.b are already Montgomery (see solve_subset).
-        let xm: [u64; 4] = [f.to_mont(x[0]), f.to_mont(x[1]), f.to_mont(x[2]), f.to_mont(x[3])];
+        let xm: [u64; 4] = [
+            f.to_mont(x[0]),
+            f.to_mont(x[1]),
+            f.to_mont(x[2]),
+            f.to_mont(x[3]),
+        ];
         let e1 = f.add(f.add(f.add(xm[0], xm[1]), xm[2]), xm[3]);
         let mut e2 = 0u64;
         for i in 0..4 {
@@ -837,7 +937,13 @@ mod tests {
         a_sq.resize(5, 0);
         let four = f.mul(f.add(f.one, f.one), f.add(f.one, f.one));
         let e2_4 = f.mul(four, e2);
-        let num_b = vec![f.neg(a_sq[0]), 0u64, f.neg(a_sq[2]), 0u64, f.sub(e2_4, a_sq[4])];
+        let num_b = vec![
+            f.neg(a_sq[0]),
+            0u64,
+            f.neg(a_sq[2]),
+            0u64,
+            f.sub(e2_4, a_sq[4]),
+        ];
         let sixteen = f.mul(four, four);
         let e3_16 = f.mul(sixteen, e3);
         let a16 = f.mul(sixteen, curve.a);
@@ -881,14 +987,24 @@ mod tests {
         let parts_idx: Vec<Vec<usize>> = (0..4).map(|pp| (pp * 4..pp * 4 + 4).collect()).collect();
         let oracle = crate::cryptanalysis::aps_pair_root_join::affine_oracle(
             &curve, &base, &parts_idx, fx.r, &mut led,
-        ).unwrap();
+        )
+        .unwrap();
         assert!(!oracle.is_empty());
         let o = &oracle[0];
-        let xs: [u64; 4] = [base[o.idx[0]].x, base[o.idx[1]].x, base[o.idx[2]].x, base[o.idx[3]].x];
+        let xs: [u64; 4] = [
+            base[o.idx[0]].x,
+            base[o.idx[1]].x,
+            base[o.idx[2]].x,
+            base[o.idx[3]].x,
+        ];
         let ys: Vec<u64> = (0..4)
             .map(|j| {
                 let yj = base[o.idx[j]].y;
-                if o.signs[j] > 0 { yj } else { (p - yj) % p }
+                if o.signs[j] > 0 {
+                    yj
+                } else {
+                    (p - yj) % p
+                }
             })
             .collect();
         // brute-force the parabola y = alpha*x^2 + sigma*x + tau
@@ -937,7 +1053,11 @@ mod tests {
         let p3c: Vec<u64> = p3.iter().map(|&c| f.from_mont(c)).collect();
         let p4c: Vec<u64> = p4.iter().map(|&c| f.from_mont(c)).collect();
         assert_eq!(p3c, vec![99, 0, 44, 0, 3, 0, 62], "P3 construction");
-        assert_eq!(p4c, vec![100, 0, 63, 0, 38, 0, 87, 0, 34], "P4 construction");
+        assert_eq!(
+            p4c,
+            vec![100, 0, 63, 0, 38, 0, 87, 0, 34],
+            "P4 construction"
+        );
         let mut ctr = NativeCounters::default();
         let roots = solve_subset(&curve, g, q, &base, fx.r, xs, &mut led, &mut ctr);
         assert!(
@@ -945,16 +1065,28 @@ mod tests {
             "solver did not find the parabola alpha=59; found {:?}",
             roots.iter().map(|d| d.alpha).collect::<Vec<_>>()
         );
-        assert!(ctr.gcd_nonconstant >= 1, "gcd was constant on a zero-sum subset");
+        assert!(
+            ctr.gcd_nonconstant >= 1,
+            "gcd was constant on a zero-sum subset"
+        );
     }
 
     /// Like elimination_gcd_for_test but returns the (P3, P4) pair and
     /// prints every intermediate in canonical form for the Python
     /// cross-check.
-    fn elimination_p3p4_for_test(curve: &FastCurve, x: [u64; 4], led: &mut Ledger) -> (Vec<u64>, Vec<u64>) {
+    fn elimination_p3p4_for_test(
+        curve: &FastCurve,
+        x: [u64; 4],
+        led: &mut Ledger,
+    ) -> (Vec<u64>, Vec<u64>) {
         let f = &curve.f;
         // curve.a / curve.b are already Montgomery (see solve_subset).
-        let xm: [u64; 4] = [f.to_mont(x[0]), f.to_mont(x[1]), f.to_mont(x[2]), f.to_mont(x[3])];
+        let xm: [u64; 4] = [
+            f.to_mont(x[0]),
+            f.to_mont(x[1]),
+            f.to_mont(x[2]),
+            f.to_mont(x[3]),
+        ];
         let e1 = f.add(f.add(f.add(xm[0], xm[1]), xm[2]), xm[3]);
         let mut e2 = 0u64;
         for i in 0..4 {
@@ -976,7 +1108,13 @@ mod tests {
         a_sq.resize(5, 0);
         let four = f.mul(f.add(f.one, f.one), f.add(f.one, f.one));
         let e2_4 = f.mul(four, e2);
-        let num_b = vec![f.neg(a_sq[0]), 0u64, f.neg(a_sq[2]), 0u64, f.sub(e2_4, a_sq[4])];
+        let num_b = vec![
+            f.neg(a_sq[0]),
+            0u64,
+            f.neg(a_sq[2]),
+            0u64,
+            f.sub(e2_4, a_sq[4]),
+        ];
         let sixteen = f.mul(four, four);
         let e3_16 = f.mul(sixteen, e3);
         let a16 = f.mul(sixteen, curve.a);
@@ -1017,7 +1155,8 @@ mod tests {
         let oracle = affine_oracle_all(&curve, &base, fx.r, &mut oled).unwrap();
         let oracle_tuples: HashSet<[usize; 4]> = oracle.iter().map(|o| o.idx).collect();
         assert_eq!(
-            verified, oracle_tuples,
+            verified,
+            oracle_tuples,
             "whole-V parity failed; oracle={} native={}",
             oracle_tuples.len(),
             verified.len()
@@ -1040,5 +1179,102 @@ mod tests {
         let oracle = affine_oracle_all(&curve, &base, fx.r, &mut oled).unwrap();
         let oracle_tuples: HashSet<[usize; 4]> = oracle.iter().map(|o| o.idx).collect();
         assert_eq!(verified, oracle_tuples, "H16 rep0 parity");
+    }
+
+    #[test]
+    fn charged_link_eval_matches_uncharged_and_charges_ledger() {
+        // The charged mirror of f4_fp::eval must compute the same value and
+        // charge exactly powmod_muls(k)+1 field multiplications per variable
+        // with exponent k > 0, plus one accumulator addition per term.
+        use crate::cryptanalysis::aps_rr_divisor::{charged_link_eval, link_equations};
+        use crate::cryptanalysis::f4_fp;
+        let p = 1021u64;
+        let eqs = link_equations(p, 1, 6);
+        let mut led = Ledger::default();
+        let mut state: u64 = 0x243F6A8885A308D3;
+        let mut nx = || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            state >> 11
+        };
+        for _ in 0..16 {
+            let root: Vec<u64> = (0..7).map(|_| nx() % p).collect();
+            for eq in &eqs {
+                let before_mul = led.field_mul;
+                let before_add = led.field_add;
+                let charged = charged_link_eval(eq, &root, p, &mut led);
+                assert_eq!(charged, f4_fp::eval(eq, &root, p), "value mismatch");
+                assert_eq!(
+                    led.field_add - before_add,
+                    eq.len() as u64,
+                    "one accumulator addition per term"
+                );
+                let expected_mul: u64 = eq
+                    .iter()
+                    .map(|(e, _)| {
+                        e.iter()
+                            .filter(|&&k| k > 0)
+                            .map(|&k| f4_fp::powmod_muls(u64::from(k)) + 1)
+                            .sum::<u64>()
+                    })
+                    .sum();
+                assert_eq!(led.field_mul - before_mul, expected_mul, "mul charge");
+            }
+        }
+    }
+
+    #[test]
+    fn decode_root_link_check_is_charged() {
+        // decode_root must route the link-equation verification through the
+        // charged mirror. A zero root fails eq1 on its constant term (-1),
+        // so exactly eq1's six terms are evaluated:
+        //   4 terms x_i*alpha^2:  (powmod_muls(1)+1) + (powmod_muls(2)+1) = 3+4 = 7 each
+        //   1 term  2*alpha*sigma: 3+3 = 6
+        //   1 constant term:       0
+        // -> field_mul = 34, field_add = 6.
+        let fx = holdout_fixtures()[0];
+        let mut setup = Ledger::default();
+        let curve = validate_fixture(&fx, true, &mut setup).unwrap();
+        let g = curve.point(fx.g.0, fx.g.1);
+        let q = curve.point(fx.q.0, fx.q.1);
+        let base = draw_base(&curve, g, q, 16, fx.id, 0, 0, &mut setup).unwrap();
+        let root = vec![0u64; 7];
+        let mut led = Ledger::default();
+        let d = decode_root(&curve, g, q, &base, fx.r, &root, &mut led).unwrap();
+        assert!(
+            matches!(d.class, RootClass::Invalid(_)),
+            "zero root must fail eq1"
+        );
+        assert_eq!(led.field_mul, 34, "link-eval multiplication charges");
+        assert_eq!(led.field_add, 6, "link-eval accumulator charges");
+    }
+
+    #[test]
+    fn gcd_degree_diagnostic_on_valid_domain() {
+        // On the valid domain the reachable monic gcd is degree 0 or 2
+        // (audit theorem). Every subset must record its gcd degree in the
+        // histogram; degenerate P3/P4 branches must never fire (their
+        // constant terms are -2/-1, never 0 mod p), so the histogram total
+        // equals the number of enumerated subsets.
+        let fx = holdout_fixtures()[0];
+        let mut led = Ledger::default();
+        let curve = validate_fixture(&fx, true, &mut led).unwrap();
+        let g = curve.point(fx.g.0, fx.g.1);
+        let q = curve.point(fx.q.0, fx.q.1);
+        let base = draw_base(&curve, g, q, 16, fx.id, 0, 0, &mut led).unwrap();
+        let mut ctr = NativeCounters::default();
+        let (_verified, _all) = native_solve_whole_v(&curve, &base, g, q, fx.r, &mut led, &mut ctr);
+        assert_eq!(ctr.gcd_degree_gt2, 0, "reachable-gcd fault on valid domain");
+        let hist_total: u64 = ctr.gcd_degree_histogram.values().sum();
+        assert_eq!(
+            hist_total, ctr.subsets_enumerated,
+            "gcd degree histogram must cover every subset (degenerate branches silent)"
+        );
+        assert!(
+            ctr.gcd_degree_histogram.keys().all(|&d| d <= 2),
+            "observed gcd degrees: {:?}",
+            ctr.gcd_degree_histogram
+        );
     }
 }

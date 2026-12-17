@@ -1,0 +1,148 @@
+{
+  "base_points": 16,
+  "costs": {
+    "break_even_ceiling_floored": 25273411,
+    "c_expanded4": 7751475,
+    "c_l2_f4_whole_v": 327986202,
+    "c_native_whole_v": 419829,
+    "c_split4": 3115900,
+    "cost_gate_pass": true,
+    "gate_case": "cross_product",
+    "gate_cross_product_lhs": 7556922,
+    "gate_cross_product_rhs": 454921400,
+    "gcd_degree_gt2_per_part": 0,
+    "gcd_degree_gt2_whole_v": 0,
+    "n_part": 18,
+    "n_whole": 146,
+    "note": "C_native = whole-V native ledger field+group ops (includes the decode_root link-eval charging). Gate: exact cross-product c_native*N_part < C_Split4*N_whole in u128 (gate_case labels zero denominators, which never pass); any rootfind fallback (uncharged work) fails the gate. Descriptive floored ceiling kept for continuity with 20261215 records.",
+    "rootfind_fallback_per_part": 0,
+    "rootfind_fallback_whole_v": 0
+  },
+  "fixture_id": "T101",
+  "l2_parity_verdict": "PARITY",
+  "per_part": {
+    "comparable": true,
+    "counters": {
+      "alpha_candidates": 36,
+      "back_substitutions": 36,
+      "class_counts": {
+        "verified_informative": 36
+      },
+      "decode_errors": 0,
+      "divmod_inversions": 1000,
+      "gcd_degree_gt2": 0,
+      "gcd_degree_histogram": {
+        "0": 238,
+        "2": 18
+      },
+      "gcd_nonconstant": 18,
+      "prs_steps": 1256,
+      "rootfind_calls": 18,
+      "rootfind_fallback": 0,
+      "rootfind_sqrts": 18,
+      "subsets_enumerated": 256
+    },
+    "expanded4_complete": true,
+    "expanded4_tuples": 18,
+    "ledger": {
+      "base_attempts": 0,
+      "base_draws": 0,
+      "base_reject_infinity": 0,
+      "base_reject_pair": 0,
+      "base_reject_uniform_stream": 0,
+      "base_reject_x": 0,
+      "candidate_tuples": 0,
+      "field_add": 25913,
+      "field_inv": 1670,
+      "field_mul": 27683,
+      "field_sq": 1900,
+      "final_checks": 36,
+      "group_add": 178,
+      "group_double": 182,
+      "join_probes": 0,
+      "relations_informative": 0,
+      "relations_total": 0,
+      "relations_uninformative_b0": 0,
+      "sign_pattern_checks": 36,
+      "table_inserts": 0
+    },
+    "matches_expanded4": true,
+    "matches_split4": true,
+    "split4_complete": true,
+    "split4_tuples": 18,
+    "verified_tuples": 18
+  },
+  "recovered_relation_replayed": {
+    "a_label": 7,
+    "b_label": 75,
+    "d_matches": true,
+    "d_recomputed": 37,
+    "d_solver": 37,
+    "group_identity_ok": true,
+    "passed": true,
+    "signs": [
+      1,
+      1,
+      -1,
+      1
+    ],
+    "x": [
+      71,
+      17,
+      81,
+      16
+    ]
+  },
+  "replicate": 2,
+  "schema": "exp-amo-l2b/cell/v1",
+  "source_commit": "adb8344a5630eab0545c2a9a644588a37c69325e",
+  "whole_v": {
+    "counters": {
+      "alpha_candidates": 292,
+      "back_substitutions": 292,
+      "class_counts": {
+        "verified_informative": 288,
+        "verified_uninformative_b0": 4
+      },
+      "decode_errors": 0,
+      "divmod_inversions": 7044,
+      "gcd_degree_gt2": 0,
+      "gcd_degree_histogram": {
+        "0": 1674,
+        "2": 146
+      },
+      "gcd_nonconstant": 146,
+      "prs_steps": 8864,
+      "rootfind_calls": 146,
+      "rootfind_fallback": 0,
+      "rootfind_sqrts": 146,
+      "subsets_enumerated": 1820
+    },
+    "ledger": {
+      "base_attempts": 0,
+      "base_draws": 0,
+      "base_reject_infinity": 0,
+      "base_reject_pair": 0,
+      "base_reject_uniform_stream": 0,
+      "base_reject_x": 0,
+      "candidate_tuples": 0,
+      "field_add": 186799,
+      "field_inv": 12190,
+      "field_mul": 203838,
+      "field_sq": 14110,
+      "final_checks": 288,
+      "group_add": 1448,
+      "group_double": 1444,
+      "join_probes": 0,
+      "relations_informative": 0,
+      "relations_total": 0,
+      "relations_uninformative_b0": 0,
+      "sign_pattern_checks": 292,
+      "table_inserts": 0
+    },
+    "native_ms": 1.342648,
+    "oracle_tuples": 146,
+    "parity": true,
+    "verified_tuples": 146
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "action": "do not expect it to finish: the single rustc for crypto_lib --test reaches ~13.9 GiB anon-rss and is OOM-killed, with or without a second build running and with codegen-units=256 and one build job. Run the module's tests where they also live (cryptanalysis/suite, which compiles), or with rustc --test -O when the module has no crate:: references, and record the blocker",
+  "created": "2026-12-16T22:31:22Z",
+  "evidence": [
+    "research/elliptic_net_implementation_assessment_20261216/ASSESSMENT.md section 3",
+    "kernel log: oom-kill:constraint=CONSTRAINT_MEMCG, Killed process 13124 (rustc) total-vm:16799980kB, anon-rss:13894188kB"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "running cargo test --release --lib in the crypto repository inside a Claude Code cloud container (~15 GiB memory limit)",
+  "why": "three attempts on 2026-12-16 all ended in SIGKILL; the same sources pass in cryptanalysis/suite in 1.47 s"
+}

@@ -13,6 +13,21 @@
 
 use std::collections::HashMap;
 
+// Submodules live in `elliptic_net_lhalf/`.  The explicit paths let the file
+// also compile on its own (`rustc --edition 2021 --test` on this file), where
+// it is the crate root.
+#[path = "elliptic_net_lhalf/curve.rs"]
+pub mod curve;
+#[cfg(test)]
+#[path = "elliptic_net_lhalf/fast_tests.rs"]
+mod fast_tests;
+#[path = "elliptic_net_lhalf/field.rs"]
+pub mod field;
+#[path = "elliptic_net_lhalf/net.rs"]
+pub mod net;
+#[path = "elliptic_net_lhalf/search.rs"]
+pub mod search;
+
 #[inline]
 fn addm(x: u64, y: u64, p: u64) -> u64 {
     ((x % p) + (y % p)) % p
@@ -69,6 +84,7 @@ impl Curve {
         let t4 = mulm(mulm(a2, mulm(a3, a3, p), p), 1, p);
         let t5 = mulm(a4, a4, p);
         let b8 = subm(addm(subm(addm(t1, t3, p), t2, p), t4, p), t5, p);
+        // -b2^2 b8 - 8 b4^3 - 27 b6^2 + 9 b2 b4 b6.
         let disc = subm(
             subm(
                 subm(0, mulm(mulm(b2, b2, p), b8, p), p),
@@ -77,7 +93,7 @@ impl Curve {
             ),
             subm(
                 mulm(27 % p, mulm(b6, b6, p), p),
-                subm(0, mulm(9 % p, mulm(mulm(b2, b4, p), b6, p), p), p),
+                mulm(9 % p, mulm(mulm(b2, b4, p), b6, p), p),
                 p,
             ),
             p,

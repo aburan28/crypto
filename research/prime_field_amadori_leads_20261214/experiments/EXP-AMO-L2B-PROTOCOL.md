@@ -249,3 +249,108 @@ The Θ(s⁴) per-base enumeration is the native solver's cost structure at rung
 sizes; the join's Θ(s²) tables win cold cost there. A hybrid (seed candidate
 subsets from the join tables, decide them with the native solver) and larger
 base sizes (31–48 bits, per the scale synthesis) are the next measurements.
+## Audit response (2026-12-16, audit comment on PR #8406)
+
+The 2026-12-15/16 independent audit (pinned head `2c9d2cbbb6`) reviewed the
+L2B successor without new execution. Its acceptance blockers, the PRS
+deviation and the receipt gaps are addressed here; the frozen protocol text
+above is unchanged (deviations are declared, not rewritten).
+
+### Declared deviation: fraction-free PRS → counted Euclidean division
+
+The frozen mechanism (lines 37–45, 58, 114 above) specifies fraction-free
+elimination and pseudo-division for the gcd of P₃/P₄. The implemented solver
+(`src/cryptanalysis/aps_rr_native.rs`, commit `2c9d2cbbb6`) instead uses
+counted Euclidean division with explicit field inversions (`poly_divmod` /
+`poly_gcd`, every inversion and multiplication charged to the ledger), plus
+a counted Cantor–Zassenhaus root finder with a deterministic attempt cap and
+the repo finder `find_roots_fp64_cz` as a recorded fallback. Rationale:
+exact per-operation charging is simpler and the growth management PRS needs
+is not required over a field (no coefficient domain to protect); the frozen
+protocol is preserved verbatim and this paragraph is the declaration. The
+audit's generic-gcd utility test (`prs_gcd_matches_brute_force_common_roots`)
+is retained as a utility test.
+
+### Blocker resolution
+
+| Audit blocker | Resolution (branch `opencode/aps-rr-native-audit-response-20261216`) |
+|---|---|
+| Per-part set equality tested without requiring `split4_complete`/`expanded4_complete` | Gate now requires both comparators complete (`pp_comparable`); incompleteness or mismatch fails acceptance. Completeness flags recorded per cell. |
+| `cost_gate` ignores `rootfind_fallback`, prints failure without setting `all_pass=false` | Gate requires `rootfind_fallback == 0` on both arms (uncharged work ⇒ incomplete ledger ⇒ gate fails) and sets `all_pass=false` on any gate failure. Per-arm fallback totals recorded. |
+| Rational ceiling floored before strict comparison; zero denominators unlabelled | Exact u128 cross-product gate `C_native·N_part < C_Split4·N_whole` with `gate_case` labels (`cross_product` / `no_part_relations` / `no_whole_relations`; labelled cases never pass). Floored ceiling retained descriptively for continuity. |
+| Ladder summary discards `rootfind_fallback` and individual attempt failures | Rung records now carry `rootfind_fallback_total`, `gcd_degree_gt2_total` and a per-attempt array (field/group ops, subsets, fallback, gcd fault, oracle parity, informative-found). Fallback or fault on any attempt fails acceptance. |
+| Existing `Replay` reads `ladder_*.json`, not `rr_native_rung_*.json`; no independent replay | Partially addressed here: rung records now carry complete signed-relation/scalar witnesses per attempt. An external independent replay tool is declared open (receipt infrastructure, Goal 2 below). |
+| `decode_root` link-equation checks use uncharged `f4_fp::eval` | `decode_root` now verifies through a charged mirror (`charged_link_eval` in `src/cryptanalysis/aps_rr_divisor.rs`): per variable with exponent k>0 charge `powmod_muls(k)+1` field multiplications, per term one accumulator addition — the `f4_fp` routed-verification cost model. Value-identity and charge-exactness are unit-tested. |
+| Higher-degree actual link gcd should be flagged, not silently fallback'd | `NativeCounters` now records `gcd_degree_histogram` for every actual link gcd and `gcd_degree_gt2` (plus a `gcd_degree_gt2_fault` class count). Nonzero `gcd_degree_gt2` fails cell and rung acceptance. |
+
+### Reachable-gcd diagnostic result
+
+The audit theorem (valid domain ⇒ monic gcd of cleared P₃/P₄ is 1 or
+α²−t₀, degree ≤ 2 in α) is used as a diagnostic, not a gate input: every
+subset's actual gcd degree is recorded; the post-audit panel re-run below
+reports `gcd_degree_gt2 = 0` on all cells and rungs and the histogram total
+equals the enumerated-subset count (degenerate P₃≡0/P₄≡0 branches never
+fire, consistent with constant terms −2/−1).
+
+### Receipt gaps: closed vs open
+
+Closed by this response: driver acceptance contract (completeness-gated
+per-part check, fallback-failing exact cost gate, per-attempt rung
+accounting, charged link-eval, gcd diagnostic); PRS deviation declared.
+
+Still open — no new comparison claim until these close (Goal 2, receipt
+infrastructure): explicit derived stream maps; materialized paired-workload
+hashes; signed output inventories; external independent replay tooling
+(independent of the producer driver); failure-complete charged accounting
+for the uncharged-fallback path itself. The M31 task is not re-launched: no
+new smaller-field trials are run for it, and the H16/panel below is not M31
+evidence. Seed manifest blob `028c3a55d2b5241a80a81c6351d89923fd837400`
+remains frozen; old schedules and the `rr-native-20261215` records dir are
+preserved (the post-audit re-run writes a new dir).
+
+### Post-audit panel re-run (2026-12-16)
+
+Frozen panel re-executed unchanged after the blocker fixes: same fixtures,
+seed manifest (blob `028c3a55d2b5241a80a81c6351d89923fd837400`), degree
+bound and comparator budget; new records dir
+`research/prime_field_amadori_leads_20261214/runs/rr-native-20261216-postaudit/`
+(the `rr-native-20261215` records are preserved and cited above). Command:
+
+    aps_pair_root_join_check rr-native --out <new-dir> --degree 24 --budget-ms 60000
+
+(binary built from branch head `adb8344a563`, stable toolchain 1.100.1,
+release profile; run under concurrent machine load ≈60/64 threads — no
+comparator arm timed out, every cell records `pp_comparable = true`).
+
+Result: **12/12 cells and 9/9 rungs, verdicts unchanged from the
+pre-audit run** `[pcc:unverified]`:
+
+- whole-V parity exact on every cell; per-part set equality holds against
+  both Split4 and Expanded4 with both comparators complete (`pp_comparable`
+  gate satisfied everywhere — no `timed_out` cells under load);
+- `rootfind_fallback = 0` on every cell, every rung and every attempt
+  (charged link-eval did not introduce fallbacks);
+- exact u128 cross-product cost gate passes on all cells (margins 32–109x,
+  e.g. T1009 rep0: C_native = 348,710 vs ceiling 17,640,072);
+- rung ladder: T16 ×3 (wall 27–30 ms), T20 ×3 (164–375 ms), P24a ×3
+  (7,244–7,415 ms), all found with oracle parity, fallback and gcd-fault
+  counts zero on every attempt;
+- reachable-gcd diagnostic: `gcd_degree_gt2 = 0` on all cells and rungs;
+  histograms contain only degrees 0 and 2 (whole-V T101 rep0: {0: 1679,
+  2: 141}; per-part {0: 240, 2: 16}), matching the audit theorem — the
+  degenerate branches never fire;
+- `C_native` rose 1.4–17.9% vs the pre-audit records on every cell (e.g.
+  T101 rep0 358,960 → 416,770; H16 rep0 330,507 → 335,017), the expected
+  effect of charging the previously uncharged link-eval verification in
+  `decode_root`; the rise is largest where link-eval dominates the ledger,
+  and the cost gate still passes with margin everywhere.
+
+Verification (independent of the driver): a record-diff script checked
+verdict-field invariance vs the old dir, absolute `fallback = 0` /
+`gcd_degree_gt2 = 0` / `pp_comparable` constraints on all 21 records, and
+the expected C_native rise; all checks pass. `RECORDS.sha256` generated in
+the same format as the old dir.
+
+Qualification carried forward: no new comparison claims until the open
+receipt gaps above close; no PCC, leaderboard or speed claims are made
+here; all numbers `[pcc:unverified]`.

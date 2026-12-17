@@ -112,7 +112,7 @@ fn domain_equation(values: &[u64], p: u64, var: usize) -> Poly {
 }
 
 /// The four link equations in `(x₀..x₃, α, σ, τ)`.
-fn link_equations(p: u64, a: u64, b: u64) -> [Poly; 4] {
+pub(crate) fn link_equations(p: u64, a: u64, b: u64) -> [Poly; 4] {
     // e₁·α² + 2ασ − 1
     let mut eq1: Poly = Vec::new();
     for i in 0..4 {
@@ -192,6 +192,45 @@ pub struct DecodedRoot {
     pub d: u64,
 }
 
+/// Charged mirror of [`f4_fp::eval`] for the link-equation verification in
+/// [`decode_root`] (audit 2026-12-16 on PR #8406: the uncharged `f4_fp::eval`
+/// left this work out of the ledger). Per variable with exponent `k > 0`,
+/// charge [`f4_fp::powmod_muls`]`(k) + 1` field multiplications — the
+/// square-and-multiply chain of the power plus the term-factor multiplication
+/// — and per term one accumulator addition; the same model as the routed
+/// candidate verification in `f4_fp`. The computed value is identical to
+/// [`f4_fp::eval`].
+pub(crate) fn charged_link_eval(eq: &Poly, root: &[u64], p: u64, led: &mut Ledger) -> u64 {
+    let powmod = |base: u64, e: u64| -> u64 {
+        let mut acc = 1u128;
+        let mut b = base as u128;
+        let mut e = e;
+        let pm = p as u128;
+        while e > 0 {
+            if e & 1 == 1 {
+                acc = acc * b % pm;
+            }
+            b = b * b % pm;
+            e >>= 1;
+        }
+        acc as u64
+    };
+    let pm = p as u128;
+    let mut v = 0u64;
+    for (e, c) in eq {
+        let mut t = *c;
+        for (i, &k) in e.iter().enumerate() {
+            if k > 0 {
+                led.field_mul += f4_fp::powmod_muls(u64::from(k)) + 1;
+                t = (t as u128 * powmod(root[i], u64::from(k)) as u128 % pm) as u64;
+            }
+        }
+        v = (v + t) % p;
+        led.field_add += 1;
+    }
+    v
+}
+
 /// Decode and verify one F4 root against the base.
 pub fn decode_root(
     curve: &FastCurve,
@@ -212,10 +251,11 @@ pub fn decode_root(
     let f = &curve.f;
     let p = f.p;
 
-    // numerical verification of the link equations
+    // numerical verification of the link equations, charged to the ledger
+    // (audit 2026-12-16: mirror of the f4_fp eval cost model).
     let eqs = link_equations(p, f.from_mont(curve.a), f.from_mont(curve.b));
     for eq in &eqs {
-        if f4_fp::eval(eq, root, p) != 0 {
+        if charged_link_eval(eq, root, p, led) != 0 {
             return Ok(DecodedRoot {
                 class: RootClass::Invalid("link equation failure".into()),
                 x,
