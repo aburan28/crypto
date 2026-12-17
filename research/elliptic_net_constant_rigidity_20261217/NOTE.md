@@ -310,13 +310,67 @@ a real research problem and none a plan:
 
 - Record `fewer-levels` as closed (this note), beside ZS-1a/ZS-2, in the
   trunk `zhang-sphere-sum` option lattice and in the Delphi reference tree.
-- Stop spending attack rounds on EXP-ENET-CONSTFRONT: the option lattice is
-  closed (sections 4–5) and the one new route (section 6) is refuted in the
-  regime the algorithm uses (section 6a). The `b <= 5` identities are a
-  small exact result worth a Lean microfact, not a lever.
+- Stop spending attack rounds on EXP-ENET-CONSTFRONT as a question about
+  `c`: the option lattice is closed (sections 4–5) and the one new route
+  (section 6) is refuted in the regime the algorithm uses (section 6a). The
+  `b <= 5` identities are a small exact result worth a Lean microfact.
+- If the program keeps a constant-reduction objective at all, retarget it at
+  `kappa` in `D* = 2^{kappa sqrt n}` (section 9): the dimension `s` and the
+  `2^{11 s}` of a generic Appendix-A call are where orders of magnitude live,
+  and the `D* = 1` crossover tables should be retired.
 - Keep the verification backbone (I1 Lean rebuild, I2 toy) and redirect attack
   rounds to EXP-ENET-ICDERIVE, where the multiplier freedom of §5 and the
   single-denominator form A3 are the two facts most likely to matter.
+
+## 9. The hidden factor `D*`, made explicit (`dstar_ledger.py`, derived from the preprint's counts)
+
+Every lab table (PR #2962 `cost_table.py`, PR #2970, this note's §2) sets
+`D* = 1`. The preprint gives no constant for `D* = 2^{O(sqrt n)}`, but its
+proofs state the operation counts, and they can be added up. The lattice
+dimension `s` of one unrestricted Gaussian call is the number of integer
+variables of Lemma 6.3 / Prop. 8.1 / Lemma 9.1: sphere digits `a`; theta
+indices of the `4d-1` nets, each with `g` levels of two redundant digits plus a
+top variable, `(4d-1)(2g+1)`; the three quotient coordinates `(l, nu, k)` with
+`g, j, 2g-j` levels, `d(6g+3)`; the frequency/reciprocal pair per interval,
+`2d`; and Lemma 9.1's short-box variables `2m` per step for `ell` steps with
+`m = 2d`, `4 d ell`. Appendix A then spends, per recursion level, `2 J_0`
+Gram entries each averaging `J_0 = 2^s` linear-phase calls of rank `r = 2s`,
+and each linear-phase call makes `2^{2r+1}` parity queries of at most `3^r`
+descents over `2^{r+1}` list entries: `2^{(2s+1)+(2r+1)+r log2 3+(r+1)} =
+2^{11.17 s + 3}` per level, depth polynomial. With the integer rule (4.1):
+
+| bits | `a` | `d` | `s = sph+nets+quot+int+short` | Appendix-A bits per tuple, per level | `Y^6 n^{d/2}` bits | matched rho bits | `kappa = bits/sqrt n` |
+|---:|---:|---:|---|---:|---:|---:|---:|
+| 128 | 12 | 15 | `534 = 12+177+135+30+180` | 5968 | 124.8 | 62.3 | 521 |
+| 256 | 17 | 19 | `755 = 17+225+171+38+304` | 8436 | 172.2 | 126.3 | 524 |
+| 512 | 23 | 25 | `995 = 23+297+225+50+400` | 11117 | 256.6 | 254.3 | 490 |
+| 1024 | 33 | 34 | `1356 = 33+405+306+68+544` | 15149 | 362.1 | 510.3 | 473 |
+
+Sensitivity: if only the sphere digits and one index per factor were lattice
+variables (`s = a + 4d - 1 + 3d`, an undercount), the per-tuple cost is still
+`2^{1299}` at 128 bits and `2^{1667}` at 256 bits (`kappa >= 100`). The
+remaining `D*` factors (branches `2^{a+gd}`, slope partitions `(2g+4)^d`,
+signs `2^d`, the order-search queries `a(8aB+1)J_*`) total about `2^{170}` at
+256 bits and are negligible beside Appendix A. **Derived**, from the stated
+bounds; an optimised implementation of Theorem A.1 could do better, but the
+preprint's bound is the preprint's bound.
+
+**Consequence for the objective.** Under the preprint's own analysis,
+`log2 T >= kappa sqrt n` with `kappa` between `100` and `525`, against
+`n/2` for rho: the bound never beats rho at any size (`kappa sqrt n < n/2`
+needs `n > 4 kappa^2 >= 40,000` bits even in the optimistic count), and the
+"crossover at 423–488 bits" of the `D* = 1` tables is an artefact. The
+constant `c = sqrt12` governs a term thousands of bits below the binding one.
+So "reduce the constant drastically" has exactly one meaningful target in
+this algorithm, and it is `kappa`, not `c`: (i) the dimension `s`, whose
+largest parts are the redundant-digit variables (`nets + quot`) and Lemma
+9.1's short boxes (`short`, 40% of `s` at 256 bits — the interval machinery
+again), and (ii) the `2^{11.17 s}` of Appendix A, which enumerates all
+`2^{2s}` Gram entries of a *generic* lattice Gaussian; the lattices that
+actually occur are digit lattices with diagonal-plus-rank-one structure and
+quadratic phases from unit exponents, for which a structured routine is the
+natural question. Neither moves `c`; both are where a drastic change in the
+*practical* constant could come from, and neither is started here.
 
 ## Files
 
@@ -326,3 +380,4 @@ a real research problem and none a plan:
 - `theta_level_fit.py` — greedy exact decomposition of `phi^2 c_r` into full unary thetas; `theta_level_fit_transcript_b2_3_5.txt` its output for `b = 2, 3, 5` (`K = 160`).
 - `lattice_theta_checks.py` — checks L1–L3 of §6; `lattice_theta_checks_transcript.txt` its output (`ALL OK`, `K = 160`). L1's growth bound is correct as a computation but, per §6a, does not imply a definite theta.
 - `false_theta_check.py` — the refutation F1'/F2 of §6a; `false_theta_check_transcript.txt` its output (`ALL OK`).
+- `dstar_ledger.py` — the `D*` ledger of §9 from the preprint's stated counts; `dstar_ledger_transcript.txt` its output.
