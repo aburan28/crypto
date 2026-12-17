@@ -15,15 +15,18 @@ scale-group product does not concentrate), PR #2969 (ZS-1a: weight tables are
 `Theta(B^2)`), crypto PRs #8503/#8529 (ideas, I1/I2 verification), and the
 Delphi program's `reference/ZS2_CONSTANT_CLOSED.md`.
 
-## 0. Update (same day): the half-line is not intrinsic
+## 0. Update (same day, twice): the half-line is removable for `b <= 5` only
 
-Section 6 (added after sections 1–5 and 7) shows by exact computation that
-the multiplication quotient `Theta(Z^b,t)/Theta(Z,t)` has a theta expansion
-with no half-line — a lattice theta over `phi^2` (rank 2, `b <= 5`, exact) or
-`phi^3` (weight-1 coefficients, `b >= 6`, supported). The cone of (5.11) is an
-artefact of expanding `1/Theta`. If the rank-3 form exists for all `b`, the
-`n^{d/2}` factor and with it the constant `sqrt12` disappear (section 6).
-Sections 1–5 remain correct as a description of the preprint's own schedule.
+Section 6 shows by exact computation that the multiplication quotient
+`Theta(Z^b,t)/Theta(Z,t)` has a theta expansion with no half-line for
+`b in {2,3,4,5}` (unary thetas over `phi^2`; for `b = 5`, odd `w`, an exact
+rank-2 lattice theta). Section 6a then **refutes** the extrapolation to
+`b >= 6` that section 6 first proposed: there the theta coefficients are
+cone-restricted indefinite sums (false-theta type), no definite lattice theta
+fits them, and the preprint's cone is intrinsic. Since the algorithm needs
+`b ~ Y = 2^{n/d}` and refactoring the chain into pieces of size `<= 5` costs a
+constant per bit (section 6a), the constant `sqrt12` is **not** moved by this
+route. Sections 1–5 stand; the net assessment of section 8 stands.
 
 ## 1. Result in one paragraph
 
@@ -168,7 +171,7 @@ but it cannot cancel the reciprocal `1/W_{Y^j v}`: that factor vanishes
 *exactly* at the solution, which is the whole mechanism. Any use of the freedom
 must act on the cone structure, not on the denominator.
 
-## 6. The one lead that survives: the quotient has a half-line-free theta expansion (new, exact at toy scale)
+## 6. The quotient has a half-line-free theta expansion for `b <= 5` (exact), and the extrapolation first drawn from it (superseded by 6a)
 
 Question 6.1 below asked whether the signed cone of (5.11) is intrinsic. It is
 **not** an intrinsic property of the quotient; it is an artefact of expanding
@@ -229,7 +232,53 @@ rank-3 form for general `b` has not been exhibited (next step: fit a ternary
 form for `b = 7` with the L2 linear-system method, or derive it from the
 Weil representation of `Z/N`), and every `2^{O(sqrt n)}` factor the preprint
 hides in `D*` then becomes the entire cost, so the practical crossover is a
-separate question. **Status: conjectural, toy-exact.**
+separate question. **Status: the `b <= 5` identities are exact; the extrapolation to `b >= 6` and the cost consequence are withdrawn in 6a.**
+
+## 6a. Refutation for `b >= 6` (`false_theta_check.py`, transcript `ALL OK`)
+
+The inference in section 6 from the bound `|[t^m] phi^3 c_r| <= 2 d(m)` to
+"holomorphic weight 1, hence a binary theta" was wrong: one-sided (false)
+theta functions such as Rogers' `1 + 2 sum_{k>=1} (-1)^k t^{k(k+1)/2}` have
+bounded coefficients too, and that is exactly what appears. Written out from
+(5.11) at `w = 0`, `phi^3 c_0 = sum_{l,nu} (-1)^{l+nu} chi(nu,-bl) t^{T_l + T_{nu+1} - nu b l}`
+plus the paired `nu = 0` part: an indefinite form of signature `(1,1)` in
+`(l, nu)` with cross term `-b nu l`, summed over a cone — the `l = 0` slice is
+the uncoupled one-sided sum `sum_{nu>=1} (-1)^nu t^{T_{nu+1}}`, and for
+`b >= 6` the expansion visibly has the shape `1 - 2t + 2t^3 - 2t^6 + 2t^10 - ...`
+on the triangular numbers plus the families `mb + T_m`, `mb + T_{m+1} + 1`.
+Two exact falsifications of the lattice-theta hypothesis at `b = 6..9`,
+`K = 160`:
+
+* **F1'.** If `phi^3 H_b` were a rank-3 lattice theta, `phi^3 c_0` would be
+  the theta series (with character) of the rank-2 complement coset, so some
+  positive binary form `Q_0` would have values containing `supp(c_0)` with
+  `|coefficient| <= r_{Q_0}(n)`. No such form exists with `a <= 40`,
+  `c <= 120`, for any `b in 6..9`. Positive control: the method recovers
+  `phi^2 c_1 = sum_nu t^{4 nu^2 + nu}` at `b = 5`.
+* **F2.** The greedy definite-unary-theta fitter that decomposes every
+  `phi^2 c_r` for `b <= 5` leaves a nonzero residual on `phi^3 c_0` for every
+  `b in 6..9`; and no eta-quotient normalisation `phi(t)^a phi(t^2)^c phi(t^b)^e`
+  (`a <= 5`, `|c|,|e| <= 2`) makes `b = 7` theta-sparse (best density
+  `0.17–0.53` against `0.16` for a theta).
+
+So the dichotomy is: `b <= 5` definite (the quintuple-product-type identities
+of section 6), `b >= 6` indefinite cone sums — mock-modular in the sense of
+Zwegers, which is the structure behind the preprint's Appell–Lerch expansion
+(5.11). The half-line is intrinsic in the regime the algorithm uses.
+
+**Why `b <= 5` cannot be exploited.** The chain could use only quotients
+`C_{b,v}` with `b <= 5` (each half-line-free, two lattice variables, degree
+`<= 25`), but then the number of quotient factors is `~ n / log2 5` and the
+lattice dimension `s ~ n`, so the Gaussian routine costs `2^{O(n)}`. More
+generally, refactoring a size-`Y` quotient into `m` pieces of size `Y^{1/m}`
+changes `(nodes, tuples, intervals)` from `(Y^2, Y^4, d)` to
+`(Y^{2/m}, Y^{4/m}, md)` and leaves `6 n/d' + (d'/2) log2 n` with `d' = md`
+invariant: **the constant `sqrt12` is invariant under refactoring the chain**
+(derived). A quotient small enough to be definite is too small to be
+subexponential.
+
+**Corrected cost statement.** Nothing in sections 6–6a moves `c`. The three
+exponents of section 2 and the closure of `fewer-levels` (section 4) stand.
 
 ## 7. What a drastic constant reduction would need (as assessed before section 6)
 
@@ -261,10 +310,10 @@ a real research problem and none a plan:
 
 - Record `fewer-levels` as closed (this note), beside ZS-1a/ZS-2, in the
   trunk `zhang-sphere-sum` option lattice and in the Delphi reference tree.
-- Redirect EXP-ENET-CONSTFRONT from the preprint's option lattice (closed) to
-  the single question of section 6: exhibit `phi^3 H_b` as a rank-3 lattice
-  theta for `b >= 6` (ternary form plus character), then re-derive Sections
-  7–10 without Lemma 6.3's intervals.
+- Stop spending attack rounds on EXP-ENET-CONSTFRONT: the option lattice is
+  closed (sections 4–5) and the one new route (section 6) is refuted in the
+  regime the algorithm uses (section 6a). The `b <= 5` identities are a
+  small exact result worth a Lean microfact, not a lever.
 - Keep the verification backbone (I1 Lean rebuild, I2 toy) and redirect attack
   rounds to EXP-ENET-ICDERIVE, where the multiplier freedom of §5 and the
   single-denominator form A3 are the two facts most likely to matter.
@@ -275,4 +324,5 @@ a real research problem and none a plan:
 - `structure_checks_transcript.txt` — its output (`ALL OK`).
 - `theta_level_expansion.py` — Laurent/theta coefficients `c_r(t)` of `H_b` via (5.11), quasi-periodicity check, density diagnostics.
 - `theta_level_fit.py` — greedy exact decomposition of `phi^2 c_r` into full unary thetas; `theta_level_fit_transcript_b2_3_5.txt` its output for `b = 2, 3, 5` (`K = 160`).
-- `lattice_theta_checks.py` — checks L1–L3 of §6; `lattice_theta_checks_transcript.txt` its output (`ALL OK`, `K = 160`).
+- `lattice_theta_checks.py` — checks L1–L3 of §6; `lattice_theta_checks_transcript.txt` its output (`ALL OK`, `K = 160`). L1's growth bound is correct as a computation but, per §6a, does not imply a definite theta.
+- `false_theta_check.py` — the refutation F1'/F2 of §6a; `false_theta_check_transcript.txt` its output (`ALL OK`).
