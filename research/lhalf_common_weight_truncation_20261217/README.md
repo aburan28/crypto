@@ -57,7 +57,7 @@ fraction-free elimination over `Q` agreeing on every case it can carry):
   points do not fix a law. On every instance `H_min` is at most `0.61 d B`.
 - The rank column: the theta series span `(B + 3)/4` dimensions at `d = 1`,
   not `B^2`. That is where the valence bound loses.
-- [`weights_exact`] then solves for the weights at `H_min` and verifies every
+- [`weights_exact`] then computes the weights at `H_min` and verifies every
   one of the `B^d` equations with the counts themselves. The weights have
   height one bit on every instance: a sparse set of `plus or minus 1`
   (`2` nonzero at `B = 5`, `11` at `B = 65`, `38` at `B = 257`). So there is
@@ -126,7 +126,7 @@ Reading it:
 
 ## 5. What would change the answer
 
-1. **Prove `H = O(dB)`** for the common weights, or find the true growth:
+1. **Establish `H = O(dB)`** for the common weights, or find the true growth:
    compute `H_min` for larger `B` with a sparse convolution and larger `d`.
    This is the one lever with a measured basis.
 2. **Bound `D*` concretely.** It is `2^{O(sqrt n)}` with no constant stated;
