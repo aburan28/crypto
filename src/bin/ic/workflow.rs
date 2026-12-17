@@ -1155,7 +1155,34 @@ pub enum PairTableTier {
     Folded,
 }
 
+/// The workflow's parallel sections are small batches — the descent
+/// solves one target at a time, tens of microseconds each — and the
+/// report prices `descent_seconds_total` as the *sum of per-target
+/// wall times*.  Rayon's default pool spans every logical core, so on
+/// a shared host those tiny tasks queue behind each other and behind
+/// co-tenants, and the summed walls come out several times the serial
+/// work (round-7 measurement on the k0n31 rung: 0.0066 s at the
+/// default 64-thread pool vs 0.00094 s at one thread, identical
+/// counters, relation logs and solutions — the work is
+/// scheduling-invariant, only the priced walls move).  Cap the pool at
+/// eight threads unless the caller set `RAYON_NUM_THREADS` explicitly:
+/// eight keeps real parallel speedup on large batches while cutting
+/// the contention this workflow pays.  Rayon initialises its global
+/// pool lazily on first use — which is inside `run` — so setting the
+/// variable here binds for the whole process; the caller's explicit
+/// setting always wins, matching the thread discipline `ic price`
+/// already enforces.
+fn limit_rayon_pool() {
+    if std::env::var_os("RAYON_NUM_THREADS").is_none() {
+        if let Ok(n) = std::thread::available_parallelism() {
+            let threads = n.get().min(8);
+            std::env::set_var("RAYON_NUM_THREADS", threads.to_string());
+        }
+    }
+}
+
 pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
+    limit_rayon_pool();
     let begin = Instant::now();
     let p = load_params(&args.params)?;
     let digest = params_digest(&p);
