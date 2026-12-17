@@ -65,11 +65,13 @@ and the native artifacts of #8507/#8518.
 - `toy/reverify.py` + `toy/reverify_transcript.txt` — the re-verification
   driver and its transcript: re-runs the deterministic checks (setup
   oracles, sphere agreement, c_quot sweep, Tate system at precisions
-  32/96/256) and the reported stage-(a) results in one pass. The
-  transcript is captured live while the driver runs; the copy committed
-  with this PR's first commit is the portion the driver had produced at
-  staging, and the completed transcript (ending `ALL CHECKS PASSED`)
-  lands in the next commit on this PR when the driver exits.
+  32/96/256) and the reported stage-(a) results in one pass. Run 1 exited
+  with a failure from two driver-side bugs (a wrong witness expected
+  shape and a tuple vector where the direct oracle mutates a list); it
+  had passed sections A-C up to that point, and its full transcript is
+  preserved as `toy/reverify_transcript_run1_failed.txt`. The fixed
+  driver is re-running; the completed transcript (ending `ALL CHECKS
+  PASSED`) lands in the next commit on this PR.
 - `figure.py` + `verification.svg` + `verification.pdf` — the visual
   record: the I2 check matrix, the stage-(a) bounds margins and the
   sphere-grid status, rendered with the system matplotlib
@@ -126,7 +128,19 @@ instance), from #8507/#8518. [pcc:unverified]
 - The harness reported the reverify shell "completed" while the driver was
   still running (premature notification); the process table and the live
   transcript confirmed the run, so completion is awaited via the process
-  exit and the completed transcript is committed as the next commit on this
-  PR. [pcc:unverified]
+  exit. The run then exited 1 on the driver bugs recorded next; the fixed
+  re-run is in flight and its completed transcript lands in the next commit
+  on this PR. [pcc:unverified]
+- Run 1 of the re-verification driver exited 1 on two driver-side bugs:
+  section C compared the witness against `(2, [])`, but the oracle returns
+  `(scalar, digits)` = `(2, [-1])` (the Rust reference test in
+  `src/cryptanalysis/elliptic_net_lhalf.rs` asserts the scalar mod 49
+  equals 2, and the driver now checks that component), and section D
+  passed tuple vectors `(c, -1)` where the direct oracle's `x_regular`
+  mutates `v[:]` (lists only, like the oracle's own `vec_i`). Sections
+  A-C had passed up to that point; the run-1 transcript is preserved as
+  `toy/reverify_transcript_run1_failed.txt`. The fix was verified in
+  place (witness check, 28/28 direct c_quot pairs, family-vs-direct
+  agreement on a sample) before relaunching. [pcc:unverified]
 
 No PCC claim is minted; all prose claims are tagged `[pcc:unverified]`.

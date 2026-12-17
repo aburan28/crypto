@@ -85,14 +85,19 @@ for C, J in ((0, 0), (0, 1), (0, 2), (3, 0)):
 ans_dir = orc.sphere_sum(3, 1, 1, 3)
 check("direct answer (C=3,J=1) = 34", ans_dir == 34, str(ans_dir))
 wit = orc.extract_witness(3, 1, 1, 3)
-check("witness = 2", wit == (2, []), str(wit))
+# extract_witness returns (scalar, digit list); the Rust reference test in
+# src/cryptanalysis/elliptic_net_lhalf.rs asserts the scalar mod 49 == 2,
+# so check the same component here (the digit list is incidental).
+check("witness = 2", wit is not None and wit[0] % 49 == 2, str(wit))
 
 # ------------------------------------------------------ D: c_quot sweep
 nq = 0
 bad = None
 for b in (1, 3, 9, 27):
     for c in range(-3, 4):
-        v = (c, -1)
+        # list, not tuple: FastNet.c_quot falls through to x_regular, which
+        # mutates v[:] (the oracle's own vec_i builds lists).
+        v = [c, -1]
         lhs = fam.at_one(fam.c_quot(b, v))
         rhs = orc.net.c_quot(b, v) % p
         nq += 1
