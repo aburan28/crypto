@@ -1,0 +1,18 @@
+[package]
+name = "fixed-theta-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "fixed-theta-check"
+path = "check.rs"
+
+[dependencies]
+num-bigint = "=0.4.8"
+num-integer = "0.1"
+
+[profile.release]
+overflow-checks = true

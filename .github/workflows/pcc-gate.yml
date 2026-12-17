@@ -243,6 +243,27 @@ jobs:
             echo "::notice::no claims in scope for this run; nothing to sign"
             exit 0
           fi
+          # If any in-scope claim carries a lean proof, the kernel gate needs
+          # a resolvable Lean toolchain: the installer above ran with
+          # --default-toolchain none, and standalone .lean files carry no
+          # lean-toolchain pin of their own, so `lean` would die with
+          # "no such release: 'none'" and every lean claim would fail on
+          # environment, not evidence. Set elan's default to the repo's
+          # pinned toolchain; a project's own pin still wins where one
+          # exists. wrx90 is persistent, so the download happens once.
+          needs_lean=""
+          for id in $ids; do
+            if [ -f "pcc/claims/$id.json" ] && grep -q '"kind": *"lean"' "pcc/claims/$id.json"; then
+              needs_lean=1
+              break
+            fi
+          done
+          if [ -n "$needs_lean" ]; then
+            lean_tc="$(cat tools/lean/lean-toolchain 2>/dev/null || true)"
+            if [ -n "$lean_tc" ]; then
+              elan default "$lean_tc" || echo "::warning::elan default toolchain $lean_tc could not be set; lean claims will not kernel-check"
+            fi
+          fi
           # Landing order for the signed ledger append:
           # 1. direct push as the ledger app, when its token was minted (its
           #    identity is the ruleset's bypass actor);

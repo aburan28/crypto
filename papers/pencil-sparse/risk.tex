@@ -1,0 +1,47 @@
+\page{30}
+\head{30. A failure allowance almost exhausted by triangles}
+Exclude the bad coefficients and short sides in §§3, 21, 27.
+Their total probability $O((R^4+K)/p)$ is $o(\eta\delta/L)$.
+For the global test, ignore the reference abort and space limits.
+Complete all early third exits hypothetically. At every draw exactly one constant touches a
+given endpoint regardless of the past. The two triangular circuits
+enclosing a black endpoint therefore cost at most $2e^{-\tau}$
+together. We use this global bound just once.
+
+At the horizon every suffix has length at least $m$ eventually.
+Indeed $d+f<\tau/4$ since $f=O(A)$ and $d\le L/1000$.
+Both second cutoffs and both remaining third lengths exceed $d+m$. By (12) long
+circuits cost $O(p(6e^{-m/2})^R)=o(\eta\delta/L)$ in all.
+On normal first exits require a particular short circuit to be
+closed and separating at the end. By (13) and $w\ge m\ell$,
+\[
+ w\ge (27/20)\tau-4d-4/p+m\ell/10 .
+\]
+Sum (12) over shapes using §21. Since $d\le L/1000$, $27/20-.004>4/3$ and
+$\eta\delta=2^{4/3}e^{-4T/3}$ this costs $o(\eta\delta/L)$.
+The same estimate applies if the terminal test just asks that
+the closed polygon surround a prescribed endpoint.
+
+\head{Exceptional first exits}
+On the extended allocation use deterministic lengths
+$(3/8,5/16,5/16)\tau$ to within $1/p$.
+The first timeout probability conditional on good sums is at
+most $2e^{-\tau/4+1/p}$ by the endpoint test.
+This is small for the mean but far too large to charge as failure.
+
+For short lengths at least five the fixed allocation gives
+$O(e^{-25\tau/16+5d})$ by summing the geometric bound.
+A simple four-step circuit is a unit rhombus. Closure modulo two
+in the triangular lattice gives the same parity for all three
+axis counts. Four steps therefore use two axes twice each,
+out and back. The rhombus comprises two neighboring triangles.
+If their shared edge is $b$ or $c$, the other colors cross twice
+each and cost $O(e^{-11\tau/8+4d})$. If it is $a$, closure only
+involves the last two tapes, costing $O(e^{-5\tau/4+4d})$.
+Multiply this last bound by the independent first timeout
+probability at fixed sums. Every contribution is $o(\eta\delta/L)$.
+
+Thus the geometry exceptions and global disconnection at the
+extended horizon cost at most
+$2e^{-\tau}+o(\eta\delta)=\eta-(C/2+o(1))\eta\delta$.
+Section 31 charges additional aborts.

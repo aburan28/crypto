@@ -1,0 +1,14 @@
+{
+  "action": "create the entry directory and its figures FIRST, then call close once with --entry, --report, --svg and --png together: close refuses a record that is already measured, so a forgotten --entry cannot be added afterwards and the bench-records check fails a PR whose benchmarks/ entry no record names",
+  "created": "2026-12-16T23:40:42Z",
+  "evidence": [
+    "cryptanalysis:benchmarks/records/20261216T2238Z-elliptic-net-perf.json"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "research-visuals"
+  ],
+  "trigger": "closing a bench.record with tools/benchrec.py when the run also needs a benchmarks/<date>-<slug>/ entry",
+  "why": "close() raises 'already <status>' on any non-open record and there is no amend subcommand; the record here had to be reopened in the working tree before it was committed"
+}

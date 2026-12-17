@@ -572,3 +572,114 @@ fn main() {
 fn ledger_json_of(led: &[amo_native::ledger::Ops]) -> Value {
     Value::Array(led.iter().map(amo_native::json::ops_json).collect())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn planted_zero_sum_quadruple_is_found_by_join() {
+        let f = fixtures::get("T101");
+        let c = C::new(&f);
+        let g = c.pt(f.gx, f.gy);
+        let (qx, qy) = f.q.expect("T101 has a public target");
+        let q = c.pt(qx, qy);
+
+        let mk = |u: u64, v: u64| {
+            let raw = c.fc.combine(g, q, u, v).unwrap();
+            let (spt, flipped) = c.fc.canonical_sign(raw);
+            let (x, y) = c.xy(spt);
+            LPoint {
+                pt: spt,
+                x,
+                y,
+                u: if flipped { (c.r - u) % c.r } else { u },
+                v: if flipped { (c.r - v) % c.r } else { v },
+            }
+        };
+        let r1 = mk(5, 2);
+        let r2 = mk(11, 7);
+        let r3 = mk(3, 13);
+        let r4 = mk((c.r - 19) % c.r, (c.r - 22) % c.r);
+
+        // the raw (unflipped) plant really is a zero-sum
+        let raws: Vec<P> = [(5u64, 2u64), (11, 7), (3, 13), ((c.r - 19) % c.r, (c.r - 22) % c.r)]
+            .iter()
+            .map(|&(u, v)| c.fc.combine(g, q, u, v).unwrap())
+            .collect();
+        assert!(oracle_zero(&c, &raws, &[1, 1, 1, 1], None), "plant is not a zero-sum");
+
+        let planted = vec![vec![r1.clone()], vec![r2.clone()], vec![r3.clone()], vec![r4.clone()]];
+        let mut rf = RootFinder::new(f.p);
+        let jp = join(&mut rf, &c, &planted);
+        let (pz, _pinf, _pb0, _checks) = check_candidates(&c, g, q, &planted, &jp);
+        assert!(!pz.is_empty(), "the join must find the planted quadruple");
+
+        // every recorded zero-sum tuple verifies: the signed sum is O and the
+        // abscissae are the plant's
+        for t in &pz {
+            let xs = t["x"].as_array().unwrap();
+            let signs = t["signs"].as_array().unwrap();
+            let pts: Vec<P> = xs
+                .iter()
+                .map(|x| {
+                    planted
+                        .iter()
+                        .flatten()
+                        .find(|p| p.x == x.as_u64().unwrap())
+                        .map(|p| p.pt)
+                        .expect("abscissa not in the plant")
+                })
+                .collect();
+            let mut acc: Option<P> = None;
+            for (sg, pt) in signs.iter().zip(pts.iter()) {
+                acc = c.add(acc, Some(if sg.as_i64().unwrap() == 1 { *pt } else { c.neg(*pt) }));
+            }
+            assert!(acc.is_none(), "recorded zero-sum tuple {t} does not verify");
+        }
+    }
+
+    #[test]
+    fn oracle_and_common_root_test_agree_on_planted_parts() {
+        let f = fixtures::get("T101");
+        let c = C::new(&f);
+        let g = c.pt(f.gx, f.gy);
+        let (qx, qy) = f.q.expect("T101 has a public target");
+        let q = c.pt(qx, qy);
+        let mk = |u: u64, v: u64| {
+            let raw = c.fc.combine(g, q, u, v).unwrap();
+            let (spt, flipped) = c.fc.canonical_sign(raw);
+            let (x, y) = c.xy(spt);
+            LPoint {
+                pt: spt,
+                x,
+                y,
+                u: if flipped { (c.r - u) % c.r } else { u },
+                v: if flipped { (c.r - v) % c.r } else { v },
+            }
+        };
+        let planted = vec![
+            vec![mk(5, 2)],
+            vec![mk(11, 7)],
+            vec![mk(3, 13)],
+            vec![mk((c.r - 19) % c.r, (c.r - 22) % c.r)],
+        ];
+        let (_keys, sets, inf, b0) = oracle(&c, &planted);
+        assert_eq!(sets.len(), 1, "the plant is the only zero-sum x-set");
+        // the fourth label is -(sum of the first three), so B = 0: uninformative
+        assert_eq!((inf, b0), (0, 1), "planted quadruple classifies as B_zero");
+        assert_eq!(common_root_test(&c, &planted), 1, "exact F_p2 common-root test disagrees");
+    }
+
+    #[test]
+    fn fixture_public_log_roundtrip() {
+        // the run's planted public log on T101: [37]G = Q = (28, 28)
+        let f = fixtures::get("T101");
+        let c = C::new(&f);
+        let g = c.pt(f.gx, f.gy);
+        let (qx, qy) = f.q.expect("T101 has a public target");
+        let q = c.pt(qx, qy);
+        let pt = c.fc.combine(g, q, 37, 0).expect("[37]G exists");
+        assert_eq!(c.xy(pt), (qx, qy), "[37]G != Q");
+    }
+}

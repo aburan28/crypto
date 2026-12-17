@@ -1,0 +1,147 @@
+{
+  "base_points": 16,
+  "costs": {
+    "break_even_ceiling_floored": 17526996,
+    "c_expanded4": 11741725,
+    "c_l2_f4_whole_v": 326296757,
+    "c_native_whole_v": 335748,
+    "c_split4": 2921166,
+    "cost_gate_pass": true,
+    "gate_case": "cross_product",
+    "gate_cross_product_lhs": 671496,
+    "gate_cross_product_rhs": 35053992,
+    "gcd_degree_gt2_per_part": 0,
+    "gcd_degree_gt2_whole_v": 0,
+    "n_part": 2,
+    "n_whole": 12,
+    "note": "C_native = whole-V native ledger field+group ops (includes the decode_root link-eval charging). Gate: exact cross-product c_native*N_part < C_Split4*N_whole in u128 (gate_case labels zero denominators, which never pass); any rootfind fallback (uncharged work) fails the gate. Descriptive floored ceiling kept for continuity with 20261215 records.",
+    "rootfind_fallback_per_part": 0,
+    "rootfind_fallback_whole_v": 0
+  },
+  "fixture_id": "H16",
+  "l2_parity_verdict": "PARITY",
+  "per_part": {
+    "comparable": true,
+    "counters": {
+      "alpha_candidates": 4,
+      "back_substitutions": 4,
+      "class_counts": {
+        "verified_informative": 4
+      },
+      "decode_errors": 0,
+      "divmod_inversions": 1020,
+      "gcd_degree_gt2": 0,
+      "gcd_degree_histogram": {
+        "0": 254,
+        "2": 2
+      },
+      "gcd_nonconstant": 2,
+      "prs_steps": 1276,
+      "rootfind_calls": 2,
+      "rootfind_fallback": 0,
+      "rootfind_sqrts": 2,
+      "subsets_enumerated": 256
+    },
+    "expanded4_complete": true,
+    "expanded4_tuples": 2,
+    "ledger": {
+      "base_attempts": 0,
+      "base_draws": 0,
+      "base_reject_infinity": 0,
+      "base_reject_pair": 0,
+      "base_reject_uniform_stream": 0,
+      "base_reject_x": 0,
+      "candidate_tuples": 0,
+      "field_add": 23492,
+      "field_inv": 1306,
+      "field_mul": 21238,
+      "field_sq": 1322,
+      "final_checks": 4,
+      "group_add": 16,
+      "group_double": 8,
+      "join_probes": 0,
+      "relations_informative": 0,
+      "relations_total": 0,
+      "relations_uninformative_b0": 0,
+      "sign_pattern_checks": 4,
+      "table_inserts": 0
+    },
+    "matches_expanded4": true,
+    "matches_split4": true,
+    "split4_complete": true,
+    "split4_tuples": 2,
+    "verified_tuples": 2
+  },
+  "recovered_relation_replayed": {
+    "a_label": 957,
+    "b_label": 205,
+    "d_matches": true,
+    "d_recomputed": 5,
+    "d_solver": 5,
+    "group_identity_ok": true,
+    "passed": true,
+    "signs": [
+      -1,
+      1,
+      1,
+      -1
+    ],
+    "x": [
+      423,
+      775,
+      859,
+      750
+    ]
+  },
+  "replicate": 2,
+  "schema": "exp-amo-l2b/cell/v1",
+  "source_commit": "adb8344a5630eab0545c2a9a644588a37c69325e",
+  "whole_v": {
+    "counters": {
+      "alpha_candidates": 24,
+      "back_substitutions": 24,
+      "class_counts": {
+        "verified_informative": 24
+      },
+      "decode_errors": 0,
+      "divmod_inversions": 7259,
+      "gcd_degree_gt2": 0,
+      "gcd_degree_histogram": {
+        "0": 1808,
+        "2": 12
+      },
+      "gcd_nonconstant": 12,
+      "prs_steps": 9079,
+      "rootfind_calls": 12,
+      "rootfind_fallback": 0,
+      "rootfind_sqrts": 12,
+      "subsets_enumerated": 1820
+    },
+    "ledger": {
+      "base_attempts": 0,
+      "base_draws": 0,
+      "base_reject_infinity": 0,
+      "base_reject_pair": 0,
+      "base_reject_uniform_stream": 0,
+      "base_reject_x": 0,
+      "candidate_tuples": 0,
+      "field_add": 166812,
+      "field_inv": 9259,
+      "field_mul": 150184,
+      "field_sq": 9349,
+      "final_checks": 24,
+      "group_add": 96,
+      "group_double": 48,
+      "join_probes": 0,
+      "relations_informative": 0,
+      "relations_total": 0,
+      "relations_uninformative_b0": 0,
+      "sign_pattern_checks": 24,
+      "table_inserts": 0
+    },
+    "native_ms": 1.6309129999999998,
+    "oracle_tuples": 12,
+    "parity": true,
+    "verified_tuples": 12
+  }
+}

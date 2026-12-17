@@ -82,3 +82,46 @@ exp compute -- ./target/release/amo_l5 ..   # -> L5/   (exit status 3: gate not 
 - `amo_l2` unit test `symbolic_remainder_matches_numeric_division`: passed
   after fixing an index-order defect in the remainder recurrence; the
   full-size solver still fails parity (row L2).
+
+## Independent verification (follow-up: iteration-2 measurement layer)
+
+`measurement/` (`amo_replay` + `amo_metrics`, Rust, no code shared with
+`native/`) replays the accepted scalars, tuples, sets and oracles of this run
+with an independent implementation of the arithmetic and the protocol
+semantics: **1177 checks, 0 mismatches, coverage 1.000** (8111/8111 accepted
+cases; `measurement/replay-summary.json`), including:
+
+- all 27 ladder `recovered_scalar` values verified as `[d]G = Q` — the ladder
+  records carry no such check of their own;
+- the L2 exhaustive oracle recomputed from scratch per cell (C(16,4) subsets ×
+  8 sign patterns, global negation fixed), matching every recorded count; the
+  native Split4/Expanded4 cross-part sets equal the independent cross-part
+  oracle in all 9 cells;
+- the L3 closure/tree/census replay: construction-tree identities against the
+  recorded rejected alternatives, the alias row-space rank over `Z_r`, the
+  full signed-triple census over the closure and all 270 null bases including
+  the rank count behind `independent_non_alias_informative_rows`, the ledger
+  identity (`total = components − field_mul_sq`; `W_work` = the seven protocol
+  components of the `sum` (census) phase) and the `R_cell` point estimates;
+- the L6 deterministic base tables rebuilt from the protocol construction,
+  every accepted tuple (signed sum, `A/B`, `d = −A/B` recovery) and the full
+  affine truth-table recomputation (`s^m · 2^(m−1)` inputs per file), plus the
+  panel formulas;
+- every file in `SHA256SUMS`, every input in `INPUT_SHA256`, and the
+  `PRERUN.md` pre-registration hash (`measurement/integrity-receipt.json`).
+
+Receipts: `L*/replay-receipt.json`, `measurement/replay-summary.json`.
+Per-run iteration-2 metrics: `L*/metrics.json`, `measurement/summary.json`.
+Frozen L2/L4 toy-parity matrices with independent re-verification tests:
+`measurement/fixtures/`, `measurement/tests/` (6 tests, all passing). Native
+L4 unit tests added (`amo_l4.rs` tests module: planted zero-sum join, oracle
+vs exact `F_p²` common-root test, fixture public-log roundtrip); the earlier
+run's 13 unit tests were re-run here and pass (L1 6, L2 5, L3 2, L4 0).
+
+Disclosed gaps carried in the receipts: record-level integrity fields
+(`protocol_sha256`, `seed_manifest_sha256`, `source_commit`, `source_sha256`)
+are null/empty in every lane summary — the true hashes live in the
+`INPUT_SHA256`/`SHA256SUMS` sidecars, verified here; the L1 standard-arm
+oracle *completeness* (the toy standard base is not recorded with labels) and
+the L6 circuit indicator bytes are not re-derived; reasons and the exact
+scope in `measurement/README.md`. All numbers `[pcc:unverified]`.

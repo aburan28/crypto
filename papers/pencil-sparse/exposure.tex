@@ -1,0 +1,52 @@
+\page{28}
+\head{28. One bound for the whole decision tree}
+Fix all sums and private coins. At a node of the depth-$n$ tree
+suppose $j_0$ of the $p$ constants are forbidden. Delete those
+branches. Keep multiplicities of equal successor states.
+An arbitrary terminal test may discard more leaves. Along an
+accepted path $w$, put $\mathcal E(w)=\sum j_0/p$, summing at the successive
+nodes of that path. For any lower bound $u$ on all accepted $\mathcal E(w)$,
+\[
+ \Pp(\text{accepted})\le
+ \max_{w\text{ accepted}}\prod_{\text{nodes of }w}(1-j_0/p)
+ \le e^{-u}, \tag{12}
+\]
+with zero probability for an empty set.
+
+\begin{center}
+\begin{tikzpicture}[scale=.8, every node/.style={font=\small}]
+\draw[sea,very thick] (0,2)--(-2,.6)--(-2.8,-.6);
+\draw[sea] (-2,.6)--(-2,-.6) (-2,.6)--(-1.2,-.6);
+\draw[ink] (0,2)--(2,.6)--(2,-.6);
+\draw[rust,dashed] (0,2)--(0,.6) (2,.6)--(1.2,-.6) (2,.6)--(2.8,-.6);
+\foreach \x/\y in {0/2,-2/.6,2/.6,-2.8/-.6,-2/-.6,-1.2/-.6,2/-.6}
+ \fill[ink] (\x,\y) circle (.065);
+\foreach \x/\y in {0/.6,1.2/-.6,2.8/-.6}
+ \node[rust] at (\x,\y) {$\times$};
+\node[above] at (0,2) {4 leaves};
+\node[left] at (-2,.6) {3};
+\node[right] at (2,.6) {1};
+\node[align=left,anchor=west] at (4,.7) {Two allowed first choices.\\The larger subtree has three leaves.\\Hence $4\le 2\cdot3$.};
+\end{tikzpicture}
+\end{center}
+
+Indeed the number of accepted leaves is at most the number
+of allowed children times the largest accepted count below one
+child. Follow a maximizer recursively. At the leaf the count is
+one. Divide by $p^n$ and use $1-v\le e^{-v}$.
+The \href{https://github.com/isogeny-labs/crypto/pull/7951}{earlier lemmas} \texttt{Exposure.witness} and \texttt{Exposure.exposure} check
+the finite path and count statements in Lean.
+
+\head{Apply the tree to one fixed circuit}
+After the first $dp$ draws per color forbid all constants opening crossed edges. Ignore startup in this bound. If a stay is crossed,
+closure is impossible. Let $i,j,k'$ count crossings in the three
+colors and $\ell=i+j+k'$. At each realized allocation put
+$w=i(x-d)+j(y-d)+k'(z-d)$. By §21, counted exposure on paths where a short
+surrounding circuit stays closed is exactly $w$. For any circuit
+it is at least $w/2$. This allows arbitrary dependence of $x,y$
+on previous draws. We can also require separation at the leaf.
+
+A direct union over possible second lengths could multiply the
+bound by order $L$. For example $Le^{-B}=A$ diverges.
+Equation (12) uses one bound across all allocations, with no such
+factor. This matters even more when both lengths are selected.

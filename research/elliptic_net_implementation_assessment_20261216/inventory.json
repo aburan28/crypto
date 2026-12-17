@@ -1,0 +1,70 @@
+{
+  "study": "elliptic-net-implementation-assessment-20261216",
+  "date_utc": "2026-12-16",
+  "question": "What state is the elliptic-net implementation for ECDLP in, across isogeny-labs/crypto, /cryptanalysis and /workspace?",
+  "heads": {
+    "crypto": "3425de82eeb8e7832f836e379dc4da76707ea2d3",
+    "cryptanalysis": "278ba848c",
+    "workspace": "354a056b (per the 2026-12-16 assessment; not re-read this session)"
+  },
+  "code_lines": [
+    {
+      "id": "A-eds-structural",
+      "name": "EDS / elliptic-net structural instrument (Shipsey-Stange-Lauter-Stange)",
+      "repos": ["crypto", "cryptanalysis"],
+      "modules": ["eds_residue.rs", "eds_tate.rs", "eds_net.rs", "eds_mov.rs"],
+      "lines_total": 3438,
+      "tests": 32,
+      "tests_verified_this_session": 32,
+      "verified_where": "cryptanalysis/suite, cargo test --release --lib -- cryptanalysis::eds, 1.47 s",
+      "arithmetic": "num-bigint BigUint for the sequence; u64 for every analysis entry point",
+      "scale_limit": "analyze() runs a for j in 1..=p loop and p.try_into::<u64>().expect(\"toy prime fits in u64\"); practical p is thousands",
+      "cli_entry_point": false,
+      "examples": ["eds_residue_demo", "eds_census", "eds_localisation", "eds_bridge", "eds_tate_demo", "eds_net_demo", "eds_mov_demo"]
+    },
+    {
+      "id": "B-zhang-search-layer",
+      "name": "Zhang L[1/2] sphere-sum search layer (Sections 3-4) + weight tables (Lemma 6.1)",
+      "repos": ["cryptanalysis"],
+      "modules": ["zhang_sphere_sum.rs", "zhang_weight_tables.rs"],
+      "lines_total": 2193,
+      "tests": 12,
+      "tests_verified_this_session": 12,
+      "verified_where": "cryptanalysis/suite, cargo test --release --lib cryptanalysis::zhang, 7.86 s",
+      "arithmetic": "generic Field trait: F2m (m <= 192, incl. GF(2^131) ECC2K-130) and Fp (p < 2^32); i64 or BigInt indices; rayon",
+      "scale_limit": "sphere sums evaluated by brute-force enumeration of digit vectors; no evaluator, so no L[1/2] cost",
+      "cli_entry_point": false,
+      "examples": ["zhang_stage_a", "zhang_weight_tables"]
+    },
+    {
+      "id": "C-zhang-toy-port",
+      "name": "Zhang L[1/2] regularized gate and toy search, independent port",
+      "repos": ["crypto"],
+      "modules": ["elliptic_net_lhalf.rs"],
+      "lines_total": 739,
+      "tests": 4,
+      "tests_verified_this_session": 4,
+      "verified_where": "rustc --test -O on the module (0 crate:: references), 4 passed in <0.01 s",
+      "arithmetic": "u64 mod p with u128 products; long Weierstrass incl. characteristics 2 and 3",
+      "scale_limit": "Curve::order() and affine_points() enumerate F_p; sphere search is brute force",
+      "cli_entry_point": false,
+      "examples": []
+    }
+  ],
+  "duplication": {
+    "byte_identical_across_repos": ["eds_residue.rs (sha256 9868744a2fe8...)", "eds_tate.rs (sha256 262383d3eb0f...)"],
+    "near_duplicates": ["eds_net.rs (gcd helper differs)", "eds_mov.rs (cfg(test) / allow(dead_code) differ)"],
+    "single_repo_only": ["zhang_sphere_sum.rs, zhang_weight_tables.rs (cryptanalysis)", "elliptic_net_lhalf.rs (crypto)"]
+  },
+  "routes": [
+    {"route": "EDS-residue / zero-lattice log recovery", "status": "implemented and test-verified", "cost": "Theta(order) grid; instrument, not an attack"},
+    {"route": "net-pairing MOV / Frey-Ruck transfer", "status": "implemented end to end on supersingular y^2 = x^3 + x", "cost": "known break on weak curves only"},
+    {"route": "Zhang sphere-sum search layer", "status": "implemented and test-verified by brute force", "cost": "Theta(sphere size); the evaluator is absent"},
+    {"route": "index-calculus relation generation from nets", "status": "no code in any repository", "cost": "n/a"}
+  ],
+  "blockers": [
+    "research-kb MCP server and scripts/research-kb CLI unavailable (no TUNNEL_DOMAIN / RESEARCH_KB_TOKEN in this container)",
+    "lead atlas lives in crypto-autoresearcher, not cloned (clone-only-when-needed)",
+    "crypto's own cargo test --release --lib was SIGKILLed by the 15 GiB container limit twice while compiling crypto_lib --test at opt-level 3"
+  ]
+}
