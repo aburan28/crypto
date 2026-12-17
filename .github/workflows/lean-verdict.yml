@@ -186,8 +186,10 @@ jobs:
               # not consume the landing tier: retry before falling back.
               landed=""
               for attempt in 1 2 3; do
-                err="$(git push origin HEAD:main 2>&1 >/dev/null)"
-                if [ -z "$err" ]; then
+                # the assignment must sit in an if-condition: under bash -e a
+                # failing command substitution in a bare assignment ends the
+                # script before the warning below can print
+                if err="$(git push origin HEAD:main 2>&1 >/dev/null)"; then
                   landed=1
                   break
                 fi
