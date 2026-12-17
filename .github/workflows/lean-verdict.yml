@@ -37,7 +37,12 @@ concurrency:
 jobs:
   lean-verdict:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # Sized for ~18-20 claims: the verdict loop runs ~2-3.5 min per claim
+    # (a kernel gate per claim), plus a one-time toolchain/build per fresh
+    # checkout. An 18-claim chunk measured 31-37 min on a quiet runner and
+    # timed out at 60 on a slow one (run 50130936270, ~3.5 min/claim); 90
+    # leaves headroom for the slow end without splitting chunks.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
