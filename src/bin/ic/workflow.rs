@@ -1996,6 +1996,15 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     let pending: Vec<usize> = (0..p.targets.len())
         .filter(|i| !already.contains(i))
         .collect();
+    // Seed the run-state counter from the per-target record the skip
+    // decision reads.  A resumed solve can re-run with every target
+    // already verified — a power cut between the last `solutions.json`
+    // write and the stage-end `state.json` write leaves exactly that
+    // combination — and it then solves nothing now; the stage-completion
+    // check below must see the verified solutions, not an empty
+    // in-memory tally, or it reports the stage failed with the solutions
+    // in hand.
+    state.solved_targets = already.len();
     say(&format!(
         "[4/4] solve: {} targets, {} already solved, {} pending",
         p.targets.len(),
