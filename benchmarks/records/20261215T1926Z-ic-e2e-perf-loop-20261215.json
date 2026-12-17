@@ -1,7 +1,23 @@
 {
   "branch": "opencode/ic-e2e-perf-20261214",
-  "closed_utc": null,
-  "commands": [],
+  "closed_utc": "2026-12-17T12:55:37+00:00",
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "scripts/ic_e2e_benchmark.py",
+        "check",
+        "--output",
+        "research/ic_e2e_perf_20261215/runs/r12-gate-00",
+        "--reference",
+        "docs/ic/ci/ic-e2e-reference-v7.json"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-17T12:55:33+00:00",
+      "wall_s": 0.035
+    }
+  ],
   "commit": "d45982d2d0780953c3d401fe79e5bae694aa02c3",
   "commit_dirty": false,
   "created_utc": "2026-12-15T19:26:36+00:00",
@@ -521,124 +537,184 @@
       "value": 34.132
     },
     {
-      "name": "ic_whole_n31_round10",
-      "value": 0.00962,
-      "unit": "wall_s",
       "baseline": 0.01049,
       "better": "lower",
       "n": 15,
+      "name": "ic_whole_n31_round10",
       "note": "paired A/B, RAYON_NUM_THREADS=1, taskset 4-15; cand median 0.00962 s vs base 0.01049 s; 11/15 wins; 0 counter mismatches in 30 runs",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.00962
     },
     {
-      "name": "ic_whole_n31_round10_paired_median_ratio",
-      "value": 0.835,
-      "unit": "ratio",
       "baseline": 1.0,
       "better": "lower",
       "n": 15,
+      "name": "ic_whole_n31_round10_paired_median_ratio",
       "note": "paired per-round ic_whole cand/base median ratio, round-10 n31-only A/B (ab_round10_n31.stderr)",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.835
     },
     {
-      "name": "n31_gate_crossover_ratio_round10",
-      "value": 0.7095,
-      "unit": "wall_s",
       "baseline": 0.694,
       "better": "lower",
       "n": 1,
+      "name": "n31_gate_crossover_ratio_round10",
       "note": "gate r10-gate-00; crossover still no (ic_whole 0.008075 s vs rho 0.005729 s); sequence 0.08->0.45->0.59->0.69->0.71",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.7095
     },
     {
-      "name": "n41_gate_crossover_ratio_round10",
-      "value": 21.808,
-      "unit": "wall_s",
       "baseline": 24.967,
       "better": "lower",
       "n": 1,
+      "name": "n41_gate_crossover_ratio_round10",
       "note": "same gate; crossover yes (ic_whole 0.039394 s vs rho 0.859114 s)",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 21.808
     },
     {
-      "name": "n53_gate_crossover_ratio_round10",
-      "value": 27.807,
-      "unit": "wall_s",
       "baseline": 34.132,
       "better": "lower",
       "n": 1,
+      "name": "n53_gate_crossover_ratio_round10",
       "note": "same gate; crossover yes (ic_whole 0.300619 s vs rho 8.359260 s)",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 27.807
     },
     {
-      "name": "ic_whole_n31_round11",
-      "value": 0.00856,
-      "unit": "wall_s",
       "baseline": 0.01,
       "better": "lower",
       "n": 15,
+      "name": "ic_whole_n31_round11",
       "note": "paired A/B, RAYON_NUM_THREADS=1, taskset 4-15; cand median 0.00856 s vs base 0.01000 s; 12/15 wins; crossover base 0/15 vs cand 3/15; 0 counter mismatches in 30 runs",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.00856
     },
     {
-      "name": "ic_whole_n31_round11_paired_median_ratio",
-      "value": 0.836,
-      "unit": "ratio",
       "baseline": 1.0,
       "better": "lower",
       "n": 15,
+      "name": "ic_whole_n31_round11_paired_median_ratio",
       "note": "paired per-round ic_whole cand/base median ratio, round-11 n31-only A/B (round11/ab_stdout.txt)",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.836
     },
     {
-      "name": "n31_gate_crossover_ratio_round11",
-      "value": 0.79,
-      "unit": "wall_s",
       "baseline": 0.7095,
       "better": "lower",
       "n": 1,
+      "name": "n31_gate_crossover_ratio_round11",
       "note": "gate r11-gate-00; crossover still no (ic_whole 0.00769 s vs rho 0.00604 s); sequence 0.08->0.45->0.59->0.69->0.71->0.79",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.79
     },
     {
-      "name": "n41_gate_crossover_ratio_round11",
-      "value": 23.97,
-      "unit": "wall_s",
       "baseline": 21.808,
       "better": "lower",
       "n": 1,
+      "name": "n41_gate_crossover_ratio_round11",
       "note": "same gate; crossover yes (ic_whole 0.03526 s vs rho 0.84519 s)",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 23.97
     },
     {
-      "name": "n53_gate_crossover_ratio_round11",
-      "value": 31.22,
-      "unit": "wall_s",
       "baseline": 27.807,
       "better": "lower",
       "n": 1,
+      "name": "n53_gate_crossover_ratio_round11",
       "note": "same gate; crossover yes (ic_whole 0.26787 s vs rho 8.36175 s)",
       "reference": null,
       "reference_kind": null,
-      "spread": null
+      "spread": null,
+      "unit": "wall_s",
+      "value": 31.22
+    },
+    {
+      "baseline": 0.00519,
+      "better": "lower",
+      "n": 15,
+      "name": "ic_whole_n31_round12",
+      "note": "paired A/B, RAYON_NUM_THREADS=1, taskset 4-15; cand median 0.00455 s vs base 0.00519 s; 15/15 wins; crossover base 5/15 vs cand 15/15; 0 counter mismatches in 30 runs",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.00455
+    },
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 15,
+      "name": "ic_whole_n31_round12_paired_median_ratio",
+      "note": "paired per-round ic_whole cand/base median ratio, round-12 n31-only A/B (round12/ab_stdout.txt)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.874
+    },
+    {
+      "baseline": 0.79,
+      "better": "lower",
+      "n": 1,
+      "name": "n31_gate_crossover_ratio_round12",
+      "note": "gate r12-gate-00; crossover YES \u2014 rho parity reached (ic_whole 0.00456 s vs rho 0.00636 s); sequence 0.08->0.45->0.59->0.69->0.71->0.79->1.39; confirmation draw r12-gate-01 reads 1.01, also yes",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 1.39
+    },
+    {
+      "baseline": 23.97,
+      "better": "lower",
+      "n": 1,
+      "name": "n41_gate_crossover_ratio_round12",
+      "note": "same gate; crossover yes (ic_whole 0.02804 s vs rho 0.75846 s)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 27.05
+    },
+    {
+      "baseline": 31.22,
+      "better": "lower",
+      "n": 1,
+      "name": "n53_gate_crossover_ratio_round12",
+      "note": "same gate; crossover yes (ic_whole 0.17773 s vs rho 7.46841 s)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 42.02
     }
   ],
   "problem": "kernel:ic_e2e_vfilter_admission",
@@ -730,14 +806,14 @@
   ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
+    "pdf": "research/ic_e2e_perf_20261215/REPORT.pdf",
     "png": [],
     "svg": []
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "ic-e2e-perf-loop-20261215",
-  "status": "open",
-  "summary": "",
+  "status": "measured",
+  "summary": "IC e2e perf loop 2026-12-15..17: 12 rounds against the frozen L3 gate; one null, eleven keeps; rho parity reached at round 12 (k0n31 crossover 1.39 and 1.01 on two draws, k0n41 27.05, k0n53 42.02, all counters identical); PR #8352.",
   "validation": null
 }

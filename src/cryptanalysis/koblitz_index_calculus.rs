@@ -1869,6 +1869,10 @@ pub(crate) struct DerivedConstructions {
     projected: OnceLock<(u64, Arc<ProjectedSignedOrbitMap>)>,
     index: OnceLock<(u64, Arc<HashMap<(BigUint, BigUint), usize>>)>,
     classes: OnceLock<(u64, Arc<Vec<BinaryPoint>>)>,
+    /// The same classes as single-word coordinates for the fast field,
+    /// built by the same expansion loop and shared with the fast-path
+    /// consumers so they skip the BinaryPoint round-trip.
+    classes_fast: OnceLock<(u64, Arc<Vec<ArithFastPoint>>)>,
     m_can_decompose: OnceLock<(u64, Arc<bool>)>,
 }
 
@@ -2014,6 +2018,18 @@ impl FrobeniusFactorBase {
         })
     }
 
+    /// The classes as single-word coordinates for the fast field, built
+    /// once per base and curve.  The fast expansion loop is the single
+    /// source of truth for this cache and for the lifted view in
+    /// [`Self::distinct_cofactor_classes`]; both hold the same classes.
+    fn shared_cofactor_classes_fast(&self, kc: &KoblitzCurve) -> Arc<Vec<ArithFastPoint>> {
+        derived_or_build(
+            &self.derived.classes_fast,
+            self.classes_fingerprint(kc),
+            || self.distinct_cofactor_classes_fast(kc),
+        )
+    }
+
     /// Number of unknowns the linear algebra actually carries — one per
     /// signed `π`-orbit, versus `points.len()` for a non-invariant base.
     pub fn unknowns(&self) -> usize {
@@ -2091,6 +2107,18 @@ impl FrobeniusFactorBase {
     /// operations. Multiplicity is irrelevant to exact-summand reachability
     /// because decomposition permits repeated factor-base points.
     pub fn distinct_cofactor_classes(&self, kc: &KoblitzCurve) -> Vec<BinaryPoint> {
+        if let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) {
+            // Share the cached fast-field classes and lift them once.
+            let words = self.shared_cofactor_classes_fast(kc);
+            return words.iter().map(|&c| from_fast_point(&fast, c)).collect();
+        }
+        self.distinct_cofactor_classes_general(kc)
+    }
+
+    /// The classes as single-word coordinates — the expansion loop the
+    /// fast cache is built from.  The caller guarantees the fast curve
+    /// exists (`n <= 63` and `fast_binary_curve()` is `Some`).
+    fn distinct_cofactor_classes_fast(&self, kc: &KoblitzCurve) -> Vec<ArithFastPoint> {
         let steps = if !kc.frobenius_is_endomorphism
             || matches!(
                 self.domain,
@@ -2100,22 +2128,10 @@ impl FrobeniusFactorBase {
         } else {
             kc.extension_degree()
         };
-        let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) else {
-            let mut classes = HashMap::new();
-            for orbit in &self.signed_orbits {
-                let Some(&representative) = orbit.first() else {
-                    continue;
-                };
-                let mut current = kc.mul(&self.points[representative], &kc.subgroup_order);
-                for _ in 0..steps {
-                    for candidate in [current.clone(), point_neg(&current)] {
-                        classes.entry(point_key(&candidate)).or_insert(candidate);
-                    }
-                    current = kc.frobenius(&current);
-                }
-            }
-            return classes.into_values().collect();
-        };
+        let fast = kc
+            .fast_binary_curve()
+            .filter(|_| kc.n <= 63)
+            .expect("fast classes are built only when the fast curve exists");
         let reps: Vec<ArithFastPoint> = self
             .signed_orbits
             .iter()
@@ -2132,11 +2148,37 @@ impl FrobeniusFactorBase {
             let mut current = projected;
             for _ in 0..steps {
                 for candidate in [current, FastBinaryCurve::neg(current)] {
-                    classes
-                        .entry(pack_fast(candidate))
-                        .or_insert_with(|| from_fast_point(&fast, candidate));
+                    classes.entry(pack_fast(candidate)).or_insert(candidate);
                 }
                 current = fast_frobenius(kc, &fast, current);
+            }
+        }
+        classes.into_values().collect()
+    }
+
+    /// The classes in the general field — the path for curves too wide
+    /// for the single-word field.
+    fn distinct_cofactor_classes_general(&self, kc: &KoblitzCurve) -> Vec<BinaryPoint> {
+        let steps = if !kc.frobenius_is_endomorphism
+            || matches!(
+                self.domain,
+                FactorBaseDomain::StandardSubspace | FactorBaseDomain::CofactorProjection
+            ) {
+            1
+        } else {
+            kc.extension_degree()
+        };
+        let mut classes = HashMap::new();
+        for orbit in &self.signed_orbits {
+            let Some(&representative) = orbit.first() else {
+                continue;
+            };
+            let mut current = kc.mul(&self.points[representative], &kc.subgroup_order);
+            for _ in 0..steps {
+                for candidate in [current.clone(), point_neg(&current)] {
+                    classes.entry(point_key(&candidate)).or_insert(candidate);
+                }
+                current = kc.frobenius(&current);
             }
         }
         classes.into_values().collect()
@@ -2172,9 +2214,19 @@ impl FrobeniusFactorBase {
         if self.points.is_empty() || m == 0 {
             return m == 0;
         }
-        let classes = self.shared_cofactor_classes(kc);
+        let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) else {
+            let classes = self.shared_cofactor_classes(kc);
+            if m == 1 {
+                return classes.contains(&BinaryPoint::Infinity);
+            }
+            return self.m_can_decompose_slow(kc, &classes, m);
+        };
+        // Fast path: the cached classes are consumed as words directly —
+        // no BinaryPoint round-trip.  Infinity maps to `None` exactly
+        // under `to_fast_point`.
+        let class_pts = self.shared_cofactor_classes_fast(kc);
         if m == 1 {
-            return classes.contains(&BinaryPoint::Infinity);
+            return class_pts.contains(&None);
         }
         // `Σ c_i = O` with `m` summands ⇔ `−c_m` lies in the (m − 1)-fold
         // sumset, and the classes are closed under negation, so it is
@@ -2193,11 +2245,6 @@ impl FrobeniusFactorBase {
         // the walks on words; sets, keys, and the verdict match the
         // general-field version exactly.  Curves too wide for the
         // single-word field take the original slow path below.
-        let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) else {
-            return self.m_can_decompose_slow(kc, &classes, m);
-        };
-        let class_pts: Vec<ArithFastPoint> =
-            classes.iter().map(|c| to_fast_point(&fast, c)).collect();
         let class_keys: HashSet<u64> = class_pts.iter().map(|&p| pack_fast(p)).collect();
         // Witness-based fast path for m >= 3: the verdict
         // `∃ c₁..c_m ∈ classes: Σ = O` needs only one witness.  For
@@ -2228,7 +2275,7 @@ impl FrobeniusFactorBase {
         // recomputing the closure with a `{O}` grid.  `m == 2` then falls
         // out of the empty loop — a non-empty negation-closed set meets
         // itself, which is exactly the `c + (−c) = O` verdict.
-        let mut layer: Vec<ArithFastPoint> = class_pts.clone();
+        let mut layer: Vec<ArithFastPoint> = class_pts.iter().copied().collect();
         let mut layer_keys: HashSet<u64> = class_keys.clone();
         let frob = |p: ArithFastPoint| fast_frobenius(kc, &fast, p);
         for j in 2..m {
@@ -2241,7 +2288,7 @@ impl FrobeniusFactorBase {
                     None => (0, 0, true),
                     Some((x, y)) => (*x, *y, false),
                 };
-                for c in &class_pts {
+                for c in class_pts.iter() {
                     let (cx, cy, ci) = match c {
                         None => (0, 0, true),
                         Some((x, y)) => (*x, *y, false),
@@ -2261,7 +2308,7 @@ impl FrobeniusFactorBase {
             // orbits need not be closed.
             let last_layer = j == m - 1;
             for _ in &reps {
-                for _ in &class_pts {
+                for _ in class_pts.iter() {
                     let seed = it.next().expect("grid batch mirrors the nested loops");
                     let key = pack_fast(seed);
                     if last_layer && class_keys.contains(&key) {
