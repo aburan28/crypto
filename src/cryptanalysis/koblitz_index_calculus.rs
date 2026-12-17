@@ -2848,7 +2848,7 @@ fn bitmask_poly(mask: u64, n: u32) -> F2mPoly {
 }
 
 /// The bitmask of a polynomial whose coefficients are all `0` or `1`.
-fn poly_bitmask(p: &F2mPoly) -> Option<u64> {
+pub(crate) fn poly_bitmask(p: &F2mPoly) -> Option<u64> {
     let deg = p.degree()?;
     if deg >= 64 {
         return None;
@@ -4016,7 +4016,7 @@ fn orbit_maps_bigint(kc: &KoblitzCurve, points: &[BinaryPoint]) -> Option<OrbitM
     Some((orbit_of, orbits, signed_orbit_of, signed_orbits))
 }
 
-fn finish_factor_base_domain(
+pub(crate) fn finish_factor_base_domain(
     kc: &KoblitzCurve,
     ell: u32,
     f_j: u64,
