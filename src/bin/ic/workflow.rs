@@ -735,6 +735,36 @@ fn write_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// [`write_atomic`] without the `fsync` of the temporary file.
+///
+/// For the intermediate artifacts a resumed run re-derives on its own —
+/// the factor base, the per-unit relation files and the logs table.  The
+/// resume contract is the `exists()` guard in front of every one of
+/// them (a missing file makes the stage re-run; `load_units` re-runs any
+/// unit file it cannot match to the factor-base digest), and a process
+/// crash leaves the page cache intact, so the only durability this gives
+/// up is a power cut between the rename and the writeback.  On ext4
+/// (the repository's reference file system) ordered mode flushes a
+/// file's data before committing its metadata, so even a power cut
+/// cannot leave a renamed file shorter than its content; on other file
+/// systems the `exists()` guard and the re-run path still make the run
+/// self-healing, just possibly after a wasted stage.
+///
+/// The skip-decision records keep their `fsync`: `state.json`, the
+/// per-target `solutions.json` and the final report.  The fsync wait
+/// (tens of milliseconds on a contended host) otherwise lands inside
+/// the stage timers the end-to-end figures are built from.
+fn write_atomic_no_fsync<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    let tmp = path.with_extension("json.tmp");
+    {
+        let mut f = File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+        f.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+        f.write_all(b"\n").map_err(|e| e.to_string())?;
+    }
+    fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, String> {
     let mut data = Vec::new();
     File::open(path)
@@ -1255,7 +1285,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             curve_b: c.b_index,
             spec: spec.clone(),
         };
-        write_atomic(&fb_path, &doc)?;
+        write_atomic_no_fsync(&fb_path, &doc)?;
         state.select = StageState {
             status: StageStatus::Complete,
             artifact: Some(FACTOR_BASE_FILE.into()),
@@ -1833,7 +1863,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
         match outcome {
             Some((table, report)) if report.verified => {
                 let doc = log_table_to_doc(&c, &spec, p.summands, p.solver, &table);
-                write_atomic(&logs_path, &doc)?;
+                write_atomic_no_fsync(&logs_path, &doc)?;
                 state.logs = StageState {
                     status: StageStatus::Complete,
                     artifact: Some(LOGS_FILE.into()),
@@ -2360,7 +2390,7 @@ fn collect_unit(
         relations,
         elapsed_seconds: report.elapsed_seconds,
     };
-    write_atomic(&unit_path(rel_dir.parent().unwrap_or(rel_dir), unit), &doc)?;
+    write_atomic_no_fsync(&unit_path(rel_dir.parent().unwrap_or(rel_dir), unit), &doc)?;
     Ok(doc)
 }
 
