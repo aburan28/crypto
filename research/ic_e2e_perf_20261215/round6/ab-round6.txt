@@ -1,0 +1,22 @@
+Round-6 A/B summary (regenerated from the saved per-run reports in /tmp/opencode/r6-run-*).
+Base arm: candidate/ic-merged-round5 (state.json fsync kept).
+Cand arm: candidate/ic-merged-round6 pre-fix binary fc1fde3a (state.json renames without fsync).
+Figure: crossover numerator = select+collect+logs stage timers + pair_table_build_seconds, rho off.
+
+k0n31: base median 0.0820 s, cand median 0.0150 s, paired ratio median 0.173, 5/5 wins
+  base: [0.0921, 0.0813, 0.0818, 0.089, 0.082]
+  cand: [0.0159, 0.0167, 0.0121, 0.0132, 0.015]
+k0n41-subgroup-wide: base median 0.1687 s, cand median 0.0191 s, paired ratio median 0.121, 5/5 wins
+  base: [0.1687, 0.1741, 0.1572, 0.1547, 0.3417]
+  cand: [0.0195, 0.0177, 0.0191, 0.0187, 0.0429]
+k0n53-subgroup-wide: base median 0.2458 s, cand median 0.0856 s, paired ratio median 0.348, 5/5 wins
+  base: [0.6762, 0.2017, 0.2282, 0.3551, 0.2458]
+  cand: [0.0816, 0.081, 0.0885, 0.0916, 0.0856]
+
+Gate runs/r6-gate-01 (shipping binary c758be73, includes the resume fix): PASS 3/3.
+k0n31 crossover ratio 0.08 -> 0.25 (floor 0.04 cleared; ic_whole 0.0199 s vs rho 0.0051 s, still no),
+k0n41 12.03 -> 29.27 (yes), k0n53 29.88 -> 68.12 (yes). Counters identical, 32/32 all rungs.
+Pre-existing test red found on the way: workflow::tests::the_probe_budget_is_the_run_s_own_collection_volume
+fails deterministically on this branch and on the round-5 HEAD; the test asserts collection_window: None
+implies a full scan but ProbeBudget::for_run defaults it to default_m3_window = ceil(|F|/3). Reported on
+the PR; the fix belongs to main (the code path is untouched by this branch).

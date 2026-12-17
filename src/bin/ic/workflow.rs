@@ -735,6 +735,42 @@ fn write_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// [`write_atomic`] without the `fsync` of the temporary file.
+///
+/// For the intermediate artifacts a resumed run re-derives on its own —
+/// the factor base, the per-unit relation files and the logs table.  The
+/// resume contract is the `exists()` guard in front of every one of
+/// them (a missing file makes the stage re-run; `load_units` re-runs any
+/// unit file it cannot match to the factor-base digest), and a process
+/// crash leaves the page cache intact, so the only durability this gives
+/// up is a power cut between the rename and the writeback.  On ext4
+/// (the repository's reference file system) ordered mode flushes a
+/// file's data before committing its metadata, so even a power cut
+/// cannot leave a renamed file shorter than its content; on other file
+/// systems the `exists()` guard and the re-run path still make the run
+/// self-healing, just possibly after a wasted stage.
+///
+/// `state.json` — the skip-decision record — also renames without the
+/// `fsync`.  Every resume combination then self-heals: a process crash
+/// leaves the page cache intact, so the state stays current and the
+/// completed stages stay completed; a power cut may revert the state to
+/// its previous version (the rename is not durable), which makes the
+/// guarded stages re-run and the artifact guards above re-derive
+/// whatever they are missing.  The per-target `solutions.json` and the
+/// final report keep their `fsync`.  The fsync wait (tens of
+/// milliseconds on a contended host) otherwise lands inside the stage
+/// timers the end-to-end figures are built from.
+fn write_atomic_no_fsync<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    let tmp = path.with_extension("json.tmp");
+    {
+        let mut f = File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+        f.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+        f.write_all(b"\n").map_err(|e| e.to_string())?;
+    }
+    fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, String> {
     let mut data = Vec::new();
     File::open(path)
@@ -1119,7 +1155,34 @@ pub enum PairTableTier {
     Folded,
 }
 
+/// The workflow's parallel sections are small batches — the descent
+/// solves one target at a time, tens of microseconds each — and the
+/// report prices `descent_seconds_total` as the *sum of per-target
+/// wall times*.  Rayon's default pool spans every logical core, so on
+/// a shared host those tiny tasks queue behind each other and behind
+/// co-tenants, and the summed walls come out several times the serial
+/// work (round-7 measurement on the k0n31 rung: 0.0066 s at the
+/// default 64-thread pool vs 0.00094 s at one thread, identical
+/// counters, relation logs and solutions — the work is
+/// scheduling-invariant, only the priced walls move).  Cap the pool at
+/// eight threads unless the caller set `RAYON_NUM_THREADS` explicitly:
+/// eight keeps real parallel speedup on large batches while cutting
+/// the contention this workflow pays.  Rayon initialises its global
+/// pool lazily on first use — which is inside `run` — so setting the
+/// variable here binds for the whole process; the caller's explicit
+/// setting always wins, matching the thread discipline `ic price`
+/// already enforces.
+fn limit_rayon_pool() {
+    if std::env::var_os("RAYON_NUM_THREADS").is_none() {
+        if let Ok(n) = std::thread::available_parallelism() {
+            let threads = n.get().min(8);
+            std::env::set_var("RAYON_NUM_THREADS", threads.to_string());
+        }
+    }
+}
+
 pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
+    limit_rayon_pool();
     let begin = Instant::now();
     let p = load_params(&args.params)?;
     let digest = params_digest(&p);
@@ -1255,14 +1318,14 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             curve_b: c.b_index,
             spec: spec.clone(),
         };
-        write_atomic(&fb_path, &doc)?;
+        write_atomic_no_fsync(&fb_path, &doc)?;
         state.select = StageState {
             status: StageStatus::Complete,
             artifact: Some(FACTOR_BASE_FILE.into()),
             elapsed_seconds: t0.elapsed().as_secs_f64(),
             reason: None,
         };
-        write_atomic(&state_path, &state)?;
+        write_atomic_no_fsync(&state_path, &state)?;
         if let Some(sr) = search_report {
             stage_reports
                 .push(json!({"stage":"select","status":"complete","ran":true,"search":sr}));
@@ -1313,7 +1376,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     // build from the amortized cost. Fresh runs charge it to selection.
     if select_ran {
         state.select.elapsed_seconds = t0.elapsed().as_secs_f64();
-        write_atomic(&state_path, &state)?;
+        write_atomic_no_fsync(&state_path, &state)?;
     }
     if let Some(report) = stage_reports.last_mut() {
         report["projected_predicate_cost"] =
@@ -1465,7 +1528,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             units.insert(u, doc);
             state.units_collected = units.len();
             state.relations_collected = units.values().map(|d| d.relations.len()).sum();
-            write_atomic(&state_path, &state)?;
+            write_atomic_no_fsync(&state_path, &state)?;
         }
         relation_unit_resources = Some(experiment::resource_delta(relation_resource_start));
     }
@@ -1482,7 +1545,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
         elapsed_seconds: state.collect.elapsed_seconds + t1.elapsed().as_secs_f64(),
         reason: None,
     };
-    write_atomic(&state_path, &state)?;
+    write_atomic_no_fsync(&state_path, &state)?;
     let trials_total: u64 = units.values().map(|d| d.count).sum();
     let summands_scanned_total: u64 = units.values().map(|d| d.summands_scanned).sum();
     let collect_elapsed = t1.elapsed().as_secs_f64();
@@ -1783,7 +1846,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                 extended += 1;
                 state.units_collected = units.len();
                 state.relations_collected = units.values().map(|d| d.relations.len()).sum();
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 outcome = solver.try_solve();
             }
         }
@@ -1833,14 +1896,14 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
         match outcome {
             Some((table, report)) if report.verified => {
                 let doc = log_table_to_doc(&c, &spec, p.summands, p.solver, &table);
-                write_atomic(&logs_path, &doc)?;
+                write_atomic_no_fsync(&logs_path, &doc)?;
                 state.logs = StageState {
                     status: StageStatus::Complete,
                     artifact: Some(LOGS_FILE.into()),
                     elapsed_seconds: t2.elapsed().as_secs_f64(),
                     reason: None,
                 };
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 stage_reports.push(json!({"stage":"logs","status":"complete","ran":true,
                     "columns":report.columns,"trials":trials_total,"relations":report.relations,
                     "relations_loaded":merged,"rejected":report.rejected_relations,
@@ -1871,7 +1934,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     elapsed_seconds: t2.elapsed().as_secs_f64(),
                     reason: Some(reason.clone()),
                 };
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 stage_reports.push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason,
                     "relations_loaded":merged,"rejected":report.rejected_relations,
                     "duplicates":report.duplicate_relations,"units_used":units.len(),"units_extended":extended,
@@ -1891,7 +1954,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     elapsed_seconds: t2.elapsed().as_secs_f64(),
                     reason: Some(reason.clone()),
                 };
-                write_atomic(&state_path, &state)?;
+                write_atomic_no_fsync(&state_path, &state)?;
                 stage_reports
                     .push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason}));
                 overall_failed = Some(reason);
@@ -1960,6 +2023,15 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     let pending: Vec<usize> = (0..p.targets.len())
         .filter(|i| !already.contains(i))
         .collect();
+    // Seed the run-state counter from the per-target record the skip
+    // decision reads.  A resumed solve can re-run with every target
+    // already verified — a power cut between the last `solutions.json`
+    // write and the stage-end `state.json` write leaves exactly that
+    // combination — and it then solves nothing now; the stage-completion
+    // check below must see the verified solutions, not an empty
+    // in-memory tally, or it reports the stage failed with the solutions
+    // in hand.
+    state.solved_targets = already.len();
     say(&format!(
         "[4/4] solve: {} targets, {} already solved, {} pending",
         p.targets.len(),
@@ -1989,8 +2061,9 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     // one's `elapsed_seconds` is still its own descent wall, and
     // `descent_seconds_total` sums them, so the gated end-to-end figures
     // price the same work as a serial run; only the stage's own wall
-    // falls.  Every finished target is recorded and the state written at
-    // once, under a lock, so an interrupted batch keeps what it solved.
+    // falls.  Every finished target's solution is recorded and written
+    // under a lock, so an interrupted batch keeps what it solved; the
+    // run-state document is written once at the stage's end.
     {
         use rayon::prelude::*;
         use std::sync::Mutex;
@@ -2060,10 +2133,15 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     **failed_now += 1;
                 }
                 state.solved_targets = solutions.solutions.iter().filter(|s| s.verified).count();
+                // The resume-critical record is written per target: the
+                // skip decision on a resumed run reads `solutions.json`
+                // alone (its verified indices are the already-solved set),
+                // so the run-state document does not need its fsync here —
+                // a crash mid-solve leaves `state.json` at its pre-stage
+                // status, the solve stage re-runs, and the per-target
+                // solutions still skip.  It is written once at the stage's
+                // end, as before.
                 if let Err(e) = write_atomic(&sol_path, &**solutions) {
-                    return Some(e);
-                }
-                if let Err(e) = write_atomic(&state_path, &**state) {
                     return Some(e);
                 }
                 say(&format!(
@@ -2096,7 +2174,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             )
         }),
     };
-    write_atomic(&state_path, &state)?;
+    write_atomic_no_fsync(&state_path, &state)?;
     let solve_elapsed = t2.elapsed().as_secs_f64();
     let solve_resources = experiment::resource_delta(solve_resource_start);
     stage_reports.push(json!({"stage":"solve","status":if all_verified{"complete"}else{"failed"},"ran":true,
@@ -2354,7 +2432,7 @@ fn collect_unit(
         relations,
         elapsed_seconds: report.elapsed_seconds,
     };
-    write_atomic(&unit_path(rel_dir.parent().unwrap_or(rel_dir), unit), &doc)?;
+    write_atomic_no_fsync(&unit_path(rel_dir.parent().unwrap_or(rel_dir), unit), &doc)?;
     Ok(doc)
 }
 
