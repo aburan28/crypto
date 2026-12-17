@@ -1,0 +1,64 @@
+warning: struct `BitSampleIndex` is never constructed
+  --> crates/hashed-ecdl-tensor/src/factor_base_lsh.rs:14:19
+   |
+14 | pub(crate) struct BitSampleIndex {
+   |                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `new`, `signature`, and `contains_exact` are never used
+  --> crates/hashed-ecdl-tensor/src/factor_base_lsh.rs:21:19
+   |
+20 | impl BitSampleIndex {
+   | ------------------- associated items in this implementation
+21 |     pub(crate) fn new(
+   |                   ^^^
+...
+79 |     fn signature(&self, point: &Point) -> Option<u32> {
+   |        ^^^^^^^^^
+...
+97 |     pub(crate) fn contains_exact(
+   |                   ^^^^^^^^^^^^^^
+
+warning: `hashed-ecdl-tensor` (lib) generated 2 warnings
+   Compiling crypto v0.1.0 (/home/adamburan/work/crypto-sat-enc-20261215)
+warning: unused variable: `cnf`
+   --> examples/prime_field_sat_encoding_variants.rs:946:18
+    |
+946 |             let (cnf, vars) = encode(sys.p, sys.domain.len(), &sys.polys, variant);
+    |                  ^^^ help: if this is intentional, prefix it with an underscore: `_cnf`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `nin`
+    --> examples/prime_field_sat_encoding_variants.rs:1200:41
+     |
+1200 |     fn tseitin_is_functional(cnf: &Cnf, nin: usize, input: &[bool]) {
+     |                                         ^^^ help: if this is intentional, prefix it with an underscore: `_nin`
+
+warning: unused variable: `n`
+    --> examples/prime_field_sat_encoding_variants.rs:1329:18
+     |
+1329 |         let (st, n) = reference(sat);
+     |                  ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: `crypto` (example "prime_field_sat_encoding_variants" test) generated 3 warnings (run `cargo fix --example "prime_field_sat_encoding_variants" -p crypto --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 6.14s
+     Running unittests examples/prime_field_sat_encoding_variants.rs (/home/adamburan/work/shared-target-crypto/release/examples/prime_field_sat_encoding_variants-b6b5818731b78bb1)
+
+running 12 tests
+test tests::l2b_instance_matches_the_recorded_fixture ... ok
+test tests::gate_clauses_admit_exactly_the_semantic_assignments ... ok
+test tests::gate_semantics_satisfy_every_clause_of_the_adder ... ok
+test xor_cache_normalization_keeps_the_value ... ok
+test tests::summation_polynomials_match_the_group_law_on_the_toy_curve ... ok
+test tests::encoded_summation_polynomial_is_the_library_one ... ok
+test tests::circuits_match_integer_arithmetic ... ok
+test tests::toy_controls_match_the_recorded_verdicts ... ok
+test tests::family_a_matches_the_recorded_one_decomposable_per_cell ... ok
+test tests::dimacs_header_counts_match ... ok
+test tests::alternative_multipliers_are_functional_and_baseline_is_unchanged ... ok
+test tests::variant_sizes_are_reported ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+

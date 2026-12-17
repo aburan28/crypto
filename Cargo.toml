@@ -249,6 +249,8 @@ relation-p53-fold = ["certified-relations/p53-fold"]
 relation-native-fixed-mul = ["relation-p53-fold", "certified-relations/native-fixed-mul"]
 # Default-off native work frontier; original Tree/accounted paths remain controls.
 relation-native-ordered-frontier = ["relation-p53-fold", "certified-relations/native-ordered-frontier"]
+# Default-off diagnostic only; it neither caches proof answers nor changes reductions.
+relation-native-symbolic-inventory = ["dep:relation-native-symbolic-inventory"]
 # examples/mt_fieldops.rs: fast multiplicative hasher for every arm's hash tables (timing sensitivity only;
 # counted operations are identical with and without it).
 mt-fasthash = []
@@ -313,6 +315,7 @@ chunks_exact_to_as_chunks = "allow"
 tikv-jemallocator = { version = "0.6", optional = true }
 certified-relations = { path = "crates/certified-relations" }
 relation-replay-checker = { path = "crates/relation-replay-checker" }
+relation-native-symbolic-inventory = { path = "crates/relation-native-symbolic-inventory", optional = true }
 hashed-ecdl-tensor = { path = "crates/hashed-ecdl-tensor" }
 ecdl-tensor-ic = { path = "crates/ecdl-tensor-ic" }
 pencil-symbolic-graph = { path = "research/pencil_large_prime_20261029", features = ["reporting"] }
@@ -359,6 +362,10 @@ rayon = "1.10"
 # reimplement educationally without obscuring the learning goal.
 blake3 = "1.5"
 sha2 = { version = "0.10", features = ["compress"] }
+# ed25519 inventory seals for the EXP-AMO-RH receipt infrastructure. 0.17 is
+# already locked transitively (rustls-ring), so promoting it to a direct
+# dependency adds no version to Cargo.lock (declared in the protocol, A4).
+ring = "0.17"
 streebog = "0.10.2"
 # DEFLATE compression. Used only by the cryptopals Set-7 CRIME demo
 # (challenge 51): the attack treats compressed-output length as a

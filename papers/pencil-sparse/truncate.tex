@@ -1,0 +1,44 @@
+\page{31}
+\head{31. Joint reliability and length}
+Let good geometry include all exclusions used in §30.
+Work first on extended tapes without space aborts. Every
+ordinary or timeout allocation reaching a check has at least
+$b_0p$ suffix draws per color, since $m\ge b_0$ eventually.
+The first check follows the third such prefix.
+Section 23 applies to all these checks simultaneously.
+The exceptional probability there is $o(p^{-10})$ conditional
+on any fixed good triple for which the reference was found.
+
+If the full retained lift connects at the horizon, then by §22
+the local search succeeds by that time outside these exceptions.
+At first local connection the full graph is also connected.
+Before projection, at that same check, (11) bounds the number
+of steps by
+\[
+ 11G+10R\le44m_*+10R<P_* .
+\]
+Projection and deletion of loops can only shorten this walk.
+There is no further length refusal on this event. Section 13
+bounds the guard risk by $o(\eta\delta)$.
+Even if every excluded history fails, the total risk is at most
+\[
+ \eta-(C/2+o(1))\eta\delta+(C/8+o(1))\eta\delta+
+ o(\eta\delta)\le\eta
+\]
+eventually, by §§20 and 30. All paths enforce the cap before
+submission, including on bad geometry.
+
+\head{Tail on the very same histories}
+A guard or reference abort outputs nothing. For
+$\sqrt p\le r\le P_*$, a longer output outside the remaining
+exceptions requires $G>r/22$ since $10R\le r/2$ eventually.
+By §17, rounding down that radius,
+\[
+ \Pp(Z>r)\le O(p/r^2)+O((R^4+K+1)/p)+o(p^{-10})
+             =O(p/r^2).
+\]
+Indeed $p/P_*^2$ has order $\eta\delta$. For larger $r$ the
+probability is zero. Summing the tail and charging the first
+$\sqrt p$ terms in full gives $\E Z=O(\sqrt p)$.
+Section 19 supplies the converse even for net support.
+These bounds are uniform in the audit rule.
