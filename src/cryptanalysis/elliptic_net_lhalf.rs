@@ -27,6 +27,8 @@ pub mod field;
 pub mod net;
 #[path = "elliptic_net_lhalf/search.rs"]
 pub mod search;
+#[path = "elliptic_net_lhalf/summation.rs"]
+pub mod summation;
 
 #[inline]
 fn addm(x: u64, y: u64, p: u64) -> u64 {
