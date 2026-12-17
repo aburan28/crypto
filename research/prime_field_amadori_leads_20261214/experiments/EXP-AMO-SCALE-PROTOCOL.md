@@ -1,7 +1,13 @@
 # EXP-AMO-SCALE — Amadori hybrid mechanism at 56/60 bits; the 64-bit blocker
 
-Status: **frozen 2026-12-17 before any measurement run**, with one
-**pre-run amendment 1 (driver reality), committed before the first run**:
+Status: **frozen 2026-12-17 before any measurement run**, with two
+amendments: **amendment 1 (driver reality), committed before the first
+run**, and **amendment 2 (K-D recomputation: measured memory model, gate
+outcome, 60-bit blocked declaration, record storage), committed after the
+probe and the calibration run and before any panel run** — see the
+"Amendment 2" section at the end; no frozen text is rewritten.
+
+Amendment 1 aligned the run layout with driver reality:
 the probe runs all three arms (the driver has no arm-restriction knob), wall
 caps are per invocation, probe and panel are separate top-level run
 directories (`rh_finalize` and `aps_receipt_replay` are non-recursive), the
@@ -349,3 +355,167 @@ the existing replay tool verifies these records without modification).
 - The inventory signature is a seal, not a custody signature (EXP-AMO-RH A4);
   content independence is the replay tool (R1).
 - Old records, schedules and seed manifests are preserved; no rewrites.
+
+## Amendment 2 (2026-12-17, pre-panel): K-D recomputation — measured memory model, gate outcome, 60-bit blocked declaration, record storage
+
+Committed after the probe and one calibration run and **before any 56-bit
+panel run**, which is the K-D procedure itself ("stop before the panel,
+recompute the 56/60 projections from the measurement, and amend this
+protocol in a committed amendment before any panel run"). It appends to the
+frozen text above; no frozen prediction, threshold or rule is rewritten.
+P5 is **superseded** by §4 below (its text is preserved above unchanged).
+All figures here are `[pcc:unverified]`.
+
+### 1. K-D fired on the probe (measured, not modelled)
+
+Probe: fixture `A3-52`, replicate 0, one invocation, all three arms
+(`runs/scale-20261217/probe/`; RSS log `probe-rss-time-v.txt`, sibling):
+
+- peak RSS **7,887,328 KiB = 8.08 GB** (`Maximum resident set size`);
+- `s = 10,784`; `table_inserts = s²/4 = 29,073,664` **exactly** — the
+  frozen counting anchor holds at 52 bits;
+- hybrid and join: 11 attempts each, `found = true`, `censored = false`
+  (case-level `cold_total` 1.983e10 ns, per-attempt ≈ 1.80e9 ns; join −
+  hybrid = −1,537 ns, relative ≈ 7.8×10⁻⁶ % — descriptive only, no
+  acceptance criterion rides on it); native censored at its 300 s budget,
+  recorded as censored;
+- implied per-entry cost, no fixed-term correction:
+  8,076,623,872 B / 29,073,664 = **277.8 B/entry** (0.271 KiB/entry).
+
+Both K-D conditions fired: implied B ∉ [40, 200] B/entry **and** peak RSS
+> 4.0 GB. **P1 is falsified** (it predicted B ∈ [60, 140] and RSS ∈
+[2.0, 3.5] GB). The frozen 88–96 B/entry model under-measured by a factor
+≈ 2.9–3.1 at 52 bits. Unit note: GNU `/usr/bin/time` `kbytes` is KiB
+(`ru_maxrss` on Linux); the earlier session shorthand "≈ 271 B/entry"
+conflated KiB with decimal B — the corrected figure is 277.5 B/entry
+(§2), and every verdict that used 271 (K-D fired, gate closed) holds
+unchanged at 277.5.
+
+### 2. Calibration measurement (two-point fit)
+
+To separate the entry-proportional term from fixed overhead, a second RSS
+measurement at a different size: fixture `A3-48`, replicate 0, one
+invocation, fresh run directory `runs/scale-20261217/probe48/`, RSS log
+sibling `probe48-rss-time-v.txt` (same wrapper: `/usr/bin/time -v` under
+`exp compute`):
+
+- peak RSS **1,978,812 KiB = 2.03 GB** (1.98 GiB) at `s = 5,392`, insertions
+  7,268,416; wall 7:03; hybrid/join 4 attempts `found = true`; native
+  censored; all three records written and sealed by the invocation's
+  finalize;
+- **determinism check**: the rerun reproduces the merged `rh-20261216`
+  A3-48 rep0 hybrid record exactly — `attempts_used = 4`,
+  `costs.cold_field = 1,671,737,630`, `costs.cold_group = 130`,
+  `costs.cold_total = 1,671,737,760 ns`, byte-for-byte on the counted
+  fields. The calibration is therefore the *same computation* as the
+  independently replayed merged panel, with peak RSS the only new
+  observable — the 48-bit point of the fit is not a different workload.
+
+Two-point fit RSS(s) = F + B·s²/4 through (7,268,416 entries, 1,978,812
+KiB) and (29,073,664 entries, 7,887,328 KiB):
+
+- **B = 277.5 B/entry** (0.271 KiB/entry);
+- **F ≈ 9.1 MiB** — small, so RSS is essentially the entry-proportional
+  term. This is consistent with the analytical decomposition of the
+  allocation path (verified against `aps_hybrid.rs` /
+  `aps_pair_root_join.rs` before the probe): hashbrown ≈ 48 B entries at
+  7/8 load; the `keys: Vec<&RootKey>` view's first 4-element allocation
+  (64 B) rounded to an 80 B glibc chunk per key; hashbrown's hash array
+  and growth transients; both tables alive during the join loop;
+  fragmentation. All terms scale with entry count, hence the clean fit;
+  the single-point probe estimate (277.8 B/entry with F = 0) agrees
+  within 0.2%.
+
+### 3. Recomputed projections (predictions, not measurements)
+
+RSS(s) ≈ 9.1 MiB + 277.5 B × s²/4, with the expected `s` values of the
+frozen table:
+
+| size | expected s  | entries s²/4   | projected peak RSS        | vs frozen gate 37.4 GB |
+|------|-------------|----------------|---------------------------|------------------------|
+| 56   | ≈ 21,560    | ≈ 1.162e8      | ≈ 32.25 GB (30.0 GiB)     | **passes** (86% of gate; 75% of the observed 42.95 GB effective cap) |
+| 60   | ≈ 43,116    | ≈ 4.647e8      | ≈ 128.9 GB (120.1 GiB)    | **fails** — 3.4× the gate |
+| 64   | ≈ 86,254    | ≈ 1.854e9      | ≈ 516 GB (480.6 GiB)      | fails; also exceeds the 91G machine RAM |
+
+Cap bookkeeping (observed, not assumed): the `experiments-compute.slice`
+unit sets `MemoryHigh=36G`, `MemoryMax=44G` (systemd G = 10⁹ B), but the
+runtime parent `experiments.slice` `memory.max` is 42,949,672,960 B =
+40 GiB = 42.95 GB, which binds first. The frozen gate (37.4 GB = 85% of
+44G) is therefore slightly optimistic against the effective cap; every
+verdict below holds under both readings (85% of 42.95 GB = 36.5 GB; the
+56-bit projection passes that too).
+
+### 4. Gate outcome; 60-bit blocked declaration; P5 superseded
+
+- **The frozen 60-bit gate is closed by measurement.** The gate requires
+  `B_probe × s60²/4 ≤ 37.4 GB`, i.e. `B_probe ≲ 80 B/entry` at
+  `s60 ≈ 43,116`; measured B ≈ 277.5 B/entry ≫ 80, projected peak
+  128.9 GB ≫ 37.4 GB (and > 91G machine RAM, so even an uncapped host
+  cannot run it under the frozen two-tables-alive implementation). **No
+  60-bit run is scheduled.** Per K-B, 60-bit hybrid/join is **declared
+  blocked** alongside 64-bit, pending a space-reduced/streaming table
+  implementation (separate future goal; not a cap raise).
+- **P5 superseded (pre-panel, per the K-D procedure).** The original P5
+  band [8, 13] GB rested on the falsified 88–96 B model. Amended
+  expectation for the 56-bit panel: measured peak RSS ≈ 32.25 GB
+  (30.0 GiB), sanity band [26, 40] GB. The binding constraint for the
+  panel is the hard cap, not the (60-bit) gate: an invocation OOM-killed
+  above 42.95 GB fires K-A (stop at 56, clean negative, frontier stays
+  48 bits); a completed invocation is evaluated on F1 as written. If the
+  measured 56-bit peak lands outside [26, 40] GB, record the deviation
+  and recheck the blocked-class arithmetic before any future gated run.
+- The 56-bit panel schedule is unchanged: three per-replicate
+  invocations, arms hybrid/join/native, 6 h cap each, durable job,
+  seal-recovery step.
+
+### 5. Record storage decision (GitHub 100 MB limit; S3 transport unavailable)
+
+The probe records are 112,524,877 B pretty-printed each — over GitHub's
+100 MB per-file hard limit — and record size scales ≈ linearly with `s`
+(48-bit: 54,680,326 B; 52-bit: 112,524,877 B; ×2.058 per ×2 s), so the
+nine panel records are projected ≈ 232 MB pretty-printed each (≈ 2.1 GB
+total). Measured compression of the probe hybrid record: `xz -9` →
+21,721,028 B (5.18×); `zstd -22` → 20,398,442 B (5.52×). Projected panel
+record under `xz -9`: ≈ 45 MB, under the 100 MB limit.
+
+S3 transport is unavailable on this box (`aws` has no credentials —
+`NoCredentials`; the `isogeny` profile gets `AllAccessDisabled` on the
+bucket), so the `tools/artifacts` push path cannot be used. Decision,
+following AGENTS.md §13 (do not pre-compress text to get under the limit;
+compress only when the file cannot be pushed at all):
+
+- records **under** GitHub's 100 MB per-file limit are committed **loose**
+  (plain JSON): the three `probe48/` records (54,680,326 / 54,680,323 /
+  54,677,508 B) follow the merged `rh-20261216` panel precedent (same size
+  class, same `large-file-ok` label);
+- records **over** the limit cannot be pushed regardless of label (git
+  protocol hard limit), so compression is forced: the three `probe/`
+  records (112,524,877 B each) and the nine panel records (≈ 232 MB each
+  projected) are committed as `<name>.json.xz` (`xz -9`; ≈ 21.7 MB each
+  for the probe, ≈ 45 MB each projected for the panel);
+- the seal files (`RECORDS.sha256`, `INVENTORY.json`, `inventory.key`),
+  `run-summary.json` and the sibling RSS logs are always committed plain;
+  `probe48/` joins the run layout as the calibration evidence of §2;
+- replay (R1): for a directory with `.xz` records, hydrate with `xz -d`
+  into a fresh temp directory together with the seals, then run
+  `aps_receipt_replay` there — `xz -d` reproduces the exact bytes the
+  seals pin, so `RECORDS.sha256` and the signed inventory verify
+  unchanged; `probe48/` replays in place (records committed loose);
+- PR #8537 carries the `large-file-ok` label (the large-files/artifacts
+  escape hatch, as on merged PR #8512) — a declared deviation from the
+  S3-first artifact policy, caused by missing credentials, not by
+  preference;
+- the pretty-printed originals stay on this machine under
+  `runs/scale-20261217/` and are never rewritten; for the compressed
+  records the committed `.xz` blobs are the durable copy.
+
+### 6. What amendment 2 does not change
+
+- The mechanism, fixtures, seeds, replicates, wall caps, retry cap,
+  profile, record schemas (`exp-amo-rh/case/v1`, unchanged), acceptance
+  rules R1/R2, F1, and the K-A/K-B/K-C frontier rules — unchanged. K-D's
+  recomputation is done, so the panel launches on the amended model.
+- P1–P4 texts — unchanged; P1 is falsified by the probe as recorded in
+  §1, and K-D fired and was discharged by this amendment.
+- No new solver code, no new record fields, no M31 work, no claim
+  promotion: the non-claims above apply to this amendment verbatim.
