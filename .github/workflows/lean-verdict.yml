@@ -182,10 +182,20 @@ jobs:
               ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
               git config --local http.https://github.com/.extraheader \
                 "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
-              if git push -q origin HEAD:main 2>/dev/null; then
+              # Transient server errors (HTTP 500 observed 2026-12-17) must
+              # not consume the landing tier: retry before falling back.
+              landed=""
+              for attempt in 1 2 3; do
+                if git push -q origin HEAD:main 2>/dev/null; then
+                  landed=1
+                  break
+                fi
+                sleep 5
+              done
+              if [ -n "$landed" ]; then
                 exit 0
               fi
-              echo "::warning::ledger-app push declined (bypass not active?); falling back to the verdict PR"
+              echo "::warning::ledger-app push declined after 3 attempts (bypass not active? or a transient error); falling back to the verdict PR"
               if [ -n "$ORIG_HDR" ]; then
                 git config --local http.https://github.com/.extraheader "$ORIG_HDR"
               else
@@ -196,7 +206,19 @@ jobs:
             # auto-merge PR. The PR gate re-verifies the chain before
             # merge; a stale base fails its ledger check visibly
             # instead of corrupting main.
-            git push -q -f origin "HEAD:pcc/signed-verdicts"
+            pushed=""
+            for attempt in 1 2 3 4 5; do
+              if git push -q -f origin "HEAD:pcc/signed-verdicts"; then
+                pushed=1
+                break
+              fi
+              echo "::warning::verdict branch push failed (attempt $attempt/5); retrying"
+              sleep $((attempt * 10))
+            done
+            if [ -z "$pushed" ]; then
+              echo "::error::could not push the verdict branch after 5 attempts; the signed verdicts computed in this job are not on any branch"
+              exit 1
+            fi
             num="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number' 2>/dev/null || true)"
             if [ -z "$num" ]; then
               # gh pr create accepts no --json/--jq; create first, then look up.
