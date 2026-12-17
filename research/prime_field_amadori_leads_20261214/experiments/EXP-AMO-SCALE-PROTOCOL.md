@@ -1,10 +1,19 @@
 # EXP-AMO-SCALE — Amadori hybrid mechanism at 56/60 bits; the 64-bit blocker
 
-Status: **frozen 2026-12-17 before any measurement run.** All predictions and
-thresholds are `[pcc:unverified]`. Goal 3 of the APS recursive chain after
-merged PR #8512 (Goal 2 receipts + hybrid enumeration, `5011687c02`) and
-merged PR #8534 (Goal 2 closeout, `93fc49fa95`). Owner request: extend the
-Amadori technique for prime-field ECDLP and make it actually usable at scale.
+Status: **frozen 2026-12-17 before any measurement run**, with one
+**pre-run amendment 1 (driver reality), committed before the first run**:
+the probe runs all three arms (the driver has no arm-restriction knob), wall
+caps are per invocation, probe and panel are separate top-level run
+directories (`rh_finalize` and `aps_receipt_replay` are non-recursive), the
+probe RSS log lands beside the sealed directory (a file added after finalize
+fails inventory verification), and P2's cited anchor is relabelled from
+case-level to per-attempt — **band and thresholds unchanged; no prediction
+was adjusted**. No run had happened when the amendment was committed. All
+predictions and thresholds remain `[pcc:unverified]`. Goal 3 of the APS
+recursive chain after merged PR #8512 (Goal 2 receipts + hybrid enumeration,
+`5011687c02`) and merged PR #8534 (Goal 2 closeout, `93fc49fa95`). Owner
+request: extend the Amadori technique for prime-field ECDLP and make it
+actually usable at scale.
 
 Predecessor protocol: `EXP-AMO-RH-PROTOCOL.md` (frozen 2026-12-16), whose
 merged panel (`runs/rh-20261216/`, 36 records) was independently replayed on
@@ -39,6 +48,35 @@ run, and the frozen mechanism text above must be amended in the same commit.
 No deviation is expected (the driver `aps_pair_root_join_check.rs` parses any
 `A3-<bits>` id and `find_a3_curve` supports bits ≤ 62).
 
+### Driver reality (verified against the source before the first run; amendment 1)
+
+Read on `9b37a6ce1c` (branch head, driver unchanged from EXP-AMO-RH):
+
+- `RH_ARMS = ["hybrid", "join", "native"]` — the `Rh` command runs **all
+  three arms** for every (fixture, replicate) it is given; there is no
+  arm-restriction knob. `--fixture` and `--replicate` are repeatable
+  single-value flags (clap `Vec`), so one invocation = one fixture ×
+  replicate × three arms.
+- Records are written atomically per arm (`write_record_atomic` after each
+  arm), and `rh_record_present` skips an arm whose record already exists —
+  re-invocation is resume-safe, and a killed invocation can leave partial
+  arm records on disk.
+- `rh_finalize` runs at the end of **every** successful invocation: it
+  writes `run-summary.json`, `RECORDS.sha256` and a freshly signed
+  `INVENTORY.json` (new ephemeral key each time, old seal overwritten). It
+  reads the directory **non-recursively** (top-level files only), as does
+  `aps_receipt_replay` (top-level `*.json` only). Nested run directories are
+  therefore invisible to sealing and replay.
+- `verify_inventory` fails on **any unrecorded regular file** ("unexpected
+  file not in inventory"), so nothing may be added to a sealed directory
+  after finalize without re-sealing.
+- `rh_stamp_fixture_acceptance` rewrites a fixture's records with the
+  acceptance verdict once (and only once) the full 3 × 3 arm × replicate
+  panel is on disk; partial panels stay `None`.
+
+Amendment 1 aligns the protocol's run layout, probe description and wall
+caps with these facts. No code change results from it.
+
 ## Memory model (frozen derivation; probe-calibrated)
 
 The binding resource is pair-table memory. Derivation (verified against the
@@ -52,7 +90,9 @@ The binding resource is pair-table memory. Derivation (verified against the
   the join loop, plus a `keys: Vec<&RootKey>` view;
 - per-entry cost model `B ≈ 88–96 B` (hashbrown ≈ 56 B/key at 7/8 load +
   glibc 16 B payload rounded to a 32 B chunk + 8 B per key in the view);
-- peak ≈ `2 tables × 2(s/4)² entries × B = B · (s²/8)`.
+- peak ≈ `2 tables × 2(s/4)² entries × B = B · (s²/4)` (per table: `(s/4)²`
+  pairs × 2 keys = `s²/8` entries; verified: 52-bit total 2.9e7 = s²/4,
+  × 88–96 B = 2.5–2.8 GB as tabled).
 
 | size | expected r    | expected s  | entries/table | total entries (2 tables) | projected peak @ 88–96 B |
 |------|---------------|-------------|---------------|--------------------------|--------------------------|
@@ -83,23 +123,50 @@ space-reduced implementation.
 
 ## Scope and enumeration (frozen)
 
-- **Probe (calibration)**: fixture `A3-52`, hybrid arm only, replicate 0, one
-  case, wrapped in `/usr/bin/time -v` under `exp compute`. Purpose: measure
-  actual peak RSS, fit `B_probe`, calibrate the 56/60 projections. Its record
-  and RSS log land in the run directory (below) and are replay-verifiable.
-- **56-bit primary panel**: arms `hybrid`, `join`, `native` × replicates 0, 1,
-  2 = 9 cells. Native budget 300 s per case (carried from EXP-AMO-RH; a
-  censored native cell is recorded `censored = true`, not a kill).
-- **60-bit gated stretch**: arms `hybrid`, `join` × replicates 0, 1 = 4 cells,
-  only if the gate above opens; no native arm at 60 (Θ(s⁴) enumeration is
-  budget-censored by construction at ≥ 48 bits; a rerun adds no information).
-  If replicate 0 is censored/OOM'd, K-B fires and replicate 1 is not run.
-- **Per-cell wall caps** (wrapper bounds, not the driver's): 6 h per cell at
-  56 bits, 12 h per cell at 60 bits, enforced by `timeout` around each cell
-  invocation inside the durable job. A killed cell gets no record; the run
-  summary records it as capped with the elapsed time (deviation from EXP-AMO-RH
-  declared: there, hybrid/join had no wall bound at all because the panel was
-  minutes-scale; here the durable wrapper is the bound).
+- **Probe (calibration; amendment 1)**: fixture `A3-52`, replicate 0, **one
+  invocation** — the driver runs all three arms per invocation (hybrid, join,
+  native under its 300 s budget), wrapped in `/usr/bin/time -v` under
+  `exp compute`, `--out runs/scale-20261217/probe`. Purpose: measure actual
+  peak RSS of the whole invocation (the arms run sequentially in one
+  process; peak = max over arms, and hybrid/join carry the tables), fit
+  `B_probe`, calibrate the 56/60 projections. The three arm records and the
+  invocation's own seal land in the probe run directory (below) and are
+  replay-verifiable on their own. The RSS log cannot live inside the sealed
+  directory (`/usr/bin/time` reports at process exit, after finalize, and
+  `verify_inventory` rejects unrecorded files): it is written to
+  `runs/scale-20261217/probe-rss-time-v.txt`, a sibling of the probe
+  directory, committed to git beside it and cited by the run report.
+- **56-bit primary panel**: arms `hybrid`, `join`, `native` × replicates 0,
+  1, 2 = 9 cells, executed as **three per-replicate invocations** (one
+  invocation covers all three arms of one replicate). Native budget 300 s per
+  case (carried from EXP-AMO-RH; a censored native cell is recorded
+  `censored = true`, not a kill).
+- **60-bit gated stretch**: replicates 0, 1 (amendment 1: the driver also
+  runs the native arm at 60 bits — there is no way to suppress it; it is
+  censored by the frozen 300 s budget like every arm at ≥ 48 bits, its record
+  is kept as a censored record, and no decision rides on it). Hybrid and join
+  cells: 4, only if the gate above opens. If replicate 0 is capped/OOM'd,
+  K-B fires and replicate 1 is not run.
+- **Wall caps (amendment 1: per invocation, not per cell)**: 6 h per
+  invocation at 56 bits, 12 h per invocation at 60 bits, enforced by
+  `timeout` around each per-replicate invocation inside the durable job's
+  loop. An invocation covers all three arms of its replicate; the caps are
+  generous against the projections (expected invocation wall ≈ minutes, with
+  native contributing its 300 s). A killed invocation gets no record for the
+  arm it was killed in; partial arm records are handled under "Seal
+  recovery" below. Deviation from EXP-AMO-RH declared there: hybrid/join had
+  no wall bound at all because the panel was minutes-scale; here the durable
+  wrapper is the bound.
+- **Seal recovery (amendment 1)**: every successful invocation re-seals its
+  run directory at exit, so after a fully successful loop the panel seal is
+  current. If the last invocation was killed and left partial arm records,
+  the directory's seal is stale and replay would fail on "unexpected file";
+  recovery is one seal-recovery invocation (`--out` = the panel directory,
+  any already-completed fixture × replicate — every completed arm is skipped
+  via `rh_record_present` and `rh_finalize` re-seals with everything
+  present). Partial records are kept, never deleted; the run report states
+  the cap and elapsed time per invocation. Replay runs only after seal
+  recovery.
 - **Retry cap**: `LADDER_CAP = 64` attempts; exhausted cases recorded
   `found_informative = false` with the full charged cost of 64 attempts.
 - **Profile**: balanced parts only.
@@ -169,9 +236,15 @@ on it at scale.
 - **P1 (probe)**: implied `B_probe ∈ [60, 140] B/entry` and peak RSS ∈
   [2.0, 3.5] GB at the expected `s ≈ 10,700` (model: ≈ 2.9e7 entries ×
   88–96 B ≈ 2.5–2.8 GB). Outside → K-D.
-- **P2 (56-bit timing)**: per-attempt hybrid `cold_total` median ∈ [5, 200] s
-  (48-bit anchor 2.09 s × the s² table term ≈ 16× ≈ 33 s, band ×[0.15, 6]);
-  wall median per replicate ≤ 2 h; completion within the 6 h cap.
+- **P2 (56-bit timing; amendment 1: anchor relabelled, band unchanged)**:
+  per-attempt hybrid `cold_total` median ∈ [5, 200] s. The frozen anchor was
+  cited as "2.09 s per attempt", but 2.09 s is the 48-bit **case-level**
+  `cold_total` median (the sum over attempts, per the record schema). The
+  corrected per-attempt anchor is `cold_total / attempts_used` ≈ 4.18e8 ns
+  ≈ 0.42 s, consistent across all three 48-bit replicates (1.67e9/4,
+  6.27e9/15, 2.09e9/5); × the s² table term (≈ 16× at 56 bits) ≈ 6.7 s —
+  inside the frozen band [5, 200] s, which is not adjusted. Wall median per
+  replicate ≤ 2 h; completion within the 6 h cap.
 - **P3 (60-bit timing, if gated)**: per-attempt hybrid `cold_total` ≤ 8× the
   56-bit median (model ×4); wall median per replicate ≤ 4 h; completion
   within the 12 h cap.
@@ -202,25 +275,41 @@ the existing replay tool verifies these records without modification).
 
 - `exp-amo-rh/case/v1` — unchanged from EXP-AMO-RH (the replay tool verifies
   this schema; no new fields are added for this experiment).
-- Run directory:
-  `research/prime_field_amadori_leads_20261214/runs/scale-20261217/` with
-  `probe-52/` beside the panel records, plus `RECORDS.sha256`,
-  `INVENTORY.json`, `inventory.key`, and `probe-52/rss-time-v.txt`.
+- Run directories (amendment 1 — two separate top-level directories; a
+  nested `probe-52/` would be invisible to the non-recursive finalize and
+  replay):
+  - `research/prime_field_amadori_leads_20261214/runs/scale-20261217/probe/`
+    — the probe invocation's three records plus its own `RECORDS.sha256`,
+    `INVENTORY.json`, `inventory.key` and `run-summary.json`, sealed by that
+    invocation's finalize;
+  - `research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/`
+    — the panel records plus the seals of the **last successful invocation**
+    (every invocation re-seals the directory at exit; intermediate seals are
+    overwritten by design);
+  - `research/prime_field_amadori_leads_20261214/runs/scale-20261217/probe-rss-time-v.txt`
+    — the probe's `/usr/bin/time -v` output, beside (not inside) the sealed
+    probe directory, committed to git and cited by the run report.
 - Older record dirs (`rh-20261216`, `native-20261215`, `ladder`) are not
   rewritten.
 
 ## Test plan (frozen)
 
-1. **Probe**: `/usr/bin/time -v` around the driver invocation under
-   `exp compute`; parse `Maximum resident set size`; fit `B_probe`; evaluate
-   P1/K-D and the 60-bit gate.
+1. **Probe**: one invocation `--out .../scale-20261217/probe --fixture A3-52
+   --replicate 0` under `/usr/bin/time -v` and `exp compute` (amendment 1:
+   all three arms run; peak RSS is the invocation max); parse `Maximum
+   resident set size` from the sibling RSS log; fit `B_probe`; evaluate P1/K-D
+   and the 60-bit gate **before** the panel launches.
 2. **Panel**: S3 resume checkpoint complete (`scripts/checkpoint.sh init` +
    `push`, no `TODO(checkpoint)` markers) before launch; durable job
    `exp compute --durable --name g3-scale-20261217 --workdir <worktree>
-   --log /tmp/opencode/g3/scale.log -- <driver>`; each cell wrapped in
-   `timeout <cap>`.
-3. **Replay**: `aps_receipt_replay` on the run directory at the merged tree;
-   exit 0 required (R1); seals verified (R2).
+   --log /tmp/opencode/g3/scale.log` running a loop of per-replicate
+   invocations `--out .../scale-20261217/panel --fixture <A3-56|A3-60>
+   --replicate <n>` (60-bit ones only if the gate opened), each wrapped in
+   `timeout 21600` (56 bits) / `timeout 43200` (60 bits); seal recovery per
+   "Seal recovery" above if the last invocation was killed.
+3. **Replay**: `aps_receipt_replay` **separately** on the probe directory and
+   on the panel directory at the merged tree (both non-recursive); exit 0
+   required for each (R1); seals verified (R2).
 4. **Hygiene**: file-scoped rustfmt clean on every touched file; no code
    change is expected — if one appears, the mechanism amendment comes first.
 
@@ -230,7 +319,9 @@ the existing replay tool verifies these records without modification).
   acceptance/kill-rule/prediction/ledger/record-schema sections are the
   template).
 - `runs/rh-20261216/` (36 merged records): hybrid `cold_total` medians
-  3.51e6 / 9.09e7 / 2.09e9 ns at 31/40/48 bits; wall medians 0 / 1 / 47 s;
+  3.51e6 / 9.09e7 / 2.09e9 ns at 31/40/48 bits (**case-level** sums over
+  attempts; the 48-bit per-attempt anchor is 4.18e8 ns, see P2 amendment 1);
+  wall medians 0 / 1 / 47 s;
   48-bit attempt counts 4/15/5; `table_inserts` = s²/4 verified exactly
   (7,268,416) — the memory-model anchor.
 - `src/cryptanalysis/aps_hybrid.rs` (`hybrid_solve`: both tables alive during
