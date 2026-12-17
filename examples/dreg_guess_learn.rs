@@ -208,7 +208,7 @@ fn measure(args: &[String]) {
     let x_r = F2mElement::from_biguint(&BigUint::from(line["x_r"].as_u64().unwrap()), n);
     let sys = build_decomposition_system(&basis, &x_r, &b, m, &st).expect("system");
     assert_eq!(sys.n_vars, 42, "rebuilt shape");
-    let (mut stdout, out) = (String::new(), String::new());
+    let (mut stdout, mut out) = (String::new(), String::new());
     for v in POOL {
         let f = features(&sys.equations, v);
         out.push_str(&format!(

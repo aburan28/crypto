@@ -61,7 +61,7 @@ measure)
   ;;
 score)
   H=$(grep -o '"draw":[0-9]*' "$D/heldout-part.jsonl" | cut -d: -f2 | paste -sd, -)
-  SH=$(grep -o '"shuffle_seed_u64_hex": "[0-9a-f]*"' "$HERE/seed-manifest.json" | grep -o '[0-9a-f]\{16\}')
+  SH=$(grep -o '"seed_u64_hex": "[0-9a-f]*"' "$HERE/seed-manifest.json" | grep -o '[0-9a-f]\{16\}')
   "$BIN/dreg_guess_learn" score --table "$HERE/rows.jsonl" --heldout "$H" --shuffle-seed "0x$SH" \
     | tee "$HERE/score-output.txt"
   ;;
