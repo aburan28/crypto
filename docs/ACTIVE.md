@@ -123,6 +123,29 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Prime-field IC lead `prime_correlated_la_ap_followup_20261214`: frozen protocol, Rust implementation, measurement, Lean proof and report (Claude Code, started 2026-12-14, branch `research/prime-correlated-la-followup-20261214`, PR #8170; complete 2026-12-16: decision reproduced adverse effect (open lead))
 - [x] Fast exact kernels for the elliptic-net L[1/2] ECDLP port (OpenCode, started 2026-12-16 UTC, completed 2026-12-16 UTC, branch opencode/elliptic-net-lhalf-fast-20261216, PR #8507, Conductor T-14005): generic F_{p^m} field arithmetic (characteristics 2 and 3), an elliptic-net line evaluator with a bounded number of field operations per point, the support gate through the telescoping proposition, and the Section 4 end-to-end order and least-logarithm solver in Rust, as submodules of `src/cryptanalysis/elliptic_net_lhalf.rs` (`mod.rs` untouched); standalone `rustc --test` passes 17 of 17 against the merged module and brute force; at the paper's parameters (n = 16) the counted cost of the order search on F_12289 with r = 2435 fell from 3,876,415 multiplications and 524,419 inversions to 37,998 and 6,046 at identical outputs (engineering); full `cargo test --release --lib` not run locally; the theta and lattice-Gaussian-sum acceleration stays open. Notes and ledger in `research/elliptic_net_lhalf_fast_20261216/`. [pcc:unverified]
 - [x] Reduce the leading constant of the elliptic-net L[1/2] ECDLP bound toward a cost that applies at real sizes, round one (OpenCode, started 2026-12-17 UTC, completed 2026-12-17 UTC, branch opencode/elliptic-net-lhalf-constant-20261217, PR #8519). Crate `research/lhalf_common_weight_truncation_20261217/` (11 unit and 3 integration tests pass). (1) The common-weight tables of Lemma A.1 need degree at most `0.61 dB` on every instance measured (`H_d` is `4dB^2/3`): 136 against 88,065 at `B = 257`; linear in `B` at `d = 1`; the weights there are a sparse set of `plus or minus 1`. (2) Kiltz's split (2.1) is not optimal at real sizes; the least costly split, with `A` not a power of two, saves 30 to 50 bits and changes no lemma. (3) The bound in log2 at 256 bits against rho's 128: 139 / 183 / 251 / 366 as published for the hidden constants `(kappa, C0)` = `(0,1)`, `(1,1)`, `(2,4)`, `(4,16)`; 82 / 125 / 183 / 288 with both changes; the least `n` below rho 320 / 496 / 880 / 1616 as published against 112 / 256 / 496 / 1088 with both. Not shown: that the table length is `O(dB)` in general, any constant for `D*`, or a change of the exponent `1/2`. [pcc:unverified]
+- [x] Native kernel for the lattice Gaussian sums of the elliptic-net L[1/2] ECDLP preprints (Zhang Appendix A; Kiltz Appendices F to H, supplied by the owner 2026-12-17): exact closest points of a rational coset (general, and blockwise for the Poisson cosets), the linear-phase sum by half-translate doubling with each paper's constants, the quadratic-phase sum from one Gram column, and the two Section 8 and 9 identities (OpenCode, started 2026-12-17 UTC, completed 2026-12-17 UTC, branch opencode/elliptic-net-gaussian-kernel-20261216, PR #8518, Conductor T-14006). Standalone crate `research/elliptic_net_lhalf_gaussian_20261216/`: 11 unit and 7 integration tests pass; the 24 upstream doubling pairs and the linear-phase sums against brute force below 1e-9; the upstream quadratic instance within 9.0e-10 (p = 12) of the direct sum; `f64` numerics, exact rational structure on 128 bits; measured error growth of the doubling identity a factor 4 per level of depth; dyadic arithmetic, the Voronoi preprocessing and the layers above the lattice routines not implemented; no cost claim. [pcc:unverified]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 - [x] Formalize the elliptic differential character for scaled points (Codex, started 2026-12-15, branch lane/elliptic-differential-character) PR #8344
 - [x] Check the P-61 short-interval seven-sum theorem, empty queries and sparse dependencies after #8355 (Codex, completed 2026-12-15, PR #8357, branch research/p61-interval-m7-20261215). Cold P-61 comparison remains open. [pcc:unverified]
