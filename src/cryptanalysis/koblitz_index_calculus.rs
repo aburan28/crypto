@@ -2178,7 +2178,8 @@ impl FrobeniusFactorBase {
         }
         // `Σ c_i = O` with `m` summands ⇔ `−c_m` lies in the (m − 1)-fold
         // sumset, and the classes are closed under negation, so it is
-        // enough to build `m − 1` layers and intersect with the classes.
+        // enough to build the (m − 1)-fold sumset and intersect with the
+        // classes.
         //
         // Every layer is closed under Frobenius and negation (the
         // classes are, and both commute with addition), so a layer is
@@ -2198,11 +2199,15 @@ impl FrobeniusFactorBase {
         let class_pts: Vec<ArithFastPoint> =
             classes.iter().map(|c| to_fast_point(&fast, c)).collect();
         let class_keys: HashSet<u64> = class_pts.iter().map(|&p| pack_fast(p)).collect();
-        let identity = pack_fast(None);
-        let mut layer: Vec<ArithFastPoint> = vec![None];
-        let mut layer_keys: HashSet<u64> = HashSet::from([identity]);
+        // The classes are closed under negation, so the 1-fold sumset is
+        // the classes themselves: seed the walk with them instead of
+        // recomputing the closure with a `{O}` grid.  `m == 2` then falls
+        // out of the empty loop — a non-empty negation-closed set meets
+        // itself, which is exactly the `c + (−c) = O` verdict.
+        let mut layer: Vec<ArithFastPoint> = class_pts.clone();
+        let mut layer_keys: HashSet<u64> = class_keys.clone();
         let frob = |p: ArithFastPoint| fast_frobenius(kc, &fast, p);
-        for _ in 1..m {
+        for j in 2..m {
             let reps = signed_frobenius_orbit_representatives_fast(&fast, kc, &layer);
             // One batch for the reps × classes grid; replayed below in
             // the same nested order, so traversal matches exactly.
@@ -2224,10 +2229,21 @@ impl FrobeniusFactorBase {
             let mut next_keys: HashSet<u64> = HashSet::new();
             let mut next: Vec<ArithFastPoint> = Vec::new();
             let mut it = seeds.into_iter();
+            // In the last layer a grid seed that is already a class proves
+            // the verdict outright: the classes are closed under π and
+            // negation (hence under their inverses, as a finite invariant
+            // set of a bijection), so a seed outside `class_keys`
+            // contributes no class through its orbit, and the remaining
+            // orbits need not be closed.
+            let last_layer = j == m - 1;
             for _ in &reps {
                 for _ in &class_pts {
                     let seed = it.next().expect("grid batch mirrors the nested loops");
-                    if next_keys.contains(&pack_fast(seed)) {
+                    let key = pack_fast(seed);
+                    if last_layer && class_keys.contains(&key) {
+                        return true;
+                    }
+                    if next_keys.contains(&key) {
                         continue;
                     }
                     // Close the orbit of `seed` under π and negation.

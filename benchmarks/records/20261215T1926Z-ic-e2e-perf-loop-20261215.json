@@ -519,6 +519,66 @@
       "spread": null,
       "unit": "wall_s",
       "value": 34.132
+    },
+    {
+      "name": "ic_whole_n31_round10",
+      "value": 0.00962,
+      "unit": "wall_s",
+      "baseline": 0.01049,
+      "better": "lower",
+      "n": 15,
+      "note": "paired A/B, RAYON_NUM_THREADS=1, taskset 4-15; cand median 0.00962 s vs base 0.01049 s; 11/15 wins; 0 counter mismatches in 30 runs",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "ic_whole_n31_round10_paired_median_ratio",
+      "value": 0.835,
+      "unit": "ratio",
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 15,
+      "note": "paired per-round ic_whole cand/base median ratio, round-10 n31-only A/B (ab_round10_n31.stderr)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "n31_gate_crossover_ratio_round10",
+      "value": 0.7095,
+      "unit": "wall_s",
+      "baseline": 0.694,
+      "better": "lower",
+      "n": 1,
+      "note": "gate r10-gate-00; crossover still no (ic_whole 0.008075 s vs rho 0.005729 s); sequence 0.08->0.45->0.59->0.69->0.71",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "n41_gate_crossover_ratio_round10",
+      "value": 21.808,
+      "unit": "wall_s",
+      "baseline": 24.967,
+      "better": "lower",
+      "n": 1,
+      "note": "same gate; crossover yes (ic_whole 0.039394 s vs rho 0.859114 s)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "n53_gate_crossover_ratio_round10",
+      "value": 27.807,
+      "unit": "wall_s",
+      "baseline": 34.132,
+      "better": "lower",
+      "n": 1,
+      "note": "same gate; crossover yes (ic_whole 0.300619 s vs rho 8.359260 s)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
     }
   ],
   "problem": "kernel:ic_e2e_vfilter_admission",

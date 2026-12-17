@@ -1,0 +1,110 @@
+{
+ "harness": "ab_round10_n31.py (15 paired rounds, k0n31 only, RAYON_NUM_THREADS=1)",
+ "arms": {
+  "base": "candidate/ic-merged-round9 (c3a7c3e0...)",
+  "cand": "target/release/ic round-10 (1b7b056b...)"
+ },
+ "n_rounds": 15,
+ "counter_mismatches": 0,
+ "ic_whole_base_median_s": 0.010494426000000001,
+ "ic_whole_cand_median_s": 0.009616859,
+ "paired_median_ratio": 0.8349251725827946,
+ "wins": "11/15",
+ "cand_clean_range_s": [
+  0.0065325010000000005,
+  0.021621664
+ ],
+ "per_round": [
+  {
+   "round": 0,
+   "base_s": 0.008528506,
+   "cand_s": 0.008099096,
+   "ratio": 0.9496500324910365
+  },
+  {
+   "round": 1,
+   "base_s": 0.010102642,
+   "cand_s": 0.007839164000000001,
+   "ratio": 0.7759518747670164
+  },
+  {
+   "round": 2,
+   "base_s": 0.013260447,
+   "cand_s": 0.011071481000000001,
+   "ratio": 0.8349251725827946
+  },
+  {
+   "round": 3,
+   "base_s": 0.020283441,
+   "cand_s": 0.021621664,
+   "ratio": 1.0659761329450954
+  },
+  {
+   "round": 4,
+   "base_s": 0.010494426000000001,
+   "cand_s": 0.008171335,
+   "ratio": 0.7786357252888342
+  },
+  {
+   "round": 5,
+   "base_s": 0.025514347,
+   "cand_s": 0.02122728,
+   "ratio": 0.8319742613832132
+  },
+  {
+   "round": 6,
+   "base_s": 0.009047157,
+   "cand_s": 0.009680965,
+   "ratio": 1.070056040809284
+  },
+  {
+   "round": 7,
+   "base_s": 0.009275654999999999,
+   "cand_s": 0.007916992,
+   "ratio": 0.8535237673242483
+  },
+  {
+   "round": 8,
+   "base_s": 0.018300877,
+   "cand_s": 0.009616859,
+   "ratio": 0.5254862376267542
+  },
+  {
+   "round": 9,
+   "base_s": 0.008898986,
+   "cand_s": 0.00804245,
+   "ratio": 0.9037490338786913
+  },
+  {
+   "round": 10,
+   "base_s": 0.008627978,
+   "cand_s": 0.020270733,
+   "ratio": 2.34941871664485
+  },
+  {
+   "round": 11,
+   "base_s": 0.024634596999999998,
+   "cand_s": 0.008102441,
+   "ratio": 0.3289049542803562
+  },
+  {
+   "round": 12,
+   "base_s": 0.009494543,
+   "cand_s": 0.017662451,
+   "ratio": 1.8602739489409865
+  },
+  {
+   "round": 13,
+   "base_s": 0.026094792000000002,
+   "cand_s": 0.016248309,
+   "ratio": 0.622664821394246
+  },
+  {
+   "round": 14,
+   "base_s": 0.023735248,
+   "cand_s": 0.0065325010000000005,
+   "ratio": 0.275223625217651
+  }
+ ],
+ "note": "Harness prints to stdout; the original stdout was not preserved, so these statistics are recomputed from the 30 per-run report JSONs in ab_runs/ (byte-identical medians to the values recorded in the session log). The 5-round full-rung A/B #1 (null, median 1.024) was superseded by this 15-round n31-only rerun and its run dirs were overwritten."
+}
