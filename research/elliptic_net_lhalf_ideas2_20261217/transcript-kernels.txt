@@ -1,0 +1,205 @@
+Re-run of the three elliptic-net L[1/2] kernels already on main, on one host and one toolchain.
+host: arm64, macOS 27.2, Apple M4 Pro, shared machine (no isolation; wall times are practicality notes only)
+toolchain: rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew), cargo 1.93.1 (Homebrew)
+base: origin/main at 8fe58978ce, 2026-12-17
+Commands are printed before each block. Each build used its own target directory outside the repository.
+
+===== A. src/cryptanalysis/elliptic_net_lhalf.rs, standalone (#8444, #8507)
+start 2026-12-17T18:23:32Z
+toolchain: rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew) | arm64 | 27.2
+head: dc38f044d597bd909722be1d0f889f29d591e4a3
+cmd: rustc --edition 2021 --test src/cryptanalysis/elliptic_net_lhalf.rs
+rustc exit=0 secs=2
+
+cmd: $T/enl_test
+
+running 19 tests
+test fast_tests::fast_ledger_p8191 ... ignored, the merged path costs about 1e9 field operations here; run with --ignored --nocapture
+test fast_tests::fast_ledger_wall_clock ... ignored, timing only, not isolated; run with --ignored --nocapture in an optimized build
+test fast_tests::fast_line_evaluator_exact_zeros_rank2_f47 ... ok
+test fast_tests::fast_reference_discriminant_regression ... ok
+test tests::rank1_support_char2_and_char3 ... ok
+test tests::example_3_3_f13_rank1_chain ... ok
+test tests::sphere_log_search_f47_order49 ... ok
+test fast_tests::fast_ledger_f47 ... ok
+test tests::rank2_gate_support_order9_and_nonmember ... ok
+test fast_tests::fast_field_axioms_all_characteristics ... ok
+test fast_tests::fast_order_and_log_search_match_reference_f47 ... ok
+test fast_tests::fast_paper_parameters_sphere_branch ... ok
+test fast_tests::fast_sphere_sums_match_reference_f47 ... ok
+test fast_tests::fast_toy_parameters_sphere_branch_sweep ... ok
+test fast_tests::fast_net_matches_reference_prime_fields ... ok
+test fast_tests::fast_curve_group_law_and_point_count ... ok
+test fast_tests::fast_gate_closed_form_matches_defining_sum ... ok
+test fast_tests::fast_line_evaluator_matches_recursive ... ok
+test fast_tests::fast_solver_matches_brute_force_sweep ... ok
+
+test result: ok. 17 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 10.92s
+
+run exit=0 secs=11
+
+===== B. research/elliptic_net_lhalf_gaussian_20261216 (#8518)
+start 2026-12-17T18:23:32Z
+toolchain: rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew) | arm64
+crate dir: research/elliptic_net_lhalf_gaussian_20261216
+4:edition = "2021"
+cmd: cargo test
+test linalg::tests::mat_blocks ... ok
+test linalg::tests::mat_inverse_and_det ... ok
+test linear::tests::truncation_bound_of_the_papers_holds ... ok
+test sections::tests::identities_hold_in_f64 ... ok
+test linear::tests::params_match_hand_computation ... ok
+test closest::tests::general_rank_one_tie_is_reported ... ok
+test closest::tests::general_box_refuses_a_dense_metric ... ok
+test linear::tests::tied_nearest_points_cancel_exactly ... ok
+test rat::tests::rat_overflow_is_named ... ok
+test closest::tests::blocks_equal_general_on_a_mild_metric ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+
+running 4 tests
+test doubling_tables_against_direct ... ignored, diagnostic
+test gram_residuals_along_the_path ... ignored, diagnostic
+test linear_phase_residual_along_the_path ... ignored, diagnostic
+test z_versus_m_on_a_zero_phase_lattice ... ignored, diagnostic
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 8 tests
+test ledger ... ignored, prints the counted work; run with --ignored --nocapture
+test limits_are_reported_not_misreported ... ok
+test poisson_form_coset_matches_direct_sum ... ok
+test half_translate_doubling_identity ... ok
+test lattice_sum_matches_direct_sums ... ok
+test result_does_not_depend_on_the_inner_levels ... ok
+test gram_after_poisson_and_parent_from_one_column ... ok
+test two_variables ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.76s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test exit=0 secs=13
+
+cmd: cargo test --test kernel -- --ignored --nocapture
+
+running 1 test
+Zhang2026 linear rank 1: value C { re: 0.08311694854401773, im: -0.4963823892779173 }
+  u=22 v=79 J=40 p0=3595 exact=1 levels=40 cosets=4 minimizers=[1, 2, 1, 1]
+  closest candidates 17 doubling steps 160 exp 320 phase 5
+Zhang2026 quadratic s=1: value C { re: 0.8909807641665097, im: 0.6451312167877217 } residual 9.020e-10
+  h=1 depth=10 levels=10 zero_returns=0
+  linear-phase calls' cosets=480 closest candidates=3060 doubling steps=45120 exp=180480 phase=660
+Kiltz2026 linear rank 1: value C { re: 0.08311694854401773, im: -0.4963823892779173 }
+  u=22 v=83 J=40 p0=3775 exact=1 levels=40 cosets=4 minimizers=[1, 2, 1, 1]
+  closest candidates 17 doubling steps 160 exp 320 phase 5
+Kiltz2026 quadratic s=1: value C { re: 0.8909807641665097, im: 0.6451312167877217 } residual 9.020e-10
+  h=1 depth=10 levels=10 zero_returns=0
+  linear-phase calls' cosets=480 closest candidates=3060 doubling steps=45120 exp=180480 phase=660
+test ledger ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.06s
+
+
+cmd: cargo test --test diagnose -- --ignored --nocapture
+
+running 4 tests
+B = 40960/7 sqrt(B) = 76.494630997401188
+J = 106
+h=0 a=0: M=76.494630997401188 Z=C { re: 76.49463099862628, im: 0.0 } Z-M=1.225e-9 d=0
+h=0 a=1: M=152.993318290847952 Z=C { re: 152.99331829329813, im: 0.0 } Z-M=2.450e-9 d=8493465649/5806080
+h=0 a=2: M=76.504899049745362 Z=C { re: 76.50489905097064, im: 0.0 } Z-M=1.225e-9 d=7/163840
+h=0 a=3: M=152.995600004635264 Z=C { re: 152.99560000708547, im: 0.0 } Z-M=2.450e-9 d=27179090165/18579456
+h=1 a=0: M=76.498327337476056 Z=C { re: 76.4983273387012, im: 0.0 } Z-M=1.225e-9 d=40963969/258048000
+h=1 a=1: M=76.504006561865779 Z=C { re: 76.504006563091, im: 0.0 } Z-M=1.225e-9 d=3326976090601/2322432000
+h=1 a=2: M=76.496273793161819 Z=C { re: 76.49627379438692, im: 0.0 } Z-M=1.225e-9 d=10240441/64512000
+h=1 a=3: M=76.494651278615251 Z=C { re: 76.49465127984031, im: 0.0 } Z-M=1.225e-9 d=831744000049/580608000
+test z_versus_m_on_a_zero_phase_lattice ... ok
+tau=2^0: J=74 doubling M=76.494630997401188 direct 24.319196723590625 relative 2.145e0
+tau=2^1: J=74 doubling M=54.089872302625061 direct 23.671384842469578 relative 1.285e0
+tau=2^2: J=74 doubling M=38.247315498700594 direct 22.467279178921924 relative 7.024e-1
+tau=2^3: J=74 doubling M=27.044936151312530 direct 20.379134587892363 relative 3.271e-1
+tau=2^4: J=74 doubling M=19.123657749350297 direct 17.190511606371782 relative 1.125e-1
+tau=2^6: J=74 doubling M=9.561828874675149 direct 9.552120649340347 relative 1.016e-3
+tau=2^8: J=74 doubling M=4.780914437337574 direct 4.780914437170136 relative 3.502e-11
+tau=2^10: J=74 doubling M=2.390457295065498 direct 2.390457295065499 relative -3.716e-16
+tau=2^12: J=74 doubling M=1.222105097207609 direct 1.222105097207609 relative 0.000e0
+tau=2^14: J=74 doubling M=1.000302535403951 direct 1.000302535403951 relative -2.220e-16
+tau=2^20: J=74 doubling M=1.000000000000000 direct 1.000000000000000 relative 0.000e0
+tau=2^40: J=74 doubling M=1.000000000000000 direct 1.000000000000000 relative 0.000e0
+upstream tau=2^0: doubling M=1.027937834325856 direct 1.027937834325856 relative 2.160e-16
+upstream tau=2^1: doubling M=1.000390259165918 direct 1.000390259165918 relative 0.000e0
+upstream tau=2^2: doubling M=1.000000076151108 direct 1.000000076151108 relative 2.220e-16
+upstream tau=2^4: doubling M=1.000000000000000 direct 1.000000000000000 relative 0.000e0
+test doubling_tables_against_direct ... ok
+test gram_residuals_along_the_path ... ok
+test linear_phase_residual_along_the_path ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.35s
+
+end 2026-12-17T18:24:30Z
+
+===== C. research/lhalf_common_weight_truncation_20261217 (#8519)
+start 2026-12-17T18:23:32Z
+toolchain: rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew) | arm64
+crate dir: research/lhalf_common_weight_truncation_20261217
+4:edition = "2021"
+cmd: cargo test
+
+running 11 tests
+test cost::tests::parameters_match_2_1 ... ok
+test cost::tests::crossover_is_monotone_in_the_hidden_constants ... ok
+test cost::tests::leading_terms_reproduce_the_constant_two ... ok
+test span::tests::span_basics ... ok
+test tables::tests::single_row_marginal_is_sum_of_two_squares ... ok
+test span::weight_tests::weights_at_the_valence_degree_also_exist ... ok
+test span::tests::modular_answer_matches_exact_rational_arithmetic ... ok
+test span::tests::lemma_a1_holds_at_its_own_degree ... ok
+test tables::tests::convolved_marginals_match_the_theta_power ... ok
+test tables::tests::counts_are_below_the_modulus ... ok
+test span::weight_tests::weights_at_the_measured_degree_are_small ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+
+running 5 tests
+test b17_d3 ... ignored, about a minute: B = 17, d = 3
+test concrete_bound ... ignored, prints the concrete bound
+test best_split_is_never_worse_than_the_paper_split ... ok
+test ladder_in_d_at_small_b ... ok
+test ladder_in_b_at_d_equals_one ... ok
+
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test exit=0 secs=3
+
+cmd: cargo test -- --ignored --nocapture
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+
+running 2 tests
+test concrete_bound ... ok
+(3 s)
+test b17_d3 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.47s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+end 2026-12-17T18:24:14Z
