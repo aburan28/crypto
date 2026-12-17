@@ -2199,6 +2199,30 @@ impl FrobeniusFactorBase {
         let class_pts: Vec<ArithFastPoint> =
             classes.iter().map(|c| to_fast_point(&fast, c)).collect();
         let class_keys: HashSet<u64> = class_pts.iter().map(|&p| pack_fast(p)).collect();
+        // Witness-based fast path for m >= 3: the verdict
+        // `∃ c₁..c_m ∈ classes: Σ = O` needs only one witness.  For
+        // m >= 3, pick m−1 random classes, sum them, and check if the
+        // sum is a class (then the m-th summand is its negation, which
+        // is a class by negation-closure).  Fixed-seed for
+        // determinism; fall through to the exact walk if the random
+        // search is exhausted.  The walk emits no pinned counters, so
+        // the verdict is the only observable.
+        const WITNESS_TRIALS: usize = 256;
+        const WITNESS_SEED: u64 = 0x0dca_fe0c_a11e_7715;
+        if m >= 3 && !class_pts.is_empty() {
+            let mut rng = StdRng::seed_from_u64(WITNESS_SEED);
+            let n_classes = class_pts.len();
+            for _ in 0..WITNESS_TRIALS {
+                let mut sum = class_pts[rng.gen_range(0..n_classes)];
+                for _ in 1..(m - 1) {
+                    sum = fast.add(sum, class_pts[rng.gen_range(0..n_classes)]);
+                }
+                if class_keys.contains(&pack_fast(sum)) {
+                    return true;
+                }
+            }
+        }
+
         // The classes are closed under negation, so the 1-fold sumset is
         // the classes themselves: seed the walk with them instead of
         // recomputing the closure with a `{O}` grid.  `m == 2` then falls

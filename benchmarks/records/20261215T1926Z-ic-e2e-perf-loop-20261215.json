@@ -579,6 +579,66 @@
       "reference": null,
       "reference_kind": null,
       "spread": null
+    },
+    {
+      "name": "ic_whole_n31_round11",
+      "value": 0.00856,
+      "unit": "wall_s",
+      "baseline": 0.01,
+      "better": "lower",
+      "n": 15,
+      "note": "paired A/B, RAYON_NUM_THREADS=1, taskset 4-15; cand median 0.00856 s vs base 0.01000 s; 12/15 wins; crossover base 0/15 vs cand 3/15; 0 counter mismatches in 30 runs",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "ic_whole_n31_round11_paired_median_ratio",
+      "value": 0.836,
+      "unit": "ratio",
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 15,
+      "note": "paired per-round ic_whole cand/base median ratio, round-11 n31-only A/B (round11/ab_stdout.txt)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "n31_gate_crossover_ratio_round11",
+      "value": 0.79,
+      "unit": "wall_s",
+      "baseline": 0.7095,
+      "better": "lower",
+      "n": 1,
+      "note": "gate r11-gate-00; crossover still no (ic_whole 0.00769 s vs rho 0.00604 s); sequence 0.08->0.45->0.59->0.69->0.71->0.79",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "n41_gate_crossover_ratio_round11",
+      "value": 23.97,
+      "unit": "wall_s",
+      "baseline": 21.808,
+      "better": "lower",
+      "n": 1,
+      "note": "same gate; crossover yes (ic_whole 0.03526 s vs rho 0.84519 s)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
+    },
+    {
+      "name": "n53_gate_crossover_ratio_round11",
+      "value": 31.22,
+      "unit": "wall_s",
+      "baseline": 27.807,
+      "better": "lower",
+      "n": 1,
+      "note": "same gate; crossover yes (ic_whole 0.26787 s vs rho 8.36175 s)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null
     }
   ],
   "problem": "kernel:ic_e2e_vfilter_admission",

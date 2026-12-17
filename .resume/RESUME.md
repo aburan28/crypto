@@ -17,23 +17,25 @@ counter and every solution identical.
 on all three rungs.** Parity is defined by the gate's own crossover metric
 (`wall_of`, `scripts/ic_e2e_benchmark.py` line ~172):
 `precompute + pair_table + descent < rho_total`. Current gate state
-(`runs/r10-gate-00`, shipping binary `candidate/ic-merged-round10`, sha256
-`1b7b056b…`, commit pending at resume time):
+(`runs/r11-gate-00`, shipping binary `candidate/ic-merged-round11`, sha256
+`3a1ca1e5…`, commit pending at resume time):
 
 | rung | ic_whole (s) | rho_total (s) | crossover ratio | status |
 | --- | --- | --- | --- | --- |
-| k0n31 | 0.008075 | 0.005729 | 0.7095 | **no** — floor 0.04 cleared with margin, crossover misses by ~0.0023 s on this draw |
-| k0n41 | 0.039394 | 0.859114 | 21.808 | yes |
-| k0n53 | 0.300619 | 8.359260 | 27.807 | yes |
+| k0n31 | 0.00769 | 0.00604 | 0.79 | **no** — floor 0.04 cleared with margin, parity still ~1.27× short on this draw |
+| k0n41 | 0.03526 | 0.84519 | 23.97 | yes |
+| k0n53 | 0.26787 | 8.36175 | 31.22 | yes |
 
 So only k0n31 lags. Ladder: 0.08 frozen → 0.25 r6 → 0.45 r7 → 0.59 r8 →
-0.69 r9 → **0.71 r10**. The gate is a single draw per rung and ρ is noisy
-(0.0047–0.007 s across runs); the round-10 A/B's clean candidate runs
-(0.0065–0.0082 s) straddle ρ, so parity is close but not yet reliable on
-every draw. After round 10 the first `m_can_decompose` call is ~0.0008 s
-(dominant part: classes construction 0.00071 s). Round-11 lever candidates
-from the pre-lever breakdown: select 0.0016 s, logs 0.0011 s, descent
-0.00065 s, classes 0.00071 s — re-instrument the round-10 binary first.
+0.69 r9 → 0.71 r10 → **0.79 r11**. The gate is a single draw per rung and ρ
+is noisy (0.0047–0.007 s across runs); the round-11 A/B's candidate median
+(0.00856 s paired median; crossover 3/15) straddles ρ, so parity is close
+but not yet reliable on every draw. After round 11 the cold
+`m_can_decompose` residual is the classes build (~1.11 ms:
+`batch_scalar_mul` anomaly — 35 same-scalar muls at ~32 µs/mul vs ~1 µs
+expected for a 20.4-bit mul); the witness fast path already bypasses the
+walk's 0.76 ms batch + 0.4 ms replay on the TRUE verdict. Round-12 lever:
+the classes build.
 
 ## Rounds landed (all recorded in plan §5, the session log, the benchrec
 record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
@@ -99,7 +101,7 @@ record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
   k0n53 0.928 neutral-within-noise (spec is `SubgroupOrbits`, untouched).
   Counters identical, 0 mismatches in 30 runs. Gate `runs/r9-gate-00`
   PASS 3/3 — crossover 0.694 / 24.97 / 34.13.
-- **Round 10 (KEEP, commit pending at resume time):** the
+- **Round 10 (KEEP, commit `0d4c275a77`):** the
   `m_can_decompose` verdict walk skips its redundant layer-1 recomputation
   and exits early on the final layer. Lever A: seed the walk with the
   class points/keys (`shared_cofactor_classes`' closure) and loop from
@@ -121,8 +123,28 @@ record `20261215T1926Z-ic-e2e-perf-loop-20261215`, and PR #8352)
   counter mismatches across 30 runs; combined measured saving ~0.9–1.0 ms.
   Gate `runs/r10-gate-00` PASS 3/3 — crossover 0.7095 / 21.808 / 27.807
   (n31 still no; large-rung values noisy vs r9's 24.97/34.13, single draw).
+- **Round 11 (KEEP, commit pending at resume time):** the `m_can_decompose`
+  verdict gets a witness-based fast path. For `m >= 3` on the fast path
+  (n <= 63), a fixed-seed `StdRng` (seed `0x0dca_fe0c_a11e_7715`) runs up
+  to 256 trials of m−1 random class additions via `fast.add`, checking
+  `class_keys.contains(&pack_fast(sum))`; hit → `return true` (exact
+  certificate: c_m = −sum is a class by negation-closure), exhaustion →
+  fall through to the existing deterministic walk unchanged (FALSE stays
+  exact). This replaces the cold call's 24800-point grid batch (~0.76 ms)
+  + replay (~0.4 ms) with the random search. m=1, m=2, slow path
+  (n > 63) and `m_can_decompose_reference` untouched; three semantic tests
+  pin the verdict against the reference (naive-walk differential,
+  fast-vs-general differential, cofactor-class m=1..4) — all PASS.
+  Paired A/B, 15 n31-only rounds (`RAYON_NUM_THREADS=1`, taskset 4-15):
+  paired ic_whole cand/base median **0.836, 12/15 wins** (cand median
+  0.00856 s vs base 0.01000 s; crossover base 0/15 → cand 3/15), 0 counter
+  mismatches across 30 runs; measured saving ~1.4 ms, consistent with the
+  ~1.2 ms prediction from the fine probe (cold mcd 2.328 ms = classes
+  1.111 + reps 0.036 + batch 0.763 + ~0.4 replay/fingerprint).
+  Gate `runs/r11-gate-00` PASS 3/3 — crossover 0.79 / 23.97 / 31.22
+  (n31 still no; ic_whole 0.00769 s vs ρ 0.00604 s).
 
-Loop status: one null, nine keeps; the stop rule (three consecutive
+Loop status: one null, ten keeps; the stop rule (three consecutive
 no-keep rounds) has not triggered.
 
 ## Spec
@@ -131,67 +153,70 @@ no-keep rounds) has not triggered.
 - Host: shared Zen 5 container, 8 logical CPUs; walls are co-tenant-noisy —
   instructions, minor-fault counts and paired per-round timer ratios are the
   decision metrics (PROTOCOL §10 interleave, ≥5 paired rounds).
-- Binaries: `candidate/ic-merged-round10` = shipping
-  `target/release/ic` = `1b7b056b…` (round-10 walk seed + final-layer
-  early exit). Previous: `candidate/ic-merged-round9` = `c3a7c3e0…`.
+- Binaries: `candidate/ic-merged-round11` = shipping
+  `target/release/ic` = `3a1ca1e5…` (round-11 witness fast path). Previous:
+  `candidate/ic-merged-round10` = `1b7b056b…`.
   Baseline: `baseline/ic-77b62e9b1e` (`da147db2…`). Hashes in `SHA256SUMS`
-  (`sha256sum -c` from the repo root, all nine OK).
+  (`sha256sum -c` from the repo root, all ten OK).
 - Toolchain: `export
   PATH=$HOME/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin:$PATH`;
   builds via `exp build --name <name> -- cargo build --release --bin ic`
-  (~6–7 min under load). Candidate binaries are gitignored; SHA256SUMS +
-  commits are the record.
-- A/B harness: `/tmp/opencode/ab_round10_n31.py` (n31-only variant; full
-  harness `ab_round10.py` has k0n41/k0n53 RUNGS entries — restore them for
-  full-rung rounds). Harnesses print to **stdout**; the `.stderr` captures
-  from round 10 were empty, so the durable evidence is the 30 per-run
-  report JSONs + recomputed summary in
-  `research/ic_e2e_perf_20261215/round10/` (`ab_runs/`,
-  `ab_round10_n31_summary.json`). For round 11: adapt base =
-  `candidate/ic-merged-round10`, write stdout to a file this time.
-- Gate: `RAYON_NUM_THREADS=1 python3 scripts/ic_e2e_benchmark.py run --ic
+  (~9 min for a lib-crate change under load; ~14 s bin-only incremental).
+  Candidate binaries are gitignored; SHA256SUMS + commits are the record.
+- A/B harness: `/tmp/opencode/ab_round11_n31.py` (n31-only variant; full
+  harness has k0n41/k0n53 RUNGS entries — restore them for full-rung
+  rounds). Harnesses print to **stdout**; durable evidence is the 30
+  per-run report JSONs + recomputed summary in
+  `research/ic_e2e_perf_20261215/round11/` (`ab_runs/`,
+  `ab_round11_n31_summary.json`) plus `round11/ab_stdout.txt`. For round
+  12: adapt base = `candidate/ic-merged-round11`, write stdout to a file.
+- Gate: `RAYON_NUM_THREADS=1 taskset -c 4-15 python3 scripts/ic_e2e_benchmark.py run --ic
   <bin> --output runs/<tag> --params <3 files>` then `… check --output
   runs/<tag> --reference docs/ic/ci/ic-e2e-reference-v7.json` (note
   `--output`, not positional).
-- PR body source: `/tmp/opencode/pr8352-body.md` (through round 9; update
-  to round 10 before the next push). `gh pr edit` fails on this repo —
+- PR body source: `/tmp/opencode/pr8352-body.md` (through round 10; update
+  to round 11 before the next push). `gh pr edit` fails on this repo —
   update with `gh api repos/isogeny-labs/crypto/pulls/8352 -X PATCH --input
   <payload>`; lint first with `tools/pcc/pcc.py lint-prose` (2 carried-over
   findings acceptable).
 
 ## State
 
-- 2026-12-17T10:30Z: round 10 implemented, A/B'd (KEEP), gated PASS 3/3,
-  and fully recorded (session log, plan §5, benchrec 47 metrics,
-  SHA256SUMS + promote, `round10/` evidence incl. recomputed A/B summary,
-  RESUME). **Commit + push pending** — working tree carries the round-10
-  change (`koblitz_index_calculus.rs` 22+/6−), all records and evidence.
-  HEAD `d541e8db74` = remote; the round-10 commit will be the next one.
+- 2026-12-17T~12:00Z: round 11 implemented (witness fast path,
+  `koblitz_index_calculus.rs` +24), semantic tests pass, A/B'd (KEEP:
+  0.836 paired median, 12/15, 0 mismatches), gated PASS 3/3 (k0n31 0.79),
+  and fully recorded (session log, plan §5, benchrec 52 metrics,
+  SHA256SUMS + promote, `round11/` evidence incl. recomputed A/B summary,
+  RESUME). **Commit + push pending** — working tree carries the round-11
+  change and all records and evidence. HEAD `0589c50d1f` = remote; the
+  round-11 commit will be the next one.
   origin/main is ~910 commits ahead of the merge-base
   (`12308af0dc`) and grew `docs/session-logs/2026-12-15.md` by 7880 lines
-  (no round-10 entries there — verified 2026-12-17T10:28Z); the session-log
-  conflict is resolved at PR-merge time by keeping both sides in time
-  order (lesson `L-1e09e78e395f`). Round-10 semantic tests pass 4/4.
-- Conductor: round-10 check `allow_with_warning` (advisory overlap with
-  stale Dec-12 `speculative_write` leases on `benchmarks/records`).
+  (no round-10/11 entries there — verified); the session-log conflict is
+  resolved at PR-merge time by keeping both sides in time order (lesson
+  `L-1e09e78e395f`).
+- Conductor: round-11 check `allow` (scopes `path:src/cryptanalysis/koblitz_index_calculus.rs`,
+  `path:src/bin/ic/workflow.rs`, `path:docs/session-logs/2026-12-15.md`,
+  mode `write_exclusive`). Round-10 check was `allow_with_warning`
+  (advisory overlap with stale Dec-12 `speculative_write` leases on
+  `benchmarks/records`).
 
 ## Next steps (pick up here)
 
-1. **Commit + push round 10** (code 22+/6− in `koblitz_index_calculus.rs`,
-   session log, plan §5 row, benchrec record, SHA256SUMS, `round10/` and
-   `runs/r10-gate-00/` evidence), then update the PR #8352 body (lint with
+1. **Commit + push round 11** (code +24 in `koblitz_index_calculus.rs`,
+   session log, plan §5 row, benchrec record, SHA256SUMS, `round11/` and
+   `runs/r11-gate-00/` evidence), then update the PR #8352 body (lint with
    `tools/pcc/pcc.py lint-prose`, then `gh api … -X PATCH`).
-2. **Round 11: attack k0n31 for ρ parity (gate gap ~0.0023 s on the r10
-   draw; clean-run cand 0.0065–0.008 s vs ρ 0.0047–0.007 s).** mcd is no
-   longer the first-call dominant cost (~0.0008 s total, classes
-   construction 0.00071 s of it). Re-instrument the round-10 binary with
-   temporary `KIC_TIMING` probes (revert after; session log entry
-   2026-12-17T09:39Z has the pattern) for a fresh stage breakdown, then
-   pick the next ≥ 1 ms lever from select 0.0016 s / logs 0.0011 s /
-   classes 0.00071 s / descent 0.00065 s. Conductor check, direction
-   entry, implement, semantic tests, A/B vs
-   `candidate/ic-merged-round10` (≥ 10 paired n31 rounds, stdout to a
-   file), gate `runs/r11-gate-00`, records, commit + push, PR body.
+2. **Round 12: attack the classes build for ρ parity (gate gap: ic_whole
+   0.00769 s vs ρ 0.00604 s, ~1.27× on the r11 draw; clean-run cand median
+   0.00856 s already straddles ρ).** The cold-mcd residual is the classes
+   build (~1.11 ms): `batch_scalar_mul` anomaly — 35 same-scalar muls take
+   1.11 ms (~32 µs/mul) vs ~1 µs expected for a 20.4-bit mul. Investigate
+   the batch API (`koblitz_fast_arith.rs`: `batch_scalar_mul` line 221,
+   `batch_add` line 266), find the per-mul overhead, and land a fix.
+   Conductor check, direction entry, implement, semantic tests, A/B vs
+   `candidate/ic-merged-round11` (≥ 10 paired n31 rounds, stdout to a
+   file), gate `runs/r12-gate-00`, records, commit + push, PR body.
 3. Repeat while the change is above noise; stop rule = three consecutive
    no-keep rounds.
 4. When the loop stops: tick the ACTIVE.md line, mark PR #8352 ready
@@ -203,15 +228,15 @@ no-keep rounds) has not triggered.
 - Gate wall-ratio component failed here for baseline and candidate alike
   through round 7 (co-tenant memory pressure); from round 8 it passes on
   this host with clean runs (`runs/r8-gate-00`, `runs/r9-gate-00`,
-  `runs/r10-gate-00`). Counters + verification pass on every rung every
-  round.
+  `runs/r10-gate-00`, `runs/r11-gate-00`). Counters + verification pass on
+  every rung every round.
 - `perf record` locked out post-restart (`perf_event_paranoid=4`, no
   password sudo) — profile via temporary `KIC_TIMING` instrumentation +
   report stage timers.
 - Host swap saturated (88–224 KB free of 75 GB): absolute stage timers
   inflate ~6× vs a quiet host; only paired same-window ratios are
-  decision-grade. Load swung from ~80 (round-10 A/B) to ~0 (gate);
-  re-check `uptime` before every measurement window.
+  decision-grade. Load swings between windows; re-check `uptime` before
+  every measurement window.
 - `scripts/checkpoint.sh push` blocked (no AWS creds/token on this host);
   the branch is pushed to GitHub instead.
 - `cargo test --release --bin ic`: 141 pass, 1 fail — pre-existing
@@ -239,7 +264,7 @@ no-keep rounds) has not triggered.
   metric or paired wall below the previous head's spread, no regression
   elsewhere (PROTOCOL.md).
 - ρ parity: gate crossover `yes` on all three rungs (k0n31 is the laggard;
-  needs ic_whole < ρ ≈ 0.0047–0.007 s across draws; r10 gate read 0.008075
-  s vs ρ 0.005729 s — ~0.0023 s short on that draw; clean A/B candidate
-  runs 0.0065–0.0082 s already straddle ρ).
+  needs ic_whole < ρ ≈ 0.0047–0.007 s across draws; r11 gate read 0.00769
+  s vs ρ 0.00604 s — ~1.27× short on that draw; clean A/B candidate median
+  0.00856 s with crossover 3/15 already straddles ρ).
 - Stop: three consecutive no-keep rounds, or no candidate above noise.
