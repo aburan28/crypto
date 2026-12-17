@@ -1,161 +1,160 @@
-# Resume: crypto @ aburan28/laughing-carson-2blaef
+# Resume checkpoint — PKM Kummer t = 6, consistent (solvable) draw
 
-<!-- Written for a fresh session with none of this conversation. A reader must
-     be able to continue the work from this file and the checkpoint alone.
-     Replace every placeholder line below; keep it current as the work moves. -->
+Branch `aburan28/laughing-carson-2blaef`, draft PR
+https://github.com/isogeny-labs/crypto/pull/8508, base commit
+`91ababa066a81bf34cbd4dc2937d4dc83a262982`.
+Run hash `rh1-6057df903b09c044` (claude-opus-5, xhigh), session
+`session_01TCbLHA41nDQhuSSHR5mS4x`.
 
 ## Goal
 
-Execute **Spec A** of the prime-field best-lead dispatch card
-(`research/prime_field_best_lead_runspecs_20261210/README.md`, landed in
-PR #7688): the lead-1 F4 profiling run on one PKM `m = 3` `fp20` Kummer-tower
-system. Tracking: `docs/ACTIVE.md` (bottom of Active items) and draft
-PR #8423. New evidence dir: `research/pkm_f4_profile_fp20_20261215/`.
-
-Spec A separates the two independent causes of the ~5e9-op F4 wall that sits
-behind every falsified prime-field algebraic arm, because they have opposite
-fixes:
-
-- **Axis 1 (decisive) — solving degree.** The exact integer terminating degree
-  and the Macaulay shape, read against the LFD / affine-Semaev `d_reg` bound.
-- **Axis 2 — machine attainment.** Roofline %-of-peak and a reference-solver
-  op-count on the byte-identical Macaulay matrix.
+Close the satisfiability confound at `t = 6` on the PKM `m = 3` `fp20` Kummer
+ladder by running the **consistent (solvable)** draw of that cell, so the
+terminating solving degree there is known to be a property of the tower height
+rather than of refutation draws. Owner request: "run the consistent draw at
+t=6". One cell, one number. No `S`, no pipeline price, no claim against
+matched rho, no leaderboard row.
 
 ## Lead / hypothesis
 
-Lead: the PKM / radical-symmetric divisor tower solving-degree question — the
-best live prime-field ECDLP lead, and the one quantity every sub-√p claim
-reduces to. Factor base `V = {x : L(x) = 0}`, `L` a composite of degree-2 maps,
-`|V| = 2^t ≈ p^(1/m)`.
+The PKM Kummer-tower factor base (`V = {x : L(x) = 0}`, `|V| = 2^t`) is a lead
+for prime-field ECDLP only if the F4 solving degree `D(m, t)` of the `m`-term
+summation system stays bounded as the tower height `t` grows. The terminating
+cells measured so far give `D = 5, 6, 6, 7, 7` at `t = 2, 3, 4, 5, 6`, which the
+pre-registered fit `D = 4 + ceil(t/2)` reproduces exactly. The fit's next
+falsifiable call is `D = 8` at `t = 7` (untested; needs materially more memory
+than this host).
 
-Hypothesis under test (Spec A's fork): is the F4 wall on this formulation an
-**algebraic** cost (the terminating degree is already at the LFD / `d_reg`
-bound, so the Macaulay matrix is intrinsically huge) or an **implementation**
-gap (the degree is above the bound and/or the solver runs far below roofline)?
-A finding either way is a valid recorded outcome; it decides whether solver
-engineering can help at all or only the exponent (Spec B) can.
-
-Prior state to beat/compare, all `[pcc:unverified]`: `m = 3` finished degrees
-are **6, 6, 7 at t = 3, 4, 5**; `t = 6` died at 13.2–13.3 GiB with `D ≥ 7`.
-Standing constraint from the corpus: over `F_p` the field equation `x^p − x`
-has degree `p`, so last-fall machinery does not port directly and the
-controlling invariant is the degree of regularity of the affine Semaev ideal
-(`research/notes/index-calculus/RESEARCH_INDEX_CALCULUS_FACTOR_BASE.md`
-§3.2–3.3).
+The confound this run addresses: the `t = 6` cell that terminated (PR #8490) was
+a **refutation** draw — `inconsistent: true`, basis `{1}`, i.e. F4 showed that
+draw had no solution `[pcc:unverified]`. At `t = 5` both a consistent solve and
+a refutation gave `D = 7`, and that agreement is what closed the confound there.
+At `t = 6` only the refutation exists. Hypothesis under test: `D(t = 6) = 7` is
+a property of the height, so the consistent draw gives 7 as well.
 
 ## Spec
 
-- Spec text: `research/prime_field_best_lead_runspecs_20261210/README.md`,
-  section "Spec A".
-- Instrument (Rust-first, pre-registered): `examples/pkm_tower_pilot.rs`, the
-  measurement `research/notes/index-calculus/RESEARCH_PKM_TOWER_ORACLE.md`
-  §5.2 pre-registers for exactly this question. Build:
-  `cargo build --release --example pkm_tower_pilot`.
-- Engine: `--engine f4` (degree-bounded `f4_fp`). Systems: `--kinds kummer`,
-  `--m 3`. Controls available and to be used: `tower` (the measured system),
-  `null` (same support, random coefficients, planted zero), `ladder`
-  (instrument power). `--verify` checks every tower, Vélu map and planted
-  decomposition before anything is measured.
-- Reported fields (per row, JSONL via `--out`): `solving_degree_max`, `cols`,
-  `rows`, `entries`, `macaulay_rank`, `muladds`, `ms`, `inconsistent`,
-  `radix`, `weights`, `null_width`.
-- Reference-solver arm: `--export-magma-rows ROWS.jsonl --export-dir DIR`
-  rebuilds the committed row's system and emits a Magma script timing
-  `GroebnerBasis` (F4) on the byte-identical system.
-- Prior committed runs for cross-checking: `research/pkm_tower_pilot_20260924/`
-  (pilot, `f4_fp`) and `research/pkm_tower_round2_20260925/` (round 2,
-  `f4_fp_tower`).
+Frozen before the run, launched from `/home/user/crypto`:
+
+```
+ulimit -v 15000000
+CHECKPOINT_SKIP=s3-upload-impossible-no-aws-cli-no-token-see-PR-8423-section-4 \
+timeout 37800 ./target/release/examples/pkm_tower_pilot \
+  --engine tower --kinds kummer --m 3 --controls tower --p 786433 \
+  --t-min 6 --max-t-m3 6 --planted 1 --random 0 --verify --trace \
+  --max-nnz 6000000000 --budget 36000 \
+  --out research/pkm_tower_t6_consistent_20261216/tower-m3-fp20-t6-consistent.jsonl
+```
+
+Caps: `ulimit -v` 15,000,000 KB = 14.31 GiB (up from 13.83), `--max-nnz` 6e9 (up
+from 4e9, so memory and not the nonzero guard binds), `--budget` 36,000 s.
+
+`--planted 1` is the mechanism: it plants a known solution before the system is
+built, so the instance is consistent by construction, and it makes `planted_ok`
+a real check — `!inconsistent && every basis element vanishes at the planted
+solution` (`examples/pkm_tower_pilot.rs:2730`). That also repairs the vacuous
+`--verify` recorded against PRs #8443 and #8490, where `--planted 0` made
+`planted_violations: 0` trivially true and left `planted_ok: None`.
+
+Comparability, read from the source rather than assumed: at `t = 6`, `|V| = 64`,
+so `need = cell.m.max(2) = 3` on **both** the planted and the random branch
+(`pkm_tower_pilot.rs:3724-3745`), `target_curve` therefore draws identically
+from the same cell seed, and `--planted-max-t` defaults to `usize::MAX`. This
+cell differs from the merged refutation cell **in the target alone**.
+
+### Pre-registered prediction and capacity risk
+
+Prediction, fixed before the run: `D = 7`, with `inconsistent: false`,
+`basis_len > 1` and `planted_ok: true`. A different degree means the ladder is
+draw-type-dependent at this height and breaks the fit for consistent instances.
+Either outcome is reported.
+
+Capacity risk: the refutation peaked at 12,699 MB of a 14,164 MB cap (90%), and
+at `t = 5` the consistent draw was about 13% wider in columns (`max_cols` 35,617
+vs 31,397) and reached degree 8 rather than 7. This cell may not fit even at the
+raised cap. A censored cell is retained and reported as a lower bound, **never
+re-rolled**: the seed is fixed by the spec above.
 
 ## State
 
-Done (2026-12-15, this worktree):
-- Branch fast-forwarded to `origin/main` (`25d7d25405`); all prior
-  Spec-A-card commits are already merged via PR #7688 (merge `a60750ada5`).
-- `docs/ACTIVE.md` line added at the **bottom** of Active items (deliberate:
-  the top of the list is the conflict-hot insert region) and committed alone
-  (`548b4e23f7`); branch pushed; draft PR #8423 opened with the run report
-  (run hash `rh1-6057df903b09c044`, thinking `xhigh`).
-- Capability survey: `ca-icx` (`cryptanalysis/suite`, bin `src/bin/icx.rs`) is
-  the binary-field GF(2^k) IC path and its `prime` subcommand has **no** PKM /
-  tower support, so the correct existing Rust instrument for Spec A is
-  crypto's `examples/pkm_tower_pilot.rs` + `src/cryptanalysis/ic_framework/
-  prime_tower.rs`.
-- `cargo build --release --example pkm_tower_pilot` started.
-
-**Host gaps in this container (record, do not work around):** `perf`,
-`msolve`, `cocoa5`/Magma and the `aws` CLI are all absent. Consequences:
-%-of-peak must fall back to counted ops and wall time (`tools/optlevel/run.sh`,
-`tools/profile.sh`); the reference-solver arm can be **exported** but not
-executed here; `tools/profile.sh` and `perf stat` additionally match the
-benchrec hook's `BENCH_RE`, so Axis 2 needs an open `bench.record/v1` (or an
-explicit, recorded `BENCHREC_SKIP=<reason>`).
-
-## Next steps
-
-1. Wait for `cargo build --release --example pkm_tower_pilot` to finish; check
-   `target/release/examples/pkm_tower_pilot` exists.
-2. Confirm this resume note is pushed (`scripts/checkpoint.sh gate`). The
-   checkpoint hook's `LAUNCH_RE` matches `cargo run ... --release`, so the
-   pilot run is **blocked** until the gate passes. If the S3 push cannot
-   complete in this container, the sanctioned escape is
-   `CHECKPOINT_SKIP=<reason>` in the command, which appends a bypass entry to
-   `pcc/ledger.jsonl` and attempts a push — use it only after a genuine push
-   attempt, and record the blocker.
-3. Run Axis 1 (the decisive axis), smallest first, into
-   `research/pkm_f4_profile_fp20_20261215/`:
-   `target/release/examples/pkm_tower_pilot --kinds kummer --m 3 --engine f4
-   --controls tower,null,ladder --verify --out <dir>/axis1.jsonl` with the
-   `fp20` prime pinned by `--p` and the tower height swept with
-   `--t-min` / `--max-t`, plus `--cap` and `--max-nnz` so a cell that blows up
-   stops instead of taking the host down. Keep satisfiable and unsatisfiable
-   natural targets; planted decompositions are interface controls only.
-4. Axis 1 read-out: tabulate `solving_degree_max` against the LFD / affine
-   Semaev `d_reg` bound, with `rows`/`cols`/`entries`/`macaulay_rank`/`muladds`
-   per cell, and compare `m = 3` against the known 6, 6, 7 at `t = 3, 4, 5`.
-5. Axis 2 where possible: `--export-magma-rows` the measured row (artifact for
-   an off-host reference solver), and counted-ops/wall attainment via
-   `tools/optlevel/run.sh`. Record `perf`/`msolve`/Magma absence as blockers
-   with what each leaves unrun.
-6. Apply the Spec A kill rule and write the verdict into the evidence dir:
-   degree at the bound **and** solver >50% peak on a sparse/block-Wiedemann
-   path ⇒ wall is fundamental for this formulation, only the exponent
-   (Spec B) can help; otherwise an implementation gap.
-7. Session log entry (`docs/session-logs/2026-12-15.md`), tick the ACTIVE.md
-   line, mark PR #8423 ready, enable auto-merge, track it to merge.
+- Instrument: `examples/pkm_tower_pilot`, release build of 2026-12-15T23:24:55Z,
+  19,984,672 bytes, **unchanged** through every cell in PRs #8423, #8443, #8490
+  and this one. Do not rebuild it: comparability across cells depends on it.
+- Merged evidence: `research/pkm_f4_profile_fp20_20261215/` (t = 2..5),
+  `research/pkm_tower_t6t7_fp20_20261216/` (t = 6, 7 both censored at `D >= 7`),
+  `research/pkm_tower_t6_memory_20261216/` (t = 6 terminating, `D = 7`,
+  refutation draw).
+- This effort's directory: `research/pkm_tower_t6_consistent_20261216/`.
+- Host: 16,087 MB total RAM, ~15.7 GB free at launch; no `perf`, `msolve` or
+  Magma.
 
 ## Runs in flight
 
-`cargo build --release --example pkm_tower_pilot` in `/home/user/crypto`
-(background task `b1rn4aui6`, output
-`/tmp/claude-0/-home-user/fd710d1c-6501-585c-9443-3d8fe667c652/tasks/b1rn4aui6.output`).
-No measurement has been taken yet; no Spec A cell has been run.
+The single cell above. Log:
+`/tmp/claude-0/s/004980741579/scratchpad/t6-consistent.log`; row written to
+`research/pkm_tower_t6_consistent_20261216/tower-m3-fp20-t6-consistent.jsonl`
+on completion. Expect roughly 2.5-4 h of wall time (the refutation at this
+height took 8,750.96 s and the consistent draw is expected larger).
+
+A fresh session resuming this: check whether the row file exists and whether
+the process is alive (`pgrep -af pkm_tower_pilot`). If the container was
+reclaimed mid-run the log restarts from step 1 — relaunch the spec verbatim,
+unchanged, and say in the report that it was relaunched.
+
+## Next steps
+
+1. Hold the session active in the foreground while the cell runs. The container
+   suspends when the session idles: 30 min idle advanced the previous run 59 s,
+   while 570 s of held foreground advanced it 594 s, and an earlier ~10 h idle
+   gap had the container reclaimed and the run restarted from step 1. Maximum
+   foreground wait per Bash call is 600,000 ms, so chain `until`-loop waiters.
+2. On termination, record `solving_degree_max`, `degree_reached`,
+   `last_productive_degree`, `basis_len`, `inconsistent`, `zero_dim`,
+   `planted_ok`, `timed_out`, `max_cols`, `max_rows`, `steps`, `ms` and the
+   per-step nonzero/memory trace. `timed_out: false` is the authoritative
+   termination field; a `solving_degree_max` off a stopped run is only a lower
+   bound.
+3. Write `research/pkm_tower_t6_consistent_20261216/{README.md,TABLES.md,
+   figure.py,ladder.svg,ladder.pdf}`. `figure.py` reads the three prior
+   evidence directories and must keep censored cells hollow with an up-arrow
+   and a `>=` label, never drawn as measurements. PNGs stay out of Git (the
+   `artifacts` check fails a `.png` under 64 KiB or over 1 MiB).
+4. Append the four-heading session-log entry to
+   `docs/session-logs/2026-12-16.md`, tick the `docs/ACTIVE.md` line (bottom of
+   Active items; the top of that file is conflict-hot), run
+   `python3 tools/pcc/pcc.py lint-prose` on every prose file and on the PR
+   body, run `python3 tools/artifacts/artifacts.py check origin/main HEAD`,
+   then mark PR #8508 ready for review
+   (`gh api -X POST repos/isogeny-labs/crypto/pulls/8508/ccr/ready_for_review`)
+   and enable auto-merge
+   (`gh api -X PUT repos/isogeny-labs/crypto/pulls/8508/ccr/auto_merge
+   -f merge_method=merge`). Track the PR until it merges.
+5. Then: `t = 7`, where the fit predicts 8 and can be falsified. It needs
+   materially more memory than this host's 16 GB — owner-gated.
 
 ## Stop and success conditions
 
-Budget: this container only; no cloud spend, no isolab-eks submission (Spec A
-is the *local* axis; the host-blocked D(8,3) / Panel A work is Spec B and is
-explicitly out of scope here). Every cell bounded by `--cap` / `--max-nnz` so
-a blow-up stops the cell, not the host; a censored or OOM-killed cell is
-retained and reported, never replaced or re-rolled.
+- **Stop on termination**: `timed_out: false` in the written row. That is the
+  measurement, whatever degree it reports.
+- **Stop on censoring**: the run hits `--max-nnz 6000000000`, the `ulimit -v`
+  cap, or `--budget 36000` / the `timeout 37800` wrapper. Report the cell as a
+  lower bound `D >= degree_reached` and retain the partial trace. Do **not**
+  re-roll the seed, widen the caps and re-run inside this task, or substitute a
+  smaller `t`.
+- **Success**: the cell is reported either way, with the pre-registered
+  prediction above left in the record verbatim whether or not it held, and the
+  satisfiability confound at `t = 6` either closed (consistent draw agrees with
+  the refutation) or shown to be real (it does not).
+- **Not success**: any outcome reported without the row file; a replaced or
+  re-rolled seed; a rebuilt binary; a claim that the result bears on matched
+  rho, on `S`, or on the pipeline cost.
 
-Success = the terminating solving degree and Macaulay shape of at least one
-`m = 3` `fp20` cell are measured with controls passing, and the Spec A fork
-(algebraic vs implementation) is answered on that evidence, with every host
-blocker recorded. Failure/blocker = the gate, the build, or every cell
-censoring — recorded honestly, with no substitute claim.
+## Blockers
 
-Standing: stage diagnostic of the solver axis only. It prices no pipeline,
-reports no `S`, and claims no improvement over matched negation-map Pollard
-rho. Every figure `[pcc:unverified]`. Authorized scope: public/toy synthetic
-20-bit curves only.
-
-## Open questions
-
-- Which exact 20-bit prime is the registered `fp20` rung with `2^t | p − 1`?
-  `docs/ic/STANDARD_PANEL.md`'s smallest registered prime alias is `P24a`, so
-  `fp20` is below the panel's alias ladder and the prime must be pinned from
-  the registry / exhaustive-ground-truth set (or by `--p`), not hand-picked.
-- Does `tools/optlevel/run.sh` produce a usable attainment figure with no
-  hardware PMU in this container, or does it also need `perf`?
-
-<!-- checkpoint: complete -->
+`scripts/checkpoint.sh push|gate` cannot upload: no `CHECKPOINT_UPLOAD_TOKEN`,
+no `/root/.config/checkpoint/upload-token`, no `aws` binary (ambient `AWS_*` are
+the agent proxy's `proxy-…` placeholders; S3 is not a proxy-authenticated host).
+The same missing `aws` blocks `tools/artifacts/artifacts.py push`. Mitigation:
+this file is committed to Git, and launchers carry
+`CHECKPOINT_SKIP=s3-upload-impossible-no-aws-cli-no-token-see-PR-8423-section-4`,
+which appends a bypass entry to `pcc/ledger.jsonl`.

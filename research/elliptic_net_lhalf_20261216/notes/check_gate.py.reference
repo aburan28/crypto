@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Extension test: verify Proposition 3.2 gate support.
+
+Runs the upstream confluent-determinant net (check_net.factory) on:
+  * rank 1 over characteristics 2 and 3 (order-3 points, chain [0,3]);
+  * rank 2 over F_7 and F_13 (order-9 points, chain [0,1,4,9]).
+The support of Omega must be exactly the relation R_v = O.
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "upstream/kzoacn-math/experiments/ec-dlog-sqrt12"))
+import check_net  # noqa: E402
+
+def scale(n, v):
+    return tuple(n * a for a in v)
+
+def addv(u, v):
+    return tuple(a + b for a, b in zip(u, v))
+
+def gate_support(p, coeffs, bases, A, vectors, say):
+    points, net, mul, Z = check_net.factory(p, *coeffs)
+    assert points is not None
+    point, W, X, C = net(bases)
+    s = len(bases)
+    e = (1,) + (0,) * (s - 1)
+    out = []
+    for v in vectors:
+        total = 0
+        for j in range(len(A) - 1):
+            b = A[j + 1] - A[j]
+            idx1 = addv(scale(A[j + 1] + A[j], v), scale(2, e))
+            term = C(b, v) * W(idx1)
+            for h in range(len(A)):
+                if h not in (j, j + 1):
+                    idx2 = addv(scale(A[h], v), e)
+                    term = term * W(idx2) ** 2
+            total = (total + term) % p
+        assert (total != 0) == (point(v) is None), (p, bases, A, v, total)
+        out.append((v, total))
+    say.append((p, [v for v, val in out if val]))
+
+def rank1_small():
+    say = []
+    # F_2: y^2 + y = x^3, (0,0) has order 3; A=[0,3], v=(i,)
+    gate_support(2, (0, 0, 1, 0, 0), [(0, 0)], [0, 3],
+                 [(i,) for i in range(3)], say)
+    # F_3: y^2 = x^3 + 2x + 1, (0,1) has order 7 (prime to 3)
+    gate_support(3, (0, 0, 0, 2, 1), [(0, 1)], [0, 1, 4, 7],
+                 [(i,) for i in range(7)], say)
+    return say
+
+def rank2_order9():
+    say = []
+    # F_13: y^2=x^3+x+1, P=(4,2) order 9
+    p = 13
+    points, net, mul, Z = check_net.factory(p, 0, 0, 0, 1, 1)
+    P = (4, 2)
+    for k in range(2, 8):
+        Q = mul(k, P)
+        if Q is None or Q[0] == P[0]:
+            continue
+        gate_support(p, (0, 0, 0, 1, 1), [P, Q], [0, 1, 4, 9],
+                     [(i, -1) for i in range(9)], say)
+    # F_7: y^2=x^3+3x+2, P=(0,3) order 9
+    p = 7
+    points, net, mul, Z = check_net.factory(p, 0, 0, 0, 3, 2)
+    P = (0, 3)
+    for k in range(2, 8):
+        Q = mul(k, P)
+        if Q is None or Q[0] == P[0]:
+            continue
+        gate_support(p, (0, 0, 0, 3, 2), [P, Q], [0, 1, 4, 9],
+                     [(i, -1) for i in range(9)], say)
+    # Non-member target test on F_17: y^2=x^3+x+5, P=(3,1) order 3,
+    # Q=(5,4) order 5, M=15 annihilates both, Q not in <P>.
+    gate_support(17, (0, 0, 0, 1, 5), [(3, 1), (5, 4)],
+                 [0, 1, 4, 9, 14, 15],
+                 [(i, -1) for i in range(6)], say)
+    # F_11: y^2=x^3+x+3, P=(4,4) has order 9
+    p = 11
+    points, net, mul, Z = check_net.factory(p, 0, 0, 0, 1, 3)
+    P = (4, 4)
+    for k in range(2, 8):
+        Q = mul(k, P)
+        if Q is None or Q[0] == P[0]:
+            continue
+        gate_support(p, (0, 0, 0, 1, 3), [P, Q], [0, 1, 4, 9],
+                     [(i, -1) for i in range(9)], say)
+    return say
+
+if __name__ == "__main__":
+    r1 = rank1_small()
+    print("rank-1 support:", r1)
+    r2 = rank2_order9()
+    print("rank-2 support count:", len(r2))
+    print("PASS gate support across characteristics and rank 1/2")

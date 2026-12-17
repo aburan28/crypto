@@ -1,0 +1,46 @@
+\page{05}
+\head{5. From a failed crossing to a directed dual trail}
+Translate either coarse rectangle of §4a to $[0,m]\times[0,n]$.
+Both dimensions are positive and $m\le2n$, $n\le2m$.
+Use the step tests in §4a.
+Mark every vertex reachable from the southwest corner by usable
+steps. Suppose the northeast corner is unmarked.
+
+For every grid edge with different endpoint marks insert its
+perpendicular dual arc, directed so the marked endpoint is on
+the left. Index the interior face centers by $1\le i\le m$,
+$1\le j\le n$, center $(i-1/2,j-1/2)$. Include one exterior
+site across each boundary edge. Thus bottom sites have index
+$j=0$, right sites $i=m+1$, left sites $i=0$ and top sites
+$j=n+1$. A north or west arc crosses a step from a marked
+vertex to an unmarked one. Such a step must be unusable.
+
+\begin{center}
+\begin{tikzpicture}[scale=.69]
+\draw[gray!60] (0,0) grid (5,4);
+\foreach \x/\y in {0/0,0/1,0/2,1/0,1/1,1/2,2/0,3/0,3/1,4/0}{
+\fill[sea] (\x,\y) circle (.105);}
+\foreach \x/\y/\u/\v in {4.5/-.5/4.5/.5,4.5/.5/3.5/.5,3.5/.5/3.5/1.5,3.5/1.5/2.5/1.5,2.5/.5/1.5/.5,1.5/.5/1.5/1.5,1.5/1.5/1.5/2.5,1.5/2.5/.5/2.5,.5/2.5/-.5/2.5}{
+\draw[rust,very thick,->] (\x,\y)--(\u,\v);}
+\draw[ink,very thick,->] (2.5,1.5)--(2.5,.5);
+\node[align=left,anchor=west] at (6,2.1) {Dots are reachable.\\North and west are charged.\\The south step is free.};
+\end{tikzpicture}
+
+\small One possible interface. The argument allows several components.
+\end{center}
+
+\head{Account for the exterior sites}
+For any integer potential equal to one on bottom and right
+sites and zero on left and top sites, sum its tail value minus
+head value over all dual arcs. At each interior face the
+contribution vanishes. Around the four primal vertices, changes
+from marked to unmarked and back alternate cyclically, giving
+equal outdegree and indegree. The remaining sum is the net
+mark drop along the primal bottom then right sides, from one
+to zero. Thus the flux is one, even with several boundary exits.
+
+There must be a directed path from a bottom or right site
+to a left or top site. Otherwise the indicator of sites reachable
+from bottom or right has the required boundary values and
+nonpositive flux. Truncate repetitions to take a vertex-simple
+path. Its dual arcs cross distinct primal steps.

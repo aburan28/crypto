@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "file": "pinned-rust-back-metadata-v1.txt",
+      "bytes": 31213,
+      "sha256": "cb11be9978528bdd6950b7c07c61a9ad914569cc0a20281cb7a564a7bae1881b",
+      "git_blob": "45dcde58dd524337daa42e4aefc591c6662b6f4d",
+      "rust_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a"
+    },
+    {
+      "file": "pinned-rust-locator-v1.txt",
+      "bytes": 53513,
+      "sha256": "3e91bea232fdf8b8b01858bb55fb923f63f8c3ea66071cfc8eda9e9cebb9d758",
+      "git_blob": "38da6561ecb387784f0251d03dd6bb786383ff4d",
+      "rust_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a"
+    }
+  ],
+  "observations": [
+    "DefaultMetadataLoader selects lib.rmeta inside the complete rlib, then the .rmeta object section; standalone rmeta is mapped directly. ELF wrappers must not be compared as payload bytes.",
+    "Locator supports metadata stubs and checks compatibility/SVH; mismatching bytes do not alone prove incompatible code, and equal payload bytes do not prove all transitive/native link inputs are available."
+  ],
+  "methods": "Use documented named section only, no guessed offset/prefix scan; preserve exact headers/tool output/failures. GNU ar/readelf/objcopy2.44 available; no compiler invocation."
+}
