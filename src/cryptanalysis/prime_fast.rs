@@ -344,6 +344,12 @@ impl Fp64 {
 /// extended Euclidean algorithm (HAC 14.61): no divisions.
 pub fn inv_mod_u64(a: u64, p: u64) -> u64 {
     debug_assert!(a != 0 && a < p && p & 1 == 1);
+    if a == 0 {
+        // No inverse; returning 0 keeps callers that violate the
+        // precondition from spinning forever in the halving loop below
+        // (0 >> 1 == 0). Correct callers never hit this.
+        return 0;
+    }
     let (mut u, mut v) = (a, p);
     // Invariants: x1·a ≡ u, x2·a ≡ v (mod p).
     let (mut x1, mut x2) = (1u64, 0u64);

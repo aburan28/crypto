@@ -166,9 +166,27 @@ export function cargoSourceFiles(cwd, tracked = trackedFiles(cwd), manifestPath 
   return sources;
 }
 
+// Self-hosted runners reuse job workspaces, and actions/checkout's
+// existing-repo path can leave .git/info/sparse-checkout populated while
+// core.sparseCheckout stays unset; `sparse-checkout add` then fails with
+// "fatal: no sparse-checkout to add to" (observed 2026-12-15 on the wrx90
+// runner in rust-lint's clippy job, run 49467355430). Init is a no-op where
+// sparse-checkout is already enabled and keeps existing patterns, so ensure
+// it before every add.
+function sparseCheckoutAdd(cwd, files) {
+  // A job killed mid-operation (timeout, cancel, restart) leaves a stale
+  // .git/info/sparse-checkout.lock that fails every later sparse command.
+  // On a one-job-at-a-time runner a lock present at entry is always stale.
+  try { rmSync(path.join(cwd, '.git', 'info', 'sparse-checkout.lock'), { force: true }); } catch { /* none */ }
+  let enabled = '';
+  try { enabled = git(['config', '--get', 'core.sparseCheckout'], cwd).trim(); } catch { /* unset */ }
+  if (enabled !== 'true') git(['sparse-checkout', 'init', '--no-cone'], cwd);
+  git(['sparse-checkout', 'add', ...files.map(file => `/${file}`)], cwd);
+}
+
 function materializeSources(cwd, sources) {
   const missing = [...sources].filter(file => !existsSync(path.join(cwd, file)));
-  if (missing.length) git(['sparse-checkout', 'add', ...missing.map(file => `/${file}`)], cwd);
+  if (missing.length) sparseCheckoutAdd(cwd, missing);
 }
 
 export function sourceFiles(cwd) {
@@ -325,7 +343,7 @@ export function materializeInputs(cwd = process.cwd()) {
   if (inputs.some(input => input.startsWith('../') || path.posix.isAbsolute(input))) {
     throw new Error('compile-time input escapes the checkout');
   }
-  if (inputs.length) git(['sparse-checkout', 'add', ...inputs.map(input => `/${input}`)], cwd);
+  if (inputs.length) sparseCheckoutAdd(cwd, inputs);
   console.log(`materialized ${inputs.length} compile-time and declared runtime inputs`);
 }
 

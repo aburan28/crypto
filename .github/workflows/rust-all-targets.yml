@@ -29,9 +29,18 @@ on:
         description: Exact 40-character source SHA for the optional full library job
         type: string
         default: ''
+# 2026-12-16: group by ref with cancel-in-progress, like the repo's other
+# branch workflows (agent-learning, aps-export, ...). The previous scheme gave
+# every push a unique run-{run_id} group, so nothing ever cancelled: with
+# merges landing minutes apart on the 1-CPU wrx90 runner, five superseded
+# main runs piled up in one evening (2026-12-16T17:45-18:23Z) and each scope
+# job costs 15-90 min under research load. Latest-wins is the only sane
+# policy on a single runner: merges never wait on main's compile check, so a
+# superseded head's result changes nothing; the newest head is what ships.
+# PR behaviour is unchanged (a push still cancels that PR's own in-flight run).
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && github.workflow_ref || format('run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   ARTIFACTS_PULL_SOURCE: git
@@ -42,7 +51,7 @@ jobs:
       !github.event.pull_request.draft &&
       (!github.event.pull_request.draft)
     runs-on: wrx90
-    timeout-minutes: 5
+    timeout-minutes: 90
     permissions:
       contents: read
     outputs:
@@ -94,7 +103,7 @@ jobs:
       !github.event.pull_request.draft &&
       (always() && !cancelled() && !github.event.pull_request.draft && (needs.scope.result != 'success' || needs.scope.outputs.rust_root != 'false'))
     runs-on: wrx90
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -126,7 +135,7 @@ jobs:
             /build.rs
             /rustfmt.toml
             /clippy.toml
-            /crates/crypto-analysis-core/
+            /crates/
             /src/
             /tests/
             /examples/

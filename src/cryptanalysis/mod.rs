@@ -95,6 +95,9 @@
 pub mod aes;
 pub mod ai_schoof;
 pub mod algebra_cache;
+pub mod aps_pair_root_join;
+pub mod aps_rr_divisor;
+pub mod aps_rr_native;
 pub mod aps_single_relation;
 pub mod aut_folded_rho;
 pub mod auto_attack;
@@ -183,6 +186,7 @@ pub mod ecdsa_audit;
 pub mod ecm;
 pub mod eds_mov;
 pub mod eds_net;
+pub mod elliptic_net_lhalf;
 pub mod eds_residue;
 pub mod eds_tate;
 pub mod efd_representations;
