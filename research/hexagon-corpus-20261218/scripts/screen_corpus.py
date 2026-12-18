@@ -49,6 +49,12 @@ def main(src, outdir):
       "works": len(W),
       "published_from": min(dates), "published_to": max(dates),
       "by_month": dict(sorted(collections.Counter(d[:7] for d in dates).items())),
+      # month -> human-understanding label -> count, so the figures need no other input
+      "by_month_human_understanding": {
+          m: dict(sorted(collections.Counter(
+              (w.get("humanUnderstanding") or "none")
+              for w in W if (w.get("publishedAt") or "")[:7] == m).items()))
+          for m in sorted({d[:7] for d in dates})},
       "by_primary_subject": dict(collections.Counter(w.get("subject") for w in W).most_common()),
       "authorship_mode": dict(collections.Counter(w.get("authorshipMode") for w in W)),
       "human_understanding": dict(collections.Counter(w.get("humanUnderstanding") for w in W)),

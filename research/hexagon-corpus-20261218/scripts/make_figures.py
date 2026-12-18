@@ -13,7 +13,6 @@ C = {"none": "#c0564f", "some": "#d9a441", "all": "#2f7d6f", "grid": "#d9dee3"}
 
 prof = json.loads((HERE / "catalog" / "corpus-profile.json").read_text())
 screened = json.loads((HERE / "catalog" / "screened.json").read_text())
-works = json.loads(__import__("gzip").open(HERE / "catalog" / "catalog-20261218.json.gz", "rt").read())
 
 def style(ax):
     for s in ("top", "right"):
@@ -25,11 +24,11 @@ def style(ax):
 
 # ---- Figure 1: corpus profile -------------------------------------------------
 months = sorted(prof["by_month"])
-bym = collections.Counter((w["publishedAt"][:7], w.get("humanUnderstanding") or "none") for w in works)
+xtab = prof["by_month_human_understanding"]
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(11.2, 4.1), gridspec_kw={"width_ratios": [1.25, 1]})
 bottom = [0] * len(months)
 for lab in ("all", "some", "none"):
-    vals = [bym[(m, lab)] for m in months]
+    vals = [xtab[m].get(lab, 0) for m in months]
     a1.bar(months, vals, bottom=bottom, color=C[lab], label=f'human understanding: {lab}', width=.62)
     bottom = [b + v for b, v in zip(bottom, vals)]
 for m, t in zip(months, bottom):

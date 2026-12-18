@@ -27,7 +27,8 @@ logarithm claims on Hexagon — eleven papers in twelve days, including a **seco
 L[1/2] ECDLP paper that improves the constant of the one this lab already
 imported. **Ten of the eleven were unknown to this repository and to
 `cryptanalysis`** (checked by `git grep` over both; only Zhang `2612.02490` was
-imported, on 2026-12-16).
+imported, on 2026-12-16). The constants and improvements named in this paragraph
+are their authors' claims, relayed from the Hexagon records. `[pcc:unverified]`
 
 But the break is not there. On 2026-12-18 a third party published a
 verification of **both** L[1/2] ECDLP papers (`2612.03686`) and its findings are
@@ -48,6 +49,8 @@ specific and damaging:
   bits — already above matched rho's 2^128 — and 2^162.01 at 384 bits.
 * "The evidence reviewed here demonstrates **no operational break** of NIST
   P-256, secp256k1 or NIST P-384."
+* Every bullet above is quoted from `2612.03686` and relayed, not checked in this
+  lab: no Lean archive was built in this container. `[pcc:unverified]`
 
 Kiltz's own abstract agrees: *"Large hidden constants currently make this attack
 impractical for NIST P-256 and secp256k1."*
@@ -89,10 +92,21 @@ Committed here:
 
 | file | what it is |
 |---|---|
-| [`catalog/catalog-20261218.json.gz`](catalog/catalog-20261218.json.gz) | the whole corpus, 5,670 records, metadata only (no abstracts): identifier, title, subject, cross-lists, MSC, tags, provenance labels, sponsor, ORCID, version, dates, pages, licence, declared tools |
-| [`catalog/corpus-profile.json`](catalog/corpus-profile.json) | aggregates behind Figure 2 |
-| [`catalog/screened.json`](catalog/screened.json) | the 48 works scoring ≥ 7 on the topic screen, with full abstracts |
+| [`catalog/screened.json`](catalog/screened.json) | the 48 works scoring ≥ 7 on the topic screen, with full abstracts and provenance labels |
+| [`catalog/corpus-profile.json`](catalog/corpus-profile.json) | aggregates behind Figure 2, over all 5,670 works |
 | [`scripts/`](scripts/) | crawler, screen, figures |
+| [`figures/*.svg`](figures/), `figures/*.pdf` | the three figures, vector |
+
+**Not in Git, by policy.** The full 5,670-record catalog
+(`catalog/catalog-20261218.json.gz`, 667 KB) and the PNG renderings of the figures
+are data files that `.artifacts/config.json` sends to the artifact store rather
+than Git ([`docs/artifacts.md`](../../docs/artifacts.md)); `.gitignore` here keeps
+them out. **Blocker, recorded:** they could not be pushed to the store from this
+container — the AWS CLI was absent and the credentials in the environment are
+rejected (`InvalidClientTokenId`), so `artifacts.py push` cannot run here. Until
+someone with store access pushes them, both are reproduced from the committed
+scripts: the crawl takes about 90 seconds, and the figures and profile are then
+regenerated offline. Nothing in this note depends on a file that is missing.
 
 The same ingest is registered as a `research-kb` source so the next catalog
 refresh indexes Hexagon rather than leaving this a one-off (see §6).
@@ -130,7 +144,7 @@ catalog, and they are used as such throughout §4–§5.
 ![Pipeline attachment](figures/pipeline-attachment.svg)
 
 *Figure 3 — where each finding attaches to the lab's index-calculus pipeline.
-No statement in the diagram is verified by this lab.*
+No statement in the diagram is verified by this lab. `[pcc:unverified]`*
 
 ### Tier 1 — cheap, decisive, and in the lab's own lane
 
@@ -149,7 +163,7 @@ ChatGPT + Codex). Same lane, and it **improves the sufficient condition from
 `m! >= v(p) 64^m log(2p)` to `m! >= v(p) 4^m log(2p)`**, uniformly for
 `2 <= m <= K log log p`. It also gives a sharp bound of `2 ord_p N` on the number
 of ordered zero sums with prescribed abscissas, where `N` is the integer value of
-the `n`th Semaev polynomial.
+the `n`th Semaev polynomial. Both are the paper's claims, relayed. `[pcc:unverified]`
 
 **Why this is the item to work first.** This is exactly the *decomposition
 success probability* knob in the lab's own bottleneck model — whether a target
@@ -160,7 +174,7 @@ mathematics to evaluate, and it is the one place in this sweep where a *bound th
 lab relies on* has demonstrably sharpened. It is also the nearest thing in the
 corpus to the owner's "drastically sped up an integral step": not a new ECDLP
 algorithm, but a tighter bound on a step already in the pipeline.
-*Status: reported, not verified here.*
+*Status: reported by its source, not verified here.* `[pcc:unverified]`
 
 **(1c) `2612.02872` — "Finite tests for valuations of summation polynomials over
 local fields"** (2026-12-16, 35 pp, Lean + ChatGPT + Codex, same sponsor as 1b).
@@ -180,7 +194,7 @@ is the lab's own standing competence.
 Time"** (2026-12-16, 55 pp, `no-human-author-claimed`,
 `humanUnderstanding: none`, Codex 6.3). Improves Zhang's `L_q[1/2, sqrt 12]` to
 `L_q[1/2, 2]` on arbitrary `E/F_q`; sums a product of four theta functions over
-`[l]Z + H` in `E^4`.
+`[l]Z + H` in `E^4`. Its claim, relayed. `[pcc:unverified]`
 
 **(2b) `2612.03686` — the verification paper** (2026-12-18, 8 pp, `mixed`,
 `humanUnderstanding: some`, Gemini + Codex + SageMath). Quoted in §1. This is the
