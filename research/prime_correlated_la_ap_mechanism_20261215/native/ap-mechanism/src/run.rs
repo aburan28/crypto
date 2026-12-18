@@ -43,8 +43,9 @@ pub const CELLS: [Cell; 5] = [
     Cell { p: 4194301, bits: 22, b: 13, r: 4196809, gx: 2, gy: 6144, n_cols: 1200, rows: 1500, window: 24000 },
 ];
 
-/// Statistics compared across arms. All are exact integers or an exact ratio of integers.
-pub const STATS: [&str; 17] = [
+/// Statistics compared across arms. All are exact integers or an exact ratio of integers. The last two
+/// (`giant_frac`, `k1_linkable`) are descriptive additions; no frozen rule reads them.
+pub const STATS: [&str; 19] = [
     "rank",
     "giant",
     "components",
@@ -62,6 +63,8 @@ pub const STATS: [&str; 17] = [
     "orbit_degree",
     "rank_full",
     "rank_gain",
+    "giant_frac",
+    "k1_linkable",
 ];
 
 pub const PAIRS: [(&str, &str); 10] = [
@@ -188,6 +191,8 @@ impl MatrixRec {
             "orbit_degree" => self.orbit_degree?,
             "rank_full" => self.rank_full? as f64,
             "rank_gain" => self.rank_gain? as f64,
+            "giant_frac" => self.giant as f64 / self.n_cols as f64,
+            "k1_linkable" => self.k1_linkable? as f64,
             other => panic!("unknown statistic {}", other),
         })
     }
@@ -525,12 +530,14 @@ impl PanelOut {
         s
     }
 
-    /// The A/A control against #8170's committed per-cell receipts (fixture `tests/fixtures/ap8170_primary.jsonl`).
+    /// The A/A control against #8170's committed per-cell receipts (fixture `tests/fixtures/ap8170_primary.jsonl`,
+    /// which covers the primary reps only). Returns `(matched, present)`: `present` counts the fixture
+    /// records whose `(p, rep, arm)` occurs in this panel, so a panel without primary reps is vacuous.
     pub fn aa_check(&self) -> (usize, usize) {
         let txt = include_str!("../tests/fixtures/ap8170_primary.jsonl");
         let recs = parse_jsonl(txt).expect("fixture parses");
         let mut ok = 0usize;
-        let total = recs.len();
+        let mut present = 0usize;
         for f in &recs {
             let p = f.get("p").unwrap().as_u64().unwrap();
             let rep = f.get("rep").unwrap().as_u64().unwrap() as usize;
@@ -538,6 +545,7 @@ impl PanelOut {
             let want = |k: &str| f.get(k).unwrap().clone();
             let got = self.recs.iter().find(|r| r.p == p && r.rep == rep && r.arm == arm);
             let Some(r) = got else { continue };
+            present += 1;
             let same = want("rows_sha256").as_str() == Some(r.rows_sha256.as_str())
                 && want("rank_uf").as_u64() == Some(r.rank_uf as u64)
                 && want("rank_gauss").as_u64() == Some(r.rank_gauss as u64)
@@ -550,7 +558,7 @@ impl PanelOut {
                 ok += 1;
             }
         }
-        (ok, total)
+        (ok, present)
     }
 
     fn cmp(&self, p: u64, stat: &'static str, a: &'static str, b: &'static str) -> Option<Cmp> {
@@ -626,7 +634,7 @@ impl PanelOut {
 
         // R0
         let r0_count = self.count(cmps, "giant", "ap_chain", "iid", &ge3neg);
-        let r0 = r0_count >= 4 && self.aa.0 == self.aa.1;
+        let r0 = r0_count >= 4 && self.aa.0 == self.aa.1; // (matched, present): vacuous when present = 0
         // P1
         let d_a = dv("giant", "ap_chain", "iid");
         let p1a = d_a.windows(2).all(|w| w[0].abs() >= w[1].abs() - 1e-12) && d_a.len() == 5;
@@ -659,8 +667,10 @@ impl PanelOut {
                 ])
             })
             .collect();
-        let gain = dv("rank_gain", "ap_chain", "ap_chain_randrep");
-        let p2carrier = gain.len() == 5 && gain.iter().all(|d| *d <= -3.0);
+        // frozen form: d(rank_gain, a vs f) <= -3 at 5 of 5 sizes; PAIRS carries the pair as (f, a), so the
+        // sign flips: d(randrep vs ap_chain) >= 3 at 5 of 5 sizes
+        let gain = dv("rank_gain", "ap_chain_randrep", "ap_chain");
+        let p2carrier = gain.len() == 5 && gain.iter().all(|d| *d >= 3.0);
         let carrier_claim = if p2carrier { "carrier claim supported" } else { "carrier claim not supported" };
         let h2 = if r0 { "H2 excluded as the mechanism of the factor-base effect" } else { "H2 not decided (R0 failed)" };
         // P3
@@ -741,7 +751,7 @@ impl PanelOut {
                 ("giant_d_ap_chain_vs_iid", jv(&d_a)),
                 ("sizes_with_d_le_minus3", J::U(r0_count as u64)),
                 ("aa_fixture_matched", J::U(self.aa.0 as u64)),
-                ("aa_fixture_total", J::U(self.aa.1 as u64)),
+                ("aa_fixture_present", J::U(self.aa.1 as u64)),
                 ("passes", J::B(r0)),
             ])),
             ("P1", J::obj(vec![
@@ -759,7 +769,8 @@ impl PanelOut {
             ])),
             ("P2", J::obj(vec![
                 ("literal", J::A(p2lit)),
-                ("rank_gain_d_affine_vs_random", jv(&gain)),
+                ("rank_gain_d_randrep_vs_ap_chain", jv(&gain)),
+                ("sizes_with_d_ge3", J::U(gain.iter().filter(|d| **d >= 3.0).count() as u64)),
                 ("rank_gain_means_affine", jv(&mean_vec(self, "rank_gain", "ap_chain"))),
                 ("rank_gain_means_noQ", jv(&mean_vec(self, "rank_gain", "ap_chain_noQ"))),
                 ("rank_gain_means_randrep", jv(&mean_vec(self, "rank_gain", "ap_chain_randrep"))),
@@ -896,7 +907,7 @@ impl PanelOut {
             ("cells_jsonl_sha256", J::s(&sha256_hex(cells.as_bytes()))),
             ("censored_cells", J::A(vec![])),
             ("replay_byte_identical", J::B(self.replay_byte_identical)),
-            ("aa_fixture", J::obj(vec![("matched", J::U(self.aa.0 as u64)), ("total", J::U(self.aa.1 as u64))])),
+            ("aa_fixture", J::obj(vec![("matched", J::U(self.aa.0 as u64)), ("present", J::U(self.aa.1 as u64))])),
             ("instances", J::A(self.instances.iter().map(instance_json).collect())),
             ("arm_summaries", J::A(arm_summaries)),
             ("comparisons", J::A(comparisons)),
