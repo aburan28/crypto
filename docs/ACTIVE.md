@@ -67,7 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Describe the geometry of residual plane cubic projections (Cloud, started 2026-12-18, branch lane/plane-cubic-residual-geometry)
+- [x] Describe the geometry of residual plane cubic projections (Cloud, started 2026-12-18, branch lane/plane-cubic-residual-geometry) — PR #8571
 - [ ] expspec: 31 `crypto.experiment/v1` specs for the prime-field IC open leads (S1-S8 SAT/SMT lane, atlas remainders, blocked leads); all validate with tools/expspec (pi, started 2026-12-18, branch `research/expspec-primeic-open-leads-20261218`, PR #pending)
 - [x] Re-run the elliptic-net L[1/2] kernels (toy port, lattice Gaussian sums, common-weight constant crate) and record a second ranked idea list for the prime-field ECDLP line, with new Rust finite checks (OpenCode, started 2026-12-17 UTC, completed 2026-12-17 UTC, branch opencode/elliptic-net-lhalf-ideas2-20261217, Conductor T-14011, PR #8545)
 - [x] Record the closeout of PR #8545: autonomy episode, interventions, lessons outcome and tests, session-log entry (OpenCode, started 2026-12-18 UTC, completed 2026-12-18 UTC, branch opencode/elliptic-net-ideas2-closeout-20261218, PR #8566, Conductor T-14015)
