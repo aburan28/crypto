@@ -170,3 +170,12 @@ correct three statements above; every rule, threshold, arm, seed and instance st
 3. **Disclosure.** The harness self-check `a_smoke_cell_runs_and_identity_i_holds` runs every arm on
    `(p = 16381, rep 0)` and asserts only identity I, no shortfall and the `rank_gain` values 0/1. No other
    statistic of any arm was read before this note was written, and no cell of either panel had been run.
+
+4. **`p_tin` normalization (2026-12-18T01:40Z, still before any panel).** `p_tin` is the fraction of ±classes
+   covered by `D_x`: `|D_x| / ((r − 1)/2)` (there are exactly `(r − 1)/2` classes, one per x-coordinate
+   carrying a point; every element of `D_x` is such an x). The text above wrote `|D_x|/p`, which is the same
+   ordering across sizes and differs by a factor `< 1.01`; no rule reads its value, only its ordering (P1a).
+   The exact instance constants (`results/instances.json`, deterministic, emitted by `apm instances`):
+   `p_tin = 0.9561 / 0.8759 / 0.7433 / 0.6100 / 0.4966` at 14/16/18/20/22 bits against the brief's formula
+   `0.7712 / 0.5103 / 0.3358 / 0.2337 / 0.1714` — the signed pair sums of the x-interval base cover far
+   more classes than a uniform-collision model predicts. Both columns are reported.

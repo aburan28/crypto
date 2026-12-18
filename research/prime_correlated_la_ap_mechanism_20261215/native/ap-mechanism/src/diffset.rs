@@ -45,9 +45,12 @@ impl DiffSet {
             Pt::Aff(x, _) => self.xs.contains(&(x % c.p)),
         }
     }
-    /// `p_tin = |D_x| / p`: the probability that a uniform point's ±class lies in `D`.
-    pub fn p_tin(&self, p: u64) -> f64 {
-        self.xs.len() as f64 / p as f64
+    /// `p_tin = |D_x| / ((r − 1)/2)`: the probability that a uniform nonzero point's ±class lies in `D`.
+    /// There are exactly `(r − 1)/2` such classes (one per x-coordinate carrying a point) and every
+    /// element of `D_x` carries one, so this is the fraction of classes covered.
+    pub fn p_tin(&self, r: u64) -> f64 {
+        assert!(r % 2 == 1);
+        self.xs.len() as f64 / ((r - 1) as f64 / 2.0)
     }
 }
 
@@ -94,8 +97,10 @@ mod tests {
         // a point is in D iff its negative is
         let t = c.add(fb[3], c.neg(fb[7]));
         assert_eq!(d.contains(&c, t), d.contains(&c, c.neg(t)));
-        // |D_x| <= n² and p_tin <= 1
+        // |D_x| <= n² and p_tin <= 1 (there are only (r − 1)/2 ±classes)
         assert!(d.xs.len() <= 160 * 160);
+        assert!(d.xs.len() <= 16492 / 2);
+        assert!(d.p_tin(16493) <= 1.0);
         assert!(d.p_tin(p) <= 1.0);
         // a random point far from the base: negative class test is the same as the positive one
         let far = c.mul(12345, g);

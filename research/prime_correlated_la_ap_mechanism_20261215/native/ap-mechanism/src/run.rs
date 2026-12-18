@@ -112,7 +112,7 @@ pub fn instances() -> Vec<InstanceInfo> {
             InstanceInfo {
                 cell: *cell,
                 d_x_size: ds.xs.len(),
-                p_tin: ds.p_tin(cell.p),
+                p_tin: ds.p_tin(cell.r),
                 brief_formula: n * (n - 1.0) / (2.0 * cell.r as f64),
                 pairhash_adds: ds.adds,
                 pairhash_muls: ds.muls,
