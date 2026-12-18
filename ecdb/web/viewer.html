@@ -25,10 +25,12 @@ header.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border
 header.bar .wrap { padding-block: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 h1 { font-size: 18px; margin: 0 12px 0 0; font-weight: 650; letter-spacing: .01em; }
 h2 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+h3 { font-size: 13.5px; margin: 16px 0 4px; font-weight: 600; }
 .note { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
 input, select, button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
 button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button:focus-visible, input:focus-visible, select:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #token { flex: 1 1 260px; font-family: var(--mono); }
@@ -37,7 +39,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, tr:focus-visibl
 .counts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .count { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 .count .k { font-size: 12px; color: var(--muted); }
-.count .v { font-size: 20px; font-variant-numeric: tabular-nums; }
+.count .v { font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.count .v.null { color: var(--muted); font-size: 16px; }
+.count .v.small { color: var(--muted); font-size: 14px; font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 12px; color: var(--muted); }
+.chip b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.group { margin-top: 10px; }
+.group-title { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.sources { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; margin-top: 6px; }
+.source-item { display: grid; gap: 1px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.source-item:last-child { border-bottom: 0; }
+.source-meta { color: var(--muted); overflow-wrap: anywhere; }
+details { margin-top: 10px; }
+details summary { cursor: pointer; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 #q { flex: 1 1 240px; }
 .tbl { overflow: auto; max-height: 460px; }
@@ -45,13 +60,13 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-nu
 th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 8px; white-space: nowrap; }
 td { border-bottom: 1px solid var(--line); padding: 5px 8px; white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
 tbody tr { cursor: pointer; }
+tbody tr.plain { cursor: default; }
 tbody tr:hover, tbody tr.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 td.mono, .mono { font-family: var(--mono); font-size: 12.5px; }
 .split { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
 dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; }
-details { margin-top: 10px; }
 pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; font: 12px/1.45 var(--mono); }
 #graph { position: relative; min-height: 380px; }
 #graph svg { width: 100%; height: 380px; display: block; }
@@ -76,8 +91,36 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
 <main class="wrap">
   <section class="card">
     <h2>Catalogue</h2>
-    <p class="note">Row counts from <span class="mono">/v1/meta</span>, live from the database.</p>
-    <div id="counts" class="counts"><div class="empty">Connect to load the counts.</div></div>
+    <p class="note">Size from PostgreSQL statistics and <span class="mono">/v1/meta</span>; the per-relation counts below are exact.</p>
+    <div id="pgStats" class="counts"><div class="empty">Connect to load the catalogue size.</div></div>
+    <div id="counts" class="counts" style="margin-top:10px"><div class="empty">Connect to load the counts.</div></div>
+    <div id="coverage" hidden>
+      <h3>Coverage</h3>
+      <p class="note">Where the data comes from and how it is spread. Every derived value carries a fact status — proved, probable, bounded, heuristic, conjectural or unknown; unknown values are stored as NULL, never as a fake zero.</p>
+      <div id="coverageGroups"></div>
+      <p id="sourceSummary" class="note" style="margin-top:12px" hidden></p>
+      <details id="sourcesDetails" hidden>
+        <summary id="sourcesSummary">Sources</summary>
+        <div id="sourcesList" class="sources"></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Bulk download</h2>
+    <p class="note">Postgres COPY text, gzipped, primary-key order — the format <span class="mono">ecdb sync</span> mirrors consume. Manifest: <span class="mono">GET /v1/export</span>; pages: <span class="mono">GET /v1/export/{table}?offset=&amp;limit=</span> (capped at 4 MB gzipped per page).</p>
+    <div class="row">
+      <label class="status" for="exportLimit">Page rows</label>
+      <input id="exportLimit" type="number" min="1" max="200000" step="1000" value="20000" style="width:110px">
+      <span class="status">A page too large for the response returns 413 and is retried with a smaller limit.</span>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Table</th><th>Rows</th><th>Columns</th><th>Primary key</th><th>Page 1</th></tr></thead>
+        <tbody id="exportRows"><tr><td colspan="5" class="empty">Connect to load the export manifest.</td></tr></tbody>
+      </table>
+    </div>
+    <p id="exportStatus" class="status" style="margin-top:8px"></p>
   </section>
 
   <section class="card">
@@ -110,7 +153,7 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
         <tbody id="rows"><tr><td colspan="8" class="empty">Connect to search.</td></tr></tbody>
       </table>
     </div>
-    <div class="row" style="margin-top:10px"><button id="prev">Previous</button><button id="next">Next</button></div>
+    <div class="row" style="margin-top:10px"><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div>
   </section>
 
   <section class="split">
@@ -139,20 +182,51 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en') : String(n));
-  const show = (v) => (v === null || v === undefined || v === '' ? '—' : Array.isArray(v) ? (v.length ? v.join(', ') : '—') : typeof v === 'object' ? JSON.stringify(v) : String(v));
-  const state = { token: '', offset: 0, limit: 50, current: null };
+  const fmt = (n) => {
+    if (typeof n === 'number') return Number.isFinite(n) ? n.toLocaleString('en') : String(n);
+    if (typeof n === 'string' && /^-?\d+$/.test(n)) { try { return BigInt(n).toLocaleString('en'); } catch (e) { return n; } }
+    return String(n);
+  };
+  const fmtBytes = (v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return '—';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+    let i = 0, x = n;
+    while (x >= 1024 && i < units.length - 1) { x /= 1024; i++; }
+    return (i === 0 ? x.toFixed(0) : x.toFixed(x >= 10 ? 1 : 2)) + ' ' + units[i];
+  };
+  const show = (v) => {
+    if (v === null || v === undefined || v === '') return '—';
+    if (Array.isArray(v)) {
+      if (!v.length) return '—';
+      if (v.length > 12) return v.slice(0, 12).map((x) => (x && typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ') + ` … (+${v.length - 12})`;
+      return v.map((x) => (x && typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ');
+    }
+    if (typeof v === 'object') return JSON.stringify(v);
+    return String(v);
+  };
+  const state = { token: '', offset: 0, limit: 50, current: null, meta: null, sources: [], searchSeq: 0, curveSeq: 0, graphSeq: 0 };
   try { state.token = sessionStorage.getItem('ecdb_token') || ''; } catch (e) {}
   $('token').value = state.token;
 
   function setStatus(msg, err) { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); }
 
-  async function api(path) {
-    const r = await fetch(path, { headers: { authorization: 'Bearer ' + state.token } });
+  async function fetchTimeout(url, opts, ms) {
+    const o = Object.assign({}, opts || {});
+    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) o.signal = AbortSignal.timeout(ms || 30000);
+    try { return await fetch(url, o); }
+    catch (e) {
+      if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw new Error('The request timed out.');
+      throw e;
+    }
+  }
+
+  async function api(path, timeoutMs) {
+    const r = await fetchTimeout(path, { headers: { authorization: 'Bearer ' + state.token } }, timeoutMs || 30000);
     if (r.status === 401 || r.status === 403) throw new Error('The token was refused. Check that it is the read token.');
     if (!r.ok) {
       let m = r.status + ' ' + r.statusText;
-      try { const j = await r.json(); m = j.error || j.message || m; } catch (e) {}
+      try { const j = await r.json(); m = j.error || j.detail || j.message || m; } catch (e) {}
       throw new Error(m);
     }
     return r.json();
@@ -163,38 +237,191 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
     try { sessionStorage.setItem('ecdb_token', state.token); } catch (e) {}
     if (!state.token) return setStatus('Paste a read token first.', true);
     setStatus('Connecting…');
+    $('connect').disabled = true;
     try {
       const meta = await api('/v1/meta');
-      setStatus('Connected. Schema version ' + show(meta.schema_version) + '.');
+      state.meta = meta;
       drawCounts(meta.counts || {});
+      setStatus('Connected. Schema version ' + show(meta.schema_version) + '.');
       loadFamilies();
       loadDatasets();
+      loadCatalogueStats();
+      loadExportManifest();
       await search(0);
     } catch (e) { setStatus(e.message, true); }
+    finally { $('connect').disabled = false; }
+  }
+
+  const COUNT_LABELS = {
+    curves: 'curves',
+    isogeny_classes: 'isogeny classes',
+    dlp_transfers: 'priced DLP transfers',
+    curve_morphisms: 'curve morphisms',
+    fields: 'fields',
+    representations: 'curve representations',
+    abelian_varieties: 'abelian varieties',
+    certificates: 'certificates',
+    isogenies: 'isogenies',
+    isogeny_routes: 'isogeny routes',
+    number_fields: 'number fields',
+  };
+  const COUNT_ORDER = ['curves', 'isogeny_classes', 'dlp_transfers', 'curve_morphisms', 'fields',
+    'representations', 'abelian_varieties', 'certificates', 'isogenies', 'isogeny_routes', 'number_fields'];
+  const GROUP_KEYS = new Set(['curves_by_genus', 'curves_by_field_kind']);
+
+  function statTile(label, value, opts) {
+    opts = opts || {};
+    const d = document.createElement('div'); d.className = 'count';
+    const a = document.createElement('div'); a.className = 'k'; a.textContent = label;
+    const b = document.createElement('div'); b.className = 'v';
+    const missing = value === null || value === undefined || value === '';
+    if (opts.raw) b.textContent = missing ? '—' : String(value);
+    else b.textContent = missing ? '—' : fmt(value);
+    if (missing) b.classList.add('null');
+    if (opts.small || value === 'unavailable') b.classList.add('small');
+    if (opts.title) d.title = opts.title;
+    d.append(a, b);
+    return d;
   }
 
   function drawCounts(counts) {
     const box = $('counts'); box.replaceChildren();
-    Object.entries(counts).forEach(([k, v]) => {
-      if (v && typeof v === 'object') {
-        Object.entries(v).forEach(([kk, vv]) => tile(`${k.replace(/_/g, ' ')}: ${kk}`, vv));
-      } else tile(k.replace(/_/g, ' '), v);
+    const seen = new Set();
+    const addScalar = (k, v) => {
+      if (seen.has(k)) return;
+      seen.add(k);
+      box.appendChild(statTile(COUNT_LABELS[k] || k.replace(/_/g, ' '), v));
+    };
+    COUNT_ORDER.forEach((k) => { if (k in counts && !GROUP_KEYS.has(k) && k !== 'sources') addScalar(k, counts[k]); });
+    Object.keys(counts).forEach((k) => {
+      if (seen.has(k) || GROUP_KEYS.has(k) || k === 'sources') return;
+      const v = counts[k];
+      if (Array.isArray(v)) return;
+      if (v && typeof v === 'object') return;
+      addScalar(k, v);
     });
-    function tile(k, v) {
-      const d = document.createElement('div'); d.className = 'count';
-      const a = document.createElement('div'); a.className = 'k'; a.textContent = k;
-      const b = document.createElement('div'); b.className = 'v'; b.textContent = v === null ? '—' : fmt(v);
-      d.append(a, b); box.appendChild(d);
+
+    const cov = $('coverage'), groupsBox = $('coverageGroups');
+    groupsBox.replaceChildren();
+    const groupEntries = Object.entries(counts).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v));
+    groupEntries.forEach(([k, v]) => {
+      const labelFor = k === 'curves_by_genus'
+        ? (kk) => 'genus ' + kk
+        : (kk) => String(kk).replace(/_/g, ' ');
+      const g = document.createElement('div'); g.className = 'group';
+      const t = document.createElement('div'); t.className = 'group-title'; t.textContent = k.replace(/_/g, ' ');
+      const chips = document.createElement('div'); chips.className = 'chips';
+      Object.entries(v)
+        .sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0))
+        .forEach(([kk, vv]) => {
+          const chip = document.createElement('span'); chip.className = 'chip';
+          const value = document.createElement('b');
+          value.textContent = (vv === null || vv === undefined) ? '—'
+            : (typeof vv === 'number' || /^-?\d+$/.test(String(vv))) ? fmt(vv) : show(vv);
+          chip.append(document.createTextNode(labelFor(kk) + ' '), value);
+          chips.appendChild(chip);
+        });
+      g.append(t, chips);
+      groupsBox.appendChild(g);
+    });
+
+    const sources = Array.isArray(counts.sources) ? counts.sources : [];
+    state.sources = sources;
+    const srcSummary = $('sourceSummary'), details = $('sourcesDetails'), sum = $('sourcesSummary'), list = $('sourcesList');
+    if (sources.length) {
+      srcSummary.textContent = `${fmt(sources.length)} source collections feed the catalogue (pinned commits):`;
+      srcSummary.hidden = false;
+      details.hidden = false;
+      sum.textContent = `Show all ${fmt(sources.length)} source collections`;
+      list.replaceChildren();
+      list.dataset.loaded = '';
+      if (details.open) renderSources();
+    } else {
+      srcSummary.hidden = true;
+      details.hidden = true;
     }
+    cov.hidden = !(groupEntries.length || sources.length);
+  }
+
+  function renderSources() {
+    const list = $('sourcesList');
+    if (list.dataset.loaded === '1') return;
+    list.dataset.loaded = '1';
+    const frag = document.createDocumentFragment();
+    state.sources.forEach((s, i) => {
+      const item = document.createElement('div'); item.className = 'source-item';
+      const title = document.createElement('div');
+      const isObj = s && typeof s === 'object';
+      title.textContent = isObj ? (s.title || s.name || `source ${i}`) : show(s);
+      if (isObj && s.sha256) title.title = 'sha256 ' + s.sha256;
+      const meta = document.createElement('div'); meta.className = 'source-meta mono';
+      const parts = [];
+      if (isObj && s.path) parts.push(s.path);
+      if (isObj && s.git_commit) parts.push('@ ' + String(s.git_commit).slice(0, 12));
+      if (isObj && s.sha256 && !s.path) parts.push('sha256 ' + String(s.sha256).slice(0, 12));
+      meta.textContent = parts.length ? parts.join(' ') : '—';
+      if (isObj && s.git_commit) meta.title = 'git commit ' + s.git_commit;
+      item.append(title, meta);
+      frag.appendChild(item);
+    });
+    list.appendChild(frag);
+  }
+
+  async function sqlRows(sql, limit) {
+    const r = await fetchTimeout('/v1/sql', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + state.token, 'content-type': 'application/json' },
+      body: JSON.stringify({ sql, limit: limit || 100 }),
+    }, 30000);
+    if (r.status === 401 || r.status === 403) throw new Error('The token was refused. Check that it is the read token.');
+    if (!r.ok) {
+      let m = r.status + ' ' + r.statusText;
+      try { const j = await r.json(); m = j.error || j.detail || j.message || m; } catch (e) {}
+      throw new Error(m);
+    }
+    return r.json();
+  }
+
+  async function loadCatalogueStats() {
+    const box = $('pgStats');
+    let live = null, size = null, dbname = null, liveTitle = '', sizeTitle = '';
+    try {
+      const res = await sqlRows("SELECT (SELECT COALESCE(sum(n_live_tup), 0)::bigint FROM pg_stat_user_tables WHERE schemaname = 'ec') AS live_rows, pg_database_size(current_database())::bigint AS db_bytes, current_database() AS db_name", 1);
+      const row = res.rows && res.rows[0];
+      if (row) {
+        const obj = Object.fromEntries(res.columns.map((c, i) => [c, row[i]]));
+        live = obj.live_rows; size = obj.db_bytes; dbname = obj.db_name;
+        liveTitle = 'Live tuples reported by PostgreSQL statistics for schema ec.';
+        sizeTitle = 'PostgreSQL database size' + (dbname ? ' (' + dbname + ')' : '') + (size === null || size === undefined ? '' : ': ' + fmt(size) + ' bytes');
+      }
+    } catch (e) {
+      liveTitle = e.message;
+      try {
+        const res = await sqlRows("SELECT COALESCE(sum(GREATEST(c.reltuples, 0)), 0)::bigint AS live_rows FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'ec' AND c.relkind IN ('r', 'm', 'p')", 1);
+        live = res.rows && res.rows[0] ? res.rows[0][0] : null;
+        liveTitle = 'Estimated from pg_class.reltuples (PostgreSQL statistics unavailable).';
+      } catch (e2) { live = null; liveTitle = e2.message; }
+    }
+    box.replaceChildren();
+    box.append(
+      statTile('live rows in the ec schema (PostgreSQL statistics)',
+        live === null || live === undefined ? 'unavailable' : fmt(live),
+        { raw: true, title: liveTitle }),
+      statTile('database size',
+        size === null || size === undefined ? 'unavailable' : fmtBytes(size),
+        { raw: true, title: sizeTitle })
+    );
   }
 
   async function loadFamilies() {
     try {
-      const r = await fetch('/v1/sql', { method: 'POST', headers: { authorization: 'Bearer ' + state.token, 'content-type': 'application/json' },
-        body: JSON.stringify({ sql: 'SELECT family, count(*) FROM ec.curve WHERE family IS NOT NULL GROUP BY 1 ORDER BY 2 DESC', limit: 200 }) });
-      if (!r.ok) return;
-      const j = await r.json(); const sel = $('family');
-      (j.rows || []).forEach(([f, n]) => { if (![...sel.options].some((o) => o.value === f)) sel.add(new Option(`${f} (${fmt(Number(n))})`, f)); });
+      const j = await sqlRows('SELECT family, count(*) FROM ec.curve WHERE family IS NOT NULL GROUP BY 1 ORDER BY 2 DESC', 200);
+      const sel = $('family');
+      (j.rows || []).forEach(([f, n]) => {
+        if (f !== null && f !== undefined && ![...sel.options].some((o) => o.value === f)) {
+          sel.add(new Option(`${f} (${fmt(n)})`, f));
+        }
+      });
     } catch (e) {}
   }
 
@@ -209,18 +436,6 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
     'curve-structure-ic-outcomes': 'SELECT * FROM ec.ml_train ORDER BY curve_id',
   };
   let datasetDefs = [];
-
-  async function sqlRows(sql, limit) {
-    const r = await fetch('/v1/sql', { method: 'POST', headers: { authorization: 'Bearer ' + state.token, 'content-type': 'application/json' },
-      body: JSON.stringify({ sql, limit: limit || 100 }) });
-    if (r.status === 401 || r.status === 403) throw new Error('The token was refused. Check that it is the read token.');
-    if (!r.ok) {
-      let m = r.status + ' ' + r.statusText;
-      try { const j = await r.json(); m = j.error || j.detail || j.message || m; } catch (e) {}
-      throw new Error(m);
-    }
-    return r.json();
-  }
 
   const stripSemi = (s) => String(s || '').trim().replace(/;+$/, '');
   function tdNode(text, cls) { const el = document.createElement('td'); if (cls) el.className = cls; el.textContent = show(text); el.title = show(text); return el; }
@@ -305,12 +520,13 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
   function toJsonl(columns, rows) {
     return rows.map((r) => JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])))).join('\n') + '\n';
   }
-  function download(filename, text, mime) {
-    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  function downloadBlob(filename, blob) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function download(filename, text, mime) { downloadBlob(filename, new Blob([text], { type: mime })); }
 
   async function exportDataset(d, kind) {
     const st = $('mlStatus'); st.className = 'status'; st.textContent = `Exporting ${d.name}…`;
@@ -324,8 +540,63 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
     } catch (e) { st.className = 'status err'; st.textContent = e.message; }
   }
 
+  async function loadExportManifest() {
+    const tb = $('exportRows'), st = $('exportStatus');
+    st.className = 'status'; st.textContent = 'Loading the export manifest…';
+    try {
+      const j = await api('/v1/export', 60000);
+      const tables = Array.isArray(j.tables) ? j.tables : [];
+      st.textContent = `${fmt(tables.length)} tables · schema version ${show(j.schema_version)} · ${show(j.format)} · up to ${fmt(j.max_rows)} rows per request`;
+      tb.replaceChildren();
+      if (!tables.length) { tb.appendChild(rowMsgCols('The export manifest lists no tables.', 5)); return; }
+      tables.forEach((t) => {
+        const name = t.table || t.name;
+        const tr = document.createElement('tr'); tr.className = 'plain';
+        tr.appendChild(tdNode(name, 'mono'));
+        tr.appendChild(tdNode(t.rows === null || t.rows === undefined ? '—' : fmt(t.rows)));
+        tr.appendChild(tdNode(Array.isArray(t.columns) ? fmt(t.columns.length) : '—'));
+        tr.appendChild(tdNode(Array.isArray(t.primary_key) && t.primary_key.length ? t.primary_key.join(', ') : '—', 'mono'));
+        const act = document.createElement('td');
+        const b = mkBtn('Download', () => downloadExportTable(name));
+        b.title = `Download the first page of ec.${name} as gzipped COPY text`;
+        act.appendChild(b); tr.appendChild(act);
+        tb.appendChild(tr);
+      });
+    } catch (e) {
+      st.className = 'status err'; st.textContent = 'Could not load the export manifest: ' + e.message;
+      tb.replaceChildren(rowMsgCols('Connect to load the export manifest.', 5));
+    }
+  }
+
+  async function downloadExportTable(table, limit) {
+    const st = $('exportStatus');
+    const lim = Math.max(1, Math.min(200000, Number(limit || $('exportLimit').value || 20000)));
+    st.className = 'status'; st.textContent = `Requesting ec.${table} (up to ${fmt(lim)} rows)…`;
+    try {
+      const r = await fetchTimeout('/v1/export/' + encodeURIComponent(table) + '?offset=0&limit=' + lim,
+        { headers: { authorization: 'Bearer ' + state.token } }, 120000);
+      if (r.status === 413 && lim > 1000) {
+        const next = Math.floor(lim / 2);
+        st.textContent = `Page too large at ${fmt(lim)} rows; retrying with ${fmt(next)}…`;
+        return downloadExportTable(table, next);
+      }
+      if (r.status === 401 || r.status === 403) throw new Error('The token was refused. Check that it is the read token.');
+      if (!r.ok) {
+        let m = r.status + ' ' + r.statusText;
+        try { const j = await r.json(); m = j.error || j.detail || j.message || m; } catch (e) {}
+        throw new Error(m);
+      }
+      const rows = r.headers.get('x-ecdb-rows');
+      const blob = await r.blob();
+      downloadBlob(`${table}-offset0-limit${lim}.copy.gz`, blob);
+      st.className = 'status';
+      st.textContent = `Downloaded page 1 of ec.${table}: ${rows === null ? '?' : fmt(rows)} rows, ${fmtBytes(blob.size)} gzipped. It is a page, not the whole table unless its rows match the manifest.`;
+    } catch (e) { st.className = 'status err'; st.textContent = e.message; }
+  }
+
   async function search(offset) {
     if (!state.token) return setStatus('Connect first.', true);
+    const seq = ++state.searchSeq;
     state.offset = Math.max(0, offset);
     const p = new URLSearchParams({ limit: state.limit, offset: state.offset });
     const q = $('q').value.trim(); if (q) p.set('q', q);
@@ -336,10 +607,14 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
     tb.replaceChildren(rowMsg('Searching…'));
     try {
       const res = await api('/v1/curves?' + p);
+      if (seq !== state.searchSeq) return;
       const items = res.items || [];
-      $('total').textContent = `${fmt(res.total ?? items.length)} curves, showing ${items.length ? state.offset + 1 : 0}–${state.offset + items.length}`;
+      const total = res.total ?? items.length;
+      $('total').textContent = items.length
+        ? `${fmt(total)} curves, showing ${fmt(state.offset + 1)}–${fmt(state.offset + items.length)}`
+        : `${fmt(total)} curves`;
       tb.replaceChildren();
-      if (!items.length) return tb.appendChild(rowMsg('No curves match.'));
+      if (!items.length) { $('prev').disabled = true; $('next').disabled = true; return tb.appendChild(rowMsg('No curves match.')); }
       items.forEach((c) => {
         const tr = document.createElement('tr'); tr.tabIndex = 0;
         [[c.icv1_slug, 'mono'], [c.standard_names], [c.family], [c.field_kind], [c.field_bits], [c.subgroup_bits], [c.cofactor], [c.j_invariant, 'mono']].forEach(([v, cls]) => {
@@ -351,17 +626,19 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
         tb.appendChild(tr);
       });
       $('prev').disabled = state.offset === 0;
-      $('next').disabled = state.offset + items.length >= (res.total ?? 0);
-    } catch (e) { tb.replaceChildren(rowMsg(e.message)); }
+      $('next').disabled = state.offset + items.length >= Number(total);
+    } catch (e) { if (seq === state.searchSeq) tb.replaceChildren(rowMsg(e.message)); }
   }
   function rowMsg(m) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.className = 'empty'; td.textContent = m; tr.appendChild(td); return tr; }
 
   async function openCurve(ref) {
+    const seq = ++state.curveSeq;
     state.current = ref;
     $('docTitle').textContent = 'Curve ' + ref;
     const dl = $('doc'); dl.replaceChildren(); $('raw').textContent = '';
     try {
       const doc = await api('/v1/curves/' + encodeURIComponent(ref));
+      if (seq !== state.curveSeq) return;
       $('raw').textContent = JSON.stringify(doc, null, 2);
       const flat = doc.curve && typeof doc.curve === 'object' ? { ...doc, ...doc.curve } : doc;
       const keys = ['icv1_slug', 'standard_names', 'family', 'equation', 'field_kind', 'characteristic', 'field_degree', 'field_bits', 'order', 'subgroup_order', 'cofactor', 'trace', 'j_invariant', 'cm_discriminant', 'end_discriminant', 'embedding_degree', 'is_supersingular', 'is_anomalous'];
@@ -369,17 +646,24 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
       keys.forEach((k) => { if (k in flat) { add(k, flat[k]); n++; } });
       if (!n) Object.entries(flat).filter(([, v]) => v === null || typeof v !== 'object').slice(0, 20).forEach(([k, v]) => add(k, v));
       function add(k, v) { const dt = document.createElement('dt'); dt.textContent = k.replace(/_/g, ' '); const dd = document.createElement('dd'); dd.textContent = show(v); dl.append(dt, dd); }
-    } catch (e) { const dd = document.createElement('dd'); dd.textContent = e.message; dl.append(document.createElement('dt'), dd); }
-    drawGraph();
+    } catch (e) {
+      if (seq !== state.curveSeq) return;
+      const dt = document.createElement('dt'); dt.textContent = 'Error';
+      const dd = document.createElement('dd'); dd.textContent = e.message;
+      dl.append(dt, dd);
+    }
+    if (seq === state.curveSeq) drawGraph();
   }
 
   async function drawGraph() {
     const box = $('graph'); const ref = state.current; if (!ref) return;
+    const seq = ++state.graphSeq;
     const p = new URLSearchParams({ depth: $('depth').value }); if ($('ell').value) p.set('ell', $('ell').value);
     $('gstat').textContent = 'Loading…';
     let g;
     try { g = await api('/v1/curves/' + encodeURIComponent(ref) + '/graph?' + p); }
-    catch (e) { $('gstat').textContent = e.message; return; }
+    catch (e) { if (seq === state.graphSeq) $('gstat').textContent = e.message; return; }
+    if (seq !== state.graphSeq) return;
     const nodes = (g.nodes || []).map((n) => ({ ...n, x: 0, y: 0, vx: 0, vy: 0 }));
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const edges = (g.edges || []).filter((e) => byId.has(e.source_curve_id) && byId.has(e.target_curve_id));
@@ -388,16 +672,21 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
     if (nodes.length <= 1) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'No recorded isogenies around this curve. ECDB stores isogenies for the census (p < 2^10), the ℓ-neighbours of crypto curves and the certified walks.'; box.appendChild(d); return; }
     const W = box.clientWidth || 600, H = 380;
     nodes.forEach((n, i) => { const a = (2 * Math.PI * i) / nodes.length; n.x = W / 2 + Math.cos(a) * 120; n.y = H / 2 + Math.sin(a) * 120; });
-    for (let it = 0; it < 300; it++) {
-      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
-        const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = Math.max(dx * dx + dy * dy, 25);
-        const f = 1600 / d2; dx *= f / Math.sqrt(d2); dy *= f / Math.sqrt(d2); a.vx += dx; a.vy += dy; b.vx -= dx; b.vy -= dy;
+    if (nodes.length <= 180) {
+      for (let it = 0; it < 240; it++) {
+        for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = Math.max(dx * dx + dy * dy, 25);
+          const f = 1600 / d2; dx *= f / Math.sqrt(d2); dy *= f / Math.sqrt(d2); a.vx += dx; a.vy += dy; b.vx -= dx; b.vy -= dy;
+        }
+        edges.forEach((e) => { const a = byId.get(e.source_curve_id), b = byId.get(e.target_curve_id); const dx = b.x - a.x, dy = b.y - a.y; const d = Math.sqrt(dx * dx + dy * dy) || 1; const f = (d - 70) * 0.02; a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f; });
+        nodes.forEach((n) => { n.vx += (W / 2 - n.x) * 0.004; n.vy += (H / 2 - n.y) * 0.004; n.x += n.vx * 0.5; n.y += n.vy * 0.5; n.vx *= 0.6; n.vy *= 0.6; });
       }
-      edges.forEach((e) => { const a = byId.get(e.source_curve_id), b = byId.get(e.target_curve_id); const dx = b.x - a.x, dy = b.y - a.y; const d = Math.sqrt(dx * dx + dy * dy) || 1; const f = (d - 70) * 0.02; a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f; });
-      nodes.forEach((n) => { n.vx += (W / 2 - n.x) * 0.004; n.vy += (H / 2 - n.y) * 0.004; n.x += n.vx * 0.5; n.y += n.vy * 0.5; n.vx *= 0.6; n.vy *= 0.6; });
+    } else {
+      const R = Math.max(40, Math.min(W, H) / 2 - 24);
+      nodes.forEach((n, i) => { const a = (2 * Math.PI * i) / nodes.length; n.x = W / 2 + Math.cos(a) * R; n.y = H / 2 + Math.sin(a) * R; });
     }
-    const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nodes.forEach((n) => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
     const k = Math.min((W - 40) / Math.max(1, x1 - x0), (H - 40) / Math.max(1, y1 - y0), 2);
     const px = (n) => 20 + (n.x - x0) * k + ((W - 40) - (x1 - x0) * k) / 2, py = (n) => 20 + (n.y - y0) * k + ((H - 40) - (y1 - y0) * k) / 2;
     const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -432,6 +721,7 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
   $('prev').addEventListener('click', () => search(state.offset - state.limit));
   $('next').addEventListener('click', () => search(state.offset + state.limit));
   ['depth', 'ell'].forEach((id) => $(id).addEventListener('change', drawGraph));
+  $('sourcesDetails').addEventListener('toggle', () => { if ($('sourcesDetails').open) renderSources(); });
   if (state.token) connect();
 })();
 </script>
