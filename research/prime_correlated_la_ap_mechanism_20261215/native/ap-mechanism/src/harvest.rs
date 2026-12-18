@@ -312,9 +312,14 @@ pub fn harvest(
         };
         probes += 1;
         let tix = probes - 1;
+        // an AP window can pass through O (R_0 + [j]T = O for some j <= W); that probe yields no row but
+        // keeps its probe index, so a placeholder target is stored to keep `targets` indexed by probe
         let rxt = match r_pt {
             Pt::Aff(x, _) => x,
-            Pt::Inf => continue,
+            Pt::Inf => {
+                targets.push(Target { pt: Pt::Inf, widx: w_idx, k: 0 });
+                continue;
+            }
         };
         targets.push(Target { pt: r_pt, widx: w_idx, k });
         // A target's +-class is identified by its x-coordinate: the two points with a given x are +-P.
@@ -600,6 +605,31 @@ mod tests {
             let mut ap = Rng::new(s.ap_params);
             ap.below(c.r - 1)
         });
+    }
+
+    /// An AP window that passes through O keeps its probe indices aligned with `targets`.
+    #[test]
+    fn window_through_infinity_keeps_indices_aligned() {
+        // a 5-point base makes the harvest exhaust the whole window, so O is reached in ~W/r of the reps
+        let p = 16381u64;
+        let (c, g, fb, ds) = setup(p, 5);
+        let mut found = 0;
+        for rep in 0..40 {
+            let h = harvest(&c, g, &fb, &ds, Arm::ApChain, 200, 3200, &seeds_for_test(p, rep));
+            assert_eq!(h.targets.len(), h.probes, "rep {}", rep);
+            if h.targets.iter().any(|t| t.pt == Pt::Inf) {
+                found += 1;
+                for (row, &tix) in h.rows.iter().zip(&h.row_targets) {
+                    assert_ne!(h.targets[tix].pt, Pt::Inf, "a row cannot belong to the probe at O");
+                    let mut acc = Pt::Inf;
+                    for &(i, s) in row {
+                        acc = c.add(acc, if s > 0 { fb[i] } else { c.neg(fb[i]) });
+                    }
+                    assert!(acc == h.targets[tix].pt || acc == c.neg(h.targets[tix].pt));
+                }
+            }
+        }
+        assert!(found >= 1, "expected at least one window through O in 40 reps at 14 bits");
     }
 
     #[test]
