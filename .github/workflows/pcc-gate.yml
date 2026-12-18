@@ -208,6 +208,10 @@ jobs:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
           PCC_KEYRING_SHA256: ${{ vars.PCC_KEYRING_SHA256 }}
           LEDGER_APP_TOKEN: ${{ steps.ledger-app-token.outputs.token }}
+          # For re-minting the app token mid-job: App installation tokens
+          # expire 60 min after mint, and a long signing run can outlast
+          # that (same failure as the lean lane, run 50199963373).
+          LEDGER_APP_PRIVATE_KEY: ${{ secrets.PCC_LEDGER_APP_PRIVATE_KEY }}
           EVENT_NAME: ${{ github.event_name }}
           CLAIM_ID: ${{ github.event.inputs.claim_id }}
           BEFORE: ${{ github.event.before }}
@@ -317,6 +321,33 @@ jobs:
             # pinned artifacts; the verdict re-verified every one of them.
             git add -A
             git commit -m "pcc: signed verdicts for ${GITHUB_SHA}"
+            # GitHub App installation tokens expire 60 min after mint. A
+            # long signing run can outlast that (run 50199963373 on the
+            # lean lane: 72 min; the push presented the expired token,
+            # GitHub answered 401, and git fell back to prompting for a
+            # username it could never read). Re-mint on a declined push and
+            # retry once; any failure of the re-mint leaves the old token
+            # in place and the fallback tiers still catch the landing.
+            mint_fresh_app_token() {
+              [ -n "${LEDGER_APP_PRIVATE_KEY:-}" ] || return 1
+              local keyfile iat exp hdr payload sig jwt inst tok
+              keyfile="$(mktemp)" || return 1
+              printf '%s' "$LEDGER_APP_PRIVATE_KEY" > "$keyfile"
+              # App JWT: iat up to 60 s in the past, exp within 10 min.
+              iat=$(( $(date +%s) - 60 ))
+              exp=$(( $(date +%s) + 540 ))
+              hdr="$(printf '{"alg":"RS256","typ":"JWT"}' | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              payload="$(printf '{"iat":%s,"exp":%s}' "$iat" "$exp" | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              sig="$(printf '%s.%s' "$hdr" "$payload" | openssl dgst -sha256 -sign "$keyfile" -binary 2>/dev/null | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              rm -f "$keyfile"
+              [ -n "$sig" ] || return 1
+              jwt="${hdr}.${payload}.${sig}"
+              inst="$(curl -sf -m 20 -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' https://api.github.com/app/installations 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])' 2>/dev/null)"
+              [ -n "$inst" ] || return 1
+              tok="$(curl -sf -m 20 -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' "https://api.github.com/app/installations/$inst/access_tokens" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' 2>/dev/null)"
+              [ -n "$tok" ] || return 1
+              printf '%s' "$tok"
+            }
             if [ -n "${LEDGER_APP_TOKEN:-}" ]; then
               # Configure the app credentials exactly as actions/checkout
               # would (extraheader basic auth), push, and restore the
@@ -324,18 +355,24 @@ jobs:
               # ledger entry is signed by PCC_SIGNING_KEY regardless; the
               # push identity only decides which landing tier is used and
               # who the ruleset sees (the bypass audit names the app).
-              ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
-              git config --local http.https://github.com/.extraheader \
-                "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
-              if git push -q origin HEAD:main 2>/dev/null; then
-                exit 0
-              fi
-              echo "::warning::ledger-app push declined (bypass not active?); falling back to the workflow token and the verdict PR"
-              if [ -n "$ORIG_HDR" ]; then
-                git config --local http.https://github.com/.extraheader "$ORIG_HDR"
-              else
-                git config --local --unset-all http.https://github.com/.extraheader || true
-              fi
+              for app_attempt in 1 2; do
+                ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
+                git config --local http.https://github.com/.extraheader \
+                  "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
+                if git push -q origin HEAD:main 2>/dev/null; then
+                  exit 0
+                fi
+                if [ -n "$ORIG_HDR" ]; then
+                  git config --local http.https://github.com/.extraheader "$ORIG_HDR"
+                else
+                  git config --local --unset-all http.https://github.com/.extraheader || true
+                fi
+                if [ "$app_attempt" -lt 2 ] && fresh="$(mint_fresh_app_token)"; then
+                  LEDGER_APP_TOKEN="$fresh"
+                  echo "::notice::ledger-app token re-minted; retrying the app push with it"
+                fi
+              done
+              echo "::warning::ledger-app push declined (bypass not active?, or an expired token with no re-mint); falling back to the workflow token and the verdict PR"
             fi
             if git push origin HEAD:main 2>/dev/null; then
               exit 0
