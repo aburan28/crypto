@@ -333,6 +333,34 @@ The `prime-kummer:t=8…11` base was run on five curves of 20–28 bits with
   settle.* Whether `D` stays bounded as `N` grows (lead 1); every cell is at
   `N ≤ 20`, and the P-224 statement is a solver-stage diagnostic with no `S`.
 
+**The wide-field depth campaign (2026-10-18, XP-20261015-kummer-p224-depth,
+PR #2160,
+[`research/pkm_kummer_wide_field_depth_20261018/`](../../../research/pkm_kummer_wide_field_depth_20261018/),
+report
+[`REPORT.md`](../../../research/pkm_kummer_wide_field_depth_20261018/REPORT.md)).**
+Sixteen Kummer runs at `p_40 = 27·2^40 + 1` (`v₂ = 40`) and at the P-224 prime
+(`v₂ = 96`), under a protocol frozen before any run, reading the fixed
+decision rule per cell:
+
+- Stage 1 — `m = 2, N = 20`, `m = 3, N = 15`, `m = 4, N = 12` at both primes:
+  `D`, width and step count equal the `p₁` records in every cell (e.g. `m = 2,
+  N = 20` at P-224: `D = 6`, 33,446 columns, 24 steps, as `K1`), and the
+  multiply-add count is identical across the two primes in every stage-1 cell
+  (481,961,879,776 at `m = 2, N = 20`). `H_same` is supported in every
+  stage-1 cell at both primes, so the `p₁` ladder speaks for P-224 at these
+  sizes.
+- Stage 2 at `p_40` — `m = 4, N = 16` gives `D = 7` (76,837 columns, 53 steps)
+  and `m = 3, N = 18` gives `D = 7` (106,288 columns, 28 steps), as at `p₁`
+  (rounds 3 and 7); the multiply-add counts differ from the legacy references
+  by a factor of ~1.33 and by ~10⁻⁵ respectively, recorded as observations
+  outside the `D`-based reading. The P-224 stage-2 cells were not run: the
+  derived peaks (53.9 / 84.5 GB per target) did not fit the 7-day admission
+  window on the shared host.
+- The four target-0 rows repeat the study's same-prime rows exactly, including
+  `muladds` and `x_r`; all ten `p_40` rows carry an agreeing independent
+  exhaustive recount (`pkm_tower_check verify`, `runs/checks-v40.txt`), which
+  the report also runs for the rows launched without the in-row check.
+
 **Priced across the §5a band (2026-10-15, PR #1837,
 [`research/ic_frontier_campaign_20261015/README.md`](../../../research/ic_frontier_campaign_20261015/README.md)).**
 The frontier campaign re-ran the `prime-kummer` tower in ecbench at 20–28 bits
@@ -352,7 +380,10 @@ which measured **`D ≥ 8` at `m = 4, N = 20` (NEGATIVE)**. So the solver
 axis is negative at `m = 4`, the only regime §3.7 allows to beat rho's
 exponent, and inconclusive at `m = 3`, whose next cell needs a large-memory
 host (above). The P-224 cells reach `N = 12` at `m = 4`. 2-adicity up to
-`v₂ = 96` (the P-224 prime) changes nothing in `D`. End to end it is
+`v₂ = 96` (the P-224 prime) changes nothing in `D`; the wide-field depth
+campaign (above) confirms this reading in both primes' stage-1 cells and extends
+the `v₂ = 40` line to `m = 4, N = 16` and `m = 3, N = 18` at `D = 7`. End to
+end it is
 engineering: a tower base costs the same as a plain base in a table oracle,
 and 30–239× rho across the band at 20–28 bits. No relation phase has run at
 P-224 size.
