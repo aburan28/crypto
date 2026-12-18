@@ -1,0 +1,35 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-sparse-fourier-filter",
+  "title": "Test sparse-Fourier filters outside the small-image Wagner barrier",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. No additive label or sub-sqrt(r) merge has been found.",
+  "blocked_on": [
+    "note:Requires large-image or factor-base-only approximate additivity with public-coordinate evaluation and a real merge, not just statistical anomalies."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l9-sparse-fourier-filters-outside-the-small-image-wagner-barrier",
+    "notes": ["subsqrt-oracle-campaign-20261130/IDEAS.md"]
+  },
+  "question": "Can a large-image or factor-base-only approximate additive label support a Wagner-style merge below sqrt(r) after label evaluation is charged?",
+  "decision_value": "This tests the explicit exception to Kaarelson's filter barrier without repeating the closed low-bit experiment. A random-null or DLP-equivalent label closes the alternative route; a merge supplies a new mechanism.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 8, "ram_gb": 32, "disk_gb": 16, "gpu": null, "est_core_hours": 48, "est_wall_hours": 16, "notes": "Planning estimate only: held-out labels, random controls, Fourier statistics, and full merge accounting."},
+  "run": {"argv": ["native-sparse-fourier-filter", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 57600},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "sparse-fourier-filter/v1", "verify": ["independent-label-and-merge-cost-check"], "land": "research/sparse_fourier_filter_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-sparse-fourier-filter"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-sparse-fourier-filter", "recipe": "Native label statistics and real merge with size-matched random controls; protocol not frozen."},
+    "exec": {"cpus": 8, "memory_mb": 32768, "timeout_s": 57600, "sandbox": "auto", "publish": "runs/XP-20261217-sparse-fourier-filter"},
+    "funding": {"units": 262144, "rationale": "Explicit exception in the literature barrier gives a bounded alternative mechanism to falsify."}
+  },
+  "owner_hint": "Additive combinatorics and k-list researcher"
+}
