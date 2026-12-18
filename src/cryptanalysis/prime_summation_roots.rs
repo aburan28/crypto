@@ -1517,11 +1517,17 @@ mod tests {
                 .iter()
                 .find(|plan| plan.selected_by_heuristic)
                 .unwrap();
+            // The production heuristic (`target_split_bits`) minimises
+            // table + lookup cost and never consults `max_states`, so the
+            // caller's cap must cover the whole split frontier: in Full mode
+            // it picks `left_bits = 0`, which needs `1 + (1 << sign_bits)`
+            // states. `1 << (sign_bits + 1)` is the cap the sibling
+            // `full_and_folded_tables_match_for_every_split` uses.
             let prepared = prepare_target_search(
                 &curve,
                 &points,
                 8,
-                1 << sign_bits,
+                1 << (sign_bits + 1),
                 TargetSearchConfig {
                     table_mode,
                     left_bits: None,
