@@ -1,0 +1,39 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-common-weight-span",
+  "title": "Prove or refute the common-weight H = O(dB) span law",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. Small exact tables suggest H_min = O(dB), but there is no asymptotic proof or refutation and no practical ECDLP result.",
+  "blocked_on": [
+    "note:Requires exact convolution/rank extension and an oldform/Eisenstein/cusp decomposition of the truncated theta-series span; current evidence is small-scale only."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l1-exact-common-weight-span-law-and-sparse-functional",
+    "notes": [
+      "research/lhalf_common_weight_truncation_20261217/README.md",
+      "research/elliptic_net_lhalf_20261216/upstream/README.md"
+    ],
+    "prs": [8446, 8519]
+  },
+  "question": "Does the common-weight functional exist at H = O(dB) with a constructive sparse representation, or does H_min return to the valence-scale Theta(dB^2)?",
+  "decision_value": "A proof supplies the only reviewed mechanism that could reduce the elliptic-net leading constant from 2 toward sqrt(2). A counterexample closes the conditional cost path and prevents unjustified implementation work.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 4, "ram_gb": 16, "disk_gb": 8, "gpu": null, "est_core_hours": 24, "est_wall_hours": 12, "notes": "Planning estimate only: exact convolution, independent rational rank, and small oldform cases; no production run."},
+  "run": {"argv": ["native-common-weight-span", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 43200},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "common-weight-span/v1", "verify": ["independent-rational-rank-and-weight-check"], "land": "research/common_weight_span_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-common-weight-span"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-common-weight-span", "recipe": "Native exact arithmetic and independent rational elimination; protocol not frozen."},
+    "exec": {"cpus": 4, "memory_mb": 16384, "timeout_s": 43200, "sandbox": "auto", "publish": "runs/XP-20261217-common-weight-span"},
+    "funding": {"units": 524288, "rationale": "Highest-value conditional constant reduction; exact proof/certificate rather than another solver sweep."}
+  },
+  "owner_hint": "Elliptic-net and modular-forms researcher"
+}

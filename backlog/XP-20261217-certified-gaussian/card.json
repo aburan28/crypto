@@ -1,0 +1,36 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-certified-gaussian",
+  "title": "Certify the dyadic Gaussian evaluator and measure its cost law",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. The f64 kernel is not a certified implementation and no ECDLP speedup is claimed.",
+  "blocked_on": [
+    "note:Requires arbitrary-precision real/complex arithmetic, exact dyadic error propagation, and honest closest-vector cost measurement."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l2-certified-dyadic-gaussian-evaluator-and-cost-law",
+    "notes": ["research/elliptic_net_lhalf_gaussian_20261216/README.md"],
+    "prs": [8518]
+  },
+  "question": "Can the papers' dyadic Gaussian evaluator meet its error bound with 2^{O(s)}poly(N,P) work and polynomial precision, and what does it cost in practice?",
+  "decision_value": "This decides whether Appendix A is a viable evaluator or a source of hidden P^{Theta(s)} work. It gates the full sphere bridge and all subsequent constant claims.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 8, "ram_gb": 32, "disk_gb": 16, "gpu": null, "est_core_hours": 48, "est_wall_hours": 16, "notes": "Planning estimate only: arbitrary-precision arithmetic and adversarial metrics; no wall-time claim."},
+  "run": {"argv": ["native-certified-gaussian", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 57600},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "certified-gaussian/v1", "verify": ["independent-high-precision-sum-and-error-check"], "land": "research/certified_gaussian_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-certified-gaussian"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-certified-gaussian", "recipe": "Native arbitrary-precision Rust; direct-sum and independent high-precision oracles; protocol not frozen."},
+    "exec": {"cpus": 8, "memory_mb": 32768, "timeout_s": 57600, "sandbox": "auto", "publish": "runs/XP-20261217-certified-gaussian"},
+    "funding": {"units": 524288, "rationale": "Required to distinguish the claimed Gaussian cost from hidden precision and enumeration costs."}
+  },
+  "owner_hint": "Numerical lattice-algorithm implementer"
+}

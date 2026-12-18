@@ -1,0 +1,29 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-18T18:21:31.682747Z",
+  "ended": "2026-12-18T17:44:31Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/8595",
+    "merge commit 7c69a65a79 (merged 2026-12-18T17:44:31Z); required contexts gate/size/artifacts SUCCESS",
+    "close tally verified = 70; overrides vs rule plan: gb-solver-shootout-local-diag -> measured+exclusion; conductor33555419-scalars -> measured+exclusion; conductor33555419-endpoint-pilot -> measured-cmd; pkm-fd-rpc-d54 -> censored (recorded exit-0 command was the outer wrapper; actual run SIGABRT 134 after 6h48m)",
+    "18 records needed entry-dir stripping (all untracked + absent locally); exception 20261208T0633Z-restricted-ghs-high-top-resume-20261208 keeps its entry dir; Koblitz metric-direction collision fixed (v5_over_strong_n29_w0 neutral -> lower), minimal intervention only",
+    "uploaded:true publication caveat = 'expected in store; CI --verify-s3 adjudicates' (precedent affe383983, PR #8591); only the 22 missing raws across 6 records flipped; tension disclosed in the PR body; validation: check --base origin/main OK 555 records, gate exits 0"
+  ],
+  "incidents": [
+    {
+      "kind": "DIRTY merge conflict with main (sibling PRs #8594/#8582 landed on the shared append-only docs/session-logs/2026-12-18.md at the same anchor); resolved OpenCode-style per the #8568 precedent (merge, not rebase), kept both sides chronological, verified byte-identical to each parent on shared ranges (merge commit 76fee6bc8f); lint-prose's 10 findings on the resolved file all inherited, advisory step",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8595,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d82e07892ffeNqDKilxH8hLjN5",
+  "started": "2026-12-18T07:10:00Z",
+  "task": "Repair the inherited bench-records baseline, Phase B (task 3 of the three inherited-debt items): close all 70 inherited open bench.record/v1 skeletons off repaired main (36 measured-cmd, 5 MIRROR+exclusion, 9 invalid, 4 censored-cmd, 16 censored-DOC), add 5 integrity pins (31->36) sha-checked, regenerate the progress report; PR #8595 merged",
+  "task_class": "ci-repair",
+  "tokens": null,
+  "usd": null
+}

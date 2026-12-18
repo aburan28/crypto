@@ -1,0 +1,16 @@
+{
+  "action": "Rebuild the file as origin/main's version plus only the lines this branch adds (by line multiplicities: lost 0, gained = own lines), placing journal entries in time order. Do not keep both sides of hunks, do not check membership only (it cannot see duplicates), and never create the file with a shell redirect: take main's copy first. Read content from git objects (git show HEAD:path), not from a sparse working tree",
+  "created": "2026-12-18T05:30:50Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/8507#issuecomment-7795458454",
+    "https://github.com/isogeny-labs/crypto/pull/8527",
+    "docs/session-logs/2026-12-17.md"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "Resolving a conflict in a shared append-only file (docs/ACTIVE.md, docs/session-logs/<date>.md) where git shows the same lines on both sides of a hunk, or a sparse checkout has de-materialized the file",
+  "why": "On 2026-12-17 keeping both sides duplicated 86 task lines and 38 journal lines of other sessions in PR #8507 (caught only because the file was 87 lines longer than main); writing the journal with a redirect dropped two entries in #8527; and a merge de-materialized committed files in a sparse worktree, so an upload from disk would have sent empty files"
+}

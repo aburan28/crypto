@@ -1,0 +1,31 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-18T01:11:16.428703Z",
+  "ended": "2026-12-17T20:30:22Z",
+  "evidence": [
+    "PR https://github.com/isogeny-labs/crypto/pull/8563 merged as 82ba67537f with gate, native-rust-quadratics and native-rust-trace-field green; toy/stage_a_report.json all_ok with all nine sums direct == family ((3,1) = 34 with witness 2, eight zeros; three J = 2 cells trivially 0)",
+    "incident 1: first figure render had two defects (subtitle truncated at the page edge dropping the [pcc:unverified] tag; per-cell checks annotation drawn off-canvas and clipped); both fixed and the render re-inspected before committing; fixed without human help",
+    "incident 2: this harness model cannot read PDF input directly; rendered pages were inspected with pdftoppm -> PNG plus the image reader; worked around without human help"
+  ],
+  "incidents": [
+    {
+      "kind": "figure-render-defects",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "pdf-input-unsupported-workaround",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8563,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d82e07892ffeNqDKilxH8hLjN5",
+  "started": "2026-12-17T09:44:00Z",
+  "task": "elliptic-net L[1/2] I2 sphere-grid follow-up: land the completed F_47 nine-sum sphere grid",
+  "task_class": "research",
+  "tokens": null,
+  "usd": null
+}
