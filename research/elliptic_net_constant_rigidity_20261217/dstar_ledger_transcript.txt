@@ -1,0 +1,15 @@
+n = 3 + ceil(log2 q); all logs base 2; Gaussian exponent is per recursion level (depth polynomial, not counted)
+ bits   a   d  g  log2Y |     s = sph+nets+quot+int+short | gauss/level   comb queries | Y^6 n^(d/2)    rho | kappa=gauss/sqrt(n)
+   16   5   7  1    4.1 |   247 = 5+81+63+14+84 |        2762   40.9    20.1 |        39.4    6.3 |               633.6
+   32   6   9  1    6.0 |   318 = 6+105+81+18+108 |        3555   51.4    26.8 |        59.2   14.3 |               600.9
+   64   9  11  1    8.0 |   391 = 9+129+99+22+132 |        4370   63.9    34.5 |        81.4   30.3 |               533.9
+  128  12  15  1   12.0 |   534 = 12+177+135+30+180 |        5968   85.7    47.8 |       124.8   62.3 |               521.4
+  256  17  19  1   16.0 |   755 = 17+225+171+38+304 |        8436  109.4    61.3 |       172.2  126.3 |               524.2
+  512  23  25  1   24.0 |   995 = 23+297+225+50+400 |       11117  143.3    86.6 |       256.6  254.3 |               489.9
+ 1024  33  34  1   32.0 |  1356 = 33+405+306+68+544 |       15149  195.0   112.1 |       362.1  510.3 |               472.7
+
+Reading: the Appendix-A operation count alone, per tuple, is 2^(gauss/level) with the lattice dimension s counted
+from the preprint's own variable list; it exceeds the Y^6 n^(d/2) row and matched rho by thousands of bits at every size.
+Sensitivity: if only the sphere digits and one theta index per factor were lattice variables (s = a + 4d - 1 + 3d),
+  128 bits: s = 116, gauss/level = 1299 bits, kappa = 113.5
+  256 bits: s = 149, gauss/level = 1667 bits, kappa = 103.6
