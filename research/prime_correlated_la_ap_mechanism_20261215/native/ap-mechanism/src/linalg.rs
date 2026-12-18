@@ -130,51 +130,69 @@ mod tests {
         assert_eq!(rank_sparse(&m2, p), 2);
     }
 }
+
 #[cfg(test)]
-mod dbg3 {
+mod tests_dense {
     use super::*;
     use crate::rng::Rng;
-    /// dense Gaussian elimination for comparison
+
+    /// Dense Gaussian elimination over `F_r`, the reference for the sparse elimination.
+    #[allow(clippy::needless_range_loop)]
     fn rank_dense(rows: &[SRow], r: u64, ncols: usize) -> usize {
-        let mut m: Vec<Vec<u64>> = rows.iter().map(|row| { let mut v = vec![0u64; ncols]; for &(c, x) in row { v[c] = (v[c] + x) % r; } v }).collect();
+        let mut m: Vec<Vec<u64>> = rows
+            .iter()
+            .map(|row| {
+                let mut v = vec![0u64; ncols];
+                for &(c, x) in row {
+                    v[c] = (v[c] + x) % r;
+                }
+                v
+            })
+            .collect();
         let (mut rank, mut col) = (0usize, 0usize);
         let n = m.len();
         while col < ncols && rank < n {
-            let piv = (rank..n).find(|&i| m[i][col] != 0);
-            match piv {
-                Some(p) => {
-                    m.swap(rank, p);
-                    let inv = modinv(m[rank][col], r);
-                    for x in m[rank].iter_mut() { *x = *x * inv % r; }
-                    for i in 0..n {
-                        if i != rank && m[i][col] != 0 {
-                            let f = m[i][col];
-                            for j in col..ncols { m[i][j] = (m[i][j] + r - f * m[rank][j] % r) % r; }
+            if let Some(p) = (rank..n).find(|&i| m[i][col] != 0) {
+                m.swap(rank, p);
+                let inv = modinv(m[rank][col], r);
+                for x in m[rank].iter_mut() {
+                    *x = *x * inv % r;
+                }
+                for i in 0..n {
+                    if i != rank && m[i][col] != 0 {
+                        let f = m[i][col];
+                        for j in col..ncols {
+                            let piv = m[rank][j];
+                            m[i][j] = (m[i][j] + r - f * piv % r) % r;
                         }
                     }
-                    rank += 1;
                 }
-                None => {}
+                rank += 1;
             }
             col += 1;
         }
         rank
     }
+
+    /// The sparse elimination agrees with dense elimination on random sparse rows (distinct columns per
+    /// row, as every row this crate builds has).
     #[test]
     fn sparse_matches_dense_on_random_rows() {
         let r = 16493u64;
         let mut rng = Rng::new(7);
-        for trial in 0..200 {
+        for trial in 0..300 {
             let ncols = 2 + rng.below(30) as usize;
             let nrows = 1 + rng.below(40) as usize;
-            let rows: Vec<SRow> = (0..nrows).map(|_| {
-                let w = 1 + rng.below(6) as usize;
-                let mut cols: Vec<usize> = (0..ncols).collect();
-                rng.shuffle(&mut cols);
-                let mut v: Vec<(usize, u64)> = cols[..w.min(ncols)].iter().map(|&c| (c, rng.below(r))).collect();
-                v.sort_by_key(|t| t.0);
-                v
-            }).collect();
+            let rows: Vec<SRow> = (0..nrows)
+                .map(|_| {
+                    let w = 1 + rng.below(6) as usize;
+                    let mut cols: Vec<usize> = (0..ncols).collect();
+                    rng.shuffle(&mut cols);
+                    let mut v: SRow = cols[..w.min(ncols)].iter().map(|&c| (c, rng.below(r))).collect();
+                    v.sort_by_key(|t| t.0);
+                    v
+                })
+                .collect();
             let a = rank_sparse(&rows, r);
             let b = rank_dense(&rows, r, ncols);
             assert_eq!(a, b, "trial {} rows {:?}", trial, rows);

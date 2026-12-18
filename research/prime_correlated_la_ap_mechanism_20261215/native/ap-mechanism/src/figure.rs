@@ -142,7 +142,7 @@ pub fn figure_d(panel: &PanelOut, cmps: &[crate::run::Cmp]) -> String {
     let arms: Vec<&str> = ["ap_chain", "ap_chain_TinV", "ap_chain_ToutV", "er_null"].to_vec();
     let mut body = String::new();
     for (k, stat) in ["giant", "rank"].iter().enumerate() {
-        let pts_by: HashMap<&str, Vec<(u32, f64, f64)>> = {
+        let pts_by: HashMap<&str, Vec<crate::run::SeriesItem>> = {
             let mut m = HashMap::new();
             for arm in &arms {
                 let mut v = Vec::new();

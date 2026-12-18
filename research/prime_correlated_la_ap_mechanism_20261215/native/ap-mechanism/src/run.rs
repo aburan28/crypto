@@ -1030,7 +1030,10 @@ pub fn sources_sha256() -> String {
 }
 
 /// The per-cell comparison table used by the figure module: `(bits, mean, sd)` per arm and statistic.
-pub fn figure_data(panel: &PanelOut, stat: &str) -> Vec<(&'static str, Vec<(u32, f64, f64)>)> {
+pub type Series = (&'static str, Vec<SeriesItem>);
+pub type SeriesItem = (u32, f64, f64);
+
+pub fn figure_data(panel: &PanelOut, stat: &str) -> Vec<Series> {
     crate::harvest::ARMS
         .iter()
         .filter(|a| **a != Arm::ApNoQ)
