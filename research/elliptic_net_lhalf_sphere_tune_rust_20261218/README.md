@@ -37,6 +37,13 @@ measured per AGENTS.md §10 against the frozen baseline.
 
 ## Levers (all count-preserving, commit `9ee3aa765c`)
 
+> Pre-rebase commit hashes are frozen in the evidence as written and are
+> kept there; the branch was rebased and then merged with `origin/main`
+> (`fcdad00ed0`), so each pre-rebase hash maps to its post-rebase successor:
+> `141053512f` → `447c60d511` (closeout), `9ee3aa765c` → `985cacb83f`
+> (levers), `2cca737b8e` → `e879a66e71` (session-log levers commit). Old
+> commits remain resolvable on GitHub by SHA.
+
 From the real fast-path profile (SipHash key hashing ~34%, `__divti3` i128
 Euclid ~13.7%, u128 `%` in `Fp::mul` ~9%):
 

@@ -12,6 +12,12 @@ measured per AGENTS.md §10 against the frozen baseline of the same module:
   `IndexHash` cache hasher, a u64-remainder `Fp::mul` fast path for
   p < 2^32, and an i64 extended-Euclid `inv_mod` fast path for m < 2^32.
 
+Pre-rebase commit hashes are frozen in this record as written and are kept
+there; the branch was rebased and then merged with `origin/main`
+(`fcdad00ed0`), so `141053512f` → `447c60d511` (closeout),
+`9ee3aa765c` → `985cacb83f` (levers), `2cca737b8e` → `e879a66e71`
+(session-log levers commit). Old commits remain resolvable on GitHub by SHA.
+
 Workload: the frozen F₈₁₉₁ fast-path instance (`fast_tests::
 fast_ledger_p8191`, r=4063, k=3141), 500 output-pinned iterations per run
 (order=r and log=k asserted every iteration; sink = 0 in all 24 probe runs),
