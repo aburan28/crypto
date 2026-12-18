@@ -37,7 +37,12 @@ concurrency:
 jobs:
   lean-verdict:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # Sized for ~18-20 claims: the verdict loop runs ~2-3.5 min per claim
+    # (a kernel gate per claim), plus a one-time toolchain/build per fresh
+    # checkout. An 18-claim chunk measured 31-37 min on a quiet runner and
+    # timed out at 60 on a slow one (run 50130936270, ~3.5 min/claim); 90
+    # leaves headroom for the slow end without splitting chunks.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,7 +114,16 @@ jobs:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
           PCC_KEYRING_SHA256: ${{ vars.PCC_KEYRING_SHA256 }}
           LEDGER_APP_TOKEN: ${{ steps.ledger-app-token.outputs.token }}
+          # For re-minting the app token mid-job: App installation tokens
+          # expire 60 min after mint, and the verdict loop can outlast that
+          # (run 50199963373: 72 min, the push presented the expired token).
+          LEDGER_APP_PRIVATE_KEY: ${{ secrets.PCC_LEDGER_APP_PRIVATE_KEY }}
           CLAIM_ID: ${{ github.event.inputs.claim_id }}
+          # The verdict-PR tier drives `gh pr create`/`gh pr merge`; gh
+          # needs the token explicitly here (the run died with "set the
+          # GH_TOKEN environment variable" when the branch push succeeded
+          # but PR creation could not authenticate).
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$PCC_SIGNING_KEY" ]; then
             echo "::notice::PCC_SIGNING_KEY is not set; no verdicts signed"
@@ -172,64 +186,130 @@ jobs:
             git add -A
             git commit -m "pcc: signed lean verdicts for ${GITHUB_SHA}"
             # The verdict computation runs for many minutes (a kernel gate
-            # per claim); main can advance during it, leaving this commit
-            # one fast-forward behind and the push declined. Rebase it onto
-            # the latest main before pushing. The commit only touches the
-            # ledger, so when the ledger did not move on main the rebase
-            # replays cleanly. If the ledger did move (another verdict
-            # landed), the rebase conflicts -- abort and ask for a
-            # re-dispatch rather than push a stale chain.
-            git fetch --no-tags origin main --quiet || true
-            if ! git rebase --onto FETCH_HEAD "$(git rev-parse HEAD^)" >/dev/null 2>&1; then
-              git rebase --abort >/dev/null 2>&1 || true
-              echo "::error::main (or the ledger) moved during signing and the verdict commit could not be rebased onto it; re-dispatch this lane"
-              exit 1
-            fi
-            # Guard against a silent auto-merge of two ledger appends into a
-            # broken hash chain: the rebased ledger must stay contiguous.
-            if ! python3 -c "import json,sys; e=[json.loads(l) for l in open('pcc/ledger.jsonl') if l.strip()]; sys.exit(0 if all(e[i]['prev']==e[i-1]['hash'] for i in range(1,len(e))) else 1)"; then
-              echo "::error::the ledger chain is not contiguous after the rebase (main's ledger moved during signing); re-dispatch this lane"
-              exit 1
-            fi
+            # per claim); main can advance during it, so a landing that
+            # rebased only once could still be one fast-forward behind by
+            # push time. Re-fetch the latest main and rebase the verdict
+            # commit onto it at the top of EVERY push attempt, so each push
+            # is a fast-forward against the current main. The commit only
+            # touches the ledger, so when the ledger did not move on main the
+            # rebase replays cleanly; when it did move (another verdict
+            # landed) the rebase conflicts -- abort and ask for a re-dispatch
+            # rather than push a stale chain (this repo ships no ledger
+            # re-chaining tool).
+            rebase_onto_latest() {
+              git fetch --no-tags origin main --quiet || true
+              if ! git rebase --onto FETCH_HEAD HEAD^ >/dev/null 2>&1; then
+                git rebase --abort >/dev/null 2>&1 || true
+                echo "::error::main (or the ledger) moved during signing and the verdict commit could not be rebased onto it; re-dispatch this lane"
+                exit 1
+              fi
+              # Guard against a silent auto-merge of two ledger appends into
+              # a broken hash chain: the rebased ledger must stay contiguous.
+              if ! python3 -c "import json,sys; e=[json.loads(l) for l in open('pcc/ledger.jsonl') if l.strip()]; sys.exit(0 if all(e[i]['prev']==e[i-1]['hash'] for i in range(1,len(e))) else 1)"; then
+                echo "::error::the ledger chain is not contiguous after the rebase (main's ledger moved during signing); re-dispatch this lane"
+                exit 1
+              fi
+            }
+            # GitHub App installation tokens expire 60 min after mint. The
+            # verdict loop can outlast that (run 50199963373: an 18-claim
+            # chunk took 72 min on a slow runner; the tier-1 push presented
+            # the expired token, GitHub answered 401, and git fell back to
+            # prompting for a username it could never read). Re-mint on a
+            # failed attempt so the retry carries a fresh token. Any failure
+            # of the re-mint (no key, no network, bad signature) returns 1
+            # and the loop keeps the old token -- the verdict PR tier still
+            # catches the landing.
+            mint_fresh_app_token() {
+              if [ -z "${LEDGER_APP_PRIVATE_KEY:-}" ]; then
+                echo "::warning::re-mint: LEDGER_APP_PRIVATE_KEY is empty"
+                return 1
+              fi
+              local keyfile iat exp hdr payload sig jwt inst tok
+              keyfile="$(mktemp)" || return 1
+              # The secret may carry literal backslash-n instead of real
+              # newlines; actions/create-github-app-token tolerates both,
+              # openssl only the real ones. %b interprets the escapes; a key
+              # with real newlines has none to interpret.
+              printf '%b' "$LEDGER_APP_PRIVATE_KEY" > "$keyfile"
+              # App JWT: iat up to 60 s in the past, exp within 10 min.
+              iat=$(( $(date +%s) - 60 ))
+              exp=$(( $(date +%s) + 540 ))
+              hdr="$(printf '{"alg":"RS256","typ":"JWT"}' | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              payload="$(printf '{"iat":%s,"exp":%s}' "$iat" "$exp" | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              # The signature is binary; the pipeline ends in base64 text, so
+              # no NUL can truncate a captured variable. An empty result means
+              # openssl could not sign (malformed key).
+              sig="$(printf '%s.%s' "$hdr" "$payload" | openssl dgst -sha256 -sign "$keyfile" -binary 2>/dev/null | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              rm -f "$keyfile"
+              if [ -z "$sig" ]; then
+                echo "::warning::re-mint: openssl produced no signature (key format?)"
+                return 1
+              fi
+              jwt="${hdr}.${payload}.${sig}"
+              inst="$(curl -sf -m 20 -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' https://api.github.com/app/installations 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])' 2>/dev/null)"
+              if [ -z "$inst" ]; then
+                echo "::warning::re-mint: could not list installations (JWT rejected?)"
+                return 1
+              fi
+              tok="$(curl -sf -m 20 -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' "https://api.github.com/app/installations/$inst/access_tokens" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' 2>/dev/null)"
+              if [ -z "$tok" ]; then
+                echo "::warning::re-mint: access_tokens request failed"
+                return 1
+              fi
+              printf '%s' "$tok"
+            }
+            # Tier 1: direct push as the ledger app, the ruleset's bypass
+            # actor. The app credentials are configured exactly as
+            # actions/checkout would (extraheader basic auth) around the push
+            # only; the fetch/rebase in rebase_onto_latest runs with the
+            # workflow token's default credentials. Transient server errors
+            # (HTTP 500 observed 2026-12-17) must not consume the landing
+            # tier: retry. The ledger entry is signed by PCC_SIGNING_KEY
+            # regardless; the push identity only decides which tier lands and
+            # who the ruleset sees (the bypass audit names the app).
             if [ -n "${LEDGER_APP_TOKEN:-}" ]; then
-              # Configure the app credentials exactly as actions/checkout
-              # would (extraheader basic auth), push, and restore the
-              # workflow-token credentials for the fallback tier. The
-              # ledger entry is signed by PCC_SIGNING_KEY regardless;
-              # the push identity only decides which landing tier is
-              # used and who the ruleset sees (the bypass audit names
-              # the app).
-              ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
-              git config --local http.https://github.com/.extraheader \
-                "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
-              # Transient server errors (HTTP 500 observed 2026-12-17) must
-              # not consume the landing tier: retry before falling back.
               landed=""
               for attempt in 1 2 3; do
+                rebase_onto_latest
+                ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
+                git config --local http.https://github.com/.extraheader \
+                  "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
                 # the assignment must sit in an if-condition: under bash -e a
                 # failing command substitution in a bare assignment ends the
                 # script before the warning below can print
                 if err="$(git push origin HEAD:main 2>&1 >/dev/null)"; then
                   landed=1
-                  break
+                fi
+                if [ -n "$ORIG_HDR" ]; then
+                  git config --local http.https://github.com/.extraheader "$ORIG_HDR"
+                else
+                  git config --local --unset-all http.https://github.com/.extraheader || true
+                fi
+                if [ -n "$landed" ]; then
+                  exit 0
                 fi
                 echo "::warning::ledger-app push attempt $attempt failed: $(echo "$err" | tail -2 | tr '\n' ' ')"
+                # An expired token is the expected failure past 60 min of
+                # signing: re-mint so the next attempt carries a fresh one.
+                # A failing re-mint leaves the old token in place; the
+                # verdict PR tier still catches the landing.
+                if [ "$attempt" -lt 3 ]; then
+                  if fresh="$(mint_fresh_app_token)"; then
+                    LEDGER_APP_TOKEN="$fresh"
+                    echo "::notice::ledger-app token re-minted; retrying the push with it"
+                  fi
+                fi
                 sleep 5
               done
-              if [ -n "$landed" ]; then
-                exit 0
-              fi
               echo "::warning::ledger-app push declined after 3 attempts (bypass not active? or a transient error); falling back to the verdict PR"
-              if [ -n "$ORIG_HDR" ]; then
-                git config --local http.https://github.com/.extraheader "$ORIG_HDR"
-              else
-                git config --local --unset-all http.https://github.com/.extraheader || true
-              fi
             fi
             # Direct push declined by the ruleset: land through an
             # auto-merge PR. The PR gate re-verifies the chain before
             # merge; a stale base fails its ledger check visibly
             # instead of corrupting main.
+            # Rebase onto the latest main first so the PR's base (and
+            # the branch's chain) is current before the branch push.
+            rebase_onto_latest
             pushed=""
             for attempt in 1 2 3 4 5; do
               if git push -q -f origin "HEAD:pcc/signed-verdicts"; then

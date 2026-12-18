@@ -1,0 +1,104 @@
+# Evaluate the source-bound F_p trail propagator (cryptanalysis#2756) on the S4 cells
+# Status RUNNABLE: in-flight dependency. Tools: cryptanalysis#2756's propagator.
+# Uniform crate CLI contract (implement exactly): `<bin> cell --cell <cell.id> --out <file>` writes one JSON object with `status` in {ok, censored} plus the cell's metrics and `decision_inputs`; `<bin> summarize --dir <out.dir> --out summary.json` reads every cell file, re-runs a frozen replay sample and writes `{decision, replay_identical, <metric>, cells_done, cells_censored, ...}`.
+schema: crypto.experiment/v1
+id: EXP-PRIMEIC-S8-001
+version: 1
+title: "Evaluate the source-bound F_p trail propagator (cryptanalysis#2756) on the S4 cells"
+status: draft          # approve with a committed coordinator decision, then set approval + source.commit
+owner: adam
+created: 2026-12-18
+tags: [prime-field-ic, "sat/smt", experiment-s8]
+
+question:
+  summary: "On the S4 cells, does the lab's CDCL(T) F_p trail propagator solve decomposition systems faster than msolve and than plain bit-blasting?"
+  questions:
+    - {id: Q1, text: "propagator conflicts track S4 arm B within a factor 2; P2: slower than msolve at |V| >= 32."}
+
+source:
+  repo: isogeny-labs/cryptanalysis
+  ref: main
+  frozen:
+    - {path: research/prime_field_trail_propagator_eval_20261217/PROTOCOL.md, sha256: 40fe56c84547ea4972ad188240eedf92beb091b6cf014dfe64a537b37dd1a7bf}
+
+paths:
+  root: research/prime_field_trail_propagator_eval_20261217
+  out: research/prime_field_trail_propagator_eval_20261217/out
+
+matrix:
+  axes: {inst: ["p786433", "p5767169"], m: ["2", "3"], v: ["16", "32", "64"], base: ["kummer-qrs", "random"], solver: ["trail-propagator", "msolve"]}
+  id_template: "c-{{inst}}-m{{m}}-v{{v}}-{{base}}-{{solver}}"
+
+steps:
+  - id: build
+    scope: per_host
+    runs_on: host
+    argv: [cargo, build, --release, --manifest-path, "research/prime_field_trail_propagator_eval_20261217/native/trail_propagator_eval/Cargo.toml"]
+    timeout_s: 3600
+    outputs: ["research/prime_field_trail_propagator_eval_20261217/native/trail_propagator_eval/target/release/trail_propagator_eval"]
+    on_failure: stop
+  - id: cell
+    scope: per_cell
+    runs_on: host
+    needs: [build]
+    argv: ["research/prime_field_trail_propagator_eval_20261217/native/trail_propagator_eval/target/release/trail_propagator_eval", cell, --cell, "{{cell.id}}", --out, "{{paths.out}}/cell-{{cell.id}}.json"]
+    timeout_s: 3600
+    outputs: ["{{paths.out}}/cell-{{cell.id}}.json"]
+    done_when: [{kind: file_exists, path: "{{paths.out}}/cell-{{cell.id}}.json"}]
+    capture: {decision_inputs: {json_key: decision_inputs}}
+    gates: {after: [cell-ok]}
+    evidence: true
+    on_failure: skip_cell
+  - id: summarize
+    scope: once
+    runs_on: host
+    needs: [cell]
+    argv: ["research/prime_field_trail_propagator_eval_20261217/native/trail_propagator_eval/target/release/trail_propagator_eval", summarize, --dir, "{{paths.out}}", --out, "{{paths.out}}/summary.json"]
+    timeout_s: 1800
+    outputs: ["{{paths.out}}/summary.json"]
+    gates: {after: [replay-ok]}
+
+gates:
+  - id: cell-ok
+    kind: checks
+    description: the cell's JSON reports status ok or censored with a reason
+    checks: [{kind: json, json: {file: "{{paths.out}}/cell-{{cell.id}}.json", path: status}, op: in, value: [ok, censored]}]
+    on_fail: void_cell
+  - id: replay-ok
+    kind: checks
+    description: the binary's frozen replay reproduced the committed cell sample byte-identically
+    checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: replay_identical}, op: eq, value: true}]
+    on_fail: escalate
+
+hosts:
+  selection: ordered
+  candidates:
+    - id: workstation
+      backend: local
+      paid: false
+      provides: {vcpus: 4, memory_gb: 32, arch: x86_64}
+      timing_valid: false
+      preemptible: false
+
+budget: {max_cost_usd: 0, max_wall_hours: 4}
+
+metrics:
+  - {id: conflicts, kind: counted, unit: "count", description: "primary metric: conflicts", source: {file: "{{paths.out}}/summary.json", path: conflicts}, primary: true}
+  - {id: cells_done, kind: counted, description: cells with status ok, source: {file: "{{paths.out}}/summary.json", path: cells_done}}
+
+outcome:
+  decision_rules:
+    - {id: R1, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "closure", verdict: "closure", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "closure"}]}
+    - {id: R2, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "open_lead", verdict: "open_lead", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "open_lead"}]}
+  censoring: [timeouts and resource caps are retained as status censored with a reason; a censored cell never counts toward a falsifier]
+
+reporting:
+  results_file: research/prime_field_trail_propagator_eval_20261217/RESULTS.md
+  required_artifacts: ["{{paths.out}}/cell-{{cell.id}}.json", "{{paths.out}}/summary.json"]
+  visuals: true
+
+agent:
+  executor_model: claude-haiku-5-5
+  director_model: claude-sonnet-5-5
+  autonomy: {launch_paid_host: never, terminate_own_hosts: allowed, git_commit: never, git_push: never, open_pr: never}
+  escalate_on: [gate_failed, step_failed, spec_drift, any_error]

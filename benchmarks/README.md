@@ -16,6 +16,26 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Elliptic-net L-half fast-path tuning, isolated A/B against the frozen
+baseline of the same module (outside admitted performance results):
+[F8191 frozen instance, 2026-12-18](20261218-enl-f8191-tune-ab/README.md).
+Three count-preserving levers (multiplicative net-cache hasher, u64-remainder
+`Fp::mul` fast path for p < 2^32, i64 extended-Euclid `inv_mod` fast path for
+m < 2^32) lower the output-pinned F8191 probe from a median 2.3868 ms/iter to
+1.1169 ms/iter — 2.176x the median of per-round ratios over 7 interleaved
+ABAB rounds (clean rounds 2.090x-2.213x), against an A/A noise floor of
+6.608% mean round spread; wall-clock fast-path medians improve in all three
+frozen instances (F8191 2.289 -> 1.055 ms). Counted ledger units are
+byte-identical between arms (all four frozen instances, both paths); wall
+time is a practicality note. Isolation: `tools/isolated_bench.py` on a
+shared Linux x86-64 Threadripper PRO 9975WX, 2 of 30 runs flagged contended
+and reported, never pooled with uncontended runs. Component tuning of the
+search kernel: no matched ECDLP baseline, no scaling claim, no independent
+replay yet. [measurement report](20261218-enl-f8191-tune-ab/report.pdf) ·
+[chart](20261218-enl-f8191-tune-ab/chart.svg) ·
+[study](../research/elliptic_net_lhalf_sphere_tune_rust_20261218/).
+`[pcc:unverified]`
+
 H124 cyclic cubic Miller-cover diagnostic (outside admitted performance
 results): [frozen five-curve toy run, 2026-12-13](20261213-h124-cyclic-cubic-miller-prym/README.md).
 First-pass component readings on a shared five-vCPU AMD EPYC container were

@@ -144,3 +144,28 @@ instance), from #8507/#8518. [pcc:unverified]
   agreement on a sample) before relaunching. [pcc:unverified]
 
 No PCC claim is minted; all prose claims are tagged `[pcc:unverified]`.
+
+## Follow-up (2026-12-17): the completed sphere grid
+
+The background sphere-grid job finished (53653.7 s): all nine sums are
+complete and every one is direct == family — (3,1) = 34 with witness 2,
+eight zeros, the three J = 2 cells trivially 0. `toy/final_report.py`
+folded the completed `sphere_results.json` and `verify_a_report.json` into
+`toy/stage_a_report.json` (every per-cell and answer-sphere check true,
+`all_ok` true), which lands in the follow-up PR on branch
+`research/ecdlp-net-lhalf-sphere-grid-20261217`. A second, independent
+recomputation of the heavy cells runs from a sibling session
+(`toy/run_sphere_resumable.py`, durable job `enet-i2-sphere`) as a
+cross-check only; its artifacts are untouched here.
+
+- `toy/stage_a_report.json` — the completed grid: per-sum direct vs family
+  at S = 1, m and numerator degrees, gate census, e_0 / K / deg-G bounds
+  and the per-cell checks. [pcc:unverified]
+- `sphere_grid_figure.py` + `sphere_grid_complete.svg` +
+  `sphere_grid_complete.pdf` — the visual record of the completed grid and
+  the per-sum stage-(a) bounds, rendered with the system matplotlib from
+  the committed JSON. [pcc:unverified]
+- `sphere_grid_addendum.typ` + `sphere_grid_addendum.pdf` — the addendum
+  report (four headings, source links), built with typst 0.14.2. [pcc:unverified]
+
+The frozen #8529 artifacts above stay untouched; this follow-up only adds.
