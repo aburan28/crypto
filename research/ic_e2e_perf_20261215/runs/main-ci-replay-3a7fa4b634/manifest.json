@@ -1,0 +1,78 @@
+{
+ "finished_at": "2026-12-17T13:52:21.612282+00:00",
+ "git": {
+  "commit": "3a7fa4b6346cfea15794c8576779bfbd05bc9396",
+  "dirty": false
+ },
+ "host": {
+  "cpu_count": 4,
+  "machine": "x86_64",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16"
+ },
+ "ic_binary": {
+  "path": "target/release/ic",
+  "sha256": "9919748144320d50ecd45bf4d77a505116c4d3e4420534ed1871c79135a1a4bc"
+ },
+ "rungs": [
+  {
+   "command": [
+    "target/release/ic",
+    "workflow",
+    "--params",
+    "docs/ic/params/k0n31.json",
+    "--dir",
+    "/tmp/ic-e2e/k0n31/run",
+    "--out",
+    "/tmp/ic-e2e/k0n31/report.json",
+    "--json"
+   ],
+   "exit_code": 0,
+   "name": "k0n31",
+   "params": "docs/ic/params/k0n31.json",
+   "report": "k0n31/report.json",
+   "stderr": "k0n31/stderr.txt",
+   "wall_seconds": 0.055112
+  },
+  {
+   "command": [
+    "target/release/ic",
+    "workflow",
+    "--params",
+    "docs/ic/params/k0n41-subgroup-wide.json",
+    "--dir",
+    "/tmp/ic-e2e/k0n41-subgroup-wide/run",
+    "--out",
+    "/tmp/ic-e2e/k0n41-subgroup-wide/report.json",
+    "--json"
+   ],
+   "exit_code": 0,
+   "name": "k0n41-subgroup-wide",
+   "params": "docs/ic/params/k0n41-subgroup-wide.json",
+   "report": "k0n41-subgroup-wide/report.json",
+   "stderr": "k0n41-subgroup-wide/stderr.txt",
+   "wall_seconds": 1.271445
+  },
+  {
+   "command": [
+    "target/release/ic",
+    "workflow",
+    "--params",
+    "docs/ic/params/k0n53-subgroup-wide.json",
+    "--dir",
+    "/tmp/ic-e2e/k0n53-subgroup-wide/run",
+    "--out",
+    "/tmp/ic-e2e/k0n53-subgroup-wide/report.json",
+    "--json"
+   ],
+   "exit_code": 0,
+   "name": "k0n53-subgroup-wide",
+   "params": "docs/ic/params/k0n53-subgroup-wide.json",
+   "report": "k0n53-subgroup-wide/report.json",
+   "stderr": "k0n53-subgroup-wide/stderr.txt",
+   "wall_seconds": 11.853155
+  }
+ ],
+ "schema_version": 1,
+ "started_at": "2026-12-17T13:52:05.420659+00:00"
+}
