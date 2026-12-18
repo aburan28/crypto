@@ -1,0 +1,28 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-18T07:06:58.517984Z",
+  "ended": "2026-12-18T07:05:13Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/8591",
+    "merge commit daf6dc9ecf (merged 2026-12-18T07:05:13Z by auto-merge); commits affe383983 / c0c865c816 / 17c2b6ac9d; merge set gate/size/artifacts SUCCESS",
+    "baseline re-verified against origin/main 06de666502: 161 problems = 70 open + 67 missing-raw + 24 others; after the repairs the local check shows only the 70 open skeletons",
+    "failed pcc-gate run 50242612727 (body lint), re-run 50244513604 success; large-file-ok label applied via gh api REST for the 22 MB archive blob"
+  ],
+  "incidents": [
+    {
+      "kind": "pcc-gate failed on the PR body lint (strong-claim words without pcc tags); reworded the body, lint-prose clean, the edited event re-triggered the gate which then passed; gh pr edit blocked by the Projects-classic GraphQL deprecation and worked around via gh api REST",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8591,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d82e07892ffeNqDKilxH8hLjN5",
+  "started": "2026-12-18T06:00:00Z",
+  "task": "Repair the inherited bench-records sweep baseline, Phase A (task 3 of the three inherited-debt items): 67 uploaded:true flags across 20 closed records, hec custody record repair + integrity-pin sha update + progress regen, archive-cache bytes for two drifted source raws; 161 check problems down to the 70 open skeletons; PR #8591 merged (plan change: direct push routed through a PR because the ruleset requires PRs)",
+  "task_class": "ci-repair",
+  "tokens": null,
+  "usd": null
+}
