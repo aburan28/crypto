@@ -1,0 +1,15 @@
+{
+  "action": "after writing the file, count its expected section headers or records against the source, or commit the unfiltered output and filter only what is displayed",
+  "created": "2026-12-18T01:06:25Z",
+  "evidence": [
+    "research/elliptic_net_lhalf_ideas2_20261217/transcript.txt",
+    "docs/session-logs/2026-12-17.md"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "writing a transcript or a log file through a display filter such as grep -v before committing it",
+  "why": "in a grep -v pattern a bare pipe alternative matches every line that contains a pipe; a whole section of a transcript went missing that way"
+}
