@@ -1,0 +1,104 @@
+# Decoder transport across curve models and across an isogeny class (L10)
+# Status RUNNABLE: runnable. Tools: Rust.
+# Uniform crate CLI contract (implement exactly): `<bin> cell --cell <cell.id> --out <file>` writes one JSON object with `status` in {ok, censored} plus the cell's metrics and `decision_inputs`; `<bin> summarize --dir <out.dir> --out summary.json` reads every cell file, re-runs a frozen replay sample and writes `{decision, replay_identical, <metric>, cells_done, cells_censored, ...}`.
+schema: crypto.experiment/v1
+id: EXP-PRIMEIC-L10-001
+version: 1
+title: "Decoder transport across curve models and across an isogeny class (L10)"
+status: draft          # approve with a committed coordinator decision, then set approval + source.commit
+owner: adam
+created: 2026-12-18
+tags: [prime-field-ic, "atlas", experiment-l10]
+
+question:
+  summary: "Does the presentation (model or isogenous curve) change the charged decomposition cost at fixed smooth set?"
+  questions:
+    - {id: Q1, text: "ratios in [0.9, 1.1]."}
+
+source:
+  repo: isogeny-labs/crypto
+  ref: main
+  frozen:
+    - {path: research/prime_field_l10_decoder_transport_20261217/PROTOCOL.md, sha256: d4f6d9577aa11baa09a8383bd78eb9cc7c98b4cc973e76befeb6451e0c5b5ead}
+
+paths:
+  root: research/prime_field_l10_decoder_transport_20261217
+  out: research/prime_field_l10_decoder_transport_20261217/out
+
+matrix:
+  axes: {p: ["131071", "262147"], model: ["short-weierstrass", "edwards", "montgomery"], curve: ["c0", "c1", "c2"]}
+  id_template: "p{{p}}-{{model}}-{{curve}}"
+
+steps:
+  - id: build
+    scope: per_host
+    runs_on: host
+    argv: [cargo, build, --release, --manifest-path, "research/prime_field_l10_decoder_transport_20261217/native/l10_decoder_transport/Cargo.toml"]
+    timeout_s: 3600
+    outputs: ["research/prime_field_l10_decoder_transport_20261217/native/l10_decoder_transport/target/release/l10_decoder_transport"]
+    on_failure: stop
+  - id: cell
+    scope: per_cell
+    runs_on: host
+    needs: [build]
+    argv: ["research/prime_field_l10_decoder_transport_20261217/native/l10_decoder_transport/target/release/l10_decoder_transport", cell, --cell, "{{cell.id}}", --out, "{{paths.out}}/cell-{{cell.id}}.json"]
+    timeout_s: 3600
+    outputs: ["{{paths.out}}/cell-{{cell.id}}.json"]
+    done_when: [{kind: file_exists, path: "{{paths.out}}/cell-{{cell.id}}.json"}]
+    capture: {decision_inputs: {json_key: decision_inputs}}
+    gates: {after: [cell-ok]}
+    evidence: true
+    on_failure: skip_cell
+  - id: summarize
+    scope: once
+    runs_on: host
+    needs: [cell]
+    argv: ["research/prime_field_l10_decoder_transport_20261217/native/l10_decoder_transport/target/release/l10_decoder_transport", summarize, --dir, "{{paths.out}}", --out, "{{paths.out}}/summary.json"]
+    timeout_s: 1800
+    outputs: ["{{paths.out}}/summary.json"]
+    gates: {after: [replay-ok]}
+
+gates:
+  - id: cell-ok
+    kind: checks
+    description: the cell's JSON reports status ok or censored with a reason
+    checks: [{kind: json, json: {file: "{{paths.out}}/cell-{{cell.id}}.json", path: status}, op: in, value: [ok, censored]}]
+    on_fail: void_cell
+  - id: replay-ok
+    kind: checks
+    description: the binary's frozen replay reproduced the committed cell sample byte-identically
+    checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: replay_identical}, op: eq, value: true}]
+    on_fail: escalate
+
+hosts:
+  selection: ordered
+  candidates:
+    - id: workstation
+      backend: local
+      paid: false
+      provides: {vcpus: 4, memory_gb: 32, arch: x86_64}
+      timing_valid: false
+      preemptible: false
+
+budget: {max_cost_usd: 0, max_wall_hours: 2}
+
+metrics:
+  - {id: td_ratio, kind: counted, unit: "ratio", description: "primary metric: td_ratio", source: {file: "{{paths.out}}/summary.json", path: td_ratio}, primary: true}
+  - {id: cells_done, kind: counted, description: cells with status ok, source: {file: "{{paths.out}}/summary.json", path: cells_done}}
+
+outcome:
+  decision_rules:
+    - {id: R1, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "closure", verdict: "closure", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "closure"}]}
+    - {id: R2, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "open_lead", verdict: "open_lead", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "open_lead"}]}
+  censoring: [timeouts and resource caps are retained as status censored with a reason; a censored cell never counts toward a falsifier]
+
+reporting:
+  results_file: research/prime_field_l10_decoder_transport_20261217/RESULTS.md
+  required_artifacts: ["{{paths.out}}/cell-{{cell.id}}.json", "{{paths.out}}/summary.json"]
+  visuals: true
+
+agent:
+  executor_model: claude-haiku-5-5
+  director_model: claude-sonnet-5-5
+  autonomy: {launch_paid_host: never, terminate_own_hosts: allowed, git_commit: never, git_push: never, open_pr: never}
+  escalate_on: [gate_failed, step_failed, spec_drift, any_error]

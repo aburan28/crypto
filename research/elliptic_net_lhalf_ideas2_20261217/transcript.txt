@@ -1,0 +1,126 @@
+Transcript of research/elliptic_net_lhalf_ideas2_20261217: the checks behind IDEAS.md
+run started (UTC): 2026-12-17T18:53:14Z
+host: arm64, macOS 27.2, , shared machine (no isolation)
+toolchain: rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew), cargo 1.93.1 (Homebrew)
+branch head when run: dc38f044d597bd909722be1d0f889f29d591e4a3 (2026-12-17) (the crate itself is uncommitted at this point)
+path dependencies: research/elliptic_net_lhalf_gaussian_20261216 and research/lhalf_common_weight_truncation_20261217 as merged on main
+port module included by path: src/cryptanalysis/elliptic_net_lhalf.rs
+filtered from this transcript: the compiler warnings of the included port module, which are the port's own on main
+
+$ cargo test   (in research/elliptic_net_lhalf_ideas2_20261217)
+   Compiling elliptic_net_lhalf_ideas2 v0.1.0 (/Users/adamburan/crypto-worktrees/enl-ideas2-20261217/research/elliptic_net_lhalf_ideas2_20261217)
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.53s
+     Running unittests src/lib.rs (/private/var/folders/cj/2r80qnks3h50r83ztw0tlcqw0000gn/T/opencode/target-ideas2/debug/deps/elliptic_net_lhalf_ideas2-a475c11b1179680f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/checks.rs (/private/var/folders/cj/2r80qnks3h50r83ztw0tlcqw0000gn/T/opencode/target-ideas2/debug/deps/checks-1228fb2d3ac25960)
+
+running 8 tests
+test ledger ... ignored, prints the transcript; run with --ignored --nocapture
+test the_subsum_bound_grows_like_the_radix ... ok
+test redundant_digits_are_a_partition_of_unity_across_levels ... ok
+test characteristic_three_cleared_weights_total_three ... ok
+test the_least_excess_never_falls_below_the_denominator_bound ... ok
+test weighted_sums_recover_the_witness_with_fewer_gate_evaluations ... ok
+test least_degree_weights_are_integral_on_the_small_ladder ... ok
+test the_top_ball_keeps_every_representation_and_bounds_every_tuple ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.47s
+
+   Doc-tests elliptic_net_lhalf_ideas2
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+$ cargo test --test checks ledger -- --ignored --nocapture
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.00s
+     Running tests/checks.rs (/private/var/folders/cj/2r80qnks3h50r83ztw0tlcqw0000gn/T/opencode/target-ideas2/debug/deps/checks-1228fb2d3ac25960)
+
+running 1 test
+== 1. Redundant digits are a partition of unity across levels (Section 6.3)
+A=2, h=1, c_0 = c_1 = 1: m=1, 297 targets, every total weight exactly 1
+A=2, h=1, c_0 = c_1 = 1: m=2, 297 targets, every total weight exactly 1
+A=2, h=1, c_0 = c_1 = 1: m=3, 297 targets, every total weight exactly 1
+A=2, h=1, c_0 = c_1 = 1: m=4, 297 targets, every total weight exactly 1
+A=2, h=1, c_0 = c_1 = 1: m=5, 297 targets, every total weight exactly 1
+A=2, h=1, c_0 = c_1 = 1: m=6, 297 targets, every total weight exactly 1
+A=2, h=2, c_0 = c_2 = 1: m=1, 147 targets, every total weight exactly 1
+A=2, h=2, c_0 = c_2 = 1: m=2, 147 targets, every total weight exactly 1
+A=2, h=2, c_0 = c_2 = 1: m=3, 147 targets, every total weight exactly 1
+A=4, h=1, support {0, 1, 2, 5}: m=1, 297 targets, every total weight exactly 1
+A=4, h=1, support {0, 1, 2, 5}: m=2, 297 targets, every total weight exactly 1
+A=4, h=1, support {0, 1, 2, 5}: m=3, 297 targets, every total weight exactly 1
+A=4, h=1, support {0, 1, 2, 5}: m=4, 297 targets, every total weight exactly 1
+== 2. One common ball at the top (Section 6.3)
+A=2, h=1, c_0 = c_1 = 1: m=1, 297 targets, 15245 tuples in the balls, largest |y| 47 <= 48
+A=2, h=1, c_0 = c_1 = 1: m=2, 297 targets, 70525 tuples in the balls, largest |y| 187 <= 193
+A=2, h=1, c_0 = c_1 = 1: m=3, 297 targets, 350625 tuples in the balls, largest |y| 812 <= 843
+A=2, h=1, c_0 = c_1 = 1: m=4, 297 targets, 1753125 tuples in the balls, largest |y| 4062 <= 4218
+A=2, h=2, c_0 = c_2 = 1: m=1, 147 targets, 541695 tuples in the balls, largest |y| 48 <= 56
+A=2, h=2, c_0 = c_2 = 1: m=2, 147 targets, 15345099 tuples in the balls, largest |y| 193 <= 236
+A=2, h=2, c_0 = c_2 = 1: m=3, 147 targets, 506388267 tuples in the balls, largest |y| 968 <= 1186
+A=4, h=1, support {0, 1, 2, 5}: m=1, 297 targets, 56553 tuples in the balls, largest |y| 128 <= 134
+A=4, h=1, support {0, 1, 2, 5}: m=2, 297 targets, 1237005 tuples in the balls, largest |y| 1896 <= 2004
+A=4, h=1, support {0, 1, 2, 5}: m=3, 297 targets, 25977105 tuples in the balls, largest |y| 32241 <= 34083
+== 3. The paper's weights in characteristic three (Example 6.2, 6.6)
+A=2, h=2, the paper's weights (1, -15, 1/3): Lemma 6.1 on all 25 labels; (a_0, a_2, a_66) is (1, 0, 0) at label 0 and (0, 1, 48) elsewhere
+cleared by D_w = 3, the weights (3, -45, 1): every label totals 3 (Example 6.6)
+== 4. Least-degree common weights: denominators (Lemma 6.1, Section 7)
+A=2, h=1: B=5, H_min=1, H_d=33, 2 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: D_w=1
+A=2, h=2: B=5, H_min=2, H_d=66, 2 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: D_w=1
+A=4, h=1: B=17, H_min=5, H_d=385, 4 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: D_w=1
+A=4, h=2: B=17, H_min=10, H_d=770, 5 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+A=6, h=1: B=37, H_min=13, H_d=1825, 8 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+A=6, h=2: B=37, H_min=40, H_d=3650, 19 weights at H_min, D_w=4, height 3 bits; not signed units: c_10=3/4, c_14=1/2, c_18=1/2, c_20=1/2, c_22=1/2, c_24=1/4, c_26=1/2, c_28=1/4, c_30=1/4, c_32=1/4, c_36=1/4, c_40=1/4; at H_d: not solved (system too large for this check)
+A=8, h=1: B=65, H_min=29, H_d=5633, 11 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+A=10, h=1: B=101, H_min=41, H_d=13601, 17 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+A=12, h=1: B=145, H_min=73, H_d=28033, 21 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+A=14, h=1: B=197, H_min=97, H_d=51745, 28 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+A=16, h=1: B=257, H_min=136, H_d=88065, 38 weights at H_min, D_w=1, height 1 bits; not signed units: none; at H_d: not solved (system too large for this check)
+== 5. Digit recovery: the paper's subsums against weighted sums (Section 4.2)
+F_47: y^2 = x^3 + x + 3, P = (0, 12), order 27: rank 1 (order search); 414 cells, 26 isolating hits, 0 other hits
+F_47: y^2 = x^3 + x + 3, P = (0, 12), order 27: rank 2, Q = [9]P = (9, 41); 414 cells, 21 isolating hits, 0 other hits
+F_47: y^2 = x^3 + x + 3, P = (0, 35), order 27: rank 1 (order search); 414 cells, 26 isolating hits, 0 other hits
+F_47: y^2 = x^3 + x + 3, P = (0, 35), order 27: rank 2, Q = [9]P = (9, 6); 414 cells, 21 isolating hits, 0 other hits
+F_53: y^2 = x^3 + x + 1, P = (0, 1), order 29: rank 1 (order search); 432 cells, 26 isolating hits, 0 other hits
+F_53: y^2 = x^3 + x + 1, P = (0, 1), order 29: rank 2, Q = [9]P = (52, 23); 432 cells, 21 isolating hits, 0 other hits
+F_53: y^2 = x^3 + x + 1, P = (0, 52), order 29: rank 1 (order search); 432 cells, 26 isolating hits, 0 other hits
+F_53: y^2 = x^3 + x + 1, P = (0, 52), order 29: rank 2, Q = [9]P = (52, 30); 432 cells, 21 isolating hits, 0 other hits
+F_59: y^2 = x^3 + x + 1, P = (0, 1), order 63: rank 1 (order search); 738 cells, 26 isolating hits, 0 other hits
+F_59: y^2 = x^3 + x + 1, P = (0, 1), order 63: rank 2, Q = [21]P = (22, 46); 738 cells, 13 isolating hits, 0 other hits
+F_59: y^2 = x^3 + x + 1, P = (0, 58), order 63: rank 1 (order search); 738 cells, 26 isolating hits, 0 other hits
+F_59: y^2 = x^3 + x + 1, P = (0, 58), order 63: rank 2, Q = [21]P = (22, 13); 738 cells, 13 isolating hits, 0 other hits
+F_61: y^2 = x^3 + x + 1, P = (1, 8), order 25: rank 1 (order search); 396 cells, 26 isolating hits, 0 other hits
+F_61: y^2 = x^3 + x + 1, P = (1, 8), order 25: rank 2, Q = [8]P = (15, 55); 396 cells, 23 isolating hits, 0 other hits
+F_61: y^2 = x^3 + x + 1, P = (1, 53), order 25: rank 1 (order search); 396 cells, 26 isolating hits, 0 other hits
+F_61: y^2 = x^3 + x + 1, P = (1, 53), order 25: rank 2, Q = [8]P = (15, 6); 396 cells, 23 isolating hits, 0 other hits
+over 7920 cells: 364 isolating hits, 0 other hits; gate evaluations on the isolating spheres: subsums 2038, weighted sums 1074; per hit 2.95 against 5.60 (1.90x)
+-- worst case at the paper's parameters (4.1)
+n=16: a=4, B=17, J_*=256: subsum recovery at most 132 further queries; weighted sums 4 (ratio 33)
+n=20: a=5, B=17, J_*=320: subsum recovery at most 175 further queries; weighted sums 5 (ratio 35)
+n=24: a=5, B=65, J_*=5120: subsum recovery at most 715 further queries; weighted sums 5 (ratio 143)
+n=32: a=6, B=65, J_*=6144: subsum recovery at most 942 further queries; weighted sums 6 (ratio 157)
+n=48: a=7, B=257, J_*=114688: subsum recovery at most 4739 further queries; weighted sums 7 (ratio 677)
+n=64: a=8, B=257, J_*=131072: subsum recovery at most 5800 further queries; weighted sums 8 (ratio 725)
+n=96: a=10, B=1025, J_*=2621440: subsum recovery at most 32390 further queries; weighted sums 10 (ratio 3239)
+n=128: a=12, B=4097, J_*=50331648: subsum recovery at most 170268 further queries; weighted sums 12 (ratio 14189)
+== 6. Appendix A: the least excess over the minimum against 1/R
+"Zhang2026", depth 0: log2 B=0.5; R=2^19.1, u=61, v=197, J=60, p0=12825; the least excess over the minimum is 2^-0.84, which is 2^19.95 times 1/R; J'=22 and p0'=5339; log2 of the omitted mass: -2926255065515886600 at the paper's J, -10645654 at J', at most -12829 allowed
+"Kiltz2026", depth 0: log2 B=0.5; R=2^19.1, u=61, v=201, J=60, p0=13085; the least excess over the minimum is 2^-0.84, which is 2^19.95 times 1/R; J'=22 and p0'=5447; log2 of the omitted mass: -2926255065515886600 at the paper's J, -10645654 at J', at most -13089 allowed
+"Zhang2026", depth 4: log2 B=8.5; R=2^27.1, u=85, v=269, J=76, p0=21809; the least excess over the minimum is 2^-8.84, which is 2^35.95 times 1/R; J'=40 and p0'=12125; log2 of the omitted mass: -749121296772067000000 at the paper's J, -10901149606 at J', at most -21813 allowed
+"Kiltz2026", depth 4: log2 B=8.5; R=2^27.1, u=85, v=273, J=76, p0=22133; the least excess over the minimum is 2^-8.84, which is 2^35.95 times 1/R; J'=40 and p0'=12305; log2 of the omitted mass: -749121296772067000000 at the paper's J, -10901149606 at J', at most -22137 allowed
+"Zhang2026", depth 8: log2 B=16.5; R=2^35.1, u=109, v=341, J=92, p0=33097; the least excess over the minimum is 2^-16.84, which is 2^51.95 times 1/R; J'=56 and p0'=20821; log2 of the omitted mass: -191775051973649140000000 at the paper's J, -2790694299236 at J', at most -33101 allowed
+"Kiltz2026", depth 8: log2 B=16.5; R=2^35.1, u=109, v=345, J=92, p0=33485; the least excess over the minimum is 2^-16.84, which is 2^51.95 times 1/R; J'=56 and p0'=21065; log2 of the omitted mass: -191775051973649140000000 at the paper's J, -2790694299236 at J', at most -33489 allowed
+"Zhang2026", depth 12: log2 B=24.5; R=2^43.1, u=134, v=416, J=112, p0=48692; the least excess over the minimum is 2^-24.84, which is 2^67.95 times 1/R; J'=72 and p0'=32052; log2 of the omitted mass: -785510612884066900000000000 at the paper's J, -714417740604465 at J', at most -48696 allowed
+"Kiltz2026", depth 12: log2 B=24.5; R=2^43.1, u=134, v=420, J=112, p0=49160; the least excess over the minimum is 2^-24.84, which is 2^67.95 times 1/R; J'=72 and p0'=32360; log2 of the omitted mass: -785510612884066900000000000 at the paper's J, -714417740604465 at J', at most -49164 allowed
+test ledger ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 2.51s
+
+
+run finished (UTC): 2026-12-17T18:53:19Z

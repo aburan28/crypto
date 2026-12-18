@@ -1,0 +1,35 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-adaptive-torsion-grid",
+  "title": "Replace Kiltz's full torsion grid with adaptive evaluation minors",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. No adaptive grid bound or cube-root algorithm is claimed.",
+  "blocked_on": [
+    "note:Requires minimal evaluation-minor search with certified section independence, exact labels/lifts, and full grid comparison."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l6-adaptive-evaluation-minors-instead-of-kiltzs-full-torsion-grid",
+    "notes": ["research/ecdlp_subexp_cuberoot_leads_20261217/README.md"]
+  },
+  "question": "Can an incremental evaluation-minor search certify section independence using fewer torsion-grid points than Kiltz's cohomological bound?",
+  "decision_value": "A smaller grid attacks the dominant hidden setup and memory costs of Kiltz's L[1/2, 2] route. Failure closes this replacement for the full-grid algorithm and rules out practical extrapolation.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 8, "ram_gb": 32, "disk_gb": 16, "gpu": null, "est_core_hours": 48, "est_wall_hours": 16, "notes": "Planning estimate only: minimal grids, dependent-section negative controls, and complete label/lift/CRT accounting."},
+  "run": {"argv": ["native-adaptive-torsion-grid", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 57600},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "adaptive-torsion-grid/v1", "verify": ["independent-rank-and-grid-cost-check"], "land": "research/adaptive_torsion_grid_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-adaptive-torsion-grid"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-adaptive-torsion-grid", "recipe": "Native exact section/minor search with dependent negative controls; protocol not frozen."},
+    "exec": {"cpus": 8, "memory_mb": 32768, "timeout_s": 57600, "sandbox": "auto", "publish": "runs/XP-20261217-adaptive-torsion-grid"},
+    "funding": {"units": 524288, "rationale": "Direct attack on Kiltz's dominant hidden setup constant with a clear rejection test."}
+  },
+  "owner_hint": "Arithmetic-geometry and torsion-grid researcher"
+}

@@ -156,15 +156,15 @@ pub fn pair_table_digest(table: &PairTable) -> [u8; 32] {
     let mut keys: Vec<&RootKey> = table.keys().collect();
     keys.sort_unstable();
     for k in keys {
-        h.update(&[k.field]);
-        h.update(&k.v0.to_le_bytes());
-        h.update(&k.v1.to_le_bytes());
+        h.update([k.field]);
+        h.update(k.v0.to_le_bytes());
+        h.update(k.v1.to_le_bytes());
         let mut payload: Vec<(usize, usize)> = table[k].clone();
         payload.sort_unstable();
-        h.update(&(payload.len() as u64).to_le_bytes());
+        h.update((payload.len() as u64).to_le_bytes());
         for (a, b) in payload {
-            h.update(&(a as u64).to_le_bytes());
-            h.update(&(b as u64).to_le_bytes());
+            h.update((a as u64).to_le_bytes());
+            h.update((b as u64).to_le_bytes());
         }
     }
     h.finalize().into()
@@ -222,7 +222,7 @@ pub fn inventory_entries(dir: &Path) -> Result<Vec<InventoryEntry>, String> {
                 stack.push(p);
                 continue;
             }
-            if &name == INVENTORY_FILE || &name == INVENTORY_KEY_FILE {
+            if name == INVENTORY_FILE || name == INVENTORY_KEY_FILE {
                 continue;
             }
             let bytes = fs::read(&p).map_err(|e| format!("read {}: {e}", p.display()))?;
@@ -327,7 +327,7 @@ pub fn verify_inventory(dir: &Path) -> Result<Vec<String>, String> {
 
 /// hex decode with strict lowercase-even-length validation.
 pub fn hex_decode(s: &str) -> Vec<u8> {
-    assert!(s.len() % 2 == 0, "hex length");
+    assert!(s.len().is_multiple_of(2), "hex length");
     (0..s.len() / 2)
         .map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).expect("hex digit"))
         .collect()
