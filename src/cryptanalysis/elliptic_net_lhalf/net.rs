@@ -21,12 +21,65 @@
 //! `W_{k+2} W_{k-2} = W_{k+1} W_{k-1} W_2^2 - W_3 W_1 W_k^2`.
 
 use std::collections::HashMap;
+use std::hash::{BuildHasher, Hasher};
 
 use super::curve::{Curve, Point};
 use super::field::Field;
 
 /// Index vector; a rank-1 net ignores the second entry.
 pub type Index = [i64; 2];
+
+/// Hasher for the net cache.  The keys are short index vectors, so SipHash's
+/// cryptographic mixing is pure overhead (it was ~34% of the fast-path
+/// profile); this multiplicative mixer only has to spread keys evenly, never
+/// to resist attack.  Hash quality affects lookup speed only: [`HashMap`]
+/// stays correct for any hash function.
+#[derive(Clone, Copy, Default)]
+struct IndexHasher(u64);
+
+impl IndexHasher {
+    const K1: u64 = 0x9E37_79B9_7F4A_7C15; // golden ratio
+    const K2: u64 = 0xC2B2_AE3D_27D4_EB4F;
+}
+
+impl Hasher for IndexHasher {
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut chunks = bytes.chunks_exact(8);
+        for chunk in &mut chunks {
+            let mut word = [0u8; 8];
+            word.copy_from_slice(chunk);
+            self.0 = (self.0 ^ u64::from_le_bytes(word)).wrapping_mul(Self::K1);
+            self.0 = self.0.rotate_left(29).wrapping_add(Self::K2);
+        }
+        let rem = chunks.remainder();
+        if !rem.is_empty() {
+            let mut word = [0u8; 8];
+            word[..rem.len()].copy_from_slice(rem);
+            self.0 = (self.0 ^ u64::from_le_bytes(word)).wrapping_mul(Self::K1);
+        }
+    }
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        // splitmix64 finalizer: push the low-entropy multiply bits upward.
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct IndexHash;
+
+impl BuildHasher for IndexHash {
+    type Hasher = IndexHasher;
+    #[inline]
+    fn build_hasher(&self) -> IndexHasher {
+        IndexHasher::default()
+    }
+}
 
 /// The first standard basis vector `e` of Sections 3 and 4.
 pub const E1: Index = [1, 0];
@@ -54,7 +107,7 @@ fn l1(v: Index) -> u64 {
 pub struct Net<F: Field> {
     pub curve: Curve<F>,
     pub bases: Vec<(F, F)>,
-    cache: HashMap<Index, F>,
+    cache: HashMap<Index, F, IndexHash>,
     /// Number of confluent-determinant evaluations performed so far; a cost
     /// ledger entry, not a result.
     pub base_evals: u64,
@@ -81,7 +134,7 @@ impl<F: Field> Net<F> {
         Some(Self {
             curve,
             bases,
-            cache: HashMap::new(),
+            cache: HashMap::default(),
             base_evals: 0,
         })
     }
