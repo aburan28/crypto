@@ -1,0 +1,27 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-18T22:31:23.571217Z",
+  "ended": "2026-12-18T18:35:57Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/8596",
+    "merge commit e90e37cc90 (merged 2026-12-18T18:35:57Z); required contexts gate/size/artifacts SUCCESS on head 67e77d7ed6",
+    "hard sweep run 50359900465 SUCCESS on the PR head (first hard-mode records sweep since 2026-11-21); push-to-main hard sweep run at 18:36:02Z SUCCESS"
+  ],
+  "incidents": [
+    {
+      "kind": "bench-records was disabled at repo level (disabled_manually) since 2026-11-21 and #8596's size/artifacts never fired after the auto-retarget (both workflows filter pull_request: branches [main]; a retarget fires no pull_request event): re-enabled the workflow via gh api .../406450002/enable and draft-toggled the PR to fire all checks; the toggle cleared the armed auto-merge, re-armed the same turn",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8596,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d82e07892ffeNqDKilxH8hLjN5",
+  "started": "2026-12-18T17:35:00Z",
+  "task": "benchrec Task 3 Phase C: re-enable the hard records sweep — remove continue-on-error + TEMPORARY comment from .github/workflows/bench-records.yml; re-enable the repo-level workflow (id 406450002) after its 2026-11-21 disablement; draft-toggle to fire the required contexts and the hard sweep on the PR head",
+  "task_class": "ci-repair",
+  "tokens": null,
+  "usd": null
+}
