@@ -1,0 +1,191 @@
+# Extract of CI job 154343683378 (workflow "ic end-to-end benchmark",
+# run 50064529280), taken 2026-12-18T02:58Z on the study host.
+#
+# Full log: 894 lines, 70,745 bytes,
+#   sha256 894a11ccf76be7f7300324ee8c4d9e1f2ab0ca0b591aa1c7d9eb63740276ae3e
+# Commit 3a7fa4b6346cfea15794c8576779bfbd05bc9396 (the #8352 merge commit),
+# started 2026-12-17T13:31:16Z, completed 13:52:26Z, conclusion success.
+# Re-fetch the full log with:
+#   curl -sL -H "Authorization: Bearer $(gh auth token)" \
+#     -H "Accept: application/vnd.github+json" \
+#     https://api.github.com/repos/isogeny-labs/crypto/actions/jobs/154343683378/logs
+# (GitHub Actions job logs are retained for 90 days; after that the
+# manifest.json / summary.json / per-rung reports beside this file and the
+# run page https://github.com/isogeny-labs/crypto/actions/runs/50064529280
+# remain.)
+#
+# This extract carries the runner identity and the benchmark section
+# verbatim (cargo build finished, the three workflow runs, the gate report
+# and verdict, the artifact upload). Omitted: the cargo progress lines and
+# the harness's own unit-test block at 13:33 (not benchmark content).
+# The full log stayed out of Git because the artifacts policy caps
+# data-suffixed files at 64 KiB and the store push has no credentials on
+# this host (NoCredentials, 2026-12-18).
+
+﻿2026-12-17T13:31:19.3979821Z Current runner version: '2.338.2'
+2026-12-17T13:31:19.4007406Z ##[group]Runner Image Provisioner
+2026-12-17T13:31:19.4008851Z Hosted Compute Agent
+2026-12-17T13:31:19.4009495Z Version: 20261111.635
+2026-12-17T13:31:19.4010159Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-17T13:31:19.4011016Z Build Date: 2026-11-11T01:49:01Z
+2026-12-17T13:31:19.4011744Z Worker ID: {20d507d1-95ce-4dad-982b-16eb949cf3ad}
+2026-12-17T13:31:19.4012574Z Region: northcentralus
+2026-12-17T13:31:19.4013226Z Cloud: Azure
+2026-12-17T13:31:19.4013816Z ##[endgroup]
+2026-12-17T13:31:19.4015350Z ##[group]Operating System
+2026-12-17T13:31:19.4016072Z Ubuntu
+2026-12-17T13:31:19.4016743Z 26.04.1
+2026-12-17T13:31:19.4017326Z LTS
+2026-12-17T13:31:19.4018104Z ##[endgroup]
+2026-12-17T13:31:19.4018753Z ##[group]Runner Image
+2026-12-17T13:31:19.4019418Z Image: ubuntu-26.04
+2026-12-17T13:31:19.4020058Z Version: 20261129.15.1
+2026-12-17T13:31:19.4021459Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-17T13:31:19.4023089Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-17T13:31:19.4024100Z ##[endgroup]
+2026-12-17T13:31:19.4025391Z ##[group]GITHUB_TOKEN Permissions
+2026-12-17T13:31:19.4027710Z Contents: read
+2026-12-17T13:31:19.4028644Z Metadata: read
+2026-12-17T13:31:19.4029391Z ##[endgroup]
+2026-12-17T13:31:19.4031658Z Secret source: Actions
+2026-12-17T13:31:19.4032835Z Cache mode: write
+2026-12-17T13:31:19.4033619Z Prepare workflow directory
+2026-12-17T13:31:19.4451883Z Prepare all required actions
+2026-12-17T13:31:19.4502075Z Getting action download info
+2026-12-17T13:31:19.6625000Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-17T13:31:19.7532431Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-17T13:31:19.8157163Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-17T13:31:19.9961413Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-17T13:31:20.3249304Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+...[lines 36-763 omitted: checkout, python setup, harness unit tests, rust toolchain setup, cargo build progress; line 765: Finished `release` profile [optimized] target(s) in 17m 55s]...
+2026-12-17T13:35:12.5219811Z [1m[92m   Compiling[0m crypto v0.1.0 (/home/runner/work/crypto/crypto)
+2026-12-17T13:52:05.2612108Z [1m[92m    Finished[0m `release` profile [optimized] target(s) in 17m 55s
+2026-12-17T13:52:05.3174971Z ##[group]Run python scripts/ic_e2e_benchmark.py run \
+2026-12-17T13:52:05.3175408Z [36;1mpython scripts/ic_e2e_benchmark.py run \[0m
+2026-12-17T13:52:05.3175743Z [36;1m  --ic target/release/ic \[0m
+2026-12-17T13:52:05.3176051Z [36;1m  --output "$IC_E2E_OUTPUT" \[0m
+2026-12-17T13:52:05.3176380Z [36;1m  --params docs/ic/params/k0n31.json \[0m
+2026-12-17T13:52:05.3176757Z [36;1m           docs/ic/params/k0n41-subgroup-wide.json \[0m
+2026-12-17T13:52:05.3177138Z [36;1m           docs/ic/params/k0n53-subgroup-wide.json[0m
+2026-12-17T13:52:05.3256849Z shell: /usr/bin/bash -e {0}
+2026-12-17T13:52:05.3257124Z env:
+2026-12-17T13:52:05.3257414Z   IC_E2E_REFERENCE: docs/ic/ci/ic-e2e-reference-v7.json
+2026-12-17T13:52:05.3257777Z   IC_E2E_OUTPUT: /tmp/ic-e2e
+2026-12-17T13:52:05.3258377Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:05.3258815Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-17T13:52:05.3259334Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:05.3259740Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:05.3260131Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:05.3260519Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-17T13:52:05.3260865Z   CARGO_HOME: /home/runner/.cargo
+2026-12-17T13:52:05.3261142Z   CARGO_INCREMENTAL: 0
+2026-12-17T13:52:05.3261394Z   CARGO_TERM_COLOR: always
+2026-12-17T13:52:05.3261650Z   CACHE_ON_FAILURE: false
+2026-12-17T13:52:05.3261888Z ##[endgroup]
+2026-12-17T13:52:08.4316117Z [ic-e2e] k0n31: target/release/ic workflow --params docs/ic/params/k0n31.json --dir /tmp/ic-e2e/k0n31/run --out /tmp/ic-e2e/k0n31/report.json --json
+2026-12-17T13:52:08.4872051Z [ic-e2e] k0n31: complete in 0.1s
+2026-12-17T13:52:08.4873461Z [ic-e2e] k0n41-subgroup-wide: target/release/ic workflow --params docs/ic/params/k0n41-subgroup-wide.json --dir /tmp/ic-e2e/k0n41-subgroup-wide/run --out /tmp/ic-e2e/k0n41-subgroup-wide/report.json --json
+2026-12-17T13:52:09.7589656Z [ic-e2e] k0n41-subgroup-wide: complete in 1.3s
+2026-12-17T13:52:09.7591132Z [ic-e2e] k0n53-subgroup-wide: target/release/ic workflow --params docs/ic/params/k0n53-subgroup-wide.json --dir /tmp/ic-e2e/k0n53-subgroup-wide/run --out /tmp/ic-e2e/k0n53-subgroup-wide/report.json --json
+2026-12-17T13:52:21.6124606Z [ic-e2e] k0n53-subgroup-wide: complete in 11.9s
+2026-12-17T13:52:21.6262624Z ##[group]Run set +e
+2026-12-17T13:52:21.6262911Z [36;1mset +e[0m
+2026-12-17T13:52:21.6263415Z [36;1mpython scripts/ic_e2e_benchmark.py check \[0m
+2026-12-17T13:52:21.6263774Z [36;1m  --output "$IC_E2E_OUTPUT" \[0m
+2026-12-17T13:52:21.6264107Z [36;1m  --reference "$IC_E2E_REFERENCE" \[0m
+2026-12-17T13:52:21.6264425Z [36;1m  --wall-ratio-tolerance "0.5" \[0m
+2026-12-17T13:52:21.6264778Z [36;1m  --summary-markdown "$IC_E2E_OUTPUT/summary.md" \[0m
+2026-12-17T13:52:21.6265172Z [36;1m  --summary-json "$IC_E2E_OUTPUT/summary.json"[0m
+2026-12-17T13:52:21.6265486Z [36;1mstatus=$?[0m
+2026-12-17T13:52:21.6265754Z [36;1mif [ -f "$IC_E2E_OUTPUT/summary.md" ]; then[0m
+2026-12-17T13:52:21.6266132Z [36;1m  cat "$IC_E2E_OUTPUT/summary.md" >> "$GITHUB_STEP_SUMMARY"[0m
+2026-12-17T13:52:21.6266485Z [36;1mfi[0m
+2026-12-17T13:52:21.6266693Z [36;1mexit $status[0m
+2026-12-17T13:52:21.6304899Z shell: /usr/bin/bash -e {0}
+2026-12-17T13:52:21.6305180Z env:
+2026-12-17T13:52:21.6305525Z   IC_E2E_REFERENCE: docs/ic/ci/ic-e2e-reference-v7.json
+2026-12-17T13:52:21.6305892Z   IC_E2E_OUTPUT: /tmp/ic-e2e
+2026-12-17T13:52:21.6306221Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.6306670Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-17T13:52:21.6307103Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.6307486Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.6308075Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.6308479Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-17T13:52:21.6308838Z   CARGO_HOME: /home/runner/.cargo
+2026-12-17T13:52:21.6309107Z   CARGO_INCREMENTAL: 0
+2026-12-17T13:52:21.6309347Z   CARGO_TERM_COLOR: always
+2026-12-17T13:52:21.6309600Z   CACHE_ON_FAILURE: false
+2026-12-17T13:52:21.6309838Z ##[endgroup]
+2026-12-17T13:52:21.6901970Z ## ic end-to-end benchmark
+2026-12-17T13:52:21.6902323Z 
+2026-12-17T13:52:21.6902883Z Result: **PASS** — 3 of 3 rung(s) passed.
+2026-12-17T13:52:21.6903239Z 
+2026-12-17T13:52:21.6905308Z Rows are rungs; every figure is the whole method (select + collect + logs + pair table + descent) against the signed-Frobenius ρ on the same targets in the same process. Counters are pinned exactly; the wall ratio is a same-host paired ratio gated with a tolerance, never an absolute. Passing is engineering at most (AGENTS.md §3), never an advance.
+2026-12-17T13:52:21.6906517Z 
+2026-12-17T13:52:21.6912414Z | rung | n | log₂ r | targets | IC verified | ρ verified | counters | ρ/IC whole-process (frozen → now, floor) | ρ/IC charged (advisory) | e2e crossover | result |
+2026-12-17T13:52:21.6913128Z |:--|--:|--:|--:|--:|--:|:--|:--|--:|:--|:--|
+2026-12-17T13:52:21.6913771Z | `docs/ic/params/k0n31.json` | 31 | 20.5 | 32 | 32/32 | 32/32 | identical | 0.08 → 0.92 (≥ 0.04) | 5.44 | no | pass |
+2026-12-17T13:52:21.6914604Z | `docs/ic/params/k0n41-subgroup-wide.json` | 41 | 39.0 | 32 | 32/32 | 32/32 | identical | 12.03 → 9.91 (≥ 6.02) | 29.38 | yes | pass |
+2026-12-17T13:52:21.6915449Z | `docs/ic/params/k0n53-subgroup-wide.json` | 53 | 44.3 | 32 | 32/32 | 32/32 | identical | 29.88 → 17.49 (≥ 14.94) | 64.45 | yes | pass |
+2026-12-17T13:52:21.6915863Z 
+2026-12-17T13:52:21.6916710Z ρ baseline sanity (group additions per target per √r, measured / expected √(π/4n)): `docs/ic/params/k0n31.json` 0.142 / 0.159; `docs/ic/params/k0n41-subgroup-wide.json` 0.171 / 0.138; `docs/ic/params/k0n53-subgroup-wide.json` 0.218 / 0.122.
+2026-12-17T13:52:21.6917468Z 
+2026-12-17T13:52:21.6918126Z IC `S` is null on every row: the pinned IC counters are in mixed units with no measured conversion recorded (AGENTS.md §8).
+2026-12-17T13:52:21.6918564Z 
+2026-12-17T13:52:21.7085163Z ##[group]Run actions/upload-artifact@v4
+2026-12-17T13:52:21.7085485Z with:
+2026-12-17T13:52:21.7085722Z   name: ic-e2e-benchmark-50064529280
+2026-12-17T13:52:21.7086003Z   path: /tmp/ic-e2e
+2026-12-17T13:52:21.7086247Z   if-no-files-found: warn
+2026-12-17T13:52:21.7086501Z   compression-level: 6
+2026-12-17T13:52:21.7086735Z   overwrite: false
+2026-12-17T13:52:21.7087162Z   include-hidden-files: false
+2026-12-17T13:52:21.7087412Z env:
+2026-12-17T13:52:21.7087666Z   IC_E2E_REFERENCE: docs/ic/ci/ic-e2e-reference-v7.json
+2026-12-17T13:52:21.7088216Z   IC_E2E_OUTPUT: /tmp/ic-e2e
+2026-12-17T13:52:21.7088530Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.7088992Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-17T13:52:21.7089443Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.7089836Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.7090266Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-17T13:52:21.7090655Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-17T13:52:21.7091010Z   CARGO_HOME: /home/runner/.cargo
+2026-12-17T13:52:21.7091286Z   CARGO_INCREMENTAL: 0
+2026-12-17T13:52:21.7091526Z   CARGO_TERM_COLOR: always
+2026-12-17T13:52:21.7091776Z   CACHE_ON_FAILURE: false
+2026-12-17T13:52:21.7092024Z ##[endgroup]
+2026-12-17T13:52:22.4978623Z (node:3270) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T13:52:22.4979521Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T13:52:22.5340859Z With the provided path, there will be 49 files uploaded
+2026-12-17T13:52:22.5347035Z Artifact name is valid!
+2026-12-17T13:52:22.5347800Z Root directory input is valid!
+2026-12-17T13:52:22.8814323Z Beginning upload of artifact content to blob storage
+2026-12-17T13:52:22.9715208Z (node:3270) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T13:52:23.1481198Z Uploaded bytes 72157
+2026-12-17T13:52:23.1895416Z Finished uploading artifact content to blob storage!
+2026-12-17T13:52:23.1896427Z SHA256 digest of uploaded artifact zip is 058927c75240b8379bc02357d2c9541c4519d07bd5f23b2f29559ea7c7fa66cc
+2026-12-17T13:52:23.1897299Z Finalizing artifact upload
+2026-12-17T13:52:23.5335186Z Artifact ic-e2e-benchmark-50064529280.zip successfully finalized. Artifact ID 17123907590
+2026-12-17T13:52:23.5336403Z Artifact ic-e2e-benchmark-50064529280 has been successfully uploaded! Final size is 72157 bytes. Artifact ID is 17123907590
+2026-12-17T13:52:23.5346368Z Artifact download URL: https://github.com/isogeny-labs/crypto/actions/runs/50064529280/artifacts/17123907590
+2026-12-17T13:52:23.5650291Z Post job cleanup.
+2026-12-17T13:52:23.7085502Z Cache up-to-date.
+2026-12-17T13:52:23.7223930Z Post job cleanup.
+2026-12-17T13:52:23.8647471Z (node:3292) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T13:52:23.8648992Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T13:52:23.8891112Z Post job cleanup.
+2026-12-17T13:52:23.9973726Z [command]/usr/bin/git version
+2026-12-17T13:52:24.0037625Z git version 2.56.1
+2026-12-17T13:52:24.0082274Z Temporarily overriding HOME='/home/runner/work/_temp/2091350d-3289-4f2c-b518-6a62ee69920c' before making global git config changes
+2026-12-17T13:52:24.0083234Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T13:52:24.0088331Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto
+2026-12-17T13:52:24.0139244Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T13:52:24.0184832Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T13:52:24.1893708Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T13:52:24.1926569Z http.https://github.com/.extraheader
+2026-12-17T13:52:24.1940355Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-17T13:52:24.1983265Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T13:52:24.3290494Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T13:52:24.3341865Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T13:52:24.4814594Z Cleaning up orphan processes
+2026-12-17T13:52:24.5332728Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

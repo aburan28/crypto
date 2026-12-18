@@ -1,0 +1,117 @@
+{
+  "branch": "research/ecdlp-net-lhalf-sphere-tune-rust-20261218",
+  "closed_utc": "2026-12-18T03:21:14+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "/tmp/opencode/sphere-tune-rust/run_ab.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-18T02:52:37+00:00",
+      "wall_s": 598.812
+    }
+  ],
+  "commit": "2cca737b8e1ea70d01a24d95b5339c5d81795b76",
+  "commit_dirty": false,
+  "created_utc": "2026-12-18T01:56:05+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261218-enl-f8191-tune-ab"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261218T0156Z-enl-f8191-tune-ab",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 7,
+      "name": "enl_f8191_probe_speedup",
+      "note": "median of per-round baseline/tuned ms/iter over 7 interleaved ABAB rounds; clean-round range 2.090-2.213; round 7 (6.507x) excluded from the spread because its base run took ~3 s of wall stalls under memory pressure with normal user CPU (1.28 s) and the output pin holding (sink 0, order+log asserted every iteration); baseline median 2.3868 ms/iter vs tuned median 1.1169 ms/iter; output-pinned 500-iteration F_8191 fast-path probe, one reserved physical core (CPUs 4,36), tools/isolated_bench.py with preflight CPU/PSI gate; A/A noise floor mean 6.6% max 14.8% over 5 rounds",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        2.09,
+        2.213
+      ],
+      "unit": "ratio",
+      "value": 2.176
+    },
+    {
+      "baseline": 0.002289,
+      "better": "lower",
+      "n": 3,
+      "name": "enl_f8191_fastpath_wall_s",
+      "note": "median over 3 interleaved wc rounds of the fast_ledger_wall_clock F_8191 r=4063 'fast path ms (min, spread)' column, in seconds: tuned 0.001055/0.001036/0.001186 vs base 0.002272/0.002363/0.002289; ratio 2.17x; counted units unchanged (ledger byte-identical)",
+      "reference": 0.002289,
+      "reference_kind": "baseline",
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.001055
+    },
+    {
+      "baseline": 5.4e-05,
+      "better": "lower",
+      "n": 3,
+      "name": "enl_f47_toy_fastpath_wall_s",
+      "note": "median over 3 interleaved wc rounds of the fast_ledger_wall_clock F_47 r=49 toy 'fast path ms (min, spread)' column, in seconds: tuned 0.000023/0.000023/0.000025 vs base 0.000053/0.000058/0.000054; ratio 2.35x; the toy instance the Python tuning targets",
+      "reference": 5.4e-05,
+      "reference_kind": "baseline",
+      "spread": null,
+      "unit": "wall_s",
+      "value": 2.3e-05
+    },
+    {
+      "baseline": 0.794838,
+      "better": "lower",
+      "n": 3,
+      "name": "enl_f8191_merged_path_wall_s",
+      "note": "median over 3 interleaved wc rounds of the fast_ledger_wall_clock F_8191 r=4063 'merged path ms (min, spread)' column, in seconds: tuned 0.345565/0.415863/0.454264 vs base 0.872207/0.794838/0.709821; ratio 1.91x; the merged exhaustive path improves too because the three levers sit on shared field/net infrastructure",
+      "reference": 0.794838,
+      "reference_kind": "baseline",
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.415863
+    }
+  ],
+  "problem": "elliptic_net_lhalf:f8191_fast_path_tuning",
+  "raw": [
+    {
+      "bytes": 203903,
+      "path": "research/elliptic_net_lhalf_sphere_tune_rust_20261218/evidence/ab_runs.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/61/61faf9f11b670ab285b161dcc7262a496cb8800a11b07a33c7716d0ccb8a89bf",
+      "sha256": "61faf9f11b670ab285b161dcc7262a496cb8800a11b07a33c7716d0ccb8a89bf",
+      "uploaded": false
+    },
+    {
+      "bytes": 1199109,
+      "path": "research/elliptic_net_lhalf_sphere_tune_rust_20261218/evidence/perf_fast.data.gz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/8d/8d75e8e5a085374169daa1201af44effe0da2dce132e04f82362081d5be6732d",
+      "sha256": "8d75e8e5a085374169daa1201af44effe0da2dce132e04f82362081d5be6732d",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261218-enl-f8191-tune-ab/report.pdf",
+    "png": [
+      "benchmarks/20261218-enl-f8191-tune-ab/chart.png"
+    ],
+    "svg": [
+      "benchmarks/20261218-enl-f8191-tune-ab/chart.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "enl-f8191-tune-ab",
+  "status": "measured",
+  "summary": "elliptic-net L-half fast-path tuning (PR #8568): output-pinned F8191 probe median 2.3868 -> 1.1169 ms/iter, 2.176x the median of per-round ABAB ratios (7 rounds; A/A floor 6.6% mean); counted ledger units byte-identical; wall time a practicality note",
+  "validation": null
+}

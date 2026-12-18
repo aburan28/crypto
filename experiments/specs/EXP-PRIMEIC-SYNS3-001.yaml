@@ -1,0 +1,105 @@
+# No-wrap closedness screen: does the no-wrap ideal space stay non-closed for six presentations at D = 3, 4, 5? (LEAD-SYN-S3)
+# Status RUNNABLE: runnable (build-heavy). Tools: Rust; optional msolve for rank cross-checks.
+# Uniform crate CLI contract (implement exactly): `<bin> cell --cell <cell.id> --out <file>` writes one JSON object with `status` in {ok, censored} plus the cell's metrics and `decision_inputs`; `<bin> summarize --dir <out.dir> --out summary.json` reads every cell file, re-runs a frozen replay sample and writes `{decision, replay_identical, <metric>, cells_done, cells_censored, ...}`.
+schema: crypto.experiment/v1
+id: EXP-PRIMEIC-SYNS3-001
+version: 1
+title: "No-wrap closedness screen: does the no-wrap ideal space stay non-closed for six presentations at D = 3, 4, 5? (LEAD-SYN-S3)"
+status: draft          # approve with a committed coordinator decision, then set approval + source.commit
+owner: adam
+created: 2026-12-18
+tags: [prime-field-ic, "atlas", experiment-syn-s3]
+
+question:
+  summary: "For the Kummer, coset, t = 0, map-image and Dickson presentations on the existing tower engine, at which depth does the no-wrap ideal space first become closed under multiplication by the variables?"
+  questions:
+    - {id: Q1, text: "Kummer and Dickson stay non-closed through D = 5 at t = 5."}
+    - {id: Q2, text: "t = 0 (dense) closes at D = 4."}
+
+source:
+  repo: isogeny-labs/crypto
+  ref: main
+  frozen:
+    - {path: research/prime_field_syn_s3_closedness_20261217/PROTOCOL.md, sha256: 2fc39d26a77107b68b102c157729fb231269fb9c2239f680423cca18b9868825}
+
+paths:
+  root: research/prime_field_syn_s3_closedness_20261217
+  out: research/prime_field_syn_s3_closedness_20261217/out
+
+matrix:
+  axes: {p: ["2683", "6571"], d: ["3", "4", "5"], pres: ["kummer", "coset", "t0", "map-image", "dickson"]}
+  id_template: "p{{p}}-d{{d}}-{{pres}}"
+
+steps:
+  - id: build
+    scope: per_host
+    runs_on: host
+    argv: [cargo, build, --release, --manifest-path, "research/prime_field_syn_s3_closedness_20261217/native/syn_s3_closedness/Cargo.toml"]
+    timeout_s: 3600
+    outputs: ["research/prime_field_syn_s3_closedness_20261217/native/syn_s3_closedness/target/release/syn_s3_closedness"]
+    on_failure: stop
+  - id: cell
+    scope: per_cell
+    runs_on: host
+    needs: [build]
+    argv: ["research/prime_field_syn_s3_closedness_20261217/native/syn_s3_closedness/target/release/syn_s3_closedness", cell, --cell, "{{cell.id}}", --out, "{{paths.out}}/cell-{{cell.id}}.json"]
+    timeout_s: 3600
+    outputs: ["{{paths.out}}/cell-{{cell.id}}.json"]
+    done_when: [{kind: file_exists, path: "{{paths.out}}/cell-{{cell.id}}.json"}]
+    capture: {decision_inputs: {json_key: decision_inputs}}
+    gates: {after: [cell-ok]}
+    evidence: true
+    on_failure: skip_cell
+  - id: summarize
+    scope: once
+    runs_on: host
+    needs: [cell]
+    argv: ["research/prime_field_syn_s3_closedness_20261217/native/syn_s3_closedness/target/release/syn_s3_closedness", summarize, --dir, "{{paths.out}}", --out, "{{paths.out}}/summary.json"]
+    timeout_s: 1800
+    outputs: ["{{paths.out}}/summary.json"]
+    gates: {after: [replay-ok]}
+
+gates:
+  - id: cell-ok
+    kind: checks
+    description: the cell's JSON reports status ok or censored with a reason
+    checks: [{kind: json, json: {file: "{{paths.out}}/cell-{{cell.id}}.json", path: status}, op: in, value: [ok, censored]}]
+    on_fail: void_cell
+  - id: replay-ok
+    kind: checks
+    description: the binary's frozen replay reproduced the committed cell sample byte-identically
+    checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: replay_identical}, op: eq, value: true}]
+    on_fail: escalate
+
+hosts:
+  selection: ordered
+  candidates:
+    - id: workstation
+      backend: local
+      paid: false
+      provides: {vcpus: 4, memory_gb: 32, arch: x86_64}
+      timing_valid: false
+      preemptible: false
+
+budget: {max_cost_usd: 0, max_wall_hours: 5}
+
+metrics:
+  - {id: closedness_depth, kind: counted, unit: "depth", description: "primary metric: closedness_depth", source: {file: "{{paths.out}}/summary.json", path: closedness_depth}, primary: true}
+  - {id: cells_done, kind: counted, description: cells with status ok, source: {file: "{{paths.out}}/summary.json", path: cells_done}}
+
+outcome:
+  decision_rules:
+    - {id: R1, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "instrument", verdict: "instrument", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "instrument"}]}
+    - {id: R2, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "open_lead", verdict: "open_lead", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "open_lead"}]}
+  censoring: [timeouts and resource caps are retained as status censored with a reason; a censored cell never counts toward a falsifier]
+
+reporting:
+  results_file: research/prime_field_syn_s3_closedness_20261217/RESULTS.md
+  required_artifacts: ["{{paths.out}}/cell-{{cell.id}}.json", "{{paths.out}}/summary.json"]
+  visuals: true
+
+agent:
+  executor_model: claude-haiku-5-5
+  director_model: claude-sonnet-5-5
+  autonomy: {launch_paid_host: never, terminate_own_hosts: allowed, git_commit: never, git_push: never, open_pr: never}
+  escalate_on: [gate_failed, step_failed, spec_drift, any_error]

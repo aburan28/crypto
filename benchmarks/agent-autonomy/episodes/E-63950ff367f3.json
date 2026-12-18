@@ -1,0 +1,41 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-17T08:57:39.760970Z",
+  "ended": "2026-12-17T08:48:35Z",
+  "evidence": [
+    "incident 1: exp compute --log is ignored in non-durable mode so the first reverify launch buffered its transcript through a tail pipe; relaunched with plain shell redirection; fixed without human help",
+    "incident 2: harness reported the reverify background shell completed while the driver was still running; confirmed via process table and live transcript, awaited actual exit; fixed without human help",
+    "incident 3: reverify run 1 exited 1 on two driver bugs (witness expected shape (2,[]) vs oracle (2,[-1]); tuple vector where x_regular mutates v[:]); diagnosed vs frozen oracle and Rust reference, fixed, verified in place, fixed run passed ALL CHECKS PASSED 1420 s; fixed without human help",
+    "incident 4: gh pr edit failed via gh GraphQL (Projects-classic deprecation); PR body updated via REST PATCH; fixed without human help",
+    "PR https://github.com/isogeny-labs/crypto/pull/8529 merged as 117640e014; transcript research/elliptic_net_lhalf_i1i2_20261217/toy/reverify_transcript.txt ends ALL CHECKS PASSED TOTAL 1420.0s; run-1 failure preserved as reverify_transcript_run1_failed.txt"
+  ],
+  "incidents": [
+    {
+      "kind": "exp-compute-log-buffer",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "harness-premature-completion-notification",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "reverify-driver-bug-run1",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "gh-graphql-projects-deprecation",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8529,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d82e07892ffeNqDKilxH8hLjN5",
+  "started": "2026-12-17T04:15:00Z",
+  "task": "elliptic-net L[1/2] I1/I2 verification + reverify driver fix",
+  "task_class": "research",
+  "tokens": null,
+  "usd": null
+}

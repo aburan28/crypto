@@ -1,0 +1,104 @@
+# Function-field Xedni: prescribed-fibre lift exponents for degree-2 and dimension-surplus section families by exact count at p <= 13 (LEAD-TRF-function-field-xedni-lift)
+# Status RUNNABLE: runnable. Tools: Rust.
+# Uniform crate CLI contract (implement exactly): `<bin> cell --cell <cell.id> --out <file>` writes one JSON object with `status` in {ok, censored} plus the cell's metrics and `decision_inputs`; `<bin> summarize --dir <out.dir> --out summary.json` reads every cell file, re-runs a frozen replay sample and writes `{decision, replay_identical, <metric>, cells_done, cells_censored, ...}`.
+schema: crypto.experiment/v1
+id: EXP-PRIMEIC-XEDNIFFDEG2-001
+version: 1
+title: "Function-field Xedni: prescribed-fibre lift exponents for degree-2 and dimension-surplus section families by exact count at p <= 13 (LEAD-TRF-funct..."
+status: draft          # approve with a committed coordinator decision, then set approval + source.commit
+owner: adam
+created: 2026-12-18
+tags: [prime-field-ic, "atlas", experiment-xedni-ff-deg2]
+
+question:
+  summary: "Does a degree-2 (or dimension-surplus) section family of the elliptic surface y^2 = x^3 + a(t) x + b(t) over F_p(t) achieve prescribed-fibre lift probability p^-alpha with alpha < 1/2?"
+  questions:
+    - {id: Q1, text: "alpha >= 1 for every family with polynomial coefficients of degree <= 2 (the count of sections through a point is at most p^{deg})"}
+
+source:
+  repo: isogeny-labs/cryptanalysis
+  ref: main
+  frozen:
+    - {path: research/prime_field_xedni_ff_degree2_exponents_20261217/PROTOCOL.md, sha256: f96bb5274af0fc6bea7e6039127aa89edc465cf03c103d433d1638619ea34b1a}
+
+paths:
+  root: research/prime_field_xedni_ff_degree2_exponents_20261217
+  out: research/prime_field_xedni_ff_degree2_exponents_20261217/out
+
+matrix:
+  axes: {p: ["5", "7", "11", "13"], family: ["linear", "quadratic", "two-param"]}
+  id_template: "p{{p}}-{{family}}"
+
+steps:
+  - id: build
+    scope: per_host
+    runs_on: host
+    argv: [cargo, build, --release, --manifest-path, "research/prime_field_xedni_ff_degree2_exponents_20261217/native/xedni_ff_degree2_exponents/Cargo.toml"]
+    timeout_s: 3600
+    outputs: ["research/prime_field_xedni_ff_degree2_exponents_20261217/native/xedni_ff_degree2_exponents/target/release/xedni_ff_degree2_exponents"]
+    on_failure: stop
+  - id: cell
+    scope: per_cell
+    runs_on: host
+    needs: [build]
+    argv: ["research/prime_field_xedni_ff_degree2_exponents_20261217/native/xedni_ff_degree2_exponents/target/release/xedni_ff_degree2_exponents", cell, --cell, "{{cell.id}}", --out, "{{paths.out}}/cell-{{cell.id}}.json"]
+    timeout_s: 3600
+    outputs: ["{{paths.out}}/cell-{{cell.id}}.json"]
+    done_when: [{kind: file_exists, path: "{{paths.out}}/cell-{{cell.id}}.json"}]
+    capture: {decision_inputs: {json_key: decision_inputs}}
+    gates: {after: [cell-ok]}
+    evidence: true
+    on_failure: skip_cell
+  - id: summarize
+    scope: once
+    runs_on: host
+    needs: [cell]
+    argv: ["research/prime_field_xedni_ff_degree2_exponents_20261217/native/xedni_ff_degree2_exponents/target/release/xedni_ff_degree2_exponents", summarize, --dir, "{{paths.out}}", --out, "{{paths.out}}/summary.json"]
+    timeout_s: 1800
+    outputs: ["{{paths.out}}/summary.json"]
+    gates: {after: [replay-ok]}
+
+gates:
+  - id: cell-ok
+    kind: checks
+    description: the cell's JSON reports status ok or censored with a reason
+    checks: [{kind: json, json: {file: "{{paths.out}}/cell-{{cell.id}}.json", path: status}, op: in, value: [ok, censored]}]
+    on_fail: void_cell
+  - id: replay-ok
+    kind: checks
+    description: the binary's frozen replay reproduced the committed cell sample byte-identically
+    checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: replay_identical}, op: eq, value: true}]
+    on_fail: escalate
+
+hosts:
+  selection: ordered
+  candidates:
+    - id: workstation
+      backend: local
+      paid: false
+      provides: {vcpus: 4, memory_gb: 32, arch: x86_64}
+      timing_valid: false
+      preemptible: false
+
+budget: {max_cost_usd: 0, max_wall_hours: 1}
+
+metrics:
+  - {id: alpha, kind: counted, unit: "exponent", description: "primary metric: alpha", source: {file: "{{paths.out}}/summary.json", path: alpha}, primary: true}
+  - {id: cells_done, kind: counted, description: cells with status ok, source: {file: "{{paths.out}}/summary.json", path: cells_done}}
+
+outcome:
+  decision_rules:
+    - {id: R1, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "closure", verdict: "closure", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "closure"}]}
+    - {id: R2, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "open_lead", verdict: "open_lead", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "open_lead"}]}
+  censoring: [timeouts and resource caps are retained as status censored with a reason; a censored cell never counts toward a falsifier]
+
+reporting:
+  results_file: research/prime_field_xedni_ff_degree2_exponents_20261217/RESULTS.md
+  required_artifacts: ["{{paths.out}}/cell-{{cell.id}}.json", "{{paths.out}}/summary.json"]
+  visuals: true
+
+agent:
+  executor_model: claude-haiku-5-5
+  director_model: claude-sonnet-5-5
+  autonomy: {launch_paid_host: never, terminate_own_hosts: allowed, git_commit: never, git_push: never, open_pr: never}
+  escalate_on: [gate_failed, step_failed, spec_drift, any_error]

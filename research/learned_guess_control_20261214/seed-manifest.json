@@ -1,0 +1,32 @@
+{
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "crypto-learned-guess-control-20261214",
+  "schema_version": 1,
+  "frozen_utc": "2026-12-15T05:40:00Z",
+  "master_seed_hex_256": "c4b43009775156b4356582c28fadfef5c28f9b708847533d971c278941a574f5",
+  "master_seed_derivation": "SHA-256 of UTF-8 'isogeny-labs/crypto/learned-guess-control/2026-12-14/v1'",
+  "child_derivation": "first 64 bits, big-endian, of SHA-256 of UTF-8 'learned-guess-control/v1/<tag>:<master_seed_hex>'",
+  "streams": {
+    "draws": {
+      "kind": "frozen generator, no new seed",
+      "generator": "examples/dreg_ladder, --m 4 --cells 11:5:3 --ffd-max 3 --seed 20261017 (the seed of research/dreg_closure_driver_20261016/draws/m4-11-5.jsonl)",
+      "rng": "rand StdRng (crate rand 0.8, toolchain 1.99.1, Cargo.lock pinned), cell seed = ladder cell_seed(seed, n, ell, m)",
+      "continuation": "draws with index >= 144 of the same stream; replay check: draws 0..143 of the continuation must equal the committed file"
+    },
+    "split": {
+      "kind": "no randomness",
+      "rule": "unsatisfiable draws in stream order: the first 12 are TRAIN, the next 8 are HELD-OUT; satisfiable draws are never measured"
+    },
+    "solver": {"kind": "deterministic", "note": "closure_refutation_scan has no random stream; the exactness check uses the fixed-state SplitMix64 of dreg_linear_guess (0x5eed xor draw)"},
+    "label_shuffle_null": {
+      "seed_u64_hex": "97bfda3ecf7865d7",
+      "rng": "SplitMix64 (source-defined), state = seed XOR (draw * 0x9e3779b97f4a7c15), Fisher-Yates over the 12 candidates of each training draw"
+    },
+    "random_arm": {"kind": "exact expectation", "note": "uniform mean of the measured cost over the 12 candidates; no sampling, so no stream"},
+    "scheduling": "none (sequential list, up to 4 concurrent single-threaded processes; a case's inputs do not depend on order)"
+  },
+  "pool": [4,2,0,9,14,19,20,25,30,31,36,41],
+  "hand_form": "x9 := x4 + b (coordinate 4 of x1 + x2)",
+  "raw_top": 4,
+  "cell": {"m": 4, "n": 11, "ell": 5, "n_vars": 42, "n_eqs": 33, "degree": 3}
+}

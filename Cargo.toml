@@ -362,6 +362,10 @@ rayon = "1.10"
 # reimplement educationally without obscuring the learning goal.
 blake3 = "1.5"
 sha2 = { version = "0.10", features = ["compress"] }
+# ed25519 inventory seals for the EXP-AMO-RH receipt infrastructure. 0.17 is
+# already locked transitively (rustls-ring), so promoting it to a direct
+# dependency adds no version to Cargo.lock (declared in the protocol, A4).
+ring = "0.17"
 streebog = "0.10.2"
 # DEFLATE compression. Used only by the cryptopals Set-7 CRIME demo
 # (challenge 51): the attack treats compressed-output length as a
