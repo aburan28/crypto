@@ -145,3 +145,28 @@ identification) and is therefore symmetric; (3) arm (e) is made precise as `[M_F
 (4) the carrier rank `rank_full` and `rank_gain` are added so that H2 has an object to act on; (5) the literal P2 is
 decided by construction, so its carrier form is the one read; (6) the overlap statistic is the Jaccard fraction
 (`overlap_rate`) with #8170's count kept beside it.
+
+## Pre-measurement corrections (2026-12-18T01:05Z, appended before any panel was run; no rule, seed or instance changes)
+
+Written while the harness was being built, from unit tests on single cells, before either panel ran. They
+correct three statements above; every rule, threshold, arm, seed and instance stays as frozen.
+
+1. **The difference set includes the diagonal.** `D := { ±P ± P' : P, P' ∈ V }` with `P = P'` allowed
+   (`T = 2P` is a signed pair sum; `P − P = O` is skipped). The lemma `consecutive_same_sign_needs_diff`
+   allows `P_{b'} = P_b` with opposite signs, so the diagonal belongs to `D`; `k1_linkable` is therefore
+   counted over `±V` (`#{u ∈ ±V : u + T ∈ ±V}`), and `k1_linkable > 0 ⇔ T ∈ D` exactly (unit test
+   `k1_linkable_matches_membership`). The pair hash costs `n_cols²` additions, not `n_cols(n_cols − 1)`.
+2. **A valid carrier adds at most one rank, not two.** The P2 carrier form above expects
+   `rank_gain(f) = rank_gain(d) = 2`. That is wrong for every *valid* carrier `a_j + b_j x ≡ k_j`: the
+   vector `k = (k_{j(r)})_r` is orthogonal to the left null space of the factor-base block for any target
+   schedule in `⟨G⟩` (apply the point identity `Σ_r y_r ε_r R_{j(r)} = O`, i.e. `[Σ_r y_r ε_r k_{j(r)}]G = O`,
+   to a null vector `y`), and `g = k − x·q`, so the two carrier conditions on a null vector are dependent
+   (`y·g = −x·(y·q)`). Hence `rank_gain ≤ 1` always; `rank_gain = 0` exactly when `q ⊥ ker` as well — true
+   for the affine AP carrier (`q = b_0·1 + b_T·ι` and the AP null space is orthogonal to `1` and `ι`), false
+   for a random valid representation (arm f) and for iid (arm d), which add exactly 1. The corrected
+   expectation is `rank_gain(a) = rank_gain(e) = 0 < 1 = rank_gain(f) = rank_gain(d)`. The frozen rule that
+   reads this (`d(rank_gain, a vs f) ≤ −3` at 5 of 5 sizes) is unchanged and still separates the two cases.
+   Unit test: `affine_carrier_is_absorbed_and_valid_carriers_add_at_most_one` (p = 16381, rep 0).
+3. **Disclosure.** The harness self-check `a_smoke_cell_runs_and_identity_i_holds` runs every arm on
+   `(p = 16381, rep 0)` and asserts only identity I, no shortfall and the `rank_gain` values 0/1. No other
+   statistic of any arm was read before this note was written, and no cell of either panel had been run.
