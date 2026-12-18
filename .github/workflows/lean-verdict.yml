@@ -114,6 +114,10 @@ jobs:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
           PCC_KEYRING_SHA256: ${{ vars.PCC_KEYRING_SHA256 }}
           LEDGER_APP_TOKEN: ${{ steps.ledger-app-token.outputs.token }}
+          # For re-minting the app token mid-job: App installation tokens
+          # expire 60 min after mint, and the verdict loop can outlast that
+          # (run 50199963373: 72 min, the push presented the expired token).
+          LEDGER_APP_PRIVATE_KEY: ${{ secrets.PCC_LEDGER_APP_PRIVATE_KEY }}
           CLAIM_ID: ${{ github.event.inputs.claim_id }}
           # The verdict-PR tier drives `gh pr create`/`gh pr merge`; gh
           # needs the token explicitly here (the run died with "set the
@@ -206,6 +210,54 @@ jobs:
                 exit 1
               fi
             }
+            # GitHub App installation tokens expire 60 min after mint. The
+            # verdict loop can outlast that (run 50199963373: an 18-claim
+            # chunk took 72 min on a slow runner; the tier-1 push presented
+            # the expired token, GitHub answered 401, and git fell back to
+            # prompting for a username it could never read). Re-mint on a
+            # failed attempt so the retry carries a fresh token. Any failure
+            # of the re-mint (no key, no network, bad signature) returns 1
+            # and the loop keeps the old token -- the verdict PR tier still
+            # catches the landing.
+            mint_fresh_app_token() {
+              if [ -z "${LEDGER_APP_PRIVATE_KEY:-}" ]; then
+                echo "::warning::re-mint: LEDGER_APP_PRIVATE_KEY is empty"
+                return 1
+              fi
+              local keyfile iat exp hdr payload sig jwt inst tok
+              keyfile="$(mktemp)" || return 1
+              # The secret may carry literal backslash-n instead of real
+              # newlines; actions/create-github-app-token tolerates both,
+              # openssl only the real ones. %b interprets the escapes; a key
+              # with real newlines has none to interpret.
+              printf '%b' "$LEDGER_APP_PRIVATE_KEY" > "$keyfile"
+              # App JWT: iat up to 60 s in the past, exp within 10 min.
+              iat=$(( $(date +%s) - 60 ))
+              exp=$(( $(date +%s) + 540 ))
+              hdr="$(printf '{"alg":"RS256","typ":"JWT"}' | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              payload="$(printf '{"iat":%s,"exp":%s}' "$iat" "$exp" | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              # The signature is binary; the pipeline ends in base64 text, so
+              # no NUL can truncate a captured variable. An empty result means
+              # openssl could not sign (malformed key).
+              sig="$(printf '%s.%s' "$hdr" "$payload" | openssl dgst -sha256 -sign "$keyfile" -binary 2>/dev/null | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+              rm -f "$keyfile"
+              if [ -z "$sig" ]; then
+                echo "::warning::re-mint: openssl produced no signature (key format?)"
+                return 1
+              fi
+              jwt="${hdr}.${payload}.${sig}"
+              inst="$(curl -sf -m 20 -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' https://api.github.com/app/installations 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])' 2>/dev/null)"
+              if [ -z "$inst" ]; then
+                echo "::warning::re-mint: could not list installations (JWT rejected?)"
+                return 1
+              fi
+              tok="$(curl -sf -m 20 -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' "https://api.github.com/app/installations/$inst/access_tokens" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' 2>/dev/null)"
+              if [ -z "$tok" ]; then
+                echo "::warning::re-mint: access_tokens request failed"
+                return 1
+              fi
+              printf '%s' "$tok"
+            }
             # Tier 1: direct push as the ledger app, the ruleset's bypass
             # actor. The app credentials are configured exactly as
             # actions/checkout would (extraheader basic auth) around the push
@@ -237,6 +289,16 @@ jobs:
                   exit 0
                 fi
                 echo "::warning::ledger-app push attempt $attempt failed: $(echo "$err" | tail -2 | tr '\n' ' ')"
+                # An expired token is the expected failure past 60 min of
+                # signing: re-mint so the next attempt carries a fresh one.
+                # A failing re-mint leaves the old token in place; the
+                # verdict PR tier still catches the landing.
+                if [ "$attempt" -lt 3 ]; then
+                  if fresh="$(mint_fresh_app_token)"; then
+                    LEDGER_APP_TOKEN="$fresh"
+                    echo "::notice::ledger-app token re-minted; retrying the push with it"
+                  fi
+                fi
                 sleep 5
               done
               echo "::warning::ledger-app push declined after 3 attempts (bypass not active? or a transient error); falling back to the verdict PR"

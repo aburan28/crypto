@@ -1,0 +1,38 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-dstar-certificate",
+  "title": "Write a concrete D-star and hidden-constant certificate",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. No numerical D-star or practical crossover is currently certified.",
+  "blocked_on": [
+    "note:Requires exact formulas and upper bounds for D_w, marks, radii, branch factors, common denominators, node counts, and precision; no fitted constants."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l5-concrete-d-and-hidden-constant-certificate",
+    "notes": [
+      "research/elliptic_net_implementation_assessment_20261216/ASSESSMENT.md",
+      "research/lhalf_common_weight_truncation_20261217/README.md"
+    ]
+  },
+  "question": "What are the concrete hidden constants and precision/memory requirements of the elliptic-net algorithms?",
+  "decision_value": "The certificate decides whether further implementation is justified and prevents speculative crossover claims. An infeasible lower bound stops the practical track before more code is written.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 2, "ram_gb": 8, "disk_gb": 4, "gpu": null, "est_core_hours": 16, "est_wall_hours": 12, "notes": "Planning estimate only: exact source-formula accounting and independent recomputation; no benchmark."},
+  "run": {"argv": ["native-dstar-certificate", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 43200},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "dstar-certificate/v1", "verify": ["independent-source-formula-recompute"], "land": "research/dstar_certificate_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-dstar-certificate"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-dstar-certificate", "recipe": "Exact source-formula accounting with an independent reader; protocol not frozen."},
+    "exec": {"cpus": 2, "memory_mb": 8192, "timeout_s": 43200, "sandbox": "auto", "publish": "runs/XP-20261217-dstar-certificate"},
+    "funding": {"units": 262144, "rationale": "Prerequisite for every practical cost statement and a cheap way to stop unsupported work."}
+  },
+  "owner_hint": "Exact cost-accounting reviewer"
+}

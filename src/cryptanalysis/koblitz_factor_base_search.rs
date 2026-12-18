@@ -406,7 +406,7 @@ fn retain_divisor_orbits_without_materializing(
         let mut orbit = Vec::with_capacity(kc.n as usize);
         for _ in 0..kc.n {
             let key = cur.to_biguint();
-            if min.as_ref().map_or(true, |m| key < *m) {
+            if min.as_ref().is_none_or(|m| key < *m) {
                 min = Some(key.clone());
             }
             orbit.push(key);
