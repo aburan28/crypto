@@ -1,14 +1,24 @@
 {
   "branch": "claude/rho-audit-reruns-20261127",
-  "closed_utc": null,
-  "commands": [],
+  "closed_utc": "2026-12-18T17:06:37+00:00",
+  "commands": [
+    {
+      "argv": [
+        "research/rho_reference_audit_20261121/AUDIT.md",
+        "(Step 5 Plan B: row-5 genus-3 fast-law rho rerun; plan only, never executed)"
+      ],
+      "cwd": ".",
+      "exit": null,
+      "provenance": "Documentary. AUDIT.md Step 5: 'These are plans only. No experiment was run.' Plan B (genus_ladder run --primes 8209,16411,32771 --genera 3 --group-law fast --out g3_rho_fast.jsonl) was never executed: the --group-law fast flag does not exist yet (FastJ exists in src/cryptanalysis/genus_ladder_fastgroup.rs, smoke-tested, but run_rho_walk still uses Cantor; AUDIT.md NOTES L49). This skeleton was never filled.",
+      "started_utc": null,
+      "wall_s": null
+    }
+  ],
   "commit": "c1062429d088100ccec13c87fd8818636f1af822",
   "commit_dirty": false,
   "created_utc": "2026-11-27T06:09:39+00:00",
   "curve_uid": null,
-  "entries": [
-    "benchmarks/20261127-rho-audit-rerun-B"
-  ],
+  "entries": [],
   "host": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cpus_online": 4,
@@ -29,7 +39,7 @@
   "schema": "bench.record/v1",
   "session": null,
   "slug": "rho-audit-rerun-genus3-fastlaw-row5",
-  "status": "open",
-  "summary": "",
+  "status": "censored",
+  "summary": "AUDIT.md Step 5 plan only: 'These are plans only. No experiment was run; the only command executed for step 5 was the build check of Plan A's binary.' The genus3-fastlaw row 5 plan was never executed; no command ran through this skeleton. Censored: plan-only, never run.",
   "validation": null
 }
