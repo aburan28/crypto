@@ -1,0 +1,37 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-zero-enumeration-sphere",
+  "title": "Complete one sphere query with zero explicit term enumeration",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. Existing scoped Lean/Tate checks pass; the accelerated full bridge remains unimplemented.",
+  "blocked_on": [
+    "xp:XP-20261217-certified-gaussian the query needs certified Gaussian evaluation and precision/error bounds before integration",
+    "xp:XP-20261217-common-weight-span the weights and denominators must be available with exact cost accounting"
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l3-one-complete-sphere-query-with-zero-explicit-term-enumeration",
+    "notes": ["research/elliptic_net_lhalf_i1i2_20261217/README.md"],
+    "prs": [2967, 2968, 8529]
+  },
+  "question": "Can one complete F47 sphere query match the direct oracle without enumerating sphere terms or finite coefficient boxes?",
+  "decision_value": "This is the decisive bridge between component checks and an actual accelerated algorithm. A fallback to enumeration closes the bridge and stops further practical-constant work.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 8, "ram_gb": 32, "disk_gb": 16, "gpu": null, "est_core_hours": 48, "est_wall_hours": 16, "notes": "Planning estimate only: integration and exact comparison on all nine sums and the answer witness."},
+  "run": {"argv": ["native-zero-enumeration-sphere", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 57600},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "zero-enumeration-sphere/v1", "verify": ["direct-family-oracle-and-no-enumeration-instrument-check"], "land": "research/zero_enumeration_sphere_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-zero-enumeration-sphere"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-zero-enumeration-sphere", "recipe": "Native exact sphere bridge with enumeration instrumentation; protocol not frozen."},
+    "exec": {"cpus": 8, "memory_mb": 32768, "timeout_s": 57600, "sandbox": "auto", "publish": "runs/XP-20261217-zero-enumeration-sphere"},
+    "funding": {"units": 524288, "rationale": "Decisive end-to-end test of the elliptic-net acceleration mechanism."}
+  },
+  "owner_hint": "Elliptic-net systems integrator"
+}
