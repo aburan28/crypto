@@ -1,0 +1,128 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cycles:u'
+# Event count (approx.): 4354524017
+#
+# Overhead  Shared Object         Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+# ........  ....................  ...........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    33.21%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::witnesses_fast_scan
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::witnesses_fast_scan
+               |          
+               |--0.65%--0x800000000220
+               |          
+                --0.59%--0x2000000080040
+
+    12.84%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_index_calculus::IndividualLogSolver>::solve_impl
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_index_calculus::IndividualLogSolver>::solve_impl
+               |          
+                --1.83%--0x100000000
+
+     9.80%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned
+               |          
+               |--1.83%--0x71e980ffd010
+               |          
+               |--1.78%--0x71e978ffd010
+               |          
+               |--1.76%--0x71e98cd29010
+               |          
+               |--1.73%--0x71e981ffe010
+               |          
+               |--1.44%--0x71e97afff010
+               |          
+                --0.95%--0x71e979ffe010
+
+     7.30%  ic-77b62e9b1e         [.] <&<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned::{closure#4} as core::ops::function::FnMut<((usize, &mut [u32]),)>>::call_mut
+            |
+            ---<&<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned::{closure#4} as core::ops::function::FnMut<((usize, &mut [u32]),)>>::call_mut
+               |          
+               |--6.41%--0
+               |          
+                --0.89%--0x8083110c0140084
+
+     3.77%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned::{closure#1}::{closure#3}
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned::{closure#1}::{closure#3}
+
+     3.72%  ic-77b62e9b1e         [.] crypto_lib::cryptanalysis::koblitz_fast::least_rotation16_funnel_one_chain_avx512
+            |
+            ---crypto_lib::cryptanalysis::koblitz_fast::least_rotation16_funnel_one_chain_avx512
+
+     3.07%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_fast::simd512::Simd512>::kernel_fold_paired
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_fast::simd512::Simd512>::kernel_fold_paired
+
+     1.82%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::pairs_for_key_hash
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::pairs_for_key_hash
+
+     1.54%  [unknown]             [k] 0000000000000000
+            |          
+             --0.95%--0xffffffff92400b90
+                       |          
+                        --0.63%--<crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::fold_partitioned
+
+     1.53%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_fast::simd512::Simd512>::kernel_fold
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_fast::simd512::Simd512>::kernel_fold
+
+     1.29%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_fast::simd512::Simd512>::add_many_lazy
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_fast::simd512::Simd512>::add_many_lazy
+
+     1.11%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_fast::FrobeniusCanon>::canon_in_place
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_fast::FrobeniusCanon>::canon_in_place
+
+     1.03%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::semaev_decomp::Gf2>::inv_clmul
+            |
+            ---<crypto_lib::cryptanalysis::semaev_decomp::Gf2>::inv_clmul
+
+     0.97%  ic-77b62e9b1e         [.] crypto_lib::cryptanalysis::koblitz_index_calculus::projected_signed_orbit_map
+            |
+            ---crypto_lib::cryptanalysis::koblitz_index_calculus::projected_signed_orbit_map
+
+     0.94%  libc.so.6             [.] 0x00000000001b0e24
+            |
+            ---0x71e9a57b0e24
+
+     0.94%  ic-77b62e9b1e         [.] _blake3_hash_many_avx512
+            |
+            ---_blake3_hash_many_avx512
+
+     0.93%  libc.so.6             [.] 0x00000000001b14c7
+            |
+            ---0x71e9a57b14c7
+
+     0.93%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_fast::FrobeniusCanon>::coords16_gfni
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_fast::FrobeniusCanon>::coords16_gfni
+
+     0.72%  ic-77b62e9b1e         [.] <core::iter::adapters::map::Map<core::slice::iter::Iter<crypto_lib::binary_ecc::curve::BinaryPoint>, <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::build_witnessed_compact_within::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<crypto_lib::cryptanalysis::koblitz_fast::FastPoint, <alloc::vec::Vec<crypto_lib::cryptanalysis::koblitz_fast::FastPoint>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<crypto_lib::binary_ecc::curve::BinaryPoint>, <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::build_witnessed_compact_within::{closure#0}>>::{closure#0}>::{closure#0}>
+            |
+            ---<core::iter::adapters::map::Map<core::slice::iter::Iter<crypto_lib::binary_ecc::curve::BinaryPoint>, <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::build_witnessed_compact_within::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<crypto_lib::cryptanalysis::koblitz_fast::FastPoint, <alloc::vec::Vec<crypto_lib::cryptanalysis::koblitz_fast::FastPoint>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<crypto_lib::binary_ecc::curve::BinaryPoint>, <crypto_lib::cryptanalysis::koblitz_index_calculus::PairSumTable>::build_witnessed_compact_within::{closure#0}>>::{closure#0}>::{closure#0}>
+
+     0.68%  libc.so.6             [.] 0x00000000001b14dc
+            |
+            ---0x71e9a57b14dc
+
+     0.54%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::koblitz_index_calculus::FrobeniusFactorBase>::m_can_decompose
+            |
+            ---<crypto_lib::cryptanalysis::koblitz_index_calculus::FrobeniusFactorBase>::m_can_decompose
+
+     0.52%  ic-77b62e9b1e         [.] <crypto_lib::cryptanalysis::semaev_decomp::Gf2>::mul_fold
+            |
+            ---<crypto_lib::cryptanalysis::semaev_decomp::Gf2>::mul_fold
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

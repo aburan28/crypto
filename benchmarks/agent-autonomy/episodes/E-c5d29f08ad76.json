@@ -1,0 +1,65 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-18T01:05:35.279956Z",
+  "ended": "2026-12-17T19:16:01Z",
+  "evidence": [
+    "PR https://github.com/isogeny-labs/crypto/pull/8545 merged as bc9e53c13a2b5748c18c2f121e16a283edb326e3 at 2026-12-17T19:16:01Z by auto-merge, head 82d0e39bc1; merge set on the head: gate SUCCESS (pcc-gate run 50133511120, validation-gate run 50133396221), size SUCCESS (run 50133511313), artifacts SUCCESS (run 50133511126); no check on the head failed",
+    "started is the first timestamped command output of the session, which followed the first prompt and the first two later owner messages; the first prompt itself has no stored timestamp",
+    "transcript research/elliptic_net_lhalf_ideas2_20261217/transcript.txt: cargo test, 7 passed, 1 ignored; transcript-kernels.txt: the three kernels on main re-run, all tests passed",
+    "incident 1: docs/ACTIVE.md and the day's session log were held by T-14009 (verifying) and coord_start_work answered block_conflict; proceeded under the repository rule for shared files and recorded the overlap on the PR; fixed without human help",
+    "incident 2: docs/ACTIVE.md conflicted with origin/main; resolved to main's file plus this task's one line and checked by diff; fixed without human help",
+    "incident 3: the first Appendix A check compared tails that underflow f64 (0 <= 0) and labelled the least excess as smaller than 1/R, the opposite of the value; found on reading the transcript, replaced by sums in logarithms; fixed without human help",
+    "incident 4: five defects in the new checks (one-coordinate targets for h = 2, a dropped denominator in the cleared weights, a point order off by one, the kernel's coset index, % instead of rem_euclid); each caught by an assertion or by the transcript and fixed; fixed without human help",
+    "incident 5: tools/benchrec_sparse_gate.py fails on an inherited record; the same failure was reproduced on a clean checkout of origin/main c4c0587dd5 and recorded on the PR; fixed without human help",
+    "incident 6: a display filter with a bare pipe alternative dropped every line containing a pipe, so the transcript lacked a section once; regenerated before the commit; fixed without human help",
+    "incident 7: two theorem numbers cited from memory were wrong; replaced by unnumbered references after counting the theorem environments in the TeX; fixed without human help",
+    "incident 8: conductor task done T-14011 was refused on a task whose lease had lapsed; claimed it, then marked it done; fixed without human help",
+    "interventions were labelled by the recording session with the rule classifier; no model classifier was run; message hashes are of the text without a trailing newline",
+    "the scheduled check-in fired at 2026-12-17T19:54:52Z and the session processed it at 2026-12-18T01:00:48Z; the PR had already merged by auto-merge at 19:16:01Z"
+  ],
+  "incidents": [
+    {
+      "kind": "conductor-shared-file-conflict",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "active-md-merge-conflict",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "gap-check-vacuous-f64",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "harness-bugs-in-new-checks",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "benchrec-sparse-gate-inherited-failure",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "shell-filter-dropped-transcript-section",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "wrong-theorem-numbers-from-memory",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "conductor-done-refused-unclaimed",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8545,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d7aee73efffeG6yiMS2TTiwfZf",
+  "started": "2026-12-17T17:38:56Z",
+  "task": "elliptic-net L[1/2] ECDLP: re-run of the three kernels, seven Rust checks and a second ranked idea list, after a read-only status assessment of the owner's repositories",
+  "task_class": "research",
+  "tokens": null,
+  "usd": null
+}

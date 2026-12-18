@@ -590,6 +590,10 @@ const SKIPS: &[(&str, &str)] = &[
     ("cheon.pminus1_comb", "DLP with auxiliary inputs: needs the runner's static-DH oracle and a curve with d | n-1 or n+1, so a plain solve refuses; covered by tests/ecbench_cheon.rs"),
     ("cheon.pminus1_naive", "DLP with auxiliary inputs: needs the runner's static-DH oracle and a curve with d | n-1 or n+1, so a plain solve refuses; covered by tests/ecbench_cheon.rs"),
     ("cheon.pplus1_comb", "DLP with auxiliary inputs: needs the runner's static-DH oracle and a curve with d | n-1 or n+1, so a plain solve refuses; covered by tests/ecbench_cheon.rs"),
+    ("rho.prime_fast_v1", "frozen one-word control: admitted only on the five fixed cofactor-one blocked-BSGS/rho wall-study fixtures (applicable refuses every other curve at plan time); dedicated coverage in the prime_fixed_controls module tests"),
+    ("rho.prime_fast_batch64_v1", "frozen one-word control: admitted only on the five fixed cofactor-one blocked-BSGS/rho wall-study fixtures (applicable refuses every other curve at plan time); dedicated coverage in the prime_fixed_controls module tests"),
+    ("bsgs.prime_paired_v1", "frozen one-word control: admitted only on the five fixed cofactor-one blocked-BSGS/rho wall-study fixtures (applicable refuses every other curve at plan time); dedicated coverage in the prime_fixed_controls module tests"),
+    ("bsgs.prime_paired_batch64_v1", "frozen one-word control: admitted only on the five fixed cofactor-one blocked-BSGS/rho wall-study fixtures (applicable refuses every other curve at plan time); dedicated coverage in the prime_fixed_controls module tests"),
 ];
 
 /// Frozen ids whose phases do not sum to their total on purpose, each with

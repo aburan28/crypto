@@ -1,0 +1,50 @@
+Round-8 A/B: memoize the `m_can_decompose` verdict in FrobeniusFactorBase.derived.
+base arm = research/ic_e2e_perf_20261215/candidate/ic-merged-round7 (sha256 eea0b5cb...)
+cand arm = target/release/ic (round-8 binary, sha256 d85e8b00db91a93bccc6d852966523e0cb186cea240ef0536a301e5629d112dc)
+driver: research/ic_e2e_perf_20261215/round8/ab_round8.py, 5 paired rounds, rho on,
+RAYON_NUM_THREADS=1, shared co-tenant-noisy host (load ~36, swap saturated; absolute
+stage timers inflated ~6x vs a quiet host — paired same-window ratios are the
+decision metric; counter mismatches: 0).
+
+k0n31 r0 base: wall 0.532s  ic_whole 0.10431s  rho 0.01039s  cross False
+k0n31 r0 cand: wall 0.470s  ic_whole 0.04815s  rho 0.02027s  cross False
+k0n31 r1 base: wall 0.410s  ic_whole 0.05654s  rho 0.00507s  cross False
+k0n31 r1 cand: wall 0.388s  ic_whole 0.03811s  rho 0.01578s  cross False
+k0n31 r2 base: wall 0.403s  ic_whole 0.06209s  rho 0.00509s  cross False
+k0n31 r2 cand: wall 0.400s  ic_whole 0.04739s  rho 0.00505s  cross False
+k0n31 r3 base: wall 0.406s  ic_whole 0.03636s  rho 0.01477s  cross False
+k0n31 r3 cand: wall 0.370s  ic_whole 0.01689s  rho 0.01916s  cross True
+k0n31 r4 base: wall 0.391s  ic_whole 0.03910s  rho 0.02102s  cross False
+k0n31 r4 cand: wall 0.345s  ic_whole 0.01854s  rho 0.00502s  cross False
+k0n41-subgroup-wide r0 base: wall 2.903s  ic_whole 0.13990s  rho 2.08527s  cross True
+k0n41-subgroup-wide r0 cand: wall 4.158s  ic_whole 0.64413s  rho 0.80803s  cross True
+k0n41-subgroup-wide r1 base: wall 1.177s  ic_whole 0.04555s  rho 0.80125s  cross True
+k0n41-subgroup-wide r1 cand: wall 1.920s  ic_whole 0.14209s  rho 0.76966s  cross True
+k0n41-subgroup-wide r2 base: wall 1.612s  ic_whole 0.10631s  rho 1.16809s  cross True
+k0n41-subgroup-wide r2 cand: wall 1.520s  ic_whole 0.10093s  rho 0.85295s  cross True
+k0n41-subgroup-wide r3 base: wall 1.275s  ic_whole 0.07543s  rho 0.76046s  cross True
+k0n41-subgroup-wide r3 cand: wall 2.858s  ic_whole 0.06127s  rho 2.29532s  cross True
+k0n41-subgroup-wide r4 base: wall 1.454s  ic_whole 0.05000s  rho 1.00550s  cross True
+k0n41-subgroup-wide r4 cand: wall 1.145s  ic_whole 0.04267s  rho 0.76560s  cross True
+k0n53-subgroup-wide r0 base: wall 13.363s  ic_whole 0.34284s  rho 12.65645s  cross True
+k0n53-subgroup-wide r0 cand: wall 8.704s  ic_whole 0.49237s  rho 7.58777s  cross True
+k0n53-subgroup-wide r1 base: wall 8.837s  ic_whole 0.56195s  rho 7.74829s  cross True
+k0n53-subgroup-wide r1 cand: wall 15.129s  ic_whole 0.74753s  rho 13.95485s  cross True
+k0n53-subgroup-wide r2 base: wall 9.264s  ic_whole 0.71090s  rho 8.15189s  cross True
+k0n53-subgroup-wide r2 cand: wall 8.849s  ic_whole 0.27695s  rho 8.26374s  cross True
+k0n53-subgroup-wide r3 base: wall 8.551s  ic_whole 0.21620s  rho 8.02193s  cross True
+k0n53-subgroup-wide r3 cand: wall 8.519s  ic_whole 0.19616s  rho 8.01797s  cross True
+k0n53-subgroup-wide r4 base: wall 8.180s  ic_whole 0.22764s  rho 7.60629s  cross True
+k0n53-subgroup-wide r4 cand: wall 8.531s  ic_whole 0.24459s  rho 7.95724s  cross True
+
+counter mismatches: 0
+
+k0n31 wall: base median 0.406s  cand median 0.388s  paired cand/base median 0.911  (5/5 wins)
+k0n31 ic_whole: base median 0.05654s  cand median 0.03811s  paired cand/base ratio median 0.474  (5/5 wins)
+k0n31 cand crossing (ic_whole < rho): 1/5
+k0n41-subgroup-wide wall: base median 1.454s  cand median 1.920s  paired cand/base median 1.433  (2/5 wins)
+k0n41-subgroup-wide ic_whole: base median 0.07543s  cand median 0.10093s  paired cand/base ratio median 0.949  (3/5 wins)
+k0n41-subgroup-wide cand crossing (ic_whole < rho): 5/5
+k0n53-subgroup-wide wall: base median 8.837s  cand median 8.704s  paired cand/base median 0.996  (3/5 wins)
+k0n53-subgroup-wide ic_whole: base median 0.34284s  cand median 0.27695s  paired cand/base ratio median 1.074  (2/5 wins)
+k0n53-subgroup-wide cand crossing (ic_whole < rho): 5/5

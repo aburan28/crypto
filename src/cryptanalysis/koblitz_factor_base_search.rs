@@ -64,7 +64,7 @@
 //! (`research/notes/ecc2k130/RESEARCH_ECC2K130_DECOMPOSITION.md` §3.1) for the price of a
 //! divisibility test.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use num_bigint::BigUint;
 use num_traits::{ToPrimitive, Zero};
@@ -83,9 +83,11 @@ use super::koblitz_index_calculus::{
     all_factors_of_x_n_minus_1, build_frobenius_factor_base,
     build_frobenius_factor_base_from_divisor, build_frobenius_union_factor_base,
     build_standard_subspace_factor_base, build_subgroup_orbit_factor_base,
-    cofactor_project_factor_base, groebner_decompose, invariant_factors,
-    projected_signed_orbit_count, restrict_factor_base_to_orbits, saturate_factor_base_two_torsion,
-    span_f2, top_factor_indices, FactorBaseDomain, FrobeniusFactorBase, KoblitzCurve, PairSumTable,
+    cofactor_project_factor_base, finish_factor_base_domain, groebner_decompose,
+    invariant_factors, poly_bitmask, projected_signed_orbit_count,
+    restrict_factor_base_to_orbits, saturate_factor_base_two_torsion, span_f2,
+    subspace_basis_for_factors, top_factor_indices, FactorBaseDomain, FrobeniusFactorBase,
+    KoblitzCurve, PairSumTable,
 };
 
 // ── Specifications ─────────────────────────────────────────────────
@@ -262,30 +264,184 @@ impl FactorBaseSpec {
             Self::Pruned {
                 parent,
                 retained_abscissa_orbits,
-            } => {
-                let inner = parent.materialize(kc)?;
-                let reps = inner.signed_orbit_abscissa_representatives();
-                let by_rep: HashMap<u64, usize> = reps
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(o, x)| x.to_u64().map(|x| (x, o)))
-                    .collect();
-                let mut keep = Vec::with_capacity(retained_abscissa_orbits.len());
-                for x in retained_abscissa_orbits {
-                    let o = by_rep.get(x).ok_or_else(|| {
-                        format!(
-                            "abscissa {x} is not a signed-orbit representative of the parent base"
-                        )
-                    })?;
-                    keep.push(*o);
+            } => match &**parent {
+                FactorBaseSpec::Divisor { indices } => {
+                    retain_divisor_orbits_without_materializing(
+                        kc,
+                        indices,
+                        retained_abscissa_orbits,
+                    )
                 }
-                keep.sort_unstable();
-                keep.dedup();
-                restrict_factor_base_to_orbits(kc, &inner, &keep)
-                    .ok_or_else(|| "orbit restriction produced no base".into())
-            }
+                _ => {
+                    let inner = parent.materialize(kc)?;
+                    restrict_to_retained_abscissa_orbits(kc, &inner, retained_abscissa_orbits)
+                }
+            },
         }
     }
+}
+
+/// Restrict a materialised parent base to the signed orbits named by
+/// their canonical abscissae — the shared body of the slow half of the
+/// [`FactorBaseSpec::Pruned`] recipe, used by the paths that must build
+/// the parent base first.
+fn restrict_to_retained_abscissa_orbits(
+    kc: &KoblitzCurve,
+    inner: &FrobeniusFactorBase,
+    retained_abscissa_orbits: &[u64],
+) -> Result<FrobeniusFactorBase, String> {
+    let reps = inner.signed_orbit_abscissa_representatives();
+    let by_rep: HashMap<u64, usize> = reps
+        .iter()
+        .enumerate()
+        .filter_map(|(o, x)| x.to_u64().map(|x| (x, o)))
+        .collect();
+    let mut keep = Vec::with_capacity(retained_abscissa_orbits.len());
+    for x in retained_abscissa_orbits {
+        let o = by_rep.get(x).ok_or_else(|| {
+            format!(
+                "abscissa {x} is not a signed-orbit representative of the parent base"
+            )
+        })?;
+        keep.push(*o);
+    }
+    keep.sort_unstable();
+    keep.dedup();
+    restrict_factor_base_to_orbits(kc, inner, &keep)
+        .ok_or_else(|| "orbit restriction produced no base".into())
+}
+
+/// Largest invariant-factor subspace dimension the cheap parent-x-set
+/// validation below will enumerate (`span_f2` is linear in 2^ell).  Past
+/// it, the materialise-then-restrict path is the fallback.
+const MAX_VALIDATED_SUBSPACE_DIM: usize = 20;
+
+/// [`FactorBaseSpec::Pruned`] over a [`FactorBaseSpec::Divisor`] parent,
+/// without materialising the parent base first.
+///
+/// The pruned recipe's slow half is the parent build: a degree-`ell`
+/// invariant-factor subspace lifts 2^ell abscissae — each a curve point
+/// pair plus a Frobenius orbit walk — to then discard all but the
+/// retained orbits.  The restricted base only needs the retained orbits'
+/// x-sets, and a signed orbit's x-set is the Frobenius x-orbit of its
+/// representative (negation on binary curves is `(x, y) ↦ (x, x + y)`,
+/// which fixes x), so the x-sets can be produced by walking the retained
+/// representatives' x-orbits directly.  The parent's metadata — subspace
+/// basis, dimension, linearised-divisor bitmask and exponent positions —
+/// is reproduced exactly as [`build_frobenius_factor_base_from_divisor`]
+/// computes it, and the base is finished by the same
+/// `finish_factor_base_domain` the restricted path calls, so the result is
+/// byte-identical to materialise-then-restrict whenever that path
+/// succeeds.
+///
+/// The fast path covers exactly the cases where a single squaring is the
+/// Frobenius x-action: the plain `k = 1` Koblitz curves with
+/// `frobenius_is_endomorphism`.  Anything else — a larger subspace, an
+/// isogenous model, a non-trivial subfield degree — falls back to the
+/// materialise path, which stays correct for all of them.
+fn retain_divisor_orbits_without_materializing(
+    kc: &KoblitzCurve,
+    indices: &[usize],
+    retained_abscissa_orbits: &[u64],
+) -> Result<FrobeniusFactorBase, String> {
+    // Mirror `FactorBaseSpec::Divisor::materialize`'s validation exactly,
+    // so a bad recipe fails the same way on either path.
+    let factors = invariant_factors(kc);
+    let mut sorted = indices.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    if sorted.len() != indices.len() {
+        return Err("divisor indices must be distinct".into());
+    }
+    if sorted.iter().any(|&i| i >= factors.len()) {
+        return Err(format!(
+            "divisor index out of range: x^{} − 1 has {} irreducible factors over GF(2^{})",
+            kc.extension_degree(),
+            factors.len(),
+            kc.k
+        ));
+    }
+    let (subspace_basis, divisor) = subspace_basis_for_factors(kc, &sorted)
+        .ok_or("divisor does not define a proper invariant subspace")?;
+    let ell = subspace_basis.len();
+    if ell == 0
+        || ell > MAX_VALIDATED_SUBSPACE_DIM
+        || kc.k != 1
+        || !kc.frobenius_is_endomorphism
+    {
+        let spec = FactorBaseSpec::Divisor {
+            indices: indices.to_vec(),
+        };
+        let inner = spec.materialize(kc)?;
+        return restrict_to_retained_abscissa_orbits(kc, &inner, retained_abscissa_orbits);
+    }
+    // Parent metadata, exactly as `build_frobenius_factor_base_from_divisor`
+    // computes it.
+    let (f_j, exps) = if kc.k == 1 {
+        let mask = poly_bitmask(&divisor)
+            .ok_or("divisor does not define a proper invariant subspace")?;
+        let ell_u32 = ell as u32;
+        let exps: Vec<u32> = (0..=ell_u32).filter(|k| (mask >> k) & 1 == 1).collect();
+        (mask, exps)
+    } else {
+        (0u64, Vec::new())
+    };
+    // A retained abscissa must be a signed-orbit representative of the
+    // parent base.  The parent's abscissae are exactly the subspace's
+    // elements — the base lifts `span_f2(subspace_basis)` — and a signed
+    // orbit's x-set is the Frobenius x-orbit of its representative, so an
+    // abscissa is a representative exactly when it lies in the subspace and
+    // is the least element of its Frobenius x-orbit.
+    let parent_xs: BTreeSet<BigUint> = span_f2(&subspace_basis, kc.n)
+        .iter()
+        .map(F2mElement::to_biguint)
+        .collect();
+    let retained_unique: BTreeSet<u64> = retained_abscissa_orbits.iter().copied().collect();
+    let irreducible = &kc.curve.irreducible;
+    let mut xs: BTreeSet<BigUint> = BTreeSet::new();
+    for &x_u64 in &retained_unique {
+        let x = F2mElement::from_biguint(&BigUint::from(x_u64), kc.n);
+        let mut cur = x.clone();
+        let mut min: Option<BigUint> = None;
+        let mut orbit = Vec::with_capacity(kc.n as usize);
+        for _ in 0..kc.n {
+            let key = cur.to_biguint();
+            if min.as_ref().map_or(true, |m| key < *m) {
+                min = Some(key.clone());
+            }
+            orbit.push(key);
+            cur = cur.square_k_times(1, irreducible);
+        }
+        if !parent_xs.contains(&x.to_biguint()) || min != Some(x.to_biguint()) {
+            return Err(format!(
+                "abscissa {x_u64} is not a signed-orbit representative of the parent base"
+            ));
+        }
+        xs.extend(orbit);
+    }
+    if xs.is_empty() {
+        return Err("orbit restriction produced no base".into());
+    }
+    // The restricted base's x-set is the union of the retained orbits'
+    // Frobenius x-orbits, least-first — the order the
+    // materialise-then-restrict path's `BTreeMap` produced — and the base
+    // is finished by the same function, with the parent's metadata.
+    let xs: Vec<F2mElement> = xs
+        .into_iter()
+        .map(|x| F2mElement::from_biguint(&x, kc.n))
+        .collect();
+    finish_factor_base_domain(
+        kc,
+        ell as u32,
+        f_j,
+        exps,
+        subspace_basis,
+        xs,
+        FactorBaseDomain::SubspaceSubset {
+            retained_orbits: retained_unique.len(),
+        },
+    )
+    .ok_or_else(|| "orbit restriction produced no base".into())
 }
 
 /// Human-readable domain label.

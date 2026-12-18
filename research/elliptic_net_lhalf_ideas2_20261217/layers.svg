@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="984" height="600" viewBox="0 0 984 600" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <title>Stages of the elliptic-net L[1/2] ECDLP preprint and what has been run</title>
+  <rect width="984" height="600" fill="#ffffff"/>
+  <text x="24" y="34" font-size="18" font-weight="700" fill="#17304a">Stages of the elliptic-net L[1/2] ECDLP preprint and what has been run</text>
+  <text x="24" y="54" font-size="12" fill="#455c70">Zhang, Hexagon 2612.02490v1. Status on 2026-12-17. Everything shown is unverified in the sense of the lab's claim ledger.</text>
+
+  <!-- arrows between the six stages -->
+  <g stroke="#8a8f98" stroke-width="1.6" fill="#8a8f98">
+    <line x1="170" y1="130" x2="180" y2="130"/><polygon points="180,126 186,130 180,134"/>
+    <line x1="328" y1="130" x2="338" y2="130"/><polygon points="338,126 344,130 338,134"/>
+    <line x1="486" y1="130" x2="496" y2="130"/><polygon points="496,126 502,130 496,134"/>
+    <line x1="644" y1="130" x2="654" y2="130"/><polygon points="654,126 660,130 654,134"/>
+    <line x1="802" y1="130" x2="812" y2="130"/><polygon points="812,126 818,130 812,134"/>
+  </g>
+
+  <!-- stage boxes -->
+  <g>
+    <rect x="24" y="72" width="146" height="158" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="34" y="92" font-size="12" font-weight="700" fill="#006659">S1</text>
+    <text x="58" y="92" font-size="13" font-weight="700" fill="#17304a">Gate</text>
+    <text x="34" y="110" font-size="11.5" fill="#455c70">Section 3. A weight,</text>
+    <text x="34" y="125" font-size="11.5" fill="#455c70">nonzero exactly on</text>
+    <text x="34" y="140" font-size="11.5" fill="#455c70">the solutions.</text>
+    <circle cx="39" cy="168" r="4.5" fill="#1b7f4d"/>
+    <text x="50" y="172" font-size="11.5" fill="#17304a">Reproduced in Rust</text>
+    <text x="50" y="187" font-size="11.5" fill="#455c70">(#8444, #8507)</text>
+    <text x="50" y="207" font-size="11.5" fill="#455c70">Re-run here: 17 pass</text>
+  </g>
+  <g>
+    <rect x="182" y="72" width="146" height="158" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="192" y="92" font-size="12" font-weight="700" fill="#006659">S2</text>
+    <text x="216" y="92" font-size="13" font-weight="700" fill="#17304a">Sphere isolation</text>
+    <text x="192" y="110" font-size="11.5" fill="#455c70">Section 4. Digits of</text>
+    <text x="192" y="125" font-size="11.5" fill="#455c70">the logarithm from</text>
+    <text x="192" y="140" font-size="11.5" fill="#455c70">sphere sums.</text>
+    <circle cx="197" cy="168" r="4.5" fill="#1b7f4d"/>
+    <text x="208" y="172" font-size="11.5" fill="#17304a">Reproduced in Rust</text>
+    <circle cx="197" cy="196" r="4.5" fill="#1f5fa8"/>
+    <text x="208" y="200" font-size="11.5" fill="#17304a">Recovery by weighted</text>
+    <text x="208" y="215" font-size="11.5" fill="#17304a">sums, measured here</text>
+  </g>
+  <g>
+    <rect x="340" y="72" width="146" height="158" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="350" y="92" font-size="12" font-weight="700" fill="#006659">S3</text>
+    <text x="374" y="92" font-size="13" font-weight="700" fill="#17304a">Reindexing</text>
+    <text x="350" y="110" font-size="11.5" fill="#455c70">Section 4.3. Large</text>
+    <text x="350" y="125" font-size="11.5" fill="#455c70">indices with short</text>
+    <text x="350" y="140" font-size="11.5" fill="#455c70">coefficients.</text>
+    <circle cx="355" cy="168" r="4.5" fill="#1b7f4d"/>
+    <text x="366" y="172" font-size="11.5" fill="#17304a">Chain built in the port</text>
+    <circle cx="355" cy="196" r="4.5" fill="#8a8f98"/>
+    <text x="366" y="200" font-size="11.5" fill="#17304a">Column change not</text>
+    <text x="366" y="215" font-size="11.5" fill="#17304a">tested separately</text>
+  </g>
+  <g>
+    <rect x="498" y="72" width="146" height="158" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="508" y="92" font-size="12" font-weight="700" fill="#006659">S4</text>
+    <text x="532" y="92" font-size="13" font-weight="700" fill="#17304a">Degeneration</text>
+    <text x="508" y="110" font-size="11.5" fill="#455c70">Section 5. All points</text>
+    <text x="508" y="125" font-size="11.5" fill="#455c70">move to a nodal</text>
+    <text x="508" y="140" font-size="11.5" fill="#455c70">curve; Tate series.</text>
+    <circle cx="513" cy="168" r="4.5" fill="#1b7f4d"/>
+    <text x="524" y="172" font-size="11.5" fill="#17304a">Toy end-to-end</text>
+    <text x="524" y="187" font-size="11.5" fill="#17304a">passed (#8529)</text>
+    <text x="524" y="207" font-size="11.5" fill="#455c70">Order 49 over F_47</text>
+  </g>
+  <g>
+    <rect x="656" y="72" width="146" height="158" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="666" y="92" font-size="12" font-weight="700" fill="#006659">S5</text>
+    <text x="690" y="92" font-size="13" font-weight="700" fill="#17304a">Shells, lifting</text>
+    <text x="666" y="110" font-size="11.5" fill="#455c70">Sections 6 and 7.</text>
+    <text x="666" y="125" font-size="11.5" fill="#455c70">Redundant digits,</text>
+    <text x="666" y="140" font-size="11.5" fill="#455c70">common weights.</text>
+    <circle cx="671" cy="168" r="4.5" fill="#1f5fa8"/>
+    <text x="682" y="172" font-size="11.5" fill="#17304a">Two claims of 6.3</text>
+    <text x="682" y="187" font-size="11.5" fill="#17304a">checked here</text>
+    <circle cx="671" cy="208" r="4.5" fill="#8a8f98"/>
+    <text x="682" y="212" font-size="11.5" fill="#17304a">Cone and 7 untested</text>
+  </g>
+  <g>
+    <rect x="814" y="72" width="146" height="158" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="824" y="92" font-size="12" font-weight="700" fill="#006659">S6</text>
+    <text x="848" y="92" font-size="13" font-weight="700" fill="#17304a">Arithmetic</text>
+    <text x="824" y="110" font-size="11.5" fill="#455c70">Sections 8 to 10.</text>
+    <text x="824" y="125" font-size="11.5" fill="#455c70">Nodes, frequencies,</text>
+    <text x="824" y="140" font-size="11.5" fill="#455c70">interval sums.</text>
+    <circle cx="829" cy="168" r="4.5" fill="#8a8f98"/>
+    <text x="840" y="172" font-size="11.5" fill="#17304a">Untested</text>
+    <text x="840" y="192" font-size="11.5" fill="#455c70">The evaluator of</text>
+    <text x="840" y="207" font-size="11.5" fill="#455c70">Sections 5 to 10 is</text>
+    <text x="840" y="222" font-size="11.5" fill="#455c70">built nowhere</text>
+  </g>
+
+  <!-- arrow from S6 down -->
+  <g stroke="#8a8f98" stroke-width="1.6" fill="#8a8f98">
+    <line x1="887" y1="230" x2="887" y2="268"/><polygon points="883,268 891,268 887,276"/>
+  </g>
+
+  <!-- second row -->
+  <g>
+    <rect x="498" y="278" width="462" height="164" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="510" y="298" font-size="13" font-weight="700" fill="#17304a">Appendix A. Lattice Gaussian sums in time 2^O(s) times a polynomial</text>
+    <text x="510" y="316" font-size="11.5" fill="#455c70">The only lattice routine the interval sums use. Shared with the second preprint.</text>
+    <circle cx="515" cy="338" r="4.5" fill="#1b7f4d"/>
+    <text x="526" y="342" font-size="11.5" fill="#17304a">Native kernel, exact structure, f64 tables (#8518); on its toy</text>
+    <text x="526" y="357" font-size="11.5" fill="#17304a">instances it costs more than brute force</text>
+    <circle cx="515" cy="379" r="4.5" fill="#1f5fa8"/>
+    <text x="526" y="383" font-size="11.5" fill="#17304a">Start level measured here: the least excess is 2^20 to 2^68</text>
+    <text x="526" y="398" font-size="11.5" fill="#17304a">times the paper's 1/R on four test cosets</text>
+    <circle cx="515" cy="420" r="4.5" fill="#8a8f98"/>
+    <text x="526" y="424" font-size="11.5" fill="#17304a">Voronoi preprocessing not built; ranks above 4 and the</text>
+    <text x="526" y="439" font-size="11.5" fill="#17304a">recursion path not measured</text>
+  </g>
+  <g>
+    <rect x="24" y="278" width="462" height="164" rx="8" fill="#f3f6f9" stroke="#c5ccd4"/>
+    <text x="36" y="298" font-size="13" font-weight="700" fill="#17304a">Section 9. Joint evaluation of the intervals</text>
+    <text x="36" y="316" font-size="11.5" fill="#455c70">Dyadic smoothing, the extrapolation in epsilon, the reciprocal interpolation.</text>
+    <circle cx="41" cy="340" r="4.5" fill="#8a8f98"/>
+    <text x="52" y="344" font-size="11.5" fill="#17304a">Untested (ideas I4 and J7)</text>
+    <text x="36" y="374" font-size="11.5" fill="#455c70">The Lean proof of the existence theorem was rebuilt (508 modules,</text>
+    <text x="36" y="389" font-size="11.5" fill="#455c70">no sorryAx; PR #8529). It uses a different search procedure and</text>
+    <text x="36" y="404" font-size="11.5" fill="#455c70">settles nothing about the stages drawn above.</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12" fill="#17304a">
+    <circle cx="36" cy="474" r="5" fill="#1b7f4d"/><text x="48" y="478">run by an earlier pull request</text>
+    <circle cx="252" cy="474" r="5" fill="#1f5fa8"/><text x="264" y="478">run by this change, at the scope stated</text>
+    <circle cx="494" cy="474" r="5" fill="#8a8f98"/><text x="506" y="478">not run anywhere in the lab</text>
+  </g>
+  <text x="24" y="510" font-size="12" fill="#455c70">What this change measured, in one line each:</text>
+  <g font-size="12" fill="#17304a">
+    <text x="36" y="529">Common weights: signed units at least degree on ten of eleven (A, h); at (6, 2) the denominators are powers of two, D_w = 4.</text>
+    <text x="36" y="546">Digit recovery: on 364 isolating spheres, weighted sums give the same witness with 1074 gate evaluations against 2038 by subsums.</text>
+    <text x="36" y="563">Section 6.3: the total weight of the representations of a target is exactly 1 on every target tried; the top-ball bounds hold.</text>
+    <text x="36" y="580">Start level: J = 60, 76, 92, 112 against J' = 22, 40, 56, 72 at depths 0, 4, 8, 12; p0 = 12825 to 48692 against 5339 to 32052.</text>
+  </g>
+</svg>

@@ -293,12 +293,58 @@ fn execute(cli: &Cli) -> Result<Value, String> {
 /// answers with — so a report could name a commit whose code never ran.
 /// Reading both before any work makes the pair describe the binary that
 /// produced the numbers.
+///
+/// The executable hash is the expensive of the two — a release `ic` is
+/// ~90 MB, and reading and hashing it in front of the pipeline cost
+/// 46 % of a whole `k0n31` run on a shared host (perf, 2026-12-15).  It
+/// now runs on a worker thread started at the same moment: the mapping
+/// still pins the file the run was launched from, the digest is the same
+/// sequential BLAKE3 of the whole file, and the report joins the worker
+/// when it is assembled, by which time the work has hidden the hash.
 static BINARY_HASH: OnceLock<Option<String>> = OnceLock::new();
 static GIT_COMMIT: OnceLock<Option<String>> = OnceLock::new();
+/// The executable-hash worker's result channel, set by `start_binary_hash`.
+/// `Receiver` is `Send` but not `Sync`; `recv` takes `&self`, and only the
+/// report thread ever joins this one, so the wrapper is sound.
+struct SyncReceiver(std::sync::mpsc::Receiver<Option<String>>);
+// SAFETY: `Receiver::recv` takes `&self`; concurrent receives are safe.
+unsafe impl Sync for SyncReceiver {}
+static BINARY_HASH_WORKER: OnceLock<SyncReceiver> = OnceLock::new();
 
 /// Hash of the executable that is producing this report.
 pub fn binary_hash() -> Option<String> {
-    BINARY_HASH.get_or_init(compute_binary_hash).clone()
+    BINARY_HASH
+        .get_or_init(|| match BINARY_HASH_WORKER.get() {
+            Some(rx) => rx.0.recv().ok().flatten(),
+            // A caller that never went through `start_binary_hash` hashes
+            // synchronously, as before.
+            None => compute_binary_hash(),
+        })
+        .clone()
+}
+
+/// Open the executable and start hashing it on a worker thread.  Called
+/// before any work; `binary_hash()` joins the worker when the report is
+/// assembled.  If the thread cannot start, the hash is computed here so
+/// the receipt still describes the launch-time binary.
+fn start_binary_hash() {
+    static STARTED: OnceLock<()> = OnceLock::new();
+    if STARTED.set(()).is_err() {
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    let spawned = std::thread::Builder::new()
+        .name("ic-binary-hash".into())
+        .spawn(move || {
+            let _ = tx.send(compute_binary_hash());
+        })
+        .is_ok();
+    let _ = BINARY_HASH_WORKER.set(SyncReceiver(rx));
+    if !spawned {
+        // `tx` went with the failed spawn; the receiver will disconnect,
+        // so resolve the receipt on this thread.
+        BINARY_HASH.get_or_init(compute_binary_hash);
+    }
 }
 
 /// The source commit embedded when this executable was built.
@@ -310,18 +356,54 @@ fn compute_git_commit() -> Option<String> {
     crypto_lib::build_provenance::git_commit().map(str::to_owned)
 }
 
+/// The whole executable, hashed sequentially — the digest is the same one
+/// the old read-into-buffer loop produced, byte for byte.  The mapping is
+/// read-only and private: it pins the file the run was launched from
+/// against a rename-based rebuild, and it spares the pipeline a 90 MB
+/// copy through the page cache.
 fn compute_binary_hash() -> Option<String> {
-    let mut file = File::open(std::env::current_exe().ok()?).ok()?;
-    let mut hasher = blake3::Hasher::new();
-    let mut buffer = [0u8; 65536];
-    loop {
-        let n = file.read(&mut buffer).ok()?;
-        if n == 0 {
-            break;
+    let path = std::env::current_exe().ok()?;
+    let file = File::open(&path).ok()?;
+    let len = file.metadata().ok()?.len() as usize;
+    // SAFETY: the mapping is read-only, `[0, len)` is the file's size at
+    // open time, and `file` keeps the descriptor alive for the mapping's
+    // lifetime; `ptr` is `MAP_FAILED` or a fresh anonymous-file mapping of
+    // exactly `len` bytes.
+    let ptr = unsafe {
+        libc::mmap(
+            std::ptr::null_mut(),
+            len,
+            libc::PROT_READ,
+            libc::MAP_PRIVATE,
+            std::os::fd::AsRawFd::as_raw_fd(&file),
+            0,
+        )
+    };
+    if ptr == libc::MAP_FAILED {
+        // Fall back to the old read path rather than drop the receipt.
+        let mut file = File::open(&path).ok()?;
+        let mut hasher = blake3::Hasher::new();
+        let mut buffer = [0u8; 65536];
+        loop {
+            let n = file.read(&mut buffer).ok()?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buffer[..n]);
         }
-        hasher.update(&buffer[..n]);
+        return Some(hasher.finalize().to_hex().to_string());
     }
-    Some(hasher.finalize().to_hex().to_string())
+    // SAFETY: the mapping covers `[ptr, ptr + len)` for the file's whole
+    // size; BLAKE3 only reads it.
+    let slice = unsafe { std::slice::from_raw_parts(ptr as *const u8, len) };
+    let mut hasher = blake3::Hasher::new();
+    for chunk in slice.chunks(1 << 20) {
+        hasher.update(chunk);
+    }
+    let hex = hasher.finalize().to_hex().to_string();
+    // SAFETY: the mapping was just created and nothing else references it.
+    unsafe { libc::munmap(ptr, len) };
+    Some(hex)
 }
 /// One line for the `linear_algebra` object of a logs report.
 fn linear_algebra_summary(la: &Value) -> String {
@@ -812,9 +894,10 @@ fn main() -> ExitCode {
     progress::line(format_args!(
         "startup: capturing executable and source provenance"
     ));
-    // Before any work: the binary that is about to run, and the commit it
-    // was built from.  See `BINARY_HASH`.
-    let _ = binary_hash();
+    // Before any work: the binary that is about to run (on a worker
+    // thread the report joins later), and the commit it was built from.
+    // See `BINARY_HASH`.
+    start_binary_hash();
     let _ = git_commit();
     if let Some(path) = &cli.out {
         if std::fs::symlink_metadata(path).is_ok() {
@@ -996,6 +1079,41 @@ mod tests {
         for name in params::names() {
             params::named(name).unwrap_or_else(|error| panic!("{name}: {error}"));
         }
+    }
+
+    /// The old implementation, read in 64 KiB buffers: the reference the
+    /// mmap version must equal byte for byte, so the receipt's value is
+    /// unchanged by the move to a worker thread.
+    fn read_loop_hash(path: &std::path::Path) -> Option<String> {
+        let mut file = File::open(path).ok()?;
+        let mut hasher = blake3::Hasher::new();
+        let mut buffer = [0u8; 65536];
+        loop {
+            let n = file.read(&mut buffer).ok()?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buffer[..n]);
+        }
+        Some(hasher.finalize().to_hex().to_string())
+    }
+
+    #[test]
+    fn the_mmap_hash_equals_the_read_loop_hash() {
+        // `compute_binary_hash` hashes `current_exe`; under the test
+        // harness that is this binary — the same file both ways.
+        let path = std::env::current_exe().expect("current exe");
+        let mmap_hash = compute_binary_hash().expect("mmap hash");
+        let reference = read_loop_hash(&path).expect("read-loop hash");
+        assert_eq!(mmap_hash, reference, "the receipt's value must not move");
+    }
+
+    #[test]
+    fn the_worker_receipt_matches_a_synchronous_hash() {
+        start_binary_hash();
+        let async_hash = binary_hash().expect("worker hash");
+        let sync_hash = compute_binary_hash().expect("sync hash");
+        assert_eq!(async_hash, sync_hash);
     }
 }
 

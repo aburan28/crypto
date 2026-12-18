@@ -1,0 +1,105 @@
+{
+  "schema": "profile/v1",
+  "kind": "manifest",
+  "subcommand": "cpu",
+  "label": "n41-ic",
+  "status": "ok",
+  "reason": null,
+  "started_utc": "2026-12-15T19:33:22Z",
+  "wall_seconds": 0.831,
+  "cwd": "/home/adamburan/work/crypto-ic-e2e-perf-20261214",
+  "command": [
+    "research/ic_e2e_perf_20261215/baseline/ic-77b62e9b1e",
+    "workflow",
+    "--params",
+    "/tmp/opencode/k0n41-profile.json",
+    "--dir",
+    "/tmp/opencode/n41-prof-run-00",
+    "--out",
+    "/tmp/opencode/n41-prof-report.json",
+    "--json"
+  ],
+  "isolation": "none",
+  "binary": {
+    "path": "/home/adamburan/work/crypto-ic-e2e-perf-20261214/research/ic_e2e_perf_20261215/baseline/ic-77b62e9b1e",
+    "sha256": "da147db20cdab528cadabbf6f725ce65f0061ecb6f093410f9835bfd3b74ac82",
+    "bytes": 90203680
+  },
+  "git": {
+    "commit": "d45982d2d0780953c3d401fe79e5bae694aa02c3",
+    "dirty_tracked_files": 1
+  },
+  "tools": {
+    "perf": {
+      "path": "/usr/bin/perf",
+      "version": "perf version 7.0.14"
+    }
+  },
+  "host": {
+    "hostname": "wrx90",
+    "cpu_model": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpu_features": [
+      "adx",
+      "aes",
+      "avx2",
+      "avx512f",
+      "avx512ifma",
+      "bmi2",
+      "gfni",
+      "pclmulqdq",
+      "popcnt",
+      "sha_ni",
+      "vpclmulqdq"
+    ],
+    "kernel": "7.0.0-48-generic",
+    "arch": "x86_64",
+    "logical_cpus": 8,
+    "mem_kib": 95821520,
+    "event_sources": [
+      "amd_iommu_0",
+      "amd_iommu_1",
+      "amd_iommu_2",
+      "amd_iommu_3",
+      "breakpoint",
+      "cpu",
+      "ibs_fetch",
+      "ibs_op",
+      "kprobe",
+      "msr",
+      "power",
+      "power_core",
+      "software",
+      "tracepoint",
+      "uprobe"
+    ],
+    "hardware_pmu": true,
+    "perf_event_paranoid": "-1",
+    "kptr_restrict": "1",
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA RTX PRO 4500 Blackwell",
+        "driver": "580.196.07",
+        "compute_cap": "12.0",
+        "max_sm_clock_mhz": 3090,
+        "max_mem_clock_mhz": 14001,
+        "power_limit_w": 200.00,
+        "memory_mib": 32623,
+        "persistence": "Disabled"
+      },
+      {
+        "index": 1,
+        "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+        "driver": "580.196.07",
+        "compute_cap": "12.0",
+        "max_sm_clock_mhz": 3090,
+        "max_mem_clock_mhz": 14001,
+        "power_limit_w": 300.00,
+        "memory_mib": 97887,
+        "persistence": "Disabled"
+      }
+    ]
+  },
+  "hotspots_method": "perf record",
+  "event": "cycles:u"
+}
