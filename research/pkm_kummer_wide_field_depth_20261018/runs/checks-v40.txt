@@ -1,0 +1,46 @@
+# Independent checker verification of the v40 (p_40 = 29686813949953) rows.
+#
+# PROTOCOL.md §2 fixes the p_40 check as `pkm_tower_check verify` (independent
+# exhaustive count over V^m). The stage-1/stage-2 v40 processes were launched
+# without --verify, so no in-row verdict was recorded at run time; this file is
+# that check, run locally for the report (REPORT.md), one row per process.
+#
+# Instrument provenance:
+#   binary    target/release/examples/pkm_tower_check
+#   sha256    da905618095ef36c2c1f0948fce5be51d2662ab4eb380159595d3af74d201ee7
+#   built at  499a2c63e88a24217b16fd0de6b622fe550a85c9 (origin/main, 2026-12-18)
+#   source    examples/pkm_tower_check.rs is byte-identical to the protocol's
+#             pinned build b7cafe04485eb97d873dffef698e7337cfb38cfe (git diff
+#             empty; the two intervening commits are a sparse-merge deletion
+#             and its restore, net zero for this file), so this is the same
+#             instrument the protocol fixes.
+#   command   pkm_tower_check verify <row>   (one per file)
+#   date      2026-12-18
+#
+# The P-224 rows are verified in-row (--verify, BigUint re-check, the study's
+# G4) because the checker reads u64 primes only; those verdicts ride in the
+# rows themselves (verify.ok), not here.
+#
+# Every v40 row agrees with the exhaustive search: 1 checked, 1 agree, 0
+# skipped, 0 stopped at their degree bound.
+
+## S0-m4N12-v40-t0.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S1-m2N20-v40-t0.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S1-m2N20-v40-t1.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S1-m3N15-v40-t0.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S1-m3N15-v40-t1.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S1-m4N12-v40-t1.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S2-m3N18-v40-t0.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S2-m3N18-v40-t1.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S2-m4N16-v40-t0.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
+## S2-m4N16-v40-t1.jsonl
+checked 1 tower rows against exhaustive search; 1 agree; 0 skipped (no V); 0 stopped at their degree bound, with no verdict to check.
