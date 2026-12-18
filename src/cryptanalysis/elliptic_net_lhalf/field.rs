@@ -81,6 +81,21 @@ pub trait Field: Clone + PartialEq + Eq + fmt::Debug {
 
 /// Inverse of `a` modulo the prime `m`, by the extended Euclidean algorithm.
 pub fn inv_mod(a: u64, m: u64) -> u64 {
+    if m < (1u64 << 32) {
+        // Every intermediate stays below `2^32` (remainders decrease, and the
+        // Bezout coefficients are bounded by `m`), so i64 arithmetic with the
+        // hardware divider replaces the 128-bit libcall; ~13.7% of the
+        // fast-path profile was `__divti3` here.
+        let (mut old_r, mut r) = ((a % m) as i64, m as i64);
+        let (mut old_s, mut s) = (1i64, 0i64);
+        while r != 0 {
+            let q = old_r / r;
+            (old_r, r) = (r, old_r - q * r);
+            (old_s, s) = (s, old_s - q * s);
+        }
+        debug_assert_eq!(old_r, 1, "{a} is not invertible modulo {m}");
+        return old_s.rem_euclid(m as i64) as u64;
+    }
     let (mut old_r, mut r) = ((a % m) as i128, m as i128);
     let (mut old_s, mut s) = (1i128, 0i128);
     while r != 0 {
@@ -178,10 +193,17 @@ impl Field for Fp {
     }
     fn mul(&self, rhs: &Self) -> Self {
         debug_assert_eq!(self.p, rhs.p);
-        Self {
-            p: self.p,
-            v: ((self.v as u128 * rhs.v as u128) % self.p as u128) as u64,
-        }
+        // `p < 2^32` by contract, so residues are below `2^32` and their
+        // product is exact in u64: a hardware remainder replaces the 128-bit
+        // division libcall (~9% of the fast-path profile).  The wide path
+        // keeps results right if the contract is ever broken in a release
+        // build, where the constructor's `debug_assert` is off.
+        let v = if self.p < (1u64 << 32) {
+            self.v.wrapping_mul(rhs.v) % self.p
+        } else {
+            ((self.v as u128 * rhs.v as u128) % self.p as u128) as u64
+        };
+        Self { p: self.p, v }
     }
     fn inv(&self) -> Option<Self> {
         if self.v == 0 {

@@ -1,0 +1,35 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-contraction-schedule",
+  "title": "Optimize the actual EC-network contraction schedule",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. No schedule is shown to beat the published multiplication gadget after predicate and memory costs.",
+  "blocked_on": [
+    "note:Requires exact junction-tree table widths and predicate-evaluation costs with independent contraction and witness checks; binary-gate treewidth is not the objective."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l10-network-specific-contraction-schedule-with-local-arithmetic-predicates",
+    "notes": ["subexp/LEADS.md"]
+  },
+  "question": "Can local arithmetic predicates and a better junction tree beat the 550-edge multiplication gadget after all predicate evaluation and table storage are charged?",
+  "decision_value": "A better schedule lowers the effective BTN constant and could reopen a specialized subexponential route. Failure closes local-predicate optimization and prevents confusing edge count with actual contraction cost.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 16, "ram_gb": 64, "disk_gb": 32, "gpu": null, "est_core_hours": 96, "est_wall_hours": 24, "notes": "Planning estimate only: exact junction trees, predicate evaluation, memory, independent count and witness checks."},
+  "run": {"argv": ["native-contraction-schedule", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 86400},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "contraction-schedule/v1", "verify": ["independent-contraction-and-witness-cost-check"], "land": "research/contraction_schedule_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-contraction-schedule"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-contraction-schedule", "recipe": "Native junction-tree and exact contraction with independent witness validation; protocol not frozen."},
+    "exec": {"cpus": 16, "memory_mb": 65536, "timeout_s": 86400, "sandbox": "auto", "publish": "runs/XP-20261217-contraction-schedule"},
+    "funding": {"units": 262144, "rationale": "Tests the actual BTN cost rather than another graph-width proxy, with a clear rejection rule."}
+  },
+  "owner_hint": "Tensor-network and exact-contraction implementer"
+}

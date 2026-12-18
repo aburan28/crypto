@@ -1,0 +1,35 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261217-shared-center-enumeration",
+  "title": "Share one lattice enumeration across interval centers",
+  "created": "2026-12-17",
+  "authors": ["OpenCode research lead portfolio"],
+  "status": "draft",
+  "status_note": "Proposal only. The finite-field Gaussian-DLP shared-center technique has not been validated on elliptic-net sphere queries.",
+  "blocked_on": [
+    "note:Requires a real smoothing schedule and exact independent-vs-shared enumeration outputs with complete memory and candidate accounting."
+  ],
+  "links": {
+    "lead": "research/ecdlp_subexp_cuberoot_leads_20261217/README.md#l4-shared-center-lattice-enumeration-from-the-finite-field-gaussian-algorithm",
+    "notes": ["research/elliptic_net_lhalf_gaussian_20261216/README.md"]
+  },
+  "question": "Does one shared lattice enumeration tree reduce total work across interval centers after all tree, candidate, query, and memory costs are charged?",
+  "decision_value": "A positive result removes repeated closest-vector work from the Gaussian evaluator and lowers hidden constants. A negative result closes the sharing mechanism and rules out unjustified complexity claims.",
+  "protocol": {"path": null, "blob": null},
+  "code": {"repo": "crypto", "commit": null, "branch": "main", "build": []},
+  "resources": {"cpus": 8, "ram_gb": 32, "disk_gb": 16, "gpu": null, "est_core_hours": 32, "est_wall_hours": 12, "notes": "Planning estimate only: exact outputs and an adversarial no-sharing null; no wall-time claim."},
+  "run": {"argv": ["native-shared-center-enumeration", "--out", "{out}"], "env": {}, "timeout_per_shard_s": 43200},
+  "shards": {"count": 1, "scheme": "single", "params": {}, "stop": "all"},
+  "checkpoint": {"file": null, "resume_flag": null},
+  "outputs": {"result_schema": "shared-center-enumeration/v1", "verify": ["independent-enumeration-output-and-cost-check"], "land": "research/shared_center_enumeration_20261217"},
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": ["XP-20261217-shared-center-enumeration"],
+    "ttl_s": 86400,
+    "env": {"name": "crypto-shared-center-enumeration", "recipe": "Native exact closest-vector enumeration with independent null; protocol not frozen."},
+    "exec": {"cpus": 8, "memory_mb": 32768, "timeout_s": 43200, "sandbox": "auto", "publish": "runs/XP-20261217-shared-center-enumeration"},
+    "funding": {"units": 262144, "rationale": "New cross-paper mechanism with clear work-reduction falsifier and bounded scope."}
+  },
+  "owner_hint": "Lattice optimization implementer"
+}
