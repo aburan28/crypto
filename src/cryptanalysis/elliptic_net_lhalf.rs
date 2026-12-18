@@ -54,7 +54,7 @@ pub fn powm(mut x: u64, mut e: u64, p: u64) -> u64 {
 }
 #[inline]
 fn invm(x: u64, p: u64) -> u64 {
-    debug_assert!(x % p != 0, "inverse of zero");
+    debug_assert!(!x.is_multiple_of(p), "inverse of zero");
     powm(x, p.saturating_sub(2), p)
 }
 
@@ -146,10 +146,7 @@ impl Curve {
         }
     }
     pub fn neg(&self, pt: Pt) -> Pt {
-        match pt {
-            None => None,
-            Some((x, y)) => Some((x, subm(0, addm(y, self.ell(x), self.p), self.p))),
-        }
+        pt.map(|(x, y)| (x, subm(0, addm(y, self.ell(x), self.p), self.p)))
     }
     pub fn add(&self, pp: Pt, qq: Pt) -> Pt {
         let (px, py) = match pp {
@@ -247,7 +244,7 @@ fn det_mod(mut a: Vec<Vec<u64>>, p: u64) -> u64 {
     for i in 0..n {
         let mut piv = None;
         for j in i..n {
-            if a[j][i] % p != 0 {
+            if !a[j][i].is_multiple_of(p) {
                 piv = Some(j);
                 break;
             }
@@ -343,7 +340,7 @@ impl<'a> FastNet<'a> {
             let m = vi.unsigned_abs() as usize;
             let eps: i64 = if vi > 0 { 1 } else { -1 };
             let h = m * (m - 1) / 2;
-            z = mulm(z, if h % 2 == 0 { 1 } else { p - 1 }, p);
+            z = mulm(z, if h.is_multiple_of(2) { 1 } else { p - 1 }, p);
             let sumtail: usize = v
                 .iter()
                 .skip(i + 1)
@@ -442,7 +439,10 @@ impl<'a> FastNet<'a> {
                 bb
             };
             let wb = self.w_base(&b);
-            assert!(wb % p != 0, "W_b vanished for admissible halving vector");
+            assert!(
+                !wb.is_multiple_of(p),
+                "W_b vanished for admissible halving vector"
+            );
             let u: Vec<i64> = v.iter().zip(&b).map(|(a, c)| (a + c) / 2).collect();
             let wvec: Vec<i64> = v.iter().zip(&b).map(|(a, c)| (a - c) / 2).collect();
             let mut up = u.clone();
@@ -490,7 +490,7 @@ impl<'a> FastNet<'a> {
             let bv: Vec<i64> = v.iter().map(|a| a * b).collect();
             mulm(self.w(&bv), invm(wv, p), p)
         } else {
-            let lb = ((b as u64 * b as u64 - 1) / 2) as u64;
+            let lb = (b as u64 * b as u64 - 1) / 2;
             let xv = self.x_regular(v);
             mulm((b as u64) % p, powm(xv, lb, p), p)
         }
