@@ -211,6 +211,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CLAIM_ID: ${{ github.event.inputs.claim_id }}
           BEFORE: ${{ github.event.before }}
+          # The verdict-PR fallback tier drives `gh pr create`/`gh pr merge`;
+          # gh needs the token explicitly here (the lean lane hit "set the
+          # GH_TOKEN environment variable" on the same shape; #8559).
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$PCC_SIGNING_KEY" ]; then
             echo "::notice::PCC_SIGNING_KEY is not set; no verdicts signed"
