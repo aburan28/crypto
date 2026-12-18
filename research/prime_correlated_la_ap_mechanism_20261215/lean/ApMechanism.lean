@@ -140,12 +140,14 @@ instance : Add (Row K n) := ⟨fun f g j => f j + g j⟩
 instance : Neg (Row K n) := ⟨fun f j => -(f j)⟩
 instance : Sub (Row K n) := ⟨fun f g j => f j - g j⟩
 
+instance : AddCommMonoid (Row K n) where
+  add_zero := by intro a; funext j; exact AddCommMonoid.add_zero (a j)
+  add_comm := by intro a b; funext j; exact AddCommMonoid.add_comm (a j) (b j)
+  add_assoc := by intro a b c; funext j; exact AddCommMonoid.add_assoc (a j) (b j) (c j)
+
 instance : AddCommGroup (Row K n) where
-  add_zero := by intro a; funext j; show a j + (0:K) = a j; grind
-  add_comm := by intro a b; funext j; show a j + b j = b j + a j; grind
-  add_assoc := by intro a b c; funext j; show a j + b j + c j = a j + (b j + c j); grind
-  neg_add_cancel := by intro a; funext j; show -(a j) + a j = (0:K); grind
-  sub_eq_add_neg := by intro a b; funext j; show a j - b j = a j + -(b j); grind
+  neg_add_cancel := by intro a; funext j; exact AddCommGroup.neg_add_cancel (a j)
+  sub_eq_add_neg := by intro a b; funext j; exact AddCommGroup.sub_eq_add_neg (a j) (b j)
 
 /-- Local `Std` instances so that `ac_rfl` re-associates and commutes `+` on rows. -/
 instance : Std.Associative (α := Row K n) (· + ·) := ⟨AddCommMonoid.add_assoc⟩
@@ -178,6 +180,8 @@ theorem lcomb_add (c d : Nat → K) (k : Nat) (S : List (Row K n)) :
       rw [lcomb_cons, lcomb_cons, lcomb_cons,
         ih (S := S) (c := fun i => c (i + 1)) (d := fun i => d (i + 1))]
       funext j
+      show (c 0 + d 0) * r j + (lcomb (fun i => c (i + 1)) k S j + lcomb (fun i => d (i + 1)) k S j)
+        = c 0 * r j + lcomb (fun i => c (i + 1)) k S j + (d 0 * r j + lcomb (fun i => d (i + 1)) k S j)
       grind
 
 theorem lcomb_smul (a : K) (c : Nat → K) (k : Nat) (S : List (Row K n)) :
@@ -190,6 +194,8 @@ theorem lcomb_smul (a : K) (c : Nat → K) (k : Nat) (S : List (Row K n)) :
     | cons r S =>
       rw [lcomb_cons, lcomb_cons, ih (S := S) (c := fun i => c (i + 1))]
       funext j
+      show a * c 0 * r j + a * lcomb (fun i => c (i + 1)) k S j
+        = a * (c 0 * r j + lcomb (fun i => c (i + 1)) k S j)
       grind
 
 theorem lcomb_congr {c d : Nat → K} (k : Nat) (S : List (Row K n)) (h : ∀ i, c i = d i) :
@@ -205,9 +211,10 @@ theorem lcomb_congr {c d : Nat → K} (k : Nat) (S : List (Row K n)) (h : ∀ i,
 
 theorem lcomb_zero (k : Nat) (S : List (Row K n)) : lcomb (fun _ => (0:K)) k S = 0 :=
   calc
-    lcomb (fun _ => 0) k S = lcomb (fun i => 0 * 1) k S := lcomb_congr k S (fun i => by grind)
+    lcomb (fun _ => 0) k S = lcomb (fun i => 0 * 1) k S := lcomb_congr k S (fun i => by
+      show (0:K) = 0 * 1; grind)
     _ = (fun j => (0:K) * lcomb (fun _ => 1) k S j) := lcomb_smul 0 (fun _ => 1) k S
-    _ = 0 := by funext j; grind
+    _ = 0 := by funext j; show (0:K) * lcomb (fun _ => 1) k S j = 0; grind
 
 /-- Rows of a list lie in its row space. -/
 theorem mem_span_of_mem {S : List (Row K n)} {r : Row K n} (hr : r ∈ S) : InSpan S r := by
@@ -221,14 +228,15 @@ theorem mem_span_of_mem {S : List (Row K n)} {r : Row K n} (hr : r ∈ S) : InSp
         lcomb_congr _ S (fun i => (by simp : (fun i => if i + 1 = 0 then (1:K) else 0) i = (fun _ => 0) i)),
         lcomb_zero]
       funext j
+      show (1:K) * r j + (0:K) = r j
       grind
     · rcases ih h with ⟨c, hc⟩
       refine ⟨fun i => if i = 0 then 0 else c (i - 1), ?_⟩
       rw [List.length_cons, lcomb_cons,
         lcomb_congr _ S (fun i => (by simp : (fun i => if i + 1 = 0 then (0:K) else c (i + 1 - 1)) i = c i))]
       funext j
-      show (if 0 = 0 then (0:K) else c (0 - 1)) * s j + lcomb c S.length S j = r j
-      rw [if_pos rfl, Lean.Grind.Semiring.zero_mul, AddCommMonoid.add_zero]
+      show (0:K) * s j + lcomb c S.length S j = r j
+      rw [Lean.Grind.Semiring.zero_mul, AddCommMonoid.zero_add]
       exact congrFun hc j
 
 /-- Adjoining a row already in the row space leaves the row space unchanged (rank preservation). -/
@@ -245,8 +253,8 @@ theorem span_insert_of_mem {S : List (Row K n)} {d : Row K n} (hd : InSpan S d) 
     rw [List.length_cons, lcomb_cons,
       lcomb_congr _ S (fun i => (by simp : (fun i => if i + 1 = 0 then (0:K) else c (i + 1 - 1)) i = c i))]
     funext j
-    show (if 0 = 0 then (0:K) else c (0 - 1)) * d j + lcomb c S.length S j = y j
-    rw [if_pos rfl, Lean.Grind.Semiring.zero_mul, AddCommMonoid.add_zero]
+    show (0:K) * d j + lcomb c S.length S j = y j
+    rw [Lean.Grind.Semiring.zero_mul, AddCommMonoid.zero_add]
     exact congrFun hc j
 
 end Rows
@@ -268,11 +276,21 @@ def derivedRow (a b p₁ p₂ : Fin n) : Row K n := e a + e b + e p₁ - e p₂
 
 /-- The derived row is `r' − τ`: implied by the 2-term row (with the `T` entry) and the step's relation. -/
 theorem derivedRow_eq (a b t p₁ p₂ : Fin n) :
-    derivedRow a b p₁ p₂ = rowWithT a b t - stepRow t p₁ p₂ := by
-  rw [derivedRow, rowWithT, stepRow, AddCommGroup.sub_eq_add_neg]
-  rw [show (-e p₁ + e p₂ : Row K n) = -(e p₁) + e p₂ from rfl]
-  rw [AddCommGroup.neg_add, AddCommGroup.neg_add, AddCommGroup.neg_neg]
-  ac_rfl
+    (derivedRow a b p₁ p₂ : Row K n) = rowWithT a b t - stepRow t p₁ p₂ := by
+  have hneg : (-(stepRow t p₁ p₂) : Row K n) = (-(e t)) + e p₁ + -(e p₂) := by
+    rw [stepRow, AddCommGroup.sub_eq_add_neg, AddCommGroup.neg_add, AddCommGroup.neg_add,
+      AddCommGroup.neg_neg]
+  rw [derivedRow, rowWithT, AddCommGroup.sub_eq_add_neg (e a + e b + e t) (stepRow t p₁ p₂), hneg]
+  have step1 : ∀ x y z u v : Row K n,
+      (x + y + z) + (-(z) + u + -(v)) = ((x + y) + (z + -(z))) + (u + -(v)) := by
+    intro x y z u v; ac_rfl
+  calc
+    (e a + e b + e p₁) - e p₂ = (e a + e b) + (e p₁ + -(e p₂)) := by
+      rw [@AddCommGroup.sub_eq_add_neg (Row K n) _ (e a + e b + e p₁) (e p₂),
+        @AddCommMonoid.add_assoc (Row K n) _ (e a + e b) (e p₁) (-(e p₂))]
+    _ = ((e a + e b) + (e t + -(e t))) + (e p₁ + -(e p₂)) := by
+      rw [@AddCommGroup.add_neg_cancel (Row K n) _ (e t), @AddCommMonoid.add_zero (Row K n) _ (e a + e b)]
+    _ = (e a + e b + e t) + (-(e t) + e p₁ + -(e p₂)) := (step1 _ _ _ _ _).symm
 
 /-- Rank preservation: adjoining the derived 4-term row to a row list that already contains the 2-term row
 with the `T` column and the step's relation row leaves the row space unchanged. -/
@@ -283,11 +301,11 @@ theorem row_space_unchanged_by_derived_row (S : List (Row K n)) (a b t p₁ p₂
     refine ⟨fun i => if i = 0 then 1 else if i = 1 then -1 else 0, ?_⟩
     rw [List.length_cons, List.length_cons, lcomb_cons, lcomb_cons,
       lcomb_congr _ S (fun i => (by simp :
-        (fun i => if i + 1 + 1 = 0 then (0:K) else if i + 1 = 1 then -1 else 0) i = (fun _ => 0) i)),
+        (fun i => if i + 1 + 1 = 0 then (1:K) else if i + 1 + 1 = 1 then -1 else 0) i = (fun _ => 0) i)),
       lcomb_zero]
     rw [derivedRow_eq]
     funext j
-    simp only [add_zero, sub_eq_add_neg]
+    show (1:K) * rowWithT a b t j + (-1 * stepRow t p₁ p₂ j + 0) = rowWithT a b t j - stepRow t p₁ p₂ j
     grind
   rw [span_insert_of_mem hmem]
 
@@ -313,8 +331,8 @@ theorem ap_carrier_in_span_of_two (a₀ aT b₀ bT j : K) :
 so the `G`/`Q` block augmented by the constant column still has rank at most 2 (the brief's "2 + 1" is a
 fortiori). -/
 theorem ap_carrier_homogenized_in_span_of_two (a₀ aT b₀ bT j : K) :
-    ∃ α β : K, ((1:K), a₀ + j * aT, b₀ + j * bT) =
-      (α * 1 + β * 0, α * a₀ + β * aT, α * b₀ + β * bT) :=
+    ∃ α β : K, (1:K) = α * 1 + β * 0 ∧ a₀ + j * aT = α * a₀ + β * aT ∧
+      b₀ + j * bT = α * b₀ + β * bT :=
   ⟨1, j, by grind⟩
 
 end Carrier
@@ -350,18 +368,18 @@ theorem lsum_congr {α : Type} {l : List α} {f g : α → K} (h : ∀ i ∈ l, 
   | cons i l ih =>
     rw [lsum_cons, lsum_cons, ih (fun j hj => h j (List.mem_cons_of_mem _ hj)), h i (List.mem_cons_self ..)]
 
+theorem lsum_const_zero {α : Type} (l : List α) : lsum l (fun _ => (0:K)) = 0 := by
+  induction l with
+  | nil => rfl
+  | cons i l ih => rw [lsum_cons, ih]; grind
+
 theorem lsum_swap {α β : Type} (l : List α) (l' : List β) (f : α → β → K) :
     lsum l (fun i => lsum l' (fun r => f i r)) = lsum l' (fun r => lsum l (fun i => f i r)) := by
   induction l with
-  | nil => show (0:K) = lsum l' (fun _ => (0:K)); exact (lsum_mul 0 l' _).symm
+  | nil => show (0:K) = lsum l' (fun _ => (0:K)); rw [lsum_const_zero]
   | cons i l ih =>
-    rw [lsum_cons, ih, lsum_cons, ← lsum_add]
-    apply lsum_congr
-    intro r _
-    rw [lsum_cons, lsum_cons, ← lsum_add]
-    apply lsum_congr
-    intro i' _
-    grind
+    rw [lsum_cons, ih]
+    simp only [lsum_cons, ← lsum_add]
 
 /-- Pointwise weighted sum of a family of rows over the index list `l`. -/
 def wsum {m n : Nat} (l : List (Fin m)) (y : Fin m → K) (row : Fin m → Row K n) : Row K n :=
@@ -381,26 +399,28 @@ theorem null_vector_point_identity {m n : Nat} (row : Fin m → Row K n) (eps k 
     lsum (List.finRange m) (fun r => y r * eps r * k r) = 0 := by
   have h0 : eval (List.finRange n) κ (wsum (List.finRange m) y row) = 0 := by
     rw [hnull]
-    show lsum (List.finRange n) (fun i => (0:K)) = 0
-    exact (lsum_mul 0 _ _).symm
-  rw [eval, wsum] at h0
+    show lsum (List.finRange n) (fun i => (0:K) * κ i) = 0
+    rw [lsum_mul]
+    grind
+  simp only [eval, wsum] at h0
   -- push the factor κ i under the inner sum
   have h1 : ∀ i : Fin n, lsum (List.finRange m) (fun r => y r * row r i) * κ i
       = lsum (List.finRange m) (fun r => y r * (row r i * κ i)) := by
     intro i
-    rw [← lsum_mul]
-    apply lsum_congr
-    intro r _
-    grind
-  rw [lsum_swap] at h0
-  rw [← h0, lsum_swap]
+    have h := lsum_mul (κ i) (List.finRange m) (fun r => y r * row r i)
+    have h' : ∀ r ∈ List.finRange m, κ i * (y r * row r i) = y r * (row r i * κ i) := by
+      intro r _; grind
+    rw [lsum_congr h'] at h
+    have h2 : (lsum (List.finRange m) (fun r => y r * row r i)) * κ i
+        = κ i * lsum (List.finRange m) (fun r => y r * row r i) := by grind
+    rw [h2, h]
+  rw [lsum_congr (fun i _ => h1 i), lsum_swap] at h0
+  rw [← h0]
   apply lsum_congr
   intro r _
   have hr := hrel r
   rw [eval] at hr
-  rw [← hr, ← lsum_mul]
-  apply lsum_congr
-  intro i _
+  rw [lsum_mul, hr]
   grind
 
 end PointIdentity
