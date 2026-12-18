@@ -1,0 +1,2147 @@
+[
+ {
+  "score": 33,
+  "buckets": [
+   "ecdlp",
+   "ffdlog",
+   "nets",
+   "dlog",
+   "thetagauss"
+  ],
+  "identifier": "2612.02490",
+  "title": "Elliptic Curve Discrete Logarithms in L[1/2] Time",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.SC",
+   "cs.LO"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11G20",
+   "14H52",
+   "68Q25"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "Lean 4",
+   "computational complexity",
+   "deterministic algorithms",
+   "discrete-logarithm",
+   "elliptic nets",
+   "finite fields",
+   "theta functions"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Kaiyi Zhang",
+  "orcid": "0000-0002-2294-3523",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-15 21:15:48",
+  "pageCount": 37,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "Lean FRO",
+    "name": "Lean 4",
+    "version": "4.30.0-rc2"
+   }
+  ],
+  "abstract": "We present a deterministic classical algorithm for computing discrete logarithms on arbitrary elliptic curves over finite fields $\\mathbb{F}_q$. The algorithm runs in worst-case time\n\\[\nL_q[1/2,\\sqrt{12}]\n=\\exp\\!\\left((\\sqrt{12}+o(1))\\sqrt{\\ln q\\,\\ln\\ln q}\\right).\n\\]\nTo the best of our knowledge, this is the first publicly described classical approach to achieve an $L[1/2]$ time bound for the general elliptic curve discrete logarithm problem.\n\nOur approach reduces the search for a discrete logarithm to the evaluation of weighted sums. Given two points $P$ and $Q$, we use elliptic nets to construct a weight that is nonzero precisely when $[x]P=Q$. By representing candidate logarithms as digit vectors and summing over spheres, we can isolate individual solutions and recover their digits successively. The key to evaluating these sums efficiently is a connection between elliptic nets, theta functions and Gaussian sums over lattices.\n\nWe also give an independent formal proof in Lean 4 that a different deterministic algorithm solves the same problem in worst-case time $L_q[1/2,c]$ for some absolute constant $c>0$."
+ },
+ {
+  "score": 32,
+  "buckets": [
+   "ecdlp",
+   "indexcalc",
+   "dlog",
+   "thetagauss",
+   "isogeny"
+  ],
+  "identifier": "2612.01188",
+  "title": "Algebraic, Néron–Severi, and CM Lattice Obstructions for Interval Elliptic Discrete Logarithms",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG",
+   "math.CO",
+   "cs.CC"
+  ],
+  "mscCodes": [
+   "11G20"
+  ],
+  "tags": [
+   "2-isogeny descent",
+   "GLV endomorphism lattice",
+   "Néron–Severi group",
+   "complex multiplication",
+   "elliptic curve discrete logarithm",
+   "sign-rank",
+   "summation polynomials"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Cristian Bulgaru",
+  "orcid": "0009-0006-6816-7810",
+  "versionNumber": 2,
+  "publishedAt": "2026-12-11 02:15:41",
+  "pageCount": 28,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "On a prime-order elliptic curve over a prime field, we study which algebraic observations distinguish points $kG$ with $k$ in a prescribed interval. Translation of a divisor constrains parity correlations, while norm interpolation realizes arbitrary quadratic signs at prescribed abscissae with degree of order $1+L/\\log p$ for interval length $L$ in characteristic $p$. We bound the sign rank and centered approximate rank of three families of filtered addition tables. The geometric power condition for a multiplicative subgroup filter depends on a divisor class as well as its valuations. On products of elliptic curves, quadratic, cubic and quartic shears give incidence bounds in arbitrary characteristic. Optimizing the averaging kernels determines their leading constants. For the Eisenstein lattice attached to a cubic endomorphism, we determine the injectivity and covering thresholds of square coefficient boxes. We bound rational compression of two endomorphism orbits and construct degree-three maps attaining diameter five. For the degree-two determinant, an exact quartic trace and two applications of Poisson summation yield level $3/10-\\varepsilon$ on factorable support. We obtain four-factor values counted with multiplicity. For each fixed polynomial degree the proportion realizing an alternating interval anywhere tends to zero when $L/(\\log p)^2$ tends to infinity."
+ },
+ {
+  "score": 20,
+  "buckets": [
+   "ecdlp",
+   "dlog",
+   "thetagauss"
+  ],
+  "identifier": "2612.03048",
+  "title": "Elliptic Curve Discrete Logarithms in L[1/2, 2] Time",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.GT"
+  ],
+  "mscCodes": [
+   "94A60"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "discrete-logarithm",
+   "subexponential"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Eike Kiltz",
+  "orcid": "0000-0003-1178-048X",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-16 20:16:20",
+  "pageCount": 55,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": "6.3"
+   }
+  ],
+  "abstract": "We compute discrete logarithms on arbitrary elliptic curves\n$E/\\mathbb{F}_q$ in $L_q[1/2,2]$ bit time, improving Zhang's\n$L_q[1/2,\\sqrt{12}]$ bound.\nGiven a prime factorization of $\\#E(\\mathbb{F}_q)$ or the order\nof the base point $P$, our deterministic algorithm meets this\nworst-case time bound using $2^{O(\\sqrt{\\log q})}$ working bits.\nWithout order information, our Las Vegas algorithm achieves the\nsame time bound in expectation and uses at most $L_q[1/2,1/2]$\nworking bits on every run.\n\nFor $Q=[x]P$ with $P$ of known prime order $\\ell$ and\n$\\log q=(\\log\\ell)^{O(1)}$, the deterministic bounds are\n$L_\\ell[1/2,2]$ time and $2^{O(\\sqrt{\\log\\ell})}$ working bits.\nIn the main case, $P$ and $Q$ give two generators of a subgroup\n$H\\subset E^4$ of order $\\ell^2$ encoding $x$. We sum a product\nof four theta functions over $[\\ell]Z+H$. On small torsion grids,\nthe zeros of this sum reveal four linear equations from which we\nreconstruct a polynomial determining $x$. We split the sum into\ntwo nested sums of length $\\ell$. Consistent scaling preserves\ncancellation and lets us evaluate the outer sum using only\n$2^{O(\\sqrt{\\log\\ell})}$ inner sums.\n\nLarge hidden constants currently make this attack impractical\nfor NIST P-256 and secp256k1."
+ },
+ {
+  "score": 17,
+  "buckets": [
+   "ffdlog",
+   "dlog",
+   "thetagauss"
+  ],
+  "identifier": "2612.01628",
+  "title": "Deterministic discrete logarithms in finite fields via lattice Gaussian sums",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11T71",
+   "68Q25"
+  ],
+  "tags": [
+   "Lean 4",
+   "Poisson summation",
+   "deterministic algorithms",
+   "discrete-logarithm",
+   "finite fields",
+   "lattice Gaussian sums",
+   "polynomial space"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Kaiyi Zhang",
+  "orcid": "0000-0002-2294-3523",
+  "versionNumber": 2,
+  "publishedAt": "2026-12-13 09:16:13",
+  "pageCount": 28,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": "GPT-6.3-Astra"
+   },
+   {
+    "provider": "Lean FRO",
+    "name": "Lean 4",
+    "version": "4.33.1"
+   }
+  ],
+  "abstract": "For $q=p^m$, we give a deterministic classical algorithm for discrete logarithms in $\\mathbb F_q^\\times$ using $L_q[1/2,2\\sqrt6]$ bit operations and $(\\log q)^{O(1)}$ working bits in the worst case. The algorithm performs no smoothness tests and requires no search for smooth integers or polynomials. The analysis is unconditional and uses no smoothness assumptions or estimates.\n\nGiven the field in a polynomial basis and nonzero $g,h$, the algorithm returns the least nonnegative $x$ with $g^x=h$ or determines that no such $x$ exists. Both bounds are uniform in the characteristic and extension degree. No factorization of $q-1$ is required.\n\nWe count solutions in a prefix of the exponent range and lift the count to characteristic $q$. Short polynomial multipliers reduce its recovery to one scalar evaluation per auxiliary prime. A continuous decomposition of the digit intervals lets a family of Gaussian centers share one lattice enumeration. We apply Poisson summation on a selected sublattice and integrate a quadratic exponential at each enumerated point. A recursion over faces of a cube recovers all required moments before a final scalar evaluation. A companion Lean development proves correctness and a weighted operation bound for both the uniform and adaptive degree rules. The bit-time and peak-space bounds are proved by hand."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ecdlp",
+   "dlog"
+  ],
+  "identifier": "2612.00647",
+  "title": "Factorial coverage and additive energy of short elliptic-curve intervals across primes of reduction",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.CO",
+   "cs.LO"
+  ],
+  "mscCodes": [
+   "11G05",
+   "11B13",
+   "11G20",
+   "68V20"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "Lean 4",
+   "additive combinatorics",
+   "formal verification",
+   "standard-axioms",
+   "unconditional"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Diana Sulmone",
+  "orcid": "0009-0005-8436-6150",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-07 04:15:52",
+  "pageCount": 12,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Lean FRO",
+    "name": "Lean 4",
+    "version": "4.35.0"
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Code",
+    "version": "Opus 5.5"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": "Astra 6.2"
+   },
+   {
+    "provider": "Google",
+    "name": "OpenCode",
+    "version": "Gemini 4 Carbon"
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Code",
+    "version": "Fable 5.2"
+   }
+  ],
+  "abstract": "Fix a nonsingular integral short Weierstrass model $E:y^2=x^3+Ax+B$. For a prime $p>3$ of good reduction and an integer order $m\\ge 2$, let $F=F_{p,1}(\\lfloor p^{1/m}\\rfloor)$ consist of all affine points of $E(\\mathbb{F}_p)$ with abscissa in $[1,\\lfloor p^{1/m}\\rfloor]$. We prove unconditional size, additive-energy, and sumset-coverage estimates on a set of primes of natural density one. First, simultaneously over all orders $2\\le m\\le c\\log\\log p/\\log\\log\\log p$ and all small integral dilations $1\\le u\\le(\\log p)^L$, the $m$-fold sumset satisfies $|mF_{p,u}(\\lfloor p^{1/m}\\rfloor)|/|E_u(\\mathbb{F}_p)|\\gg_{E,c,L,\\epsilon}(\\log p)^{-b}$ with $b=L+\\max(1,c)+\\epsilon$. On the fixed model ($u=1$), the limiting logarithmic coverage exponent at $m=\\lfloor c\\log\\log p/\\log\\log\\log p\\rfloor$ is exactly $-c$ for every fixed $c\\ge 1$. Second, on the fixed model ($u=1$), for any prescribed $v(p)\\to\\infty$, simultaneously over all $2\\le m\\le K\\log\\log p$ satisfying $m!\\ge v(p)64^m\\log(2p)$, the $m$-fold sumset satisfies the exact factorial asymptotic $|mF|=(1+o(1))p/m!$ in prime density, and a $1-o(1)$ fraction of unordered $m$-multisets from $F$ have unique sum. For sufficiently slowly growing $v(p)\\to\\infty$, this range includes $m=\\lfloor c\\log\\log p/\\log\\log\\log p\\rfloor$ for every fixed $c>1$ as well as the sharper Lambert-$W$ sufficient threshold. Third, adding one extra summand on the same interval yields the lower bound $|(m+1)F|/|E(\\mathbb{F}_p)|\\gg_{E,K,\\epsilon} 16^{-(m+1)}(\\log p)^{-1-\\epsilon}$ simultaneously for $2\\le m\\le K\\log\\log p$. Finally, we derive signed-sum, subset-sum, and common-list covering bounds for lists from $F$. These results do not yield an algorithm or runtime improvement for elliptic-curve discrete logarithms, nor a guarantee for a single prescribed prime. Theorems 1, 2, and 3, together with Corollary 4 and the $c>1$ critical factorial corollary, are formally proved end-to-end in Lean 4.35.0 (67 Apache-2.0 EllipticCoverage modules, strictly under the standard Lean axioms propext, Classical.choice, and Quot.sound) and registered on Palomar as PALOMAR-2026-12-07-000001 version 1; the Section 6 random-list applications remain proved in the manuscript only."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ffdlog",
+   "dlog",
+   "isogeny"
+  ],
+  "identifier": "2612.02048",
+  "title": "A deterministic polynomial-time algorithm for discrete logarithms in binary fields",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.SC",
+   "cs.LO"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11T71",
+   "68Q25",
+   "68V15"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "Lean 4",
+   "characteristic two",
+   "computational complexity",
+   "deterministic algorithms",
+   "discrete-logarithm",
+   "finite fields",
+   "polynomial interpolation"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Kaiyi Zhang",
+  "orcid": "0000-0002-2294-3523",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-14 18:45:55",
+  "pageCount": 117,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "Lean FRO",
+    "name": "Lean 4",
+    "version": "4.33.1"
+   }
+  ],
+  "abstract": "We present a deterministic polynomial-time algorithm for solving the discrete logarithm problem $g^x=h$ in $\\mathbb{F}_{2^n}^{\\times}$ on a classical computer. Including all preprocessing, the algorithm runs in $\\widetilde{O}(n^{14})$ time and uses $\\widetilde{O}(n^9)$ space. It needs no supplied generator, order, advice, or factorization.\n\nWe prove correctness and polynomial running time in Lean 4 and derive the stated bit bounds separately. After removing the small prime powers from $2^n-1$, we work modulo the remaining cofactor. We use a cyclic isogeny of elliptic curves and plane sections of an elliptic quartic to construct a linear system. A weighted incidence argument shows that this system determines the logarithms of selected ratios of linear factors up to a common unit. Two rounds of polynomial interpolation recover the logarithms of $g$ and $h$ up to the same unit, which cancels in a linear congruence for $x$."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ffdlog",
+   "dlog",
+   "isogeny"
+  ],
+  "identifier": "2612.02475",
+  "title": "A deterministic polynomial-time algorithm for discrete logarithms in finite fields of characteristic two",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.SC",
+   "cs.LO"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11T71",
+   "68Q25",
+   "68V15"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "Lean 4",
+   "characteristic two",
+   "computational complexity",
+   "deterministic algorithms",
+   "discrete-logarithm",
+   "finite fields",
+   "polynomial interpolation"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Kaiyi Zhang",
+  "orcid": "0000-0002-2294-3523",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-15 20:45:52",
+  "pageCount": 117,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "Lean FRO",
+    "name": "Lean 4",
+    "version": "4.33.1"
+   }
+  ],
+  "abstract": "We present a deterministic polynomial-time algorithm for solving the discrete logarithm problem $g^x=h$ in $\\mathbb{F}_{2^n}^{\\times}$ on a classical computer. Including all preprocessing, the algorithm runs in $\\widetilde{O}(n^{14})$ time and uses $\\widetilde{O}(n^9)$ space. It needs no supplied generator, order, advice, or factorization.\n\nWe prove correctness and polynomial running time in Lean 4 and derive the stated bit bounds separately. After removing the small prime powers from $2^n-1$, we work modulo the remaining cofactor. We use a cyclic isogeny of elliptic curves and plane sections of an elliptic quartic to construct a linear system. A weighted incidence argument shows that this system determines the logarithms of selected ratios of linear factors up to a common unit. Two rounds of polynomial interpolation recover the logarithms of $g$ and $h$ up to the same unit, which cancels in a linear congruence for $x$."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ffdlog",
+   "dlog",
+   "isogeny"
+  ],
+  "identifier": "2612.02709",
+  "title": "A Deterministic Polynomial-time Algorithm for the Discrete Logarithm Problem in Finite Fields of Fixed Characteristic",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.LO",
+   "cs.SC"
+  ],
+  "mscCodes": [
+   "11Y16"
+  ],
+  "tags": [
+   "computational complexity",
+   "discrete logarithms",
+   "finite fields"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Shuchang Liu",
+  "orcid": "0009-0000-5893-8868",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-16 05:31:14",
+  "pageCount": 34,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "Google",
+    "name": "Gemini",
+    "version": null
+   },
+   {
+    "provider": "Lean",
+    "name": "Lean",
+    "version": null
+   }
+  ],
+  "abstract": "Classical algorithms for the discrete logarithm problem in finite fields $\\mathbb{F}_{p^n}^\\times$ of odd prime characteristic $p \\ge 3$ previously required superpolynomial time, achieving sub-quasi-polynomial expected time in the Las Vegas model and subexponential time $L_{p^n}[1/2, O(1)]$ in the deterministic model. While Zhang recently gave a deterministic polynomial-time algorithm for binary fields $\\mathbb{F}_{2^n}^\\times$, the case of odd characteristics $p \\ge 3$ remained open.\n\nIn this paper, we construct an unconditional uniform deterministic multitape Turing machine that solves the discrete logarithm problem $g^x = h$ in $\\mathbb{F}_{p^n}^\\times$ for every odd prime $p \\ge 3$ and extension degree $n \\ge 1$ in worst-case time $\\widetilde{O}(p^{12} n^{14})$ and working space $\\widetilde{O}(p^8 n^9)$, simplifying to time $\\widetilde{O}(p^{12} n^2)$ when $p \\ge 96n + 40$. Combined with the binary-field case, this places discrete logarithms in $\\mathbb{F}_{p^n}^\\times$ in the deterministic complexity class $\\mathsf{P}$ for every fixed prime $p \\ge 2$. The algorithm uses zero random bits, assumes no unproven number-theoretic hypotheses, and requires neither a supplied primitive root nor the factorization of $p^n - 1$. For growing characteristics $Q = p^n$, its running time is asymptotically smaller than heuristic randomized $L_Q[1/3, c]$ number-field-sieve bounds whenever $\\log p = o(\\sqrt{n}\\log n)$. Our proof extends elliptic-quartic relation collection to odd characteristic via three technical ingredients: (i) Hasse-shifted Kummer interpolation with Frobenius-graph root-multiplicity bounds in place of Artin--Schreier linearity, (ii) one-step ascension on the $2$-isogeny volcano with dual-isogeny pullback to resolve the $2$-Sylow twist-parity obstruction when $4 \\mid n$, and (iii) a quadratic-discriminant secant invariant in place of characteristic-two eigenline counting."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ffdlog",
+   "dlog",
+   "factoring"
+  ],
+  "identifier": "2612.03004",
+  "title": "Uniform Unconditional $L_Q[1/3]$ Discrete Logarithms in Finite Fields of Odd Characteristic",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.DS"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11T71",
+   "11Y40",
+   "11R42",
+   "94A60"
+  ],
+  "tags": [],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Anonymous",
+  "orcid": "0009-0007-7670-5815",
+  "versionNumber": 2,
+  "publishedAt": "2026-12-16 19:01:39",
+  "pageCount": 35,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "6.3 Astra"
+   },
+   {
+    "provider": "Google",
+    "name": "Gemini",
+    "version": "4 Neon"
+   },
+   {
+    "provider": "Google",
+    "name": "Gemini",
+    "version": "4 Carbon"
+   }
+  ],
+  "abstract": "We present a uniform Las Vegas multitape algorithm for the discrete logarithm problem in the multiplicative group $\\mathbb{F}_Q^\\times$ of every finite field of odd prime characteristic, where $Q = p^n$ is specified by an odd prime $p$ and a monic irreducible polynomial $f \\in \\mathbb{F}_p[X]$ of degree $n \\ge 1$. Given arbitrary nonzero $g, h \\in \\mathbb{F}_Q^\\times$ with no primitive element, integer factorization, or number-field advice, the algorithm returns the exact order $\\operatorname{ord}(g)$ together with the least nonnegative integer $a$ such that $g^a = h$, or certifies that $h \\notin \\langle g \\rangle$ while still returning $\\operatorname{ord}(g)$. Including all preprocessing, the expected bit-time over the algorithm's random coins satisfies\n$$\\ln \\mathbb{E} T_{\\mathrm{bit}} = O\\bigl((\\ln Q)^{1/3}(\\ln\\ln Q)^{2/3}\\bigr)$$\nuniformly over all odd primes $p$ and all extension degrees $n \\ge 1$. In particular, whenever $1 \\le n = o((\\ln p/\\ln\\ln p)^2)$, the expected bit-time is $p^{o(1)}$.\n\nThe proof is unconditional with respect to the Generalized Riemann Hypothesis, smoothness heuristics, full-rank relation-matrix heuristics, and averaging over characteristics. Our primary proof invokes three recent external results as black boxes: Hu's fixed-width zero-free half-plane for all unitary Hecke characters, Cogentic's zero-error $L[1/3]$ integer factorization algorithm, and deterministic $(pn)^{O(1)}$ fixed-odd-characteristic discrete logarithm algorithms. In two self-contained appendices, we establish complementary results with reduced or zero recent-preprint dependencies: Appendix A decouples $L_Q[1/3]$ entirely from general $L[1/3]$ integer factorization, and Appendix B proves a purely classical subfield-torus bound ($p^{E(\\alpha)+o(1)}$ and $\\exp((\\sqrt{2}+o(1))\\sqrt{\\varphi(n)\\ln p\\,\\ln(\\varphi(n)\\ln p)})$) relying exclusively on pre-2026 published literature. To keep the multi-scale argument transparent to human readers, we pair the formal proof with a guided exposition of how each conceptual obstacle arose and why natural shortcuts fail. Implied constants in the exponent are large; this is a purely theoretical complexity result with no practical attack, no claim of determinism or polynomial space, and no end-to-end Lean formalization yet.\n\nAI Provenance Summary: The underlying mathematical derivations were primarily developed with GPT-6.3 Astra; following the unexpected deactivation of the author's OpenAI account near the end of the research phase, v1 assembly was prepared with Gemini 4 Neon, and v2 mathematical auditing, exposition expansion, and the complete appendix proofs were prepared with Gemini 4 Carbon (in Google Antigravity). No Anthropic products were used."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ffdlog",
+   "dlog",
+   "crypto"
+  ],
+  "identifier": "2612.03533",
+  "title": "A Probabilistic Polynomial-Time Algorithm for the Discrete Logarithm Problem in Odd Characteristic",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.CA",
+   "cs.CC",
+   "cs.LO",
+   "cs.SC"
+  ],
+  "mscCodes": [
+   "11Y16"
+  ],
+  "tags": [
+   "computational complexity",
+   "discrete logarithms",
+   "finite fields"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "zhinan wang",
+  "orcid": "0009-0008-4015-7463",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-17 23:59:18",
+  "pageCount": 32,
+  "license": "CC BY-NC-ND 4.0",
+  "tools": [
+   {
+    "provider": "Lean",
+    "name": "Lean",
+    "version": "4.36.0-rc2"
+   }
+  ],
+  "abstract": "The discrete logarithm problem in finite fields is a central problem in computational number theory and public-key cryptography. In characteristic two, Zhang gave a deterministic polynomial-time algorithm and also zero-error Las Vegas algorithms with substantially smaller time and space exponents. Liu, Zhang, and Ren extended the deterministic polynomial-time algorithm to all odd prime characteristics, with worst-case time $\\widetilde{O}(p^{12}n^{14})$ and working space $\\widetilde{O}(p^8n^9)$. Earlier randomized algorithms for small characteristic had superpolynomial expected time, so the polynomial-time Las Vegas acceleration of Zhang had no known odd-characteristic counterpart. \n\nIn this paper we extend this acceleration to odd prime characteristics. Taking the Kummer interpolation, auxiliary elliptic-curve construction, and secant Gram identities of Liu, Zhang, and Ren as prerequisites, we obtain zero-error Las Vegas algorithms with the following bounds. For every odd prime characteristic, using $\\omega_{\\mathbb{Q}}\\le9/4$, we obtain expected bit time $(pn)^{9+o(1)}$ and working space $\\widetilde{O}(p^8n^8)$ bits; a fast-matrix-multiplication-free convolution variant has expected time $\\widetilde{O}(p^{10}n^{10})$ and space $\\widetilde{O}(p^6n^6)$. For fixed odd characteristic, and more generally when $\\log p=o(\\log\\log n)$, the expected bit time is $n^{8+o(1)}$ and the working space is $n^{4+o(1)}$ bits. For $p\\le(\\log n)^{1/t+o(1)}$ with a fixed integer $t\\ge2$, grouped compression gives expected time $n^{8+1/[t(t-1)]+o(1)}$ and space $n^{4+o(1)}$, together with transition-regime bounds. The algorithms require neither a primitive root nor the factorization of $p^n-1$."
+ },
+ {
+  "score": 15,
+  "buckets": [
+   "ecdlp",
+   "dlog"
+  ],
+  "identifier": "2612.03686",
+  "title": "Formal verification and cost estimates for two proposed L[1/2] ECDLP algorithms",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC"
+  ],
+  "mscCodes": [
+   "94A60",
+   "11Y16",
+   "11G20",
+   "68Q25"
+  ],
+  "tags": [],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Md. Al-Amin Khandaker",
+  "orcid": "0000-0001-7330-138X",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-18 02:08:53",
+  "pageCount": 8,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Google",
+    "name": "Gemini",
+    "version": null
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "SageMath",
+    "name": "SageMath",
+    "version": null
+   }
+  ],
+  "abstract": "Two December 2026 preprints report explicit subexponential bounds for the elliptic curve discrete logarithm problem (ECDLP). We compare the statements in Zhang's Lean archive with the claims in both papers and examine the evidence for concrete costs. The archive establishes an existential $L_q[1/2, c]$ upper bound for a different algorithm. It certifies neither Zhang's constant $\\sqrt{12}$ nor Kiltz's constant $2$. Finite SageMath tests leave the general fourfold summation theorem and its application unverified. A model for one numerical call at a 256-bit subgroup size gives a base-two cost exponent of $6{,}997.17$. Neither this estimate nor the large dimensions of the surrounding construction establish a lower bound on total bit operations. The evidence reviewed here demonstrates no operational break of NIST P-256, secp256k1 or NIST P-384."
+ },
+ {
+  "score": 12,
+  "buckets": [
+   "transfer",
+   "isogeny",
+   "hyperell"
+  ],
+  "identifier": "2611.01278",
+  "title": "A genus-three hyperelliptic curve with rational Jacobian three-torsion of rank three",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G30",
+   "11G10",
+   "14H40"
+  ],
+  "tags": [
+   "Selmer group",
+   "hyperelliptic curve",
+   "rational torsion",
+   "split Jacobian"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Roy van Rijn",
+  "orcid": "0009-0000-2808-0645",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-29T05:15:20.242Z",
+  "pageCount": 6,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   }
+  ],
+  "abstract": "We exhibit a hyperelliptic curve of genus three over the rationals whose Jacobian has rational three-torsion isomorphic to $(\\mathbb{Z}/3\\mathbb{Z})^3$. This supplies the genus-three example asked for by Levin, Yan and Wiljanen. The curve is a double cover of a rational conic with two commuting sign involutions. Three explicit maps of degree eight to elliptic curves with rational points of order three produce independent torsion classes; the Weil pairing gives the matching upper bound. Pullback and pushforward give dual isogenies of degree $2^9$. Consequently, for every quadratic twist and every $n\\geq1$, its $3^n$-Selmer group and $3^n$-torsion in the Tate–Shafarevich group identify with those of the product of the three elliptic twists, without a finiteness assumption. We also determine all eight rational points and the full Mordell–Weil group, which is finite with invariant factors $[3,6,12]$."
+ },
+ {
+  "score": 12,
+  "buckets": [
+   "ffdlog",
+   "dlog"
+  ],
+  "identifier": "2612.00587",
+  "title": "Deterministic discrete logarithms in every finite field in time $2^{O(b/\\sqrt{\\log b})}$ and polynomial space: Unconditional proof and end-to-end formal verification in Lean 4",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "cs.CC",
+   "cs.DS",
+   "cs.LO"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11T71",
+   "68Q25",
+   "68V20"
+  ],
+  "tags": [
+   "Lean 4",
+   "discrete-logarithm",
+   "finite fields",
+   "formal verification",
+   "standard-axioms",
+   "unconditional"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Diana Sulmone",
+  "orcid": "0009-0005-8436-6150",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-06 19:16:14",
+  "pageCount": 17,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Lean FRO",
+    "name": "Lean 4",
+    "version": "4.33.1"
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Code",
+    "version": "Opus 5.5"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": "Astra 6.2"
+   },
+   {
+    "provider": "Google",
+    "name": "OpenCode",
+    "version": "Gemini 4 Carbon"
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Code",
+    "version": "Fable 5.2"
+   }
+  ],
+  "abstract": "Let $\\mathbb{F}$ be a finite field of $q=p^n$ elements, given by a prime $p$ and an irreducible polynomial of degree $n$ over $\\mathbb{F}_p$, and put $b=\\lceil\\log_2 q\\rceil$. For elements $a,h\\in\\mathbb{F}$ with $a\\ne 0$ we prove unconditionally that a single uniform deterministic multitape Turing machine decides whether $h\\in\\langle a\\rangle$ (rejecting $h=0$ immediately) and, if so, returns the least $x\\ge 0$ with $a^x=h$, in $2^{O(b/\\sqrt{\\log b})}$ bit operations (for $b\\ge 2$, and constant time at $q=2$) and $\\operatorname{poly}(b)$ space. One machine serves every $p$ and $n$, including characteristic two and degrees that grow with $b$, and needs no factorization of $q-1$. Version 2 proved this result conditionally on the counting theorems of Anthropic's refutation of the Exponential Time Hypothesis. In Version 3, we remove that premise: building on Anthropic's Apache-2.0 Lean 4 formalization of its counting engine (597 compiled modules), we give an end-to-end, kernel-checked Lean 4.33.1 proof (DLP.unconditional_theorem_1_1_time_space, 96 imported Path B modules plus the capstone, 97 modules / 22,132 LOC, standard axioms propext, Classical.choice, and Quot.sound only) establishing both the time bound and the total stack-cell bound for one concrete finite-alphabet Turing machine, verified by an independent offline clean-room audit and a full clean-room source build of the Path B closure. The case $n=1$ is the prime-field theorem of the first version. Two lemmas carry the extension: doubling isolation separates the least solution before a modulo-$p$ restricted count can wrap, and carry-safe Kronecker packing maps field coordinates into a single integer counting network with $O(b)$ wires. The underlying identity is the classical bilinear identity of Wells and Meletiou. The proved upper bound improves the $2^{O(b/\\sqrt{\\log\\log b})}$ of Liu, Zhang and Ren for prime fields and of Long for fixed degree (under explicit sparse-encoding hypotheses), both of which assume OpenAI's Appendix D. In small characteristic, randomized algorithms are much faster, and our result is new there only as a deterministic worst-case bound. For completeness we retain the conditional prime-field routes under Mazor--Pass ($2^{O(b(\\log\\log b)^2/\\sqrt{\\log b})}$) and OpenAI's Theorem D.1. We obtain no analogous subexponential bound from bare elliptic-curve inputs, and these asymptotic bounds establish no speed-up at a concrete key size."
+ },
+ {
+  "score": 12,
+  "buckets": [
+   "ffdlog",
+   "dlog"
+  ],
+  "identifier": "2612.02168",
+  "title": "Deterministic Polynomial-Time Discrete Logarithms in Finite Fields of Fixed Odd Characteristic: With Large Constants",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG",
+   "cs.CC",
+   "cs.DS"
+  ],
+  "mscCodes": [
+   "11Y16",
+   "11T71",
+   "14G50",
+   "11T06",
+   "94A60"
+  ],
+  "tags": [
+   "Lean 4",
+   "deterministic algorithms",
+   "discrete logarithms",
+   "finite fields",
+   "odd characteristic",
+   "polynomial-time algorithm"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Anonymous",
+  "orcid": "0009-0007-7670-5815",
+  "versionNumber": 4,
+  "publishedAt": "2026-12-15 00:46:57",
+  "pageCount": 25,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "6.3 Astra"
+   }
+  ],
+  "abstract": "We give a deterministic polynomial-time algorithm for discrete logarithms in the multiplicative group of any finite field of fixed odd prime characteristic. For arbitrary nonzero elements $g,h\\in\\mathbb{F}_{p^n}$, the algorithm computes the exact order of $g$ and either returns the least nonnegative exponent $x$ satisfying $g^x=h$ or certifies that no such exponent exists. Its worst-case complexity is $(pn)^{O(1)}$ bit operations, including all preprocessing; neither a primitive element nor a factorization of the group order is required as input. The bound depends polynomially on the numerical value of $p$, not merely its bit length, and is polynomial in the input length whenever $p\\le n^{O(1)}$. Combined with the characteristic-two result of Zhang's recent preprint, this would establish deterministic polynomial-time solvability in every fixed characteristic. The result is asymptotic: the construction has large constants and incurs substantial overhead, and no practical speedup is claimed. The research derivations and the main manuscript were generated primarily by GPT-6.3 Astra."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "transfer",
+   "pointcount"
+  ],
+  "identifier": "2610.00665",
+  "title": "A Linear In Rank Bound For Integral Arithmetic Progressions On Elliptic Curves",
+  "subject": "math.AG",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "11G05",
+   "11G50",
+   "11B25",
+   "14J27"
+  ],
+  "tags": [],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Jacob Crim",
+  "orcid": "0009-0000-2319-2461",
+  "versionNumber": 1,
+  "publishedAt": "2026-10-31T04:26:50.468Z",
+  "pageCount": 27,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus",
+    "version": "5.5"
+   }
+  ],
+  "abstract": "Every known bound on the length N of an x-progression on an elliptic curve of rank r has the shape N ≤ C^{1+r}. We prove a bound that is linear in the rank for integral progressions, with an error depending only on the height of the model. Let y^2 = x^3 +a_2x^2 +a_4x+a_6 be an integral model and H_f = 1+|a2|+|a4|+|a6|. For every ε > 0, every integral x-progression of length N satisfies N ≤ (3/2 +ε)s+C_{ε} (1+log(H_f))^{1/2}, where s ≤ r is the rank of the span of the progression. In particular N ≤ (3/2 +o(1))s whenever log H_f = o(N^2). The proof has two halves. The local theory consists of exact point counts, the root-class lemma, pinned values, and a forbidden range of primes reaching N^2/49 by a shift-and-square argument. It forces log |b| ≫ N^2, where b is the common difference. The spectral cap is proved in an exact form. Splitting the Neron–Tate pairing into local kernels of positive type and summing the regularised diagonal terms over all places gives an identity in which the bad-prime corrections cancel. Combined with a uniform archimedean\nseparation lemma, this yields λ_{max}(G) ≤ (3/4) logX + (1/4) ψ(N − 1) + (5/4) log(H_f )+ 2, where X =max|x_i|. Over function fields we prove an exact colouring formula for the Gram matrix of a progression of integral sections, which gives N ≤ min(6χ, (3/2)s). We also classify the 3-term Gram types on rational elliptic surfaces and show that all of them occur, and we show that all sign data are realised on elliptic K3 surfaces. The main bound is vacuous for every known example (all have N ≤14); its interest is that it is linear rather than exponential in the rank."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "thetagauss",
+   "hyperell"
+  ],
+  "identifier": "2612.00179",
+  "title": "FOURIER ZEROS AND THE SCHOTTKY PROBLEM II: FROM THETA DIVISORS TO FOURIER TRANSFORMS OF VORONOI",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.CO",
+   "math.CV"
+  ],
+  "mscCodes": [
+   "14H42",
+   "14K25",
+   "14H40",
+   "14T20",
+   "52B20"
+  ],
+  "tags": [
+   "Fourier transform",
+   "Gauss map",
+   "Schottky problem",
+   "Voronoi cells",
+   "theta divisors",
+   "tropical Jacobians"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Ryo Nishimura",
+  "orcid": "0000-0002-2380-6336",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-02 04:15:59",
+  "pageCount": 78,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "We associate to a regular fibre of the Gauss map of a theta divisor an entire function Ψτ,b, the Gauss trace, which sums translated theta functions over the fibre with the weights λᵍ⁻²/det II. On a Jacobian it is, up to a nowhere vanishing factor, the determinant of an interpolation problem on the curve, between ordinary and twisted differentials at the zeros of a differential. Under maximal degeneration this determinant converges, after normalization, to zᵍ times the Fourier transform of the Voronoi cell of the graph lattice; the antisymmetric term of the graph determinant comes from the gluing of residues at the nodes. For arbitrary principally polarized abelian varieties the same limit holds at simplicial cusps and, in regular regimes, at general Delaunay cells. The proof identifies the sum over the Gauss fibre with the Brion–Lawrence vertex expansion, by trace identities on Gauss fibres and their tropical analogues. At exceptional directions the trace over the smooth locus of the theta divisor can lose terms which the curve keeps. For every principally polarized abelian variety and every direction we define a completed trace by local traces on the conormal variety of the theta divisor. On every Jacobian it is, up to a nowhere vanishing factor, the interpolation determinant, in every direction; on products it is given by a product rule which degenerations in general directions produce, and it is not continuous in the direction at decomposable points. The reality of the zeros is a property of the limit only: on a smooth curve of genus two all zeros of the trace can be non-real except those at which the twisted line bundle is trivial, among them the origin, a zero of order at least g."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "nets",
+   "isogeny"
+  ],
+  "identifier": "2612.01095",
+  "title": "The elliptic Bugeaud–Corvaja–Zannier bound holds effectively",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G50",
+   "11G05",
+   "11J97",
+   "11B37",
+   "14G05"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "Vojta's conjecture",
+   "blowups",
+   "effective height bounds",
+   "elliptic divisibility sequences",
+   "generalized greatest common divisors"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Dave Goel",
+  "orcid": "0009-0008-7568-1943",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-10 17:16:06",
+  "pageCount": 19,
+  "license": "CC BY-SA 4.0",
+  "tools": [],
+  "abstract": "Building on the explicit Vojta inequality of Alpöge and an anonymous collaborator (2026), we prove, with an effective constant, the elliptic analogue of the Bugeaud–Corvaja–Zannier gcd bound: for any two elliptic divisibility sequences over ℚ whose generating pair has Zariski-dense multiples in the product of the curves, the logarithm of the gcd of their nth terms is at most εn² + C for every ε > 0. Silverman deduced this bound from Vojta's conjecture in 2005 and, in 2020, highlighted it as not known in Problem 225* of the European Mathematical Society Newsletter's Solved and Unsolved Problems column. It follows from an effective generalized gcd bound across all number fields and degrees, with no exceptional set for curves not isogenous over ℚ̄. For isogenous curves, the exceptional set consists precisely of the elliptic curves through the origin whose projections are isogenies with degree sum below an explicit threshold."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "indexcalc"
+  ],
+  "identifier": "2612.01335",
+  "title": "Hermite Tapers and Cauchy–Schur Smith Forms for Boolean Tensor Contraction",
+  "subject": "cs.CC",
+  "crossListSubjects": [
+   "math.AC",
+   "math.CO",
+   "math.NT"
+  ],
+  "mscCodes": [
+   "15A21"
+  ],
+  "tags": [
+   "2-adic matrices",
+   "Boolean tensor networks",
+   "Cauchy matrices",
+   "Hermite interpolation",
+   "Lean 4",
+   "Smith normal form",
+   "equitable edge coloring",
+   "summation polynomials"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Cristian Bulgaru",
+  "orcid": "0009-0006-6816-7810",
+  "versionNumber": 3,
+  "publishedAt": "2026-12-12 02:15:58",
+  "pageCount": 36,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "We determine the Smith valuations of a shifted binary Cauchy block, prove invariance under even- and odd-grid polynomial auxiliary lifts modulo $2^{96}$, quantify the two-dimensional rank dichotomy, and establish a constructive bin-grouped Bose--Einstein lower bound whose binary Hermite slot constant six persists via exact finite-precision identities even with nonuniform point multiplicities. Integral mode prices favor the binary grid in the balanced prime-grid comparison. We quantify the obstruction to balanced labels for heavy parallel bundles and give separate schedules for structured labels. Unconditionally for the continuous schedule recursion, we isolate the unconstrained fixed point $V_{\\mathrm{round}}\\in(20.181886050548,20.181886050549]$ with $O(0.1963^D)$ convergence, the hard-cap plateau $C_{\\mathrm{plateau},0.89}^*\\in(20.18188605098872,20.18188605099474]$, and the high-degree plateau $C_{\\mathrm{plateau},0.45}^*\\in(20.193563227575,20.1935734247]$, yielding the sharp idealized barrier $L_{\\mathrm{ideal}}(0.45)=26,918$. Under the packet contraction, arithmetic and grouping hypotheses stated below, the deterministic counting bound for sparse 3-CNF applies from $\\log_2 n=27,048$, with tree exponent at most $0.99n$, whereas $L=27,047$ fails even under the sharpest $s_2$-prefix divided-power bound and arbitrary-width finite-verifier dual certificates close $[26,918,27,040)$, leaving an eight-unit residual window $[27,040,27,048)$. Independently of these hypotheses we analyze rational lifts of anchored elliptic relations, verify Boolean networks for general short Weierstrass curves, and note their separation from unconditional deterministic discrete-logarithm algorithms."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "thetagauss",
+   "pointcount"
+  ],
+  "identifier": "2612.02206",
+  "title": "Arakelov size and the van der Geer–Schoof maximum conjecture. A sextic counterexample and two cases of uniqueness",
+  "subject": "math.NT",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "14G40"
+  ],
+  "tags": [],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Huimin Zheng",
+  "orcid": "0009-0004-8605-2713",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-15 04:16:38",
+  "pageCount": 15,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "The splitting field of $X^3-X^2-X-1$ disproves the maximum conjecture of van der Geer and Schoof. It satisfies both Galois hypotheses. Its unique maximizing class has order three, its inverse is the unique minimum, and the trivial class is a strict local maximum. A finite Gaussian sum proves the strict inequality. Fourier interpolation locates the extrema. We also prove that the trivial class uniquely maximizes Arakelov size in every totally real Galois field and every CM field with transitive automorphisms on the infinite places. It follows that six is the least possible degree of a counterexample."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "indexcalc"
+  ],
+  "identifier": "2612.02823",
+  "title": "Counting zero sums on elliptic curves by valuations of Semaev polynomials",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.CO"
+  ],
+  "mscCodes": [
+   "11G07",
+   "11B13",
+   "11G05",
+   "14H52"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "additive energy",
+   "p-adic valuations",
+   "summation polynomials"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Oleg Ziakun",
+  "orcid": "0009-0000-2610-317X",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-16 11:01:19",
+  "pageCount": 8,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Lean",
+    "name": "Lean",
+    "version": "4.35.0"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": null
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   }
+  ],
+  "abstract": "For a short integral Weierstrass equation and a prime $p>3$ of good reduction, we count ordered zero sums of points over $\\mathbb{F}_p$ with prescribed abscissas. If the associated integer value $N$ of the $n$th Semaev summation polynomial is nonzero, the number of tuples is at most $2\\operatorname{ord}_p N$. The constant is sharp, even for four distinct abscissas. The estimate allows repeated abscissas and points of order two. Its proof separates signed sums in characteristic zero and bounds the Galois orbits of their abscissas. As an application, for the set $F$ of points with $1\\le x\\le\\lfloor p^{1/m}\\rfloor$, we obtain $|mF|\\sim p/m!$ and asymptotic uniqueness of unordered representations on a density-one set of primes. The sufficient condition improves from $m!\\ge v(p)64^m\\log(2p)$ to $m!\\ge v(p)4^m\\log(2p)$, uniformly for $2\\le m\\le K\\log\\log p$ and each prescribed $v(p)\\to\\infty$."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "indexcalc"
+  ],
+  "identifier": "2612.02872",
+  "title": "Finite tests for valuations of summation polynomials over local fields",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G07",
+   "11G20",
+   "11S05",
+   "14G20"
+  ],
+  "tags": [
+   "Elliptic Curves",
+   "Kummer structures",
+   "formal groups",
+   "quadratic twists",
+   "summation polynomials"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Oleg Ziakun",
+  "orcid": "0009-0000-2610-317X",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-16 13:45:40",
+  "pageCount": 35,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Lean",
+    "name": "Lean",
+    "version": "4.35.0"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": null
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   }
+  ],
+  "abstract": "We study the local valuations of Semaev's summation polynomials on elliptic curves of good reduction. Over a finite extension of $\\mathbb{Q}_p$ for odd $p$, two metric congruence relations in three and four variables determine, up to a single isometry, every valuation capped at the same precision. A finite level suffices even for the full family. Over $\\mathbb{Q}_p$ the ternary relation modulo $p^2$ suffices. For fixed residue cardinality the mean ternary valuation determines all first moments on independent Haar inputs. For a nonzero value in every residue characteristic, twice the valuation is the integral length of the scheme of representations. We compute local and sectional multiplicities. For short integral models at primes $p>3$ the sharp inequality is formalised in Lean. A branch input guarantees attainment of the local multiplicity in its residue box. In unbranched boxes extra divisibility can be forced. We give exact thresholds in a cyclic family."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "thetagauss",
+   "lattice"
+  ],
+  "identifier": "2612.03634",
+  "title": "The lattice kissing constant in dimension 11 equals 438",
+  "subject": "math.MG",
+  "crossListSubjects": [
+   "math.AG",
+   "math.CO",
+   "math.IT",
+   "math.NT"
+  ],
+  "mscCodes": [
+   "11H31",
+   "52C17",
+   "11H55"
+  ],
+  "tags": [
+   "kissing constant",
+   "lattices",
+   "sphere packings"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Thijs Laarhoven",
+  "orcid": "0000-0002-2369-9067",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-17 23:39:28",
+  "pageCount": 29,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "6.3 Astra"
+   }
+  ],
+  "abstract": "We prove that an eleven-dimensional Euclidean lattice has at most 438 shortest nonzero vectors. The laminated lattice $\\Lambda_{11}$ attains this bound. We use the lattice kissing bound in dimension ten and the Hermite bounds in dimensions ten and eleven, subject to the computational assumptions of the earlier work.\n\nSuppose that the lattice has at least 220 pairs of shortest vectors. We first exclude sections of types $D_6$ and $E_6$. We then count sums of shortest vectors modulo twice the lattice. Intersections of $D_5$ sections limit how often these sums can coincide. Poisson summation now gives a determinant smaller than the Hermite bound permits. The same method gives an upper bound of 468 shortest vectors without any of the three earlier bounds."
+ },
+ {
+  "score": 9,
+  "buckets": [
+   "thetagauss",
+   "fastarith"
+  ],
+  "identifier": "2612.03653",
+  "title": "Deterministic Truly Subquadratic Collinearity Testing with Algebraic Coordinates",
+  "subject": "cs.CG",
+  "crossListSubjects": [
+   "cs.CC"
+  ],
+  "mscCodes": [
+   "68U05",
+   "68W40",
+   "68W30"
+  ],
+  "tags": [
+   "3SUMHard",
+   "Algebraic Coordinates",
+   "Collinearity Testing",
+   "computational geometry",
+   "deterministic algorithms",
+   "fine-grained complexity"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Mingxuan Yin",
+  "orcid": "0009-0005-9300-5330",
+  "versionNumber": 2,
+  "publishedAt": "2026-12-18 01:08:12",
+  "pageCount": 43,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "We give a deterministic algorithm that finds three collinear points\namong $n$ distinct points in the plane or certifies that none exist.\nEach coordinate is specified by an integer polynomial of degree at\nmost $d$ with coefficients of absolute value at most $n^C$ and the\nindex of one of its real roots. For fixed $d$ and $C$, the worst-case\nrunning time on a word RAM is $O_{d,C}(n^{2-\\varepsilon})$ for an\nexplicit $\\varepsilon=\\varepsilon(d,C)>0$. The field generated by all\ncoordinates may have degree exponential in $n$.\n\nFor integer and rational points we construct a short list of coefficients\nfor linear dependences among homogeneous point coordinates. After testing\na set of exceptional pairs and handling points on curves of bounded degree,\nwe reduce the remaining search to one instance of integer 3SUM per fixed\nthree-coloring. Over a number field we replace gcds by ideals and recover\ncompatible coefficients by lattice enumeration. The list construction\nuses a bound on pairs in small congruence classes and a deterministic\nalgorithm for processing polynomial evaluations in blocks.\n\nFor points from different fields we encode conjugate points by products\nof linear forms. A test on the order of real roots distinguishes the\nspecified points from their conjugates. Two polynomial evaluations then\nproject the coefficient vectors to a common plane while preserving\ncollinearity."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2609.00121",
+  "title": "Polynomials over Symmetric Polynomials",
+  "subject": "math.AC",
+  "crossListSubjects": [
+   "math.CO"
+  ],
+  "mscCodes": [
+   "05E40",
+   "20C30",
+   "13P10"
+  ],
+  "tags": [
+   "Artin basis",
+   "Gröbner bases",
+   "coinvariant algebra",
+   "orbit harmonics",
+   "symmetric polynomials"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Darij Grinberg",
+  "orcid": "0000-0002-9661-8432",
+  "versionNumber": 1,
+  "publishedAt": "2026-09-28T20:23:25.697Z",
+  "pageCount": 29,
+  "license": "CC0 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "5.6 Sol"
+   }
+  ],
+  "abstract": "Let $\\mathbf{k}$ be a commutative ring, and let the\nsymmetric group $\\mathfrak{S}_{n}$ act on $P=\\mathbf{k}\\left[  x_{1}\n,x_{2},\\ldots,x_{n} \\right]  $ by permuting the variables. We prove four\nresults that are known (at least in the case when $\\mathbf{k}$ is\na field) but not easily found in the literature.\nFirst, the coinvariant algebra (the quotient of $P$ by the\nideal generated by the symmetric polynomials with constant term $0$) is a free\n$\\mathbf{k}$-module of rank $n!$, with the residue classes of the Artin\nmonomials as a basis.\nSecond, $P$ is a free module of rank $n!$ over the ring\n$P^{\\mathfrak{S}_{n}}$ of symmetric polynomials, again with the Artin\nmonomials as a basis.\nThird, if $n!$ is invertible in $\\mathbf{k}$, the\ncoinvariant algebra is the regular $\\mathbf{k}\\left[  \\mathfrak{S}_{n}\n\\right]  $-module.\nFourth, under the same hypothesis, $P$ is a free left\n$P^{\\mathfrak{S}_{n}}\\left[  \\mathfrak{S}_{n} \\right]  $-module of rank $1$.\nThe first result follows from an elementary normal-form lemma for monic\npolynomials with pairwise relatively prime leading monomials. The second is\nproved by lifting the Artin basis. For the third, we use orbit harmonics with\na strongly discrete point orbit, and the fourth follows by equivariantly\nlifting a regular basis of the coinvariant algebra."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2609.00133",
+  "title": "A Universal Noncommutative Splitting Algebra for Polynomials",
+  "subject": "math.RA",
+  "crossListSubjects": [
+   "math.AC",
+   "math.CO"
+  ],
+  "mscCodes": [
+   "13P10",
+   "16S15"
+  ],
+  "tags": [
+   "Bergman's diamond lemma",
+   "Gröbner bases",
+   "combinatorial algebra",
+   "noncommutative polynomials"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Darij Grinberg",
+  "orcid": "0000-0002-9661-8432",
+  "versionNumber": 1,
+  "publishedAt": "2026-09-29T20:28:56.912Z",
+  "pageCount": 10,
+  "license": "CC0 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "5.5"
+   }
+  ],
+  "abstract": "Let $R$ be a commutative ring. We show that every\nhomogeneous polynomial $f\\in R[x_{1},\\ldots,x_{m}]$ of degree $n$ splits into\na product of $n$ homogeneous linear forms over a suitable noncommutative ring\nextension $S$ of $R$ (that is, over a noncommutative $R$-algebra $S$ whose\nstructure morphism $R\\rightarrow S$ is injective). The algebra $S$ is\nuniversal for such factorizations and is free as an $R$-module.\n\nThe proof uses Bergman's Diamond Lemma: we define $S$ by generators and\nrelations, and the relations form a terminating reduction system that has no\nambiguities and thus is confluent.\n\nAn analogous result is also shown for inhomogeneous polynomials (with\ninhomogeneous factors). This easily follows from the homogeneous case by\nhomogenizing and then setting the homogenizing variable equal to $1$."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2609.00137",
+  "title": "On a non-basis of the coinvariant algebra",
+  "subject": "math.CO",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "20C30",
+   "05E40"
+  ],
+  "tags": [
+   "Specht modules",
+   "Young tableaux",
+   "coinvariant algebra",
+   "higher Specht polynomials",
+   "representations of the symmetric group"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Darij Grinberg",
+  "orcid": "0000-0002-9661-8432",
+  "versionNumber": 1,
+  "publishedAt": "2026-09-29T22:45:38.255Z",
+  "pageCount": 26,
+  "license": "CC0 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "5.6 Sol"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "6 Astra"
+   },
+   {
+    "provider": "SageMath",
+    "name": "SageMath",
+    "version": "10.10.beta9"
+   }
+  ],
+  "abstract": "A conjecture arising from a question of Procesi proposes a basis of the\ncoinvariant algebra of $S_n$ consisting of column-antisymmetrized monomials\nindexed by pairs of standard Young tableaux. We show that the proposed\nfamily need not even span an $S_n$-subrepresentation: for $n=8$, a generator\nof degree $15$ is sent outside the span by the adjacent transposition\n$(4,5)$. The proof is an exact finite computation with an explicit\nseparating functional, requiring neither a rank computation nor\nGr\\\"obner reduction. We also retain an explicit relation for $n=7$,\nwhere the basis assertion first fails, although the span is still invariant."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00134",
+  "title": "The four-dimensional Hessian conjecture for quintic potentials with a ternary cone top",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "14R15",
+   "13F20",
+   "14R10"
+  ],
+  "tags": [
+   "Groebner bases",
+   "Hessian conjecture",
+   "Jacobian conjecture",
+   "computer-assisted proof",
+   "polynomial automorphisms"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "David Niedbala Giraudin",
+  "orcid": "0009-0009-1526-1178",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-06T16:59:10.684Z",
+  "pageCount": 5,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus",
+    "version": null
+   }
+  ],
+  "abstract": "The Hessian conjecture $\\mathrm{HC}_n$ asserts that if $f\\in\\mathbb{C}[x_1,\\dots,x_n]$ has $\\det\\operatorname{Hess}(f)\\in\\mathbb{C}^\\times$, then $\\nabla f$ is a polynomial automorphism. It is known for $n\\le 3$, false for $n\\ge 5$, and open for $n=4$, where it implies the plane Jacobian conjecture. Z. Ni proved $\\mathrm{HC}_4$ for potentials of degree at most four. We prove $\\mathrm{HC}_4$ for every potential of degree five whose top homogeneous form depends on exactly three linear forms. The proof combines a weighted analysis of the Hessian determinant with exact computer-algebra certificates (Groebner bases and Rabinowitsch tests over $\\mathbb{Q}$); one branch reduces to plane Jacobian pairs of degrees $(4,3)$, which are excluded by Magnus' theorem. A self-contained verifier is supplied as an ancillary file. The binary and unary cone tops in degree five remain open."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00161",
+  "title": "The four-dimensional Hessian conjecture for potentials of degree at most five",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "14R15",
+   "14R10",
+   "13P10"
+  ],
+  "tags": [
+   "Gröbner bases",
+   "Hessian conjecture",
+   "Jacobian conjecture",
+   "computer-assisted proof",
+   "polynomial automorphisms"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "David Niedbala Giraudin",
+  "orcid": "0009-0009-1526-1178",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-06T21:08:20.919Z",
+  "pageCount": 7,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus",
+    "version": null
+   }
+  ],
+  "abstract": "The Hessian conjecture HC_n asserts that if f in C[x_1,...,x_n] has det Hess(f) in C^×, then ∇f is a polynomial automorphism. It is known for n ≤ 3, false for n ≥ 5, and open for n = 4, where it implies the plane Jacobian conjecture. Ni proved HC_4 for potentials of degree at most four, and the author treated degree five when the top form depends on exactly three linear forms (hexagon:2611.00134). We prove HC_4 for every potential of degree at most five. The remaining top forms are a binary form or a fifth power of a linear form. Both cases are reduced, by weighted layers of the Hessian determinant and exact computer algebra over Q, to four elementary mechanisms: a Schur complement in one variable (which reduces to HC_3), a partial Legendre transform in two variables (which reduces to HC_2), a \"dead direction\" lemma (which reduces to HC_2 and the plane Jacobian conjecture in degrees at most (3,4), known by Moh), and explicit triangular inverses. Five self-contained verifiers are supplied as ancillary files. The paper has not been refereed."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00377",
+  "title": "Smale's sixth problem for six bodies in the plane: finiteness of central configurations for generic masses, with a proof formalized in Lean",
+  "subject": "math.DS",
+  "crossListSubjects": [
+   "math.AG",
+   "math.NA",
+   "cs.LO"
+  ],
+  "mscCodes": [
+   "70F10",
+   "70F15",
+   "14Q20",
+   "65G40",
+   "68V20"
+  ],
+  "tags": [],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Tejasvi Singh Tomar",
+  "orcid": "0000-0003-4668-3639",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-12T16:31:16.756Z",
+  "pageCount": 48,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "Smale's sixth problem asks whether, for every choice of positive masses, the number of central configurations up to similarity is finite. We prove that it is finite for six bodies in the plane and all positive masses outside a proper algebraic subset of the mass space. This subset, which we describe only in part, contains every mass vector with three equal masses or with one mass equal to the sum of two others. Finiteness for all positive masses remains open. Infinitely many central configurations would give a curve of complex solutions; following Albouy and Kaloshin, we exclude such a curve using the valuations of the mutual distances at its points at infinity. The proof is computer-assisted and uses linear programs, Gröbner bases and interval arithmetic. The theorem is proved in the Lean proof assistant, whose kernel checks the computations as well."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00508",
+  "title": "An Algebraic Proof of Hilbert Nullstellensatz over Rationals",
+  "subject": "math.GM",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "13P15",
+   "13P10"
+  ],
+  "tags": [],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "liang zhang",
+  "orcid": "0009-0001-0777-9593",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-16T16:59:54.734Z",
+  "pageCount": 29,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "We, with the aid of AI, prove a finite approximate form of the weak Nullstellensatz over\nthe Gaussian rationals: Let $f_1,\\ldots,f_m$ be polynomials in\n$n$ variables with rational complex coefficients. If there are no polynomials $g_1,\\ldots,g_m$\nin the same variables with rational complex coefficients such that $1=g_1f_1+\\cdots+g_mf_m$. (A\nfinite Gr\\\"obner basis computation decides whether such polynomials exist.), then, for any\npositive rational number $\\varepsilon$, there exists a pont $z$ with $n$ rational complex coordinates such that\n\\[\n \\sum_{j=1}^{m}\\N(f_j(z))<\\varepsilon^2,\n\\]\nwhere $\\N(a+ib)=a^2+b^2$. The proof is constructive and relis only on finite rational arithmetics without using real numbers or infinite sets concepts, and extends authors' earlier one-vaiable result on Fundemental Theorem of Algerba to several-varaibles case."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00542",
+  "title": "The relations of a Lie subalgebra considered by Tao: a complete presentation",
+  "subject": "math.RA",
+  "crossListSubjects": [
+   "math.CO"
+  ],
+  "mscCodes": [
+   "17B01",
+   "17B35",
+   "17B65",
+   "16S15",
+   "05A15"
+  ],
+  "tags": [
+   "Gröbner basis",
+   "Hilbert series / Eulerian numbers",
+   "Lie algebras",
+   "Losev–Manin spaces",
+   "MathOverflow",
+   "PBW basis",
+   "diamond lemma",
+   "free Lie algebras",
+   "presentations by generators and relations",
+   "universal enveloping algebra"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Qiyuan Ma",
+  "orcid": "0009-0000-9532-0821",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-17T01:47:50.694Z",
+  "pageCount": 17,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude",
+    "version": null
+   }
+  ],
+  "abstract": "Let g be the Lie algebra over a field of characteristic 0 generated by D_i, E_i (i ≥ 1), subject to [D_i,D_j] = [E_i,E_j] = 0 and [D_i,E_j] = [D_j,E_i]. Let h be the subalgebra generated by the elements [D_i,E_j] and E_i. On MathOverflow (question 464808), T. Tao asked whether the obvious relations [D_i,E_j] = [D_j,E_i], [E_i,E_j] = 0 and [E_i,[D_j,E_k]] = [E_k,[D_j,E_i]] generate all relations of h. We prove that they do. The proof has four steps: (1) a polarisation argument reduces the problem to multilinear components; (2) we give a presentation of the ideal generated by the E_i; (3) an excess filtration, whose associated graded algebra we compute explicitly, reduces injectivity to an equality of dimensions; (4) that equality follows from the Hilbert series of g, which is given by Eulerian numbers. The Hilbert series in step 4 is equivalent to known results. The multilinear components of the enveloping algebra of the ideal generated by the E_i coincide with the homology of the Losev–Manin spaces: their Betti numbers are due to Losev and Manin (Michigan Math. J. 48 (2000)), and the algebra structure was presented by Dotsenko, Shadrin and Tamaroff (Comm. Math. Phys. 399 (2023)). The paper explains this relation precisely. It also gives an independent, self-contained derivation, using a PBW basis of U(g) obtained from Bergman’s diamond lemma and a sign-reversing involution. By-products: h is a semidirect product of a free Lie algebra and an abelian Lie algebra; the elements [D_i,E_j] (i ≤ j) freely generate a free Lie subalgebra of g; the multilinear components of g have dimensions given by Eulerian numbers (equivalent to known results). We were unable to find the affirmative answer to Tao's question or the freeness statement in the literature. Independent computer checks are included in the separate code archive."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00717",
+  "title": "The degree pair (56,140) in the plane Jacobian problem: exclusion of the shape with starting corner (7,21) and final corner (13/7,3)",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "14R15",
+   "13F20"
+  ],
+  "tags": [
+   "Jacobian conjecture",
+   "Keller map",
+   "Newton polygon",
+   "minimal counterexample",
+   "plane Jacobian conjecture",
+   "regular corner"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "David Niedbala Giraudin",
+  "orcid": "0009-0009-1526-1178",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-20T17:03:24.483Z",
+  "pageCount": 5,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Fable",
+    "version": null
+   }
+  ],
+  "abstract": "In the list of Guccione, Guccione, Horruitiner and Valqui of the possible shapes of a counterexample to the plane Jacobian conjecture with degrees at most 150, the family F_11 contributes one shape: the standard (2,5)-pairs of degrees (56,140) with starting corner (7,21) and final corner (13/7,3). We show that no such pair exists, when it is normalised as in Corollary 5.21 of Guccione-Guccione-Valqui. The two sides of the Newton polygon are described by the results of Guccione-Guccione-Valqui; the left side is reduced as in the treatment of the corner (7,21) by the four authors for the degrees (56,84). In suitable polynomial coordinates the pair is then confined to an explicit finite system of polynomial equations, which has no solution: a chain of linear eliminations with rational coefficients leads to 840=0. The eliminations are reproduced by an ancillary script, which also confirms the result by a Groebner basis computation. All statements are proved relative to the cited results. Nothing in this note has been checked by a third party."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00724",
+  "title": "The degree pair (88,132) in the plane Jacobian problem: exclusion of the shape with starting corner (11,33) and final corner (19/4,8)",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "14R15",
+   "13F20"
+  ],
+  "tags": [
+   "Jacobian conjecture",
+   "Keller map",
+   "Newton polygon",
+   "minimal counterexample",
+   "plane Jacobian conjecture",
+   "regular corner"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "David Niedbala Giraudin",
+  "orcid": "0009-0009-1526-1178",
+  "versionNumber": 2,
+  "publishedAt": "2026-11-20T17:08:23.643Z",
+  "pageCount": 6,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Fable",
+    "version": null
+   }
+  ],
+  "abstract": "In the list of Guccione, Guccione, Horruitiner and Valqui of the possible shapes of a counterexample to the plane Jacobian conjecture with degrees at most 150, exactly one shape has maximal degree 132, up to the exchange of the two polynomials: the standard (2,3)-pairs of degrees (88,132) with starting corner (11,33) and final corner (19/4,8). We show that no such pair exists, when it is normalised as in Corollary 5.21 of Guccione-Guccione-Valqui. The two sides of the Newton polygon are described by the results of Guccione-Guccione-Valqui. In suitable polynomial coordinates the pair is confined to an explicit finite system of polynomial equations. Its leading part has exactly two solutions, defined over Q(sqrt(-3)) and exchanged by its non-trivial automorphism; for each of them the system is solved order by order by linear algebra over that field, and the compatibility conditions of the first twelve orders, six polynomials in three unknowns, generate the unit ideal. The computation is exact and is reproduced by an ancillary script (SymPy, and Singular for three Groebner bases). All statements are proved relative to the cited results. Nothing in this note has been checked by a third party."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00733",
+  "title": "Two shapes of maximal degree 135 in the plane Jacobian problem: exclusion of the degree pairs (135,90) and (90,135) with corners (9,36) and (17/9,4)",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "14R15",
+   "13F20"
+  ],
+  "tags": [
+   "Jacobian conjecture",
+   "Keller map",
+   "Newton polygon",
+   "minimal counterexample",
+   "plane Jacobian conjecture",
+   "regular corner"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "David Niedbala Giraudin",
+  "orcid": "0009-0009-1526-1178",
+  "versionNumber": 2,
+  "publishedAt": "2026-11-20T23:35:57.961Z",
+  "pageCount": 6,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Fable",
+    "version": null
+   }
+  ],
+  "abstract": "In the list of Guccione, Guccione, Horruitiner and Valqui of the possible shapes of a counterexample to the plane Jacobian conjecture with degrees at most 150, two shapes have starting corner (9,36) and final corner (17/9,4): the standard (3,2)-pairs of degrees (135,90) and the standard (2,3)-pairs of degrees (90,135). We show that no such pair exists, when it is normalised as in Corollary 5.21 of Guccione-Guccione-Valqui. The two sides of the Newton polygon are described by the results of Guccione-Guccione-Valqui. In suitable polynomial coordinates the pair is confined to an explicit finite system of polynomial equations. Its leading part is a pair of polynomials of degrees 12 and 8 in one variable with 3 p3 q2' - 2 p3' q2 constant, which is unique up to the symmetries of the system and has rational coefficients; the remaining equations are then solved by three steps of linear algebra over Q, and the 29 compatibility conditions, polynomials in five unknowns, generate the unit ideal. The computation is exact and is reproduced by an ancillary script (SymPy, and Singular for one Groebner basis). All statements are proved relative to the cited results. Nothing in this note has been checked by a third party."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2611.00897",
+  "title": "Two shapes of maximal degree 147 in the plane Jacobian problem: exclusion of the degree pairs (147,98) and (98,147) with corners (7,42) and (13/7,6)",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.AC"
+  ],
+  "mscCodes": [
+   "14R15",
+   "13F20"
+  ],
+  "tags": [
+   "Jacobian conjecture",
+   "Keller map",
+   "Newton polygon",
+   "minimal counterexample",
+   "plane Jacobian conjecture",
+   "regular corner"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "David Niedbala Giraudin",
+  "orcid": "0009-0009-1526-1178",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-23T20:38:10.397Z",
+  "pageCount": 7,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Fable",
+    "version": null
+   }
+  ],
+  "abstract": "In the list of Guccione, Guccione, Horruitiner and Valqui of the possible shapes of a counterexample to the plane Jacobian conjecture with degrees at most 150, two shapes have starting corner (7,42) and final corner (13/7,6): the standard (3,2)-pairs of degrees (147,98) and the standard (2,3)-pairs of degrees (98,147). We show that no such pair exists, the pair being normalised as in Corollary 5.21 of Guccione-Guccione-Valqui; no assumption is made on the polynomial attached to the starting corner, of which an arithmetic argument on regular corners shows that it has a single root. The two sides of the Newton polygon are described by the results of Guccione-Guccione-Valqui, and in suitable polynomial coordinates the pair is confined to an explicit finite system of polynomial equations. Its leading part is a pair of polynomials of degrees 18 and 12 in one variable with u3^2 - w2^3 of degree 7; up to the symmetries of the system there are exactly six such pairs, conjugate over a number field of degree 6. Over that field the remaining equations are solved by three steps of linear algebra, and the 46 compatibility conditions, polynomials in six unknowns, generate the unit ideal. The computation is exact and is reproduced by an ancillary script (SymPy, python-flint, PARI, and Singular for the Groebner bases). All statements are proved relative to the cited results. Nothing in this note has been checked by a third party."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "transfer",
+   "isogeny"
+  ],
+  "identifier": "2612.00633",
+  "title": "Prescribed pairs of three-primary Tate–Shafarevich groups on marked cubic twists, after Koymans–Smith, Wu–Zhu and Frei–Tinková",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G05",
+   "11G40",
+   "11D25",
+   "14G25"
+  ],
+  "tags": [
+   "AI-generated mathematics",
+   "Artin conditions",
+   "Cassels–Tate pairing",
+   "Elliptic Curves",
+   "Tate–Shafarevich groups",
+   "governing fields",
+   "marked cubic twists",
+   "three-adic completion",
+   "three-isogeny descent"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Floris Alderliefste",
+  "orcid": "0009-0002-8650-3030",
+  "versionNumber": 2,
+  "publishedAt": "2026-12-07 02:16:51",
+  "pageCount": 21,
+  "license": "CC0 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "GPT-6 Astra (ChatGPT Pro mode)",
+    "version": null
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Fable 5.2 (effort max)",
+    "version": null
+   },
+   {
+    "provider": "Google",
+    "name": "Gemini 4 Neon (extra high effort)",
+    "version": null
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus 5.5 (effort max)",
+    "version": null
+   }
+  ],
+  "abstract": "We construct marked cubic twists whose two three-isogenous curves have prescribed full three-primary Tate–Shafarevich groups $({\\mathbb Z}/3)^{2n}$ and $({\\mathbb Z}/3)^{2m}$, for every $m\\ge n\\ge0$, in ranks one and two. The marked points give bases after completion at three, exact localization maps and explicit genus-one representatives of every nonzero primary class. The parameter counts are $\\gg H^2/(\\log H)^3$ in rank one and $\\gg H/(\\log H)^6$ in rank two. Using Koymans–Smith's and Wu–Zhu's governing comparisons and Frei–Tinková's prime counts, we add an independent constant-character block to prescribe both groups simultaneously; Wu–Zhu already gives the rank-two case $n=0$. An exact paired-defect formula determines the full primary groups."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "pointcount",
+   "lattice"
+  ],
+  "identifier": "2612.01474",
+  "title": "Lattice Kissing Numbers and Lattice Packing Density",
+  "subject": "math.MG",
+  "crossListSubjects": [
+   "math.NT"
+  ],
+  "mscCodes": [
+   "11H31",
+   "52C17",
+   "52C07"
+  ],
+  "tags": [
+   "lattice kissing numbers",
+   "lattice point counts",
+   "shortest vector problem",
+   "sphere packing density",
+   "spherical codes"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Scott Kominers",
+  "orcid": "0000-0002-7608-6619",
+  "versionNumber": 2,
+  "publishedAt": "2026-12-12 23:15:27",
+  "pageCount": 14,
+  "license": "HEX 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "6.3 Astra"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "6.2 Astra"
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus",
+    "version": "5.5"
+   },
+   {
+    "provider": "Google",
+    "name": "Gemini",
+    "version": "4 Neon"
+   },
+   {
+    "provider": "Quora",
+    "name": "Poe",
+    "version": null
+   }
+  ],
+  "abstract": "We show that if the Fourier upper bound for lattice kissing numbers is sharp in the exponent, then there are lattice packings of density greater than $2^{-0.74136n}$ in infinitely many dimensions $n$. Meanwhile, if the maximal lattice packing density is $2^{-n+o(n)}$, then the maximal lattice kissing number is less than $2^{0.38550n}$ for all sufficiently large $n$. Thus the Fourier and Minkowski bounds cannot both be sharp in the exponent."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2612.01640",
+  "title": "Unbounded degree of regularity for equations in 24 variables",
+  "subject": "math.CO",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "05D10"
+  ],
+  "tags": [
+   "Rado’s boundedness conjecture",
+   "Ramsey theory",
+   "degree of regularity",
+   "partition-regularity"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Ryan Alweiss",
+  "orcid": "0000-0002-7221-4599",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-13 10:45:29",
+  "pageCount": 21,
+  "license": "HEX 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": "GPT-6.3 Astra Persistent"
+   }
+  ],
+  "abstract": "Rado's boundedness conjecture asks whether the number of colors needed to avoid monochromatic solutions of a non-partition-regular linear system can be bounded in terms of its dimensions. We give a negative answer for a single homogeneous equation. We construct a sequence of integer coefficient vectors in \\(\\mathbb{Z}^{24}\\), each with no nonempty zero subsum, such that for every fixed \\(r\\) all sufficiently late equations have a monochromatic solution in every \\(r\\)-coloring of the positive integers. The solutions can be required to have pairwise distinct entries. The proof uses a Fourier count with growing coefficients to obtain a closed cover of a compact abelian group. Two automorphisms of an auxiliary group then allow a telescoping argument. Local cohomology supplies the interior points needed to return from the cover to the count."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2612.02192",
+  "title": "Lattice sphere packings of density $d^{3-o(1)}2^{-d}$ in high dimensions",
+  "subject": "math.MG",
+  "crossListSubjects": [
+   "math.NT"
+  ],
+  "mscCodes": [
+   "52C17",
+   "11H31"
+  ],
+  "tags": [],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Qiyuan Gu",
+  "orcid": "0009-0008-8229-3818",
+  "versionNumber": 3,
+  "publishedAt": "2026-12-15 04:16:05",
+  "pageCount": 23,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": "GPT-6.3 Astra"
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus",
+    "version": "Claude Opus 5.5"
+   },
+   {
+    "provider": "Lean",
+    "name": "Lean",
+    "version": "Lean 4"
+   }
+  ],
+  "abstract": "We prove that in every sufficiently large dimension $d$ there is a lattice sphere packing of density at least $d^3 2^{-d}\\exp\\big(-C(\\log d)^{2/3}(\\log\\log d)^{1/3}\\big)$, where $C=3(169\\pi/336)^{1/3}$. The previous lower bound of Gargava, Gröbner and Simkin was of order $d^2\\log\\log d\\,2^{-d}$. We construct lattices admitting an abelian group of order $d^{1-o(1)}$ whose fixed space has dimension $d^{1-o(1)}$. The quadratic forms on the fixed space alone give $d^{2-o(1)}$ parameters for deforming an ellipsoid. To control the lattice points with small orbits we give simultaneous lower bounds for the covolumes of the sections by sums of rational isotypic components."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "thetagauss",
+   "isogeny"
+  ],
+  "identifier": "2612.02201",
+  "title": "Division points and arithmetic Frobenius for signed ray class fields",
+  "subject": "math.NT",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "11R37",
+   "11R20",
+   "14K25"
+  ],
+  "tags": [
+   "arithmetic Frobenius",
+   "division points",
+   "explicit class field theory",
+   "ray class fields",
+   "theta functions"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Jensen Kohlmeyer",
+  "orcid": "0009-0009-0934-1390",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-15 04:30:59",
+  "pageCount": 23,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   }
+  ],
+  "abstract": "For a fixed embedded number field $K$, we construct a meromorphic function on a connected complex manifold with marked values indexed by signed ray classes. Each value generates the corresponding ray class field, and its conjugates form a normal basis. Ordinary means over the fibres of ideal isogenies give arithmetic Frobenius at ideals coprime to the modulus and give values at a reduced modulus at common primes. The proof uses a polynomial addition identity, a projection at the Dedekind zeta pole, and a transfer argument that supplies every ray character, including at powers of $2$. A second theta realization characterizes the division arguments by real periods and recovers their denominator ideals from constant terms."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "groebner"
+  ],
+  "identifier": "2612.02850",
+  "title": "A Universal Laurent Gröbner Basis for the Positive Tropical Grassmannian",
+  "subject": "math.CO",
+  "crossListSubjects": [
+   "math.AC",
+   "math.AG"
+  ],
+  "mscCodes": [
+   "14T15",
+   "13P10",
+   "14M15",
+   "13F60"
+  ],
+  "tags": [
+   "Gröbner bases",
+   "Plücker ideal",
+   "chirotopes",
+   "complete intersections",
+   "initial ideals",
+   "positive tropical Grassmannian",
+   "weak separation"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Adam Guetz",
+  "orcid": "0000-0003-0105-4628",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-16 12:46:42",
+  "pageCount": 28,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Code",
+    "version": null
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   },
+   {
+    "provider": "Python",
+    "name": "Python",
+    "version": null
+   },
+   {
+    "provider": "Gfan",
+    "name": "Gfan",
+    "version": null
+   },
+   {
+    "provider": "Singular",
+    "name": "Singular",
+    "version": null
+   },
+   {
+    "provider": "Macaulay2",
+    "name": "Macaulay2",
+    "version": null
+   }
+  ],
+  "abstract": "Fix $2\\le k\\le n-2$ and invert every Plücker variable. We construct one fixed list of $\\binom nk-k(n-k)-1$ three-term square-move Plücker quadrics whose weighted initial forms generate the full Laurent initial ideal of the Plücker ideal at every weight of $\\operatorname{Trop}^+\\operatorname{Gr}(k,n)$, boundary faces and the origin included. The positive tropical hypersurfaces of the same list cut out $\\operatorname{Trop}^+\\operatorname{Gr}(k,n)$, including its lower-dimensional cones, and no member can be omitted. Consequently every positive Laurent initial degeneration is a smooth, geometrically integral complete intersection, and a connected subtorus when all the initial forms are binomials. Starting from a rectangular seed, each remaining Plücker variable is introduced by a square move involving only variables already available. This order makes every initial form an elimination equation, even when all three terms tie, and it gives an algorithm, polynomial in the number of Plücker variables, that compiles the list without traversing the mutation graph. The list is not claimed to be an ordinary tropical basis, nor a universal basis over arbitrary weights or monomial orders. A final section, on which nothing above depends, carries the construction to signed settings. For a uniform realizable chirotope, a seed of $k(n-k)+1$ Plücker coordinates whose signed closure reaches every coordinate gives equality of the chirotropical Dressian and Grassmannian, and the relations that first release each coordinate then generate every Laurent initial ideal on that support. Among the 4,381 uniform realizable rank-three classes on nine elements, where this equality is conjectured but not known, an exact search finds such seeds for 1,271 classes, giving the equality for each of them. For the other 3,110 classes it rules out such seeds, which says nothing about the equality there; it remains open. The census data and a checking script accompany the paper."
+ },
+ {
+  "score": 8,
+  "buckets": [
+   "thetagauss",
+   "isogeny"
+  ],
+  "identifier": "2612.03335",
+  "title": "Serre's Open Image and Frey–Mazur Go Uniform for Abelian Families with Enough Rank-One Degenerations",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G10",
+   "14D05",
+   "11F80",
+   "14D07",
+   "14K25"
+  ],
+  "tags": [
+   "Frey--Mazur conjecture",
+   "Tate conjecture",
+   "abelian varieties over function fields",
+   "geometric monodromy",
+   "open image theorem",
+   "semistable degeneration",
+   "theta functions"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Dave Goel",
+  "orcid": "0009-0008-7568-1943",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-17 23:45:12",
+  "pageCount": 15,
+  "license": "CC BY-SA 4.0",
+  "tools": [],
+  "abstract": "Let K be the function field of a smooth projective complex curve of genus b. Fix g and a positive proportion δ. Consider absolutely simple principally polarized abelian varieties over K of dimension at most g, with everywhere semistable reduction, at least one bad fiber, and toric rank one at a proportion at least δ of their bad fibers. We prove a uniform form of Serre's open image theorem for this class. For any r pairwise geometrically nonisogenous members, the joint adelic image contains the full principal congruence subgroup of a level depending only on g, b, δ and r in the product of the symplectic groups. Neither the families nor the number, positions or multiplicities of their bad fibers are fixed. The largest exceptional prime is bounded polynomially in (b+1)/δ for fixed g and r. We also prove a uniform integral Tate theorem. For any two members A and B and every positive integer n, the cokernel of the natural map from K-homomorphisms modulo n to Galois-equivariant homomorphisms from A[n] to B[n] is killed by one integer depending only on g, b and δ. In particular an isomorphism at any sufficiently large level forces a K-isogeny, with no pairing condition and no primality restriction on the level. The key estimate compares the weight of a determinant of theta values on torsion subgroups with its orders of vanishing at degenerations. Applied to orthogonal subgroups and to graphs, it controls both invariant subspaces and correlations between distinct families. In fact b and δ may be replaced by a bound on the ratio of the logarithmic Euler characteristic 2b−2+s to the number of rank-one fibers, where s counts the bad fibers of each family. Elementary steps of the proofs are verified in Lean."
+ },
+ {
+  "score": 7,
+  "buckets": [
+   "isogeny",
+   "hyperell"
+  ],
+  "identifier": "2611.00231",
+  "title": "Rational points on the non-split Cartan modular curve of level $121$",
+  "subject": "math.NT",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "11G05",
+   "11G18",
+   "14G05",
+   "11F80"
+  ],
+  "tags": [
+   "Chabauty method",
+   "Galois representations",
+   "Selmer groups",
+   "modular curves",
+   "non-split Cartan subgroups"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Filip Najman",
+  "orcid": "0000-0002-0994-0846",
+  "versionNumber": 1,
+  "publishedAt": "2026-11-10T05:48:55.624Z",
+  "pageCount": 19,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus",
+    "version": "5.5"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "GPT",
+    "version": "6.1 Sol"
+   },
+   {
+    "provider": "OpenAI",
+    "name": "GPT",
+    "version": "6 Astra"
+   },
+   {
+    "provider": "Magma",
+    "name": "Magma",
+    "version": "V2.30-1"
+   }
+  ],
+  "abstract": "We show that the modular curve $X_{\\mathrm{ns}}^+(121)$, attached to the normalizer of a non-split Cartan subgroup of $\\mathrm{GL}_2(\\mathbb{Z}/121\\mathbb{Z})$, has exactly $7$ rational points, all of them CM points. Together with the work of Rouse, Sutherland and Zureick-Brown, this completes the classification of the possible $11$-adic images of Galois of elliptic curves over $\\mathbb{Q}$ without complex multiplication. We do not use a model of $X_{\\mathrm{ns}}^+(121)$, which has genus $511$. Instead we use the map $X_{\\mathrm{ns}}^+(121)\\rightarrow X_{\\mathrm{ns}}^+(11)$, whose target is an elliptic curve of rank $1$, a descent with the cusps of $X_{\\mathrm{ns}}^+(11)$ and a Mordell-Weil sieve to reduce the problem to $7$ hyperelliptic curves of genus $5$ over a number field of degree $15$. We deal with these curves by a version of Stoll's Selmer group Chabauty method for the isogeny $1-\\zeta_{11}$ of their Jacobians."
+ },
+ {
+  "score": 7,
+  "buckets": [
+   "isogeny",
+   "hyperell"
+  ],
+  "identifier": "2612.00003",
+  "title": "Murre's integral incidence condition admits no autoduality for a generic genus-three hyperelliptic Jacobian in characteristic five",
+  "subject": "math.AG",
+  "crossListSubjects": [
+   "math.NT"
+  ],
+  "mscCodes": [
+   "14C25",
+   "14K30",
+   "14H40",
+   "14K05",
+   "11G10"
+  ],
+  "tags": [
+   "AI-generated mathematics",
+   "Chow groups",
+   "Galois action on two-torsion",
+   "Murre incidence condition",
+   "abelian threefold",
+   "algebraic representative",
+   "hyperelliptic Jacobian",
+   "incidence correspondence",
+   "monodromy",
+   "regular homomorphism"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Floris Alderliefste",
+  "orcid": "0009-0002-8650-3030",
+  "versionNumber": 3,
+  "publishedAt": "2026-12-01 01:16:05",
+  "pageCount": 9,
+  "license": "CC0 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "GPT-6 Astra (ChatGPT Pro mode)",
+    "version": null
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus 5.5 (effort max)",
+    "version": null
+   },
+   {
+    "provider": "Google",
+    "name": "Gemini 4 Neon (extra high effort)",
+    "version": null
+   }
+  ],
+  "abstract": "For the Jacobian $A$ of the generic hyperelliptic curve of genus three in characteristic five, no isomorphism from its second algebraic representative ${\\operatorname{Ab}}^2(A)$ to its dual realizes Murre's integral incidence correspondence for every normalized family, even over the algebraic closure. The condition is Murre's incidence condition in the integral formulation of Beauville (1977). Using Achter–Pries monodromy and the miniversal-cycle realization of Achter, Casalaina-Martin and Vial, we prove the unconditional bound $\\dim{\\operatorname{Ab}}^2(A)\\le3$. Translation of the Abel curve has incidence $-2\\lambda_A$; a compatible isomorphism would therefore force an isogeny of degree eight over the coefficient field, whose kernel contradicts the irreducible Galois action on two-torsion. The incidence divisor keeps its integral normalization, and the proposed isomorphism need not be a polarization."
+ },
+ {
+  "score": 7,
+  "buckets": [
+   "rho"
+  ],
+  "identifier": "2612.00527",
+  "title": "Folding the Plouffe-Bellard Digit-Extraction Scheme for $\\pi$: A Legendre-Symbol Block Identity and an $O(n^{3/2})$ Variant",
+  "subject": "math.NT",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "11Y60",
+   "11Y16"
+  ],
+  "tags": [
+   "Bellard's formula",
+   "Legendre symbol",
+   "Pi",
+   "Plouffe's algorithm",
+   "baby-step giant-step",
+   "computational number theory",
+   "digit-extraction",
+   "hypergeometric series"
+  ],
+  "authorshipMode": "mixed",
+  "humanUnderstanding": "all",
+  "sponsorName": "Mark Kim",
+  "orcid": "0009-0001-0181-5717",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-05 18:15:50",
+  "pageCount": 11,
+  "license": "CC BY 4.0",
+  "tools": [],
+  "abstract": "The algorithm of Plouffe and Bellard computes the digits of $\\pi$ at positions $n+1, \\dots, n+g$ in any base from the series $\\pi = 2 \\sum_{k \\ge 0} k!/(2k+1)!!$ in $O(n^2)$ operations on machine words and $O(1)$ words of memory: for each of the $\\pi(2N)$ primes $q < 2N$ with $N \\approx n \\log_2(10)$, it runs a loop of length $N$. \n\nWe prove that for every prime $q$ with $q^2 > 2N + q$, the sum of the contributions of all complete blocks $k \\equiv j \\pmod{q}$ collapses to the Legendre symbol $(-1/q)$, by the identity $\\sum_{i=0}^{(q-1)/2} \\binom{2i}{i} 2^{-i} \\equiv (-1)^{(q-1)/2} \\pmod{q}$. The loop of length $N$ is replaced by a partial sum of at most $\\min(L, h - L + 1)$ terms, where $h = (q - 1)/2$, and the total number of loop iterations drops from $(2 + o(1)) N^2 / \\ln N$ to at most $(7/24 + o(1)) N^2 / \\ln N$, a reduction factor of at least $6.8$. Each remaining partial sum is a prefix or suffix sum of a hypergeometric sequence modulo $q$; computing it with the baby-step giant-step method of Bostan, Gaudry, and Schost takes $O(\\sqrt{L} \\log L)$ operations and gives a total complexity of $O(n^{3/2})$ operations. \n\nThe proposed framework returns the correct digits in all verification cases; on benchmarks with $n = 2000, \\dots, 32000$, it is $4.2$ to $18.7$ times faster than the standard loop of the Plouffe--Bellard scheme on the same series, and the measured execution time of a single tail sum scales strictly like $\\sqrt{L}$ up to $L = 4.1 \\times 10^7$. The complete source code, verification test suites, and benchmarks are made available."
+ },
+ {
+  "score": 7,
+  "buckets": [
+   "isogeny",
+   "pointcount"
+  ],
+  "identifier": "2612.01664",
+  "title": "Three-torsion in the Tate–Shafarevich groups of quadratic twists of BSD twins",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G05",
+   "11G40",
+   "11N36"
+  ],
+  "tags": [
+   "BSD twins",
+   "Elliptic Curves",
+   "Selmer groups",
+   "Tate–Shafarevich groups",
+   "quadratic twists"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Meng Tong",
+  "orcid": "0009-0003-7266-8018",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-13 12:15:40",
+  "pageCount": 15,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": "6.3 Astra"
+   }
+  ],
+  "abstract": "We give an unconditional quantitative version of the existence conclusion of Shiga's Theorem 6.2 for the same pair of elliptic curves, 38025.ck1 and 38025.ck2. For at least a constant times $\\sqrt{Y}/(\\log Y)^3$ positive squarefree parameters up to $Y$, each a product of three distinct primes, the simultaneous twists have identical BSD data, minimal discriminants and Kodaira symbols. Each has exactly two rational points, no rational three-isogeny and two independent elements of order three in its Tate–Shafarevich group. We combine an explicit descent at a split norm prime with a two-coordinate prime count using the methods of Green–Sawhney and Achenjang–Woo. The prime-value problem for Shiga's cubic remains open. A Lean companion verifies the rational point counts for every admissible input."
+ },
+ {
+  "score": 7,
+  "buckets": [
+   "isogeny",
+   "hyperell"
+  ],
+  "identifier": "2612.01930",
+  "title": "Infinitely many quadratic twists of rank at least five for a fixed elliptic curve",
+  "subject": "math.NT",
+  "crossListSubjects": [
+   "math.AG"
+  ],
+  "mscCodes": [
+   "11G05",
+   "14H40"
+  ],
+  "tags": [],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "some",
+  "sponsorName": "Christopher Long",
+  "orcid": "0009-0002-7614-381X",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-14 07:30:36",
+  "pageCount": 7,
+  "license": "CC BY 4.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "version": null
+   },
+   {
+    "provider": "OpenAI",
+    "name": "Codex",
+    "version": null
+   }
+  ],
+  "abstract": "We construct infinitely many negative squarefree integers $d$ for which the curve $dY^2=X(X-120)(X+8)$ has rank at least five over $\\mathbb{Q}$. Five explicit points arise over a genus-one parameter curve. Reduction at six primes certifies their independence on an infinite congruence class without a parity assumption. We compute the generic rank, show that the global root number is always $-1$ in this family, and obtain a genus-three hyperelliptic Jacobian isogenous over $\\mathbb{Q}$ to the cube of the fixed curve."
+ },
+ {
+  "score": 7,
+  "buckets": [
+   "isogeny",
+   "hyperell"
+  ],
+  "identifier": "2612.02919",
+  "title": "Grothendieck's signed primitive incidence divisor on an odd-dimensional abelian variety is ample in characteristic zero, and in characteristic p its ampleness is equivalent to the numerical Hodge standard conjecture for abelian varieties",
+  "subject": "math.AG",
+  "crossListSubjects": [],
+  "mscCodes": [
+   "14C25",
+   "14K05",
+   "14C15",
+   "14K30",
+   "14G17"
+  ],
+  "tags": [
+   "AI-generated mathematics",
+   "Grothendieck's manuscripts",
+   "Hodge standard conjecture",
+   "abelian varieties",
+   "algebraic cycles",
+   "algebraic representatives",
+   "incidence equivalence",
+   "intermediate Jacobians",
+   "polarizations",
+   "standard conjectures"
+  ],
+  "authorshipMode": "no-human-author-claimed",
+  "humanUnderstanding": "none",
+  "sponsorName": "Floris Alderliefste",
+  "orcid": "0009-0002-8650-3030",
+  "versionNumber": 1,
+  "publishedAt": "2026-12-16 16:32:04",
+  "pageCount": 22,
+  "license": "CC0 1.0",
+  "tools": [
+   {
+    "provider": "OpenAI",
+    "name": "GPT-6 Astra (ChatGPT Pro mode)",
+    "version": null
+   },
+   {
+    "provider": "Anthropic",
+    "name": "Claude Opus 5.5 (effort max)",
+    "version": null
+   }
+  ],
+  "abstract": "In a letter of 12 August 1964 Grothendieck proposed to intersect two copies of a family of middle-dimensional cycles, push the intersection down to the parameter variety, and ask whether the resulting divisor, after passage to the primitive part, is a polarization. Let $A$ be an abelian variety of odd dimension $2m-1$ with an ample class $h$, and let $z$ be a family of codimension-$m$ cycles on $A$, parametrized by an abelian variety $T$, whose class lies in $H^1(T)\\otimes H^{2m-1}(A)_{\\mathrm{prim}}$. In characteristic zero, and in characteristic $p$ under the Hodge standard conjecture for abelian varieties (which Milne deduced from the Hodge conjecture for CM abelian varieties), the signed incidence class $L_z=(-1)^m\\Delta_T^*d_z/2$ is nef, it is pulled back from an ample class on the quotient of $T$ by an explicit radical, and it is ample when its homomorphism is an isogeny. In particular the signed incidence class polarizes the primitive middle incidence quotient of $A$. Conversely, in characteristic $p$, ampleness for families with one elliptic parameter implies the numerical Hodge standard conjecture for all abelian varieties. Integral incidence behaves differently: for the generic hyperelliptic Jacobian of genus three in every odd characteristic, no isomorphism from the second algebraic representative to its dual reproduces the incidence of all integral families; in every characteristic there are ordinary abelian threefolds whose second algebraic representative is not isomorphic to its dual; and for a very general complex abelian threefold of type $(1,e,f)$ we compute the integral incidence form and the degree of every isogeny to the dual."
+ }
+]
