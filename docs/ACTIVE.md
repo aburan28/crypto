@@ -67,7 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Formalize a limitation of the 2-descent rank bound over the rationals (Codex, started 2026-12-18, branch docs/elliptic-rank-over-q) PR #8607
+- [x] Formalize a limitation of the 2-descent rank bound over the rationals (Codex, started 2026-12-18, branch docs/elliptic-rank-over-q) PR #8607
 - [ ] Fix the ecdb ECDB viewer UI: collapse the 2,422 source list, fix duplicate/blank catalogue counts (representations, sources), add PostgreSQL live-row and database-size tiles, make bulk download load the export manifest and handle 413 retries, fix the curves search error/pagination state and preserve the Datasets and training panel (OpenCode, started 2026-12-18 UTC, branch opencode/ecdb-viewer-ui-20261218, PR #8602)
 - [x] Relocate website-repo research PRs #110/#112 into `research/subq_hecdlp_genus3_20261205/` (21 verbatim crate files from head `75b13664`) and `research/ecdlp_representation_claims_20261205/` (the representation note from head `6fb6696a`), and close the website PRs with pointers (OpenCode, started 2026-12-18, completed 2026-12-18, branch opencode/relocate-website-research-20261218) [pcc:unverified]
 - [x] Relocate the prime-field ECDLP follow-up line from the `isogeny-labs/isogeny-labs` website repo into `research/prime_field_ecdlp_followups_20261218/` (OpenCode, started 2026-12-18, completed 2026-12-18, branch opencode/relocate-ecdlp-followups-20261218; the misplaced #188–#268 chain delta plus the website default branch's remaining 100-lead first-pass content, 161 files preserved verbatim as historical Python/C evidence; lane smoke-tested against the frozen PR #266 baseline; website directory deleted as the cutover) [pcc:unverified]

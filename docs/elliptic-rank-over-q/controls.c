@@ -93,4 +93,19 @@ int main(void)
     assert(changed_pair == 4);
     printf("Flipped reciprocal entries: kernel cardinality %u instead of 256\n", flipped);
     printf("Prime-pair control (17, 41): kernel cardinality %u instead of 16\n", changed_pair);
+
+    // Model the linear-algebra refinement with three alternating blocks.
+    unsigned pairing[max_width] = {0};
+    for (size_t i = 0; i < max_width - 2; i += 2) {
+        pairing[i] = 1u << (i + 1);
+        pairing[i + 1] = 1u << i;
+    }
+    const unsigned radical = kernel_cardinality(pairing, max_width);
+    assert(radical == 4);
+    pairing[max_width - 2] = 1u << (max_width - 1);
+    pairing[max_width - 1] = 1u << (max_width - 2);
+    const unsigned no_radical = kernel_cardinality(pairing, max_width);
+    assert(no_radical == 1);
+    printf("Alternating pairing model: radical cardinality %u, full-rank control %u\n",
+           radical, no_radical);
 }
