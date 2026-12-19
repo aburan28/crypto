@@ -67,6 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Test the Frobenius rank bound with paired primes and fixed 3-torsion (Codex, started 2026-12-18, branch docs/rank-paired-cusps) PR #8625
+- [x] Audit paired-prime lifting and explicit sieve bound (Codex, started 2026-12-18, branch docs/rank-paired-cusps) PR #8625
 - [x] Bound rational rank using 3-class groups in degree at most 24 (Codex, started 2026-12-18, branch docs/rank-cubic-row) PR #8623
 - [x] Determine elementary divisors and local corrections for the unshifted rank bound over Q (Codex, started 2026-12-18, branch docs/rank-components) PR #8622
 - [x] Compare rational rank with class group growth up the division tower (Codex, started 2026-12-18, branch docs/rank-division-tower) PR #8621
