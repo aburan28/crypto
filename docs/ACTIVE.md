@@ -3206,3 +3206,4 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [x] Local prefix over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] Sextic bound over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] Sextic invariants over Q (Codex, started 2026-12-19, branch docs/rank-polar-distribution) PR #8632
+- [x] Sextic twists over Q (Codex, started 2026-12-19, branch docs/rank-polar-distribution) PR #8632
