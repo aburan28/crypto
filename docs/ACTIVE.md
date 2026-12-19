@@ -3192,3 +3192,4 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [ ] Learnability control for the variable to guess: learned linear model vs hand-made rule vs random guess on small binary chained-S3 decomposition systems, measured solver cost on held-out draws (opencode, started 2026-12-14, branch opencode/learned-guess-control-20261214): research/learned_guess_control_20261214/
 - [x] Profile discrepancy over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] One-prime completions over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Uniform completions over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
