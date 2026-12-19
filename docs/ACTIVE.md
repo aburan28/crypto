@@ -67,6 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Determine how many good primes detect rational halves on elliptic curves over Q (Codex, started 2026-12-18, branch docs/rank-halving-primes) PR #8618
+- [x] Test simultaneous 2- and 3-descent bounds on rank-zero curves over Q (Codex, started 2026-12-18, branch docs/rank-mixed-descent) PR #8617
 - [x] Count primitive rational points at a prescribed denominator depth over Q (Codex, started 2026-12-18, branch docs/rank-denominator-shells) PR #8616
 - [x] Separate rational rank from infinite 2-power Selmer lifts over Q (Codex, started 2026-12-18, branch docs/rank-selmer-tower) PR #8614
 - [x] Formalize a limitation of the 2-descent rank bound over the rationals (Codex, started 2026-12-18, branch docs/elliptic-rank-over-q) PR #8607
