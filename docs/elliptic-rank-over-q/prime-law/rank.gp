@@ -1,0 +1,29 @@
+setrand(1);
+bit(x)={my(s=kronecker(lift(x),x.mod));if(!s,quit(1));return((1-s)/2)};
+quart(x,l)={my(s=centerlift(Mod(x,l)^((l-1)/4)));if(abs(s)!=1,quit(1));return((1-s)/2)};
+bound(n,k)={my(z=ellrank(ellinit([-n^2,0])));if(z[2]+z[3]!=k,quit(1));return(z[2])};
+pred(t,a,b,c,d)=if((a*d+b*c+t*(a+d+b))%2,0,if(t+a+b+c+d,2,4));
+{
+for(i=1,4,
+  my(p=[17,41,73,89][i],u=[1,5,3,5][i],v=[4,4,8,8][i],w=[5,7,9,11][i],z=[2,2,2,4][i]);
+  my(t=bit(1+sqrt(Mod(-1,p))),seen=vector(16),n=0,good=0,flip=0);
+  if(!isprime(p)||p%8!=1||u^2+v^2!=p||w^2-2*z^2!=p||bound(p,2)!=2-2*t,quit(1));
+  forprime(q=3,100000,
+    if(q%8!=1||kronecker(p,q)!=1,next);
+    my(j=sqrt(Mod(-1,q)),s=sqrt(Mod(2,q)));
+    my(a=bit(1+j),b=bit(u+v*j),c=bit(w+z*s),d=quart(q,p));
+    my(mask=1+a+2*b+4*c+8*d);
+    if(seen[mask],next);
+    seen[mask]=q;n++;
+    if(a!=bit(1-j)||b!=bit(u-v*j)||c!=bit(w-z*s)||b!=(quart(p,q)+d)%2,quit(1));
+    my(r=bound(p*q,4));
+    if(r!=pred(t,a,b,c,d),quit(1));
+    if(r==0,good++);
+    if(r!=pred(t,a,1-b,c,d),flip++);
+    if(n==16,break)
+  );
+  if(n!=16||good!=6+4*t||!flip,quit(1));
+  print("p=",p," t=",t," zero=",good," changed sign detected=",flip," primes=",seen)
+);
+print("64 sign classes passed")
+}

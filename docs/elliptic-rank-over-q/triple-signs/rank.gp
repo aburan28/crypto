@@ -1,0 +1,20 @@
+setrand(1);
+signbit(x)={my(s=kronecker(lift(x),x.mod));if(!s,quit(1));return((1-s)/2)};
+quart(x,l)={my(s=centerlift(Mod(x,l)^((l-1)/4)));if(abs(s)!=1,quit(1));return((1-s)/2)};
+normbit(p,r,q)={my(v=qfsolve(matdiagonal([1,-p,-r])),u=sqrt(Mod(p,q)));if(v[1]^2-p*v[2]^2!=r*v[3]^2||gcd(v)!=1,quit(1));my(h=v[1]+v[2]*u);if(!h,h=v[1]-v[2]*u);return(signbit(h))};
+one(p)=p%8==1&&signbit(1+sqrt(Mod(-1,p)));
+pair(p,q)=kronecker(p,q)==1&&!quart(p,q)&&!quart(q,p)&&!normbit(2,p,q);
+count(n,d)=sum(z=0,sqrtint(n\d),2*if(z,2,1)*sumdiv(n-d*z^2,m,kronecker(-8,m)));
+{
+for(j=1,2,
+  my(v=[433,1033,[1609,25841][j]]);
+  for(i=1,3,if(!isprime(v[i])||!one(v[i]),quit(1));for(l=1,i-1,if(!pair(v[l],v[i])||!pair(v[i],v[l]),quit(1))));
+  for(k=1,6,my(u=vecextract(v,numtoperm(3,k-1)));if(normbit(u[1],u[2],u[3])!=2-j,quit(1)));
+  for(mask=1,7,
+    my(n=prod(i=1,3,if(bittest(mask,i-1),v[i],1)),a=count(n,8),b=count(n,32));
+    my(e=ellrank(ellinit([-n^2,0])),pos=(mask==7&&j==1));
+    if((a==2*b)!=pos||e[2]!=4*pos||e[2]+e[3]!=2*hammingweight(mask),quit(1));
+    print(n," ",a," ",b," ",e[2])
+  )
+)
+}
