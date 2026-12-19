@@ -67,7 +67,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Separate rational rank from infinite 2-power Selmer lifts over Q (Codex, started 2026-12-18, branch docs/rank-selmer-tower) PR #8614
+- [x] Formalize a limitation of the 2-descent rank bound over the rationals (Codex, started 2026-12-18, branch docs/elliptic-rank-over-q) PR #8607
 - [x] Bound ranks above arbitrary squarefree seeds along one prime sequence (Codex, started 2026-12-18, branch docs/rank-odd-seeds) PR #8611
+- [x] Preserve the 4-Selmer bound along one prime sequence for all twists of a split curve (Codex, started 2026-12-18, branch docs/rank-square-frobenius) PR #8613
 - [x] Construct a rank-zero family closed under finite products of distinct selected primes (Codex, started 2026-12-18, branch docs/rank-products) PR #8609
 - [x] Verify the limits of fixed-depth 2-power descent over Q (Codex, started 2026-12-18, branch docs/rank-finite-depth) PR #8608
 - [ ] Fix the ecdb ECDB viewer UI: collapse the 2,422 source list, fix duplicate/blank catalogue counts (representations, sources), add PostgreSQL live-row and database-size tiles, make bulk download load the export manifest and handle 413 retries, fix the curves search error/pagination state and preserve the Datasets and training panel (OpenCode, started 2026-12-18 UTC, branch opencode/ecdb-viewer-ui-20261218, PR #8602)
