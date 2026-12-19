@@ -1,0 +1,192 @@
+{
+  "branch": "opencode/aps-scale-56-64-20261217",
+  "closed_utc": "2026-12-18T01:39:43+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "21600",
+        "/usr/bin/time",
+        "-v",
+        "target/release/examples/aps_pair_root_join_check",
+        "rh",
+        "--out",
+        "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/rep0",
+        "--fixture",
+        "A3-56",
+        "--replicate",
+        "0"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-17T15:31:33+00:00",
+      "wall_s": 7266.0
+    },
+    {
+      "argv": [
+        "timeout",
+        "21600",
+        "/usr/bin/time",
+        "-v",
+        "target/release/examples/aps_pair_root_join_check",
+        "rh",
+        "--out",
+        "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/rep1",
+        "--fixture",
+        "A3-56",
+        "--replicate",
+        "1"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-17T17:32:39+00:00",
+      "wall_s": 5678.0
+    },
+    {
+      "argv": [
+        "timeout",
+        "21600",
+        "/usr/bin/time",
+        "-v",
+        "target/release/examples/aps_pair_root_join_check",
+        "rh",
+        "--out",
+        "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/rep2",
+        "--fixture",
+        "A3-56",
+        "--replicate",
+        "2"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-17T19:07:17+00:00",
+      "wall_s": 11475.0
+    }
+  ],
+  "commit": "3dc06f55896809fcafe0dfd8db114d9d325d8f98",
+  "commit_dirty": true,
+  "created_utc": "2026-12-18T01:37:41+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261217-aps-scale-56bit-panel"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "exp compute cgroup (experiments-compute.slice, 42.95 GB cap binds before the 44G compute cap), CPUs 4-31,36-63; single-threaded per arm",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261218T0137Z-aps-scale-56bit-panel",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "aps_56bit_peak_rss_rep0",
+      "note": "time -v maximum resident set size, rep0 (31,499,216 KiB); K-B frontier: 56-bit sealed panel, fit RSS(s)=9.1MiB+277.5B*s^2/4 confirmed within 0.25%; [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "bytes",
+      "value": 32255197184.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "aps_56bit_peak_rss_rep1",
+      "note": "time -v maximum resident set size, rep1 (31,438,664 KiB); [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "bytes",
+      "value": 32193191936.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "aps_56bit_peak_rss_rep2",
+      "note": "time -v maximum resident set size, rep2 (31,502,592 KiB); [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "bytes",
+      "value": 32258654208.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 3,
+      "name": "aps_56bit_hybrid_attempt_wall_s",
+      "note": "hybrid per-attempt cold time, constant across 14/8/22 attempts (rep0/1/2); descriptive feasibility diagnostic, no speed claim; [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 7.847
+    }
+  ],
+  "problem": "ecdlp:aps_scale_56bit_panel",
+  "raw": [
+    {
+      "bytes": 911,
+      "path": "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel-rep0-rss-time-v.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/90/9061e6e15fe10884250d43ad03b6f1d23c63e2af5323b98cb6276d149e37d15a",
+      "sha256": "9061e6e15fe10884250d43ad03b6f1d23c63e2af5323b98cb6276d149e37d15a",
+      "uploaded": false
+    },
+    {
+      "bytes": 917,
+      "path": "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel-rep1-rss-time-v.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/8e/8e1aecc45e93954b06a2cae32f60f5a22544940164d45dce823cdaa17f5bf996",
+      "sha256": "8e1aecc45e93954b06a2cae32f60f5a22544940164d45dce823cdaa17f5bf996",
+      "uploaded": false
+    },
+    {
+      "bytes": 906,
+      "path": "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel-rep2-rss-time-v.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e5/e567206dc00019c72af85f8f2e144617b2fe0578e4c703491c75529c2e966725",
+      "sha256": "e567206dc00019c72af85f8f2e144617b2fe0578e4c703491c75529c2e966725",
+      "uploaded": false
+    },
+    {
+      "bytes": 2345,
+      "path": "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/rep0/run-summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/21/21a96b12399f9aae34cadb43fa32a5889a0f917ed0427d6c0e182f2800f7bb57",
+      "sha256": "21a96b12399f9aae34cadb43fa32a5889a0f917ed0427d6c0e182f2800f7bb57",
+      "uploaded": false
+    },
+    {
+      "bytes": 2342,
+      "path": "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/rep1/run-summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/88/88a7661ce16d3d82a54ac5cca7572c0c65085858cb7dc204c2eb0edb479ad272",
+      "sha256": "88a7661ce16d3d82a54ac5cca7572c0c65085858cb7dc204c2eb0edb479ad272",
+      "uploaded": false
+    },
+    {
+      "bytes": 2345,
+      "path": "research/prime_field_amadori_leads_20261214/runs/scale-20261217/panel/rep2/run-summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c6/c67cbe554b208879b95a6530245deb50f839be319ff971da10d9ce1614fb2fc7",
+      "sha256": "c67cbe554b208879b95a6530245deb50f839be319ff971da10d9ce1614fb2fc7",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261217-aps-scale-56bit-panel/RUN_REPORT.pdf",
+    "png": [
+      "benchmarks/20261217-aps-scale-56bit-panel/RUN_VISUAL.png"
+    ],
+    "svg": [
+      "benchmarks/20261217-aps-scale-56bit-panel/RUN_VISUAL.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "aps-scale-56bit-panel",
+  "status": "measured",
+  "summary": "Decision: 56-bit memory-feasibility frontier \u2014 sealed three-replicate panel (fixture A3-56, factor-base size s = 21,564) completed under the frozen protocol (durable job g3-scale-20261217, all arms exit 0 under the 6 h cap); K-B fires and the 56-bit frontier is declared: 60-bit projects 128.9 GB vs the 42.95 GB experiments.slice cap and 64-bit \u2248 516 GB, both blocked pending a space-reduced table implementation. Peak RSS 32.26 / 32.19 / 32.26 GB per replicate (time -v; within 0.25% of the frozen 32.25 GB two-point-fit projection); hybrid per-attempt 7.8470 s constant across 8\u201322 attempts; native censored; join parity \u2264 1.6 \u00b5s (descriptive). Outside admitted performance results: no PCC id minted, no speedup, scaling-exponent, matched-rho or leaderboard claim; every number [pcc:unverified]. Independent replay of the previously merged 36-record panel (runs/rh-20261216, durable job g3-replay-20261217) passed before this closeout; independent replay of this panel's 9 records (rep0/rep1/rep2 in place, plus a hydrated .xz-form test dir) was in flight at close time and its results are recorded in run report \u00a76.",
+  "validation": null
+}

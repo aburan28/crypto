@@ -36,6 +36,21 @@ replay yet. [measurement report](20261218-enl-f8191-tune-ab/report.pdf) ·
 [study](../research/elliptic_net_lhalf_sphere_tune_rust_20261218/).
 `[pcc:unverified]`
 
+APS 56-bit scale panel (outside admitted performance results): [sealed
+three-replicate panel, 2026-12-17](20261217-aps-scale-56bit-panel/README.md).
+Memory-scaling and timing diagnostics for the Amadori (APS) single-relation
+ECDLP technique at p ≈ 2^56 (fixture A3-56, factor-base size s = 21,564):
+peak RSS 32.26 / 32.19 / 32.26 GB per replicate (`time -v`, within 0.25% of
+the frozen 32.25 GB projection), hybrid per-attempt 7.8470 s constant across
+8–22 attempts; K-B fires and the 56-bit frontier is declared (60-bit gate
+closed: 128.9 GB projection vs 42.95 GB cap). These are feasibility
+diagnostics with no speedup `[pcc:unverified]`, scaling-exponent,
+matched-rho or leaderboard claim `[pcc:unverified]`. [Run
+report](20261217-aps-scale-56bit-panel/RUN_REPORT.pdf) ·
+[graph](20261217-aps-scale-56bit-panel/RUN_VISUAL.svg) ·
+[study](../research/prime_field_amadori_leads_20261214/runs/scale-20261217/).
+
+
 H124 cyclic cubic Miller-cover diagnostic (outside admitted performance
 results): [frozen five-curve toy run, 2026-12-13](20261213-h124-cyclic-cubic-miller-prym/README.md).
 First-pass component readings on a shared five-vCPU AMD EPYC container were
