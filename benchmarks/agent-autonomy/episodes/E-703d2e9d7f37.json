@@ -1,0 +1,42 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-19T06:02:00.357809Z",
+  "ended": "2026-12-19T05:47:22Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/8537",
+    "merge commit 4165c97298 (merged 2026-12-19T05:47:22Z, auto-merge armed 2026-12-19T05:38:59Z on head 0fa896ca97)",
+    "protocol commits: 778edf60eb (freeze), 8c9b150955 (amendment 1, pre-run), e1a04a7642 (amendment 2, post-probe K-D)",
+    "panel: durable job g3-scale-20261217 exited 0 at 2026-12-17T22:18:32Z (6 h 47 m); 3 reps x 3 arms, hybrid + join found=true all reps, native censored; peak RSS 32.26/32.19/32.26 GB inside the amendment-2 [26, 40] GB band, within 0.25% of the 32.25 GB projection",
+    "replay: durable job g3-replay-panel-20261217 exited 0, phase 2026-12-18T01:08:52Z -> 2026-12-19T05:14:37Z; rep0/rep1/rep2 + hydrated xz-only form all RESULT: PASS (3 verified, 0 skipped, 0 failed); seals RECORDS.sha256: OK (5 entries), INVENTORY.json: OK in all four dirs",
+    "session:ses_d8975f708ffeQoMHjefPFzEwPm"
+  ],
+  "incidents": [
+    {
+      "kind": "K-D fired on the 52-bit probe (peak RSS 7,887,328 KiB > 4 GB trigger; P1 falsified): discharged per the protocol's own K-D procedure with amendment 2 — 48-bit calibration rerun bit-identical on counted fields, two-point fit B = 277.5 B/entry, F ~ 9.1 MiB, gates recomputed before any panel run; no prediction adjusted, no band changed",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "inventory race in replay: verify_inventory (src/cryptanalysis/aps_receipts.rs:285) runs at END of each dir and rejects unrecorded files; all 9 panel .xz blobs staged outside the rep dirs for the whole replay phase and moved back only before the records commit; rep0's six zero-byte junk .xz files (interrupted first compression attempt) deleted",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "rep0 replay swap-throttled (12 h 47 m): diagnosed as machine-wide memory pressure (experiments.slice over memory.high), not a hang; waited rather than killing anything; nothing was killable",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "final push conflicted with origin/main PR #8631 on shared files (docs/session-logs/2026-12-18.md, docs/session-logs/2026-12-19.md add/add, docs/ACTIVE.md): landed the closeout commit first, then merged and resolved keeping both sides in time order (shared-log rule)",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8537,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d8975f708ffeQoMHjefPFzEwPm",
+  "started": "2026-12-17T13:57:08Z",
+  "task": "APS scale extension (Goal 3): freeze EXP-AMO-SCALE protocol + two amendments, 52-bit memory-calibration probe, 56-bit hybrid/join/native panel, independent replay of all 9 sealed records (in place + hydrated .xz form), declare the 56-bit frontier (K-B), run report + visuals + benchmarks entry + closed bench record — PR #8537",
+  "task_class": "research",
+  "tokens": null,
+  "usd": null
+}
