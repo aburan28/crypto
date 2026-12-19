@@ -67,6 +67,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Count primitive rational points at a prescribed denominator depth over Q (Codex, started 2026-12-18, branch docs/rank-denominator-shells) PR #8616
+- [x] Separate rational rank from infinite 2-power Selmer lifts over Q (Codex, started 2026-12-18, branch docs/rank-selmer-tower) PR #8614
 - [x] Formalize a limitation of the 2-descent rank bound over the rationals (Codex, started 2026-12-18, branch docs/elliptic-rank-over-q) PR #8607
 - [x] Bound ranks above arbitrary squarefree seeds along one prime sequence (Codex, started 2026-12-18, branch docs/rank-odd-seeds) PR #8611
 - [x] Preserve the 4-Selmer bound along one prime sequence for all twists of a split curve (Codex, started 2026-12-18, branch docs/rank-square-frobenius) PR #8613
