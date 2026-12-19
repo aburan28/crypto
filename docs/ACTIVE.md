@@ -68,6 +68,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Compare finite Selmer towers on inert twists (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] Determine the second pairing distribution on inert twists (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Check higher Selmer pairings on inert twist cubes (Codex, started 2026-12-18, branch docs/rank-tangent-transport) PR #8631
+- [x] Transport quartic tangent tests to inert products (Codex, started 2026-12-18, branch docs/rank-tangent-transport) PR #8631
 - [x] Test quartic field obstruction on the 769-twist (Codex, started 2026-12-18, branch docs/rank-quartic-obstruction) PR #8630
 - [x] Compare all inert products with prime twists (Codex, started 2026-12-18, branch docs/rank-same-pairing) PR #8628
 - [x] Check equal 2-Selmer pairings and different ranks (Codex, started 2026-12-18, branch docs/rank-same-pairing) PR #8628
