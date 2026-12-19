@@ -66,6 +66,19 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Investigate genus-7 point-splitting and hyperelliptic curve index calculus leads in native Rust (Antigravity, completed 2026-12-05, branch codex/hecdlp-point-splitting-g7-20261204, PR #6929): standalone pure-Rust crate `research/hecdlp_point_splitting_g7_20261204/` (`14/14` tests, `0` clippy warnings, `295/295` coordinate-only `[d_hat]D_1==D_2` recoveries across `p in {31, 61, 151, 181, 211}` + general dense shifted curves; `G7-L2-PencilSieve` reaches `42,164,263 FPM` at `p=181` [`40.58x` below `Baseline-IC-Deg1`] and `20,847,114 FPM` at `p=211` [`25.46x` below `Baseline-IC-Deg1`, `8,106.2x` below full-`#J` `O(p^{3.5})` Rho]; `G7-L3-Tuple8-Zeta15` folds `FB_1` `15x` to `2..8` cols reaching `27,107,099 FPM` at `p=151` [`22.07x` below `Deg1`, `1.61x` below live `Rho-Neg`]; `G7-L1-Quad2LP` cuts `Deg1` `2.00x..4.27x` while avoiding `Dense-B2`'s `945..11,197`-col explosion; `G7-L4` slope-collision degree-drop cuts descent `14.76x..23.85x` with zero-fill Implicit 2-Core; A/A `0.9647`, `12/12` negatives rejected, `10/10` bitwise replays) [pcc:unverified].
 
 ## Active items
+- [x] Limiting distribution for alternating descent (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Alternating forms and the exact nullity kernel (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Alternating kernel from bordering (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Growing depth of mixed descent (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Mixed depth on rank-zero twists (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Tame vanishing at every two-power level (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Affine variation by triple pullback (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Selmer comparison via the four-torsion diagram (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Two-level simultaneous returns over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Finite recurrence of Selmer histories for simultaneous twists (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Check descent after observing prime factors and counts (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Compare finite Selmer towers on inert twists (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Determine the second pairing distribution on inert twists (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] Check higher Selmer pairings on inert twist cubes (Codex, started 2026-12-18, branch docs/rank-tangent-transport) PR #8631
 - [x] Transport quartic tangent tests to inert products (Codex, started 2026-12-18, branch docs/rank-tangent-transport) PR #8631
 - [x] Test quartic field obstruction on the 769-twist (Codex, started 2026-12-18, branch docs/rank-quartic-obstruction) PR #8630
@@ -3180,3 +3193,19 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [x] Restore the CM19 cubic transfer reports and reconcile queue #3904 (Codex, started 2026-12-15, branch lane/chained-cubic-report-20261215, PR #8348)
 - [x] Execute all six frozen Amadori-style lead protocols L1–L6 (`research/prime_field_amadori_leads_20261214/experiments/`) exactly as written at their toy sizes and record prediction vs outcome per lead in `research/prime_field_amadori_leads_run_20261214/REPORT.md` (OpenCode, started 2026-12-14, completed 2026-12-15, branch `opencode/amadori-six-leads-run-20261214`, PR #8328; L1 and L4 confirm, L3 weakens, L6 mixed, L2 not established (instrument defect), L5 not runnable (source gate); all toy-scale [pcc:unverified])
 - [ ] Learnability control for the variable to guess: learned linear model vs hand-made rule vs random guess on small binary chained-S3 decomposition systems, measured solver cost on held-out draws (opencode, started 2026-12-14, branch opencode/learned-guess-control-20261214): research/learned_guess_control_20261214/
+- [x] Profile discrepancy over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] One-prime completions over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Uniform completions over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Three binary lines over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Prime seed recovery over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Pairing recursion over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Triple signs over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Isogeny bound over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Class depth over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Paired prefix over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Local prefix over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Sextic bound over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Sextic invariants over Q (Codex, started 2026-12-19, branch docs/rank-polar-distribution) PR #8632
+- [x] Sextic twists over Q (Codex, started 2026-12-19, branch docs/rank-polar-distribution) PR #8632
+- [x] Split switch over Q (Codex, started 2026-12-19, branch docs/rank-polar-distribution) PR #8632
+- [x] Split pairings over Q (Codex, started 2026-12-19, branch docs/rank-polar-distribution) PR #8632

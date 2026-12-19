@@ -1,0 +1,10 @@
+f=y^3+y+9;
+g=x^6+49*x^2+3087;
+if(!polisirreducible(g)||poldisc(f)!=-7*313||!isprime(313),quit(1));
+if(lift(Mod(-y,f)^7)!=-18*y^2-80*y+9,quit(1));
+B=bnfinit(g);
+if(B.cyc!=[4,4]||bnfcertify(B)!=1,quit(1));
+print("Certified class group ",B.cyc," field discriminant ",B.disc);
+E=ellinit([1,9]);r=ellrank(E);
+if(r[1..3]!=[2,2,0],quit(1));
+print("GP comparison ",r[1..3]);
