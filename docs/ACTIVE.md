@@ -3197,3 +3197,4 @@ behind it. Full findings: `/home/adamburan/audit-20261212/FINDINGS.md`.
 - [x] Prime seed recovery over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] Pairing recursion over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
 - [x] Triple signs over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
+- [x] Isogeny bound over Q (Codex, started 2026-12-18, branch docs/rank-polar-distribution) PR #8632
