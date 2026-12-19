@@ -67,6 +67,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Session-log close-out for the elliptic-net ECDLP implementation assessment and performance study: record the merge outcomes of crypto #8513 (assessment) and cryptanalysis #2974 (performance) in a dated session log, so the close of both tasks survives across sessions (Claude Code, started 2026-12-19 UTC, completed 2026-12-19 UTC, branch aburan28/loving-hypatia-n0122d, PR #8612). crypto #8513 merged 2026-12-16T23:59:23Z as 03debb7b56; cryptanalysis #2974 merged 2026-12-17T05:17:33Z as 7dae277555 under the large-file-ok label, its artifacts/size/store checks green on head 0f36fff41. Entry at docs/session-logs/2026-12-19.md; documentation only, no run and no claim. [pcc:unverified]
+- [x] Determine how many good primes detect rational halves on elliptic curves over Q (Codex, started 2026-12-18, branch docs/rank-halving-primes) PR #8618
+- [x] Test simultaneous 2- and 3-descent bounds on rank-zero curves over Q (Codex, started 2026-12-18, branch docs/rank-mixed-descent) PR #8617
+- [x] Count primitive rational points at a prescribed denominator depth over Q (Codex, started 2026-12-18, branch docs/rank-denominator-shells) PR #8616
 - [x] Separate rational rank from infinite 2-power Selmer lifts over Q (Codex, started 2026-12-18, branch docs/rank-selmer-tower) PR #8614
 - [x] Formalize a limitation of the 2-descent rank bound over the rationals (Codex, started 2026-12-18, branch docs/elliptic-rank-over-q) PR #8607
 - [x] Bound ranks above arbitrary squarefree seeds along one prime sequence (Codex, started 2026-12-18, branch docs/rank-odd-seeds) PR #8611
