@@ -1,0 +1,15 @@
+name = "literal_layout"
+packagesDir = "../p61_compiler_20261215/.lake/packages"
+defaultTargets = ["LiteralLayout"]
+
+[[require]]
+name = "compiler_cost"
+path = "../p61_compiler_20261215"
+
+[[lean_lib]]
+name = "ECDLPv2"
+srcDir = "../p61_compiler_20261215/.lake/packages/ECDLP/v2/lean"
+
+[[lean_lib]]
+name = "LiteralLayout"
+roots = ["Reads", "ReadLayout", "LastLevels", "Placement", "Width", "Examples"]

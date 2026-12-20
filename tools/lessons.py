@@ -72,6 +72,11 @@ QUARANTINED: dict[str, tuple[str, str]] = {
     # 2026-12-03: committed in addd522fa1 (PR #6518); successor re-recorded with this tool.
     "O-173207fc29e5": ("a863a849bd4586997f806a5168cab86824a1421144a55d60694fde191701291e",
                        "O-6d09b7656340"),
+    # 2026-12-10: committed in d9a580813f (PR #7692) under stale pre-edit ids.
+    "O-5082ec014d5c": ("8a547cf58552a66b3af876cd5aebfa2f4130a23317b76ee8e2c13461c9ca0abe",
+                       "O-6c8d3a051693"),
+    "O-9670dddcaa4b": ("ef683d735ed61ae1db67ee4a68a4e6bf644e6210142d05dc038f30c81dbaa597",
+                       "O-8002349dcf57"),
 }
 
 

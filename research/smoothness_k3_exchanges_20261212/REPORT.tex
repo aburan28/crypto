@@ -1,0 +1,123 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 exchanges}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/270c2672c15e128fcbdebc9fad622a1ffe2c84e1/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_exchanges_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{HEIGHT 16 \quad / \quad EXCHANGES}{A smaller cover needs three new classes}
+\textbf{Any feasible 33-class dictionary shares at most 30 classes with each of the
+1,002,144 dictionaries in the component.} This rules out all exchanges of three old
+classes for two new ones from those vertices. The global minimum stays at
+\textbf{28--34}. \tagged
+
+\head{What a two-class repair would have to do}
+Let $D$ be a feasible dictionary of size 34 in the
+\source{smoothness_k3_partition_20261212/records/component.txt}{single-swap component}.
+Suppose a cover $B$ of size 33 introduces exactly $x,y$. Then
+$D\setminus B$ contains three distinct classes. For each such $p$, delete $p$ alone.
+The rows lost at this deletion must satisfy two conditions.
+\begin{enumerate}
+\item Adding $x,y$ restores all lost rows since the result contains $B$.
+\item Neither $x$ nor $y$ suffices alone. Otherwise a valid single swap reaches a
+neighbor from which $B$ needs only one new class. The
+\source{smoothness_k3_partition_20261212/README.md}{previous exclusion}
+rules out both zero and one new class throughout the component.
+\end{enumerate}
+Call a pair satisfying both conditions a repair for $p$. The same pair must repair
+three distinct deletions at one vertex. Keeping the other departing classes in each
+test makes the condition necessary even when the rows have joint supports.
+
+\head{No pair reaches the required three deletions}
+The graph filter on page two leaves 55 pairs. For each one, take the largest
+number of distinct deletions it repairs at any single vertex. \tagged
+
+\begin{center}
+\begin{tikzpicture}[x=.26cm,y=.72cm,font=\small\sffamily]
+\foreach \i/\j/\val in {2/One/34,1/Two/21,0/Three/0}{
+\node[anchor=east,text=ink] at (-.6,\i) {\j};
+\fill[sand] (0,\i-.26) rectangle (35,\i+.26);
+\fill[sea] (0,\i-.26) rectangle (\val,\i+.26);
+\node[anchor=west,text=ink] at (35.5,\i) {\bfseries \val\ pairs};}
+\node[anchor=west,text=amber] at (1,0) {Required for a smaller cover};
+\end{tikzpicture}
+\end{center}
+The \file{records/pairs.tsv}{pair table} counts 8,815,440 pair--vertex combinations
+with one repair and 205,488 with two. No combination has three. The relaxed
+test already excludes the proposed move. \tagged
+
+\head{Limits}
+Other components and larger exchanges remain possible. The sum for separate
+dictionaries on resolved fixtures stays at 41--47, counting
+\source{smoothness_k3_eight_min_20261212/README.md}{13 on fixture 8} and
+zero on 5 and 7. Fixtures 1, 2, 3 and 6 remain open. \tagged
+\newpage
+\titleline{REPRODUCTION \quad / \quad CERTIFICATE}{From signed rows to the pair table}
+\head{Keep every admissible word}
+The \source{smoothness_k3_top_20261212/check.rs}{minimum-lift reconstruction}
+retains all 272 signed factors and 5,504 genuine triple classes through height
+14, with no genuine pair additions. Pay once per signed pair of height-16 classes
+across all fibres. Allow up to two letters with repetition and both signs.
+The 4,274 residual targets give 2,137 negation orbits with 2,728 minimizing
+labels including ties. Keep fixed points, infinity and nonimages separate. \tagged
+
+The \source{smoothness_k3_partition_20261212/replay.sh}{parent replay}
+checks four signed completions and their deletions. The
+\file{exchange.rs}{Rust traversal} starts at the first, reaches the other three
+and follows every valid single swap. It uses all 386,926 singleton and 356,240
+joint supports with no restriction on the 176 forced choices or either mixed-count
+case. Every vertex loses coverage on each single deletion. \tagged
+
+\head{Generate and filter repairs}
+Intersect the realized supports of each row to locate its indispensable classes.
+Cache a deletion by the removed class, its lost rows and the surviving partners
+of unused classes on those rows. For each available class, mark the rows it
+repairs alone. Full masks give the single swaps. Pair nonempty proper masks whose
+union is full. If the union misses a row, the two new classes must form a joint
+edge on it. Scan those edges too, including endpoints with empty masks.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{\qquad}lr@{}}\toprule
+\multicolumn{2}{@{}l}{\textbf{Component traversal}} &
+\multicolumn{2}{l}{\textbf{Distinct deletion profiles}}\\\midrule
+Directed swaps &67,773,216 & Profiles &84,818\\
+Deletion tests &34,072,896 & Pair options &24,171,846\\
+Classes used &300 & Requiring joint edges &932\\
+Largest row loss &42 & Distinct pairs &551,258\\\bottomrule
+\end{tabular}
+\end{center}
+Join two old classes if they occur together at some vertex. For each repair pair,
+the set of old classes it can replace must contain a triangle to matter. The
+three edges can come from different vertices. Check the survivors again at each
+actual vertex, using the full deletion profiles. \tagged
+
+\head{Replay cost and checks}
+The \file{replay.sh}{replay script} took 81 seconds here using the regenerated
+parent export. This includes compilation, tests, reconstruction and the
+\file{records/verify.txt}{independent endpoint scan} of $55\times84{,}818$
+profile--pair combinations. Small tests compare the masks with direct enumeration
+on 700 instances. The upstream reconstruction costs extra. This is a finite
+fixture result with no general smoothness or speed claim. \tagged
+\end{document}

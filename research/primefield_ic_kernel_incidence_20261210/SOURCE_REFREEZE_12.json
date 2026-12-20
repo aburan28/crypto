@@ -1,0 +1,48 @@
+{
+  "schema": "primefield-ic-kernel-incidence-source-refreeze/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "created_utc": "2026-12-10T22:11:27Z",
+  "freeze_stage": "solver-census-completeness-closure-v1",
+  "implementation_commit": "065c9b2cc768d788fd1f266e51c0e5268e2dc937",
+  "implementation_tree": "2a2bd82bee2d14148d1559a042231307c4ce939b",
+  "implementation_parent_commit": "00c72bfc1f20c5a25a4a232120e0d95aed35b58b",
+  "supersedes": {
+    "path": "SOURCE_REFREEZE_11.json",
+    "sha256": "6d9d7a20bea4a2ab7ddd3f3bd09503435031781ba537d58cd967456b51c510ae"
+  },
+  "files_sha256": {
+    "PROTOCOL.md": "09f322cd762110357e03970d92c07302438645c3ca645a628d4249de199d13fc",
+    "SEEDS.json": "60d2fe91c807e6b567c8f8ea802c2e7a3f939737d71b8ce7964113665faf66f7",
+    "FROZEN_INPUTS.json": "48e7626c6131e779aaf91078102980fa384234267c3dc43bbf3aa809f3fbeaac",
+    "native/producer/src/main.rs": "6454a7b50b944bbfd6c29d0c3735343b570fea2d6d16f4881782be032606f0b9",
+    "native/verifier/src/main.rs": "1045d2a68c1dbf6155abc9cac81287bce2f01a8c67f86eb1e58420331890cfb5",
+    "native/verifier/src/msolve.rs": "1a077f6fa510d82f7812f0ba6b942c57f5bc23bab81e6a174a9f7e6a6ea40b6f",
+    "native/schema/audit.schema.json": "2cd828f44edc8164c92060a03c0b8ceaec47d8396a8ffcd18e8dfca7c66f5ffd",
+    "native/schema/custody-audit.schema.json": "1cdfd47c116aa2be21b93a2b26bc2fc1ef05861a3a6992d4c5692897719bd337",
+    "native/schema/msolve-counters.schema.json": "0191913cb24659c083efafb6dc586d9af60e28981a5bf3fca03076686fd36589",
+    "GraphKernel.lean": "d5dbb2d24f9bba163316df5890b41c4f611ac4339673d3edbf93bd637ec3fe0c",
+    "KernelIncidence.lean": "141ba0fc8f5c75463a90d09ae1802c4cd3a287e15c259854dd78a42f3cd9abe2",
+    "AxiomReport.lean": "392b50326fc81a770a69e098779e6eb11e9217f841ea5f4dd9acbf697d754754",
+    "lean-proof-gate-20261210/MANIFEST.json": "ccc2588c788c67cb26b994f00482b89593434085e8cec84de147cafab0fa1b24",
+    "../../.github/workflows/primefield-ic-kernel-incidence.yml": "2bfb2618164b0f7648e2ec37b3d418244998ba690f70544c23066bd03eb1a830",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/Dockerfile": "b0e9e0191378b32e670f9cf74e9572f312618ace22f38a42d0322bfe80ff9ca0",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/RESUME.md": "a0e0c9236942341a82cfdd7c76d26512ac5f928aa659989d6c3d8844d6b02c10",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/build-bundle": "88c5127ae1f5c01f95ea54a08fa9ffcc75bd8e8749074f73b35bffa44cb9cfab",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/publish-image": "d3ce609229881ad185a9c3fcc9f4ef8c760fbc95e20b2070756cf961d34772e0",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/run": "779e3c44b2b3536fcaa79670b0c85e23463b8547f44fe7220502cf4fa862a320",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/test-contract.sh": "416644cd80cb167783f987dade85ccc0c4d74fe07048bd4e94b4e8e7550cdd19",
+    "../../taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence/verify-artifacts": "f6623bc171fa6b3c1fc3107db96b7647836f7f5e31e61e459d11718a676fe029"
+  },
+  "qualified_execution_authorized": false,
+  "remaining_before_qualified_execution": [
+    "merge reviewed source closure to main",
+    "successful main-only checkpoint and open censored benchmark record",
+    "live budget/pool admission and digest-pinned image publication"
+  ],
+  "observation_boundary": {
+    "toy_msolve_invocations": 2,
+    "candidate_invocations": 0,
+    "random_invocations": 0
+  },
+  "claim_boundary": "Solver-to-census completeness closure only. Qualified outcomes and all general ECDLP complexity claims remain unestablished."
+}

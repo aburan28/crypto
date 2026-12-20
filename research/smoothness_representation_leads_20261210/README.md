@@ -6,6 +6,8 @@
 > screen's power was overstated. Read [`ERRATA.md`](ERRATA.md) first. The
 > *measurements* stand; the inferences drawn from them in revision 1 do not.
 > The text below is revision 1, marked inline, kept so the error is visible.
+> Revision 2.1 adds replication and a power analysis in
+> [`REPLICATION.md`](REPLICATION.md).
 
 
 **Status:** position note with four proofs, one conditional barrier, one

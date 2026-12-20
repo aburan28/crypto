@@ -1,0 +1,12 @@
+digraph labels {
+ graph [rankdir=TB,nodesep=0.24,ranksep=0.25,pad=0.08,bgcolor="white"];
+ node [fontname="DejaVu Sans",fontsize=14,shape=box,style="rounded,filled",margin="0.15,0.10",color="#386287",fillcolor="#e6f1fc"];
+ edge [color="#55738d",arrowsize=0.72];
+ left [label="All seeds\nExact centered collision sum"];
+ right [label="Accepted seeds\nDistinct coordinates and enough lifts"];
+ mid [label="Bound expected work including misses and retries",color="#3c7658",fillcolor="#e5f4ed"];
+ one [label="Fewest draws in the bound\n1,852 labels   /   1,087 draws"];
+ two [label="Fewest counts in the bound\n1,003 labels   /   46,105 counts"];
+ late [label="Cost per count on P-61 remains unknown",fillcolor="#fff0df",color="#a75d29"];
+ left -> mid; right -> mid; mid -> one; mid -> two; one -> late; two -> late;
+}

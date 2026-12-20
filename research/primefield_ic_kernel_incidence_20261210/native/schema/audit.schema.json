@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primefield-ic-kernel-incidence-audit/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "protocol_id",
+    "arm",
+    "source_pencil_sha256",
+    "transformed_pencil_sha256",
+    "system_sha256",
+    "extraction_decision",
+    "counter_decision",
+    "census_decision",
+    "validation_errors",
+    "decision"
+  ],
+  "properties": {
+    "schema": { "const": "primefield-ic-kernel-incidence-audit/v1" },
+    "protocol_id": { "const": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019" },
+    "arm": { "enum": ["candidate", "random", "toy"] },
+    "source_pencil_sha256": { "$ref": "#/$defs/sha256" },
+    "transformed_pencil_sha256": { "$ref": "#/$defs/sha256" },
+    "system_sha256": { "$ref": "#/$defs/sha256" },
+    "extraction_decision": {
+      "enum": ["COMPLETE", "SEMANTIC_MISMATCH", "INCOMPLETE"]
+    },
+    "counter_decision": {
+      "enum": ["COUNTERS_COMPLETE", "COUNTERS_INCOMPLETE"]
+    },
+    "census_decision": { "enum": ["CENSUS_PASS", "INVALID_EXPERIMENT"] },
+    "validation_errors": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "decision": { "enum": ["AUDIT_PASS", "AUDIT_REJECTED"] }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

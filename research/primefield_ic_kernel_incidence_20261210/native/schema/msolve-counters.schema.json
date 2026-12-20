@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primefield-ic-kernel-incidence-msolve-counters/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "protocol_id", "arm", "decision"],
+  "properties": {
+    "schema": { "const": "primefield-ic-kernel-incidence-msolve-counters/v1" },
+    "protocol_id": { "const": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019" },
+    "arm": { "enum": ["candidate", "random", "toy"] },
+    "variables": { "type": ["integer", "null"], "minimum": 1 },
+    "equations": { "type": ["integer", "null"], "minimum": 1 },
+    "field_characteristic": { "type": ["integer", "null"], "minimum": 2 },
+    "threads": { "type": ["integer", "null"], "minimum": 1 },
+    "basis_terms": { "type": ["integer", "null"], "minimum": 0 },
+    "pairs_reduced": { "type": ["integer", "null"], "minimum": 0 },
+    "rows_reduced": { "type": ["integer", "null"], "minimum": 0 },
+    "zero_reductions": { "type": ["integer", "null"], "minimum": 0 },
+    "ideal_degree": { "type": ["integer", "null"], "minimum": 0 },
+    "elimination_degree": { "type": ["integer", "null"], "minimum": 0 },
+    "validation_errors": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "decision": { "enum": ["COUNTERS_COMPLETE", "COUNTERS_INCOMPLETE"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "decision": { "const": "COUNTERS_COMPLETE" } } },
+      "then": {
+        "required": [
+          "variables",
+          "equations",
+          "field_characteristic",
+          "threads",
+          "basis_terms",
+          "pairs_reduced",
+          "rows_reduced",
+          "zero_reductions",
+          "ideal_degree",
+          "elimination_degree"
+        ]
+      }
+    },
+    {
+      "if": { "properties": { "decision": { "const": "COUNTERS_INCOMPLETE" } } },
+      "then": { "required": ["validation_errors"] }
+    }
+  ]
+}

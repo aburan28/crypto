@@ -1,0 +1,15 @@
+{
+  "action": "Record it as incomplete, not as a rejection: name the checker, the reason and the declaration it stopped on, retry with a newer build of that checker and with at least one kernel that did accept the target, and do not edit the proof on that signal alone",
+  "created": "2026-12-16T22:51:48Z",
+  "evidence": [
+    "https://math.mit.edu/~drew/alpoge-anon-claude/index.html (captured 2026-12-16, sha256 449857f828881f80ae7d331d23b68e66d9a3805da3ca45d5503841d8170ce896, section 'How the verification went')",
+    "workspace:docs/notes/alpoge-anon-claude-further-20261216/VERIFICATION_PROTOCOL.md#3-two-failure-mode-lessons (workspace#827)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "lean"
+  ],
+  "trigger": "an independent Lean checker (con-leche, con-ron, nanoda, lean4lean, a comparator driving them) stops on a target without rejecting it: declines a construct it does not model, runs out of steps, overflows a stack, or never finishes",
+  "why": "On the Alpoge-Anonymous-Claude release as received, con-leche and con-ron stopped on 18 of 56 proof files (10 declined an inductive type they do not model, 8 ran out of steps), lake comparator stopped with them, nanoda overflowed its stack on 2 and the lean4lean replay of VojtaConjecture never finished, while Lean's default and paranoid kernels accepted every target and newer builds of con-leche and con-ron then accepted the exports they had stopped on. tools/lean/proof-gate.sh currently reports 'did not finish' and 'rejected' both as FAIL, which points a maintainer at a proof that is not broken; treating it as a pass would hide that a checker never ran."
+}

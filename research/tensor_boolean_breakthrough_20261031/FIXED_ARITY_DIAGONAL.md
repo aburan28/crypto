@@ -225,6 +225,23 @@ every fixed `k`. Tracing `L61_Machine.tm_of_source` confirms that the machine
 and its per-input step proof are constructed, rather than postulated as a
 numeric work function.
 
+The local runtime-checker refinement replaces the large `L76` command syntax
+that unrolled `m` copies of its root, width and length-test steps. The fixed
+`runtimeCheckC` reads `m` from scalar 330; `runtimeCheckAt m` initializes that
+register with one numeral write. The checked source bounds are
+`1000(n+1)^3` for the runtime power loop, `2000(n+1)^4` for the complete root,
+and `2000000(n+1)^7` for the checker when `m <= n`. Substitution through the
+existing frame, oracle, `EngCostF` and merge laws yields
+`ECDLP.L104R.runtime_subexponentialRate_all : forall m,
+ECDLP.SubexponentialRateStmt m`. The endpoint axiom audit uses only
+`propext`, `Classical.choice` and `Quot.sound`. [pcc:unverified]
+
+This is a uniform large checker body with a fixed-arity initializer, not a
+reversal of the theorem's quantifiers: it remains `forall m, exists M`, not
+`exists M, forall m`. It also remains the generic decomposition relation
+capstone described here, not the separate full relation-collection and
+discrete-logarithm recovery theorem.
+
 The decomposition capstone stops at decomposition search, but the same pinned
 v2 tree contains a separate checked index-calculus reduction. Its modules
 `L114_Trans`, `L114_Plant`, and `L114_Main` supply:

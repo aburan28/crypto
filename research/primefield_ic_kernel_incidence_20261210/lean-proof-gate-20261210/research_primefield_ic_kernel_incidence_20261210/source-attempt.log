@@ -1,0 +1,54 @@
+⚠ [8926/8927] Replayed FractionFreeSchur
+warning: FractionFreeSchur.lean:27:0: automatically included section variable(s) unused in theorem `FractionFreeSchur.det_smul_sub_eq_zero_iff`:
+  [Fintype n]
+  [DecidableEq n]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Fintype n] [DecidableEq n] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: FractionFreeSchur.lean:66:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: FractionFreeSchur.lean:110:0: automatically included section variable(s) unused in theorem `FractionFreeSchur.blockDiagonal_mulVec_conjugate`:
+  [DecidableEq m]
+  [DecidableEq n]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq m] [DecidableEq n] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: FractionFreeSchur.lean:165:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: FractionFreeSchur.lean:206:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: FractionFreeSchur.lean:213:13: This simp argument is unused:
+  det_fromBlocks_zero₁₂
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [L]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: FractionFreeSchur.lean:215:13: This simp argument is unused:
+  det_fromBlocks_zero₂₁
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [U]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Build completed successfully (8927 jobs).

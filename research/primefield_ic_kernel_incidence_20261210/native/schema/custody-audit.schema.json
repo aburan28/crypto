@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primefield-ic-kernel-incidence-custody-audit/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "protocol_id",
+    "frozen_inputs_sha256",
+    "validation_errors",
+    "decision"
+  ],
+  "properties": {
+    "schema": { "const": "primefield-ic-kernel-incidence-custody-audit/v1" },
+    "protocol_id": { "const": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019" },
+    "frozen_inputs_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "validation_errors": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "decision": { "enum": ["AUDIT_PASS", "AUDIT_REJECTED"] }
+  }
+}

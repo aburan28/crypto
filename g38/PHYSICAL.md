@@ -1,0 +1,31 @@
+# Which coincident columns can be identified?
+
+The [positive lift](DESIGN.md) works for indexed occurrences, hence also after physical merging. The reverse implication needs care. For example, two signed tags over the additive group of order 7 can use (1,2) and (1,2) with tags +3 and −4. They project after identifying the two copies of each point but have no indexed projection. This is possible because distinct targets may be opposite.
+
+Here is a stronger asymptotic check specific to the [three laws](DESIGN.md). With high probability in the **entire** prospective population of the [support proof](SUPPORT.md), merging physical point columns changes no projected subspace. Include the emitted rows and the optional Y leaf, and omit the optional filler definitions as in the designs. Equalities forced by the construction must still be respected. In particular the same address in the same slot denotes a single point, and use of the same half in feedback denotes the same endpoint and join. The assertion is simultaneous for arbitrary subcollections in the stated indexing convention. The proof below checks the genuinely different records.
+
+## Half sums
+
+Put W=N^j=Θ(√r b³). As in [G37](../g37/BRIDGE.md), on each side the expected number of **off-diagonal** equal-sum pairs is ≤(W²/r)(1+1/N)^j by splitting on matching slots. Between opposite sides the mean number of equal sums is W²/r by independence. Thus with high probability both off-diagonal counts and the cross count are ≤b¹⁰. Fix these list properties. Each half has Θ(W) words and maximum multiplicity ≤1+b⁵. Also all pool points in distinct slots differ with high probability since expected physical overlaps are ≤ℓ²N²/r before conditioning. The independent distinct padding avoids the pools with high probability. The anchor Y avoids those O(ℓN+m) points by the half multiplicity bound. The fixed x entries D avoid the preceding points by the same argument after fixing the anchor and padding. Initialization rejections have probability o(1) and can be ignored for upper bounds by coupling to the initial draws.
+
+Examine the occurrences produced by free words, guests and all words of each closing demand. For a fixed demand uniformly distributed over the group, the expected sum of any nonnegative statistic over all its words is V/r times the mean on a uniform word. For two independent uniform demands the factor is (V/r)² for pairs of words. The same rule with a single factor applies for an independent fresh word compared with a demand. Each factor is polynomial in b. These are comparison distributions.
+
+The comparisons transfer as follows. Two different prospective demands, including two different branches, have joint density bounded by an absolute constant with respect to independent uniforms conditional on G, common data and signs. For a free word compared with a prospective demand in its packet use the marginal L² change of measure from [the support proof](SUPPORT.md), losing at worst a constant times a square root of the probability. This includes u₂¹ when the free word was from the first attempt. The guest has the original word law up to a factor two. Pairs of different free words or initial guests have their ordinary product bound. No argument treats two alternatives of the **same** demand as independent.
+
+Against fixed records, any one new x, y or z except the common Y has point mass poly(b)/W under uniform word sampling. This follows by fixing one half and using the other with nonzero coefficient. It applies to 2U+V and U+2V in control comparisons as well. In the anchored designs x(H) and z(H) have opposite slopes, so their equality fixes twice the half sum. Distinct halves of an independent word can be compared by fixing one. Thus a coincidence within one word, against a common column, or between different independent word records has probability at most (1+ℓN)poly(b)/W per comparison including the polynomial factors above, before any square root loss. Count at most N² poly(b) packet pairs. This still gives o(1). This statement concerns new derived points. Repeated use of a shared pool address on different leaves is expected.
+
+## Alternatives of one demand
+
+The control's last x is already shared by definition. A collision of that x with a join is covered by testing all words individually. Equal sums of same-side halves in two distinct answers force equality of the complementary sums too. With n_A,n_B the multiplicity functions the number of such ordered pairs over **all** demands is at most
+
+    (Σ n_A²)(Σ n_B²) − V = O(W b¹⁰ + b²⁰).
+
+An opposite-role equality forces both opposite sums to agree in reverse order. It costs at most (Σ n_A n_B)²≤b²⁰. Divide by r and use the uniform demand bound. These estimates handle all join-join and anchored endpoint-endpoint coincidences, including a reused identical half across two different answers.
+
+For an anchored endpoint equal to another alternative's z the equation is
+
+    p(H)+p(H′)=T₁+y+C.
+
+Use the independent padding before initialization rejection. Conditional on the lists and initial U*, C is uniform by translating all distinct padding entries simultaneously, since 0<m−3<r. The total number of ordered pairs of answers for the same demand is Σ R²=O(r μ²). For each pair and each choice of roles, the padding equation has probability 1/r. Conditional on the padding and other fixed data the relevant demand has point probability O(1/r), even for the fed branch. Thus the probability is O(μ²/r) per request up to the constant number of roles. This extra averaging is essential here. The earlier list event alone gives no such independence within a cell. In all cases union over L poly(b) requests tends to zero.
+
+This proves the stated equivalence for these laws. One may consistently identify a fed half's records even when providing the union of both branches. If instead giving separate copies of identical definitions, eliminating every full copy yields the same reduced rows. Arbitrarily deleting selected rows from such **split** definitions and later merging their fragments can change a subcollection. No simultaneous assertion for that modified convention is needed. Constructions deliberately giving a join two different half decompositions also lie outside this estimate.

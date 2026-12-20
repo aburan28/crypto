@@ -1,0 +1,104 @@
+# Kummer-Mobius bases: a family of structured bases on one curve (Mobius-conjugated cosets with conjugated chains)
+# Status RUNNABLE: runnable (after F2). Tools: Rust; msolve.
+# Uniform crate CLI contract (implement exactly): `<bin> cell --cell <cell.id> --out <file>` writes one JSON object with `status` in {ok, censored} plus the cell's metrics and `decision_inputs`; `<bin> summarize --dir <out.dir> --out summary.json` reads every cell file, re-runs a frozen replay sample and writes `{decision, replay_identical, <metric>, cells_done, cells_censored, ...}`.
+schema: crypto.experiment/v1
+id: EXP-PRIMEIC-KUMMOB-001
+version: 1
+title: "Kummer-Mobius bases: a family of structured bases on one curve (Mobius-conjugated cosets with conjugated chains)"
+status: draft          # approve with a committed coordinator decision, then set approval + source.commit
+owner: adam
+created: 2026-12-18
+tags: [prime-field-ic, "new", experiment-kummob]
+
+question:
+  summary: "On one curve (p with 2^t | p-1), do several Mobius-conjugate bases give more independent relation rank per charged op than one coset, and does the conjugated chain keep the tower's first-Gr\u00f6bner-basis advantage (F2's P4)?"
+  questions:
+    - {id: Q1, text: "conjugates track the coset in width (F2 P4); P2: rank gain per op within 10 % across bases (no gain from diversity)."}
+
+source:
+  repo: isogeny-labs/cryptanalysis
+  ref: main
+  frozen:
+    - {path: research/prime_field_kummer_mobius_bases_20261217/PROTOCOL.md, sha256: e48f05f0b63860a35bdfb0474f00f40ea6a960de6425cffc4979129a514a5963}
+
+paths:
+  root: research/prime_field_kummer_mobius_bases_20261217
+  out: research/prime_field_kummer_mobius_bases_20261217/out
+
+matrix:
+  axes: {p: ["786433", "5767169"], m: ["2", "3"], v: ["16", "32", "64"], base: ["coset", "mob1", "mob2", "mob3", "mob4", "random"]}
+  id_template: "p{{p}}-m{{m}}-v{{v}}-{{base}}"
+
+steps:
+  - id: build
+    scope: per_host
+    runs_on: host
+    argv: [cargo, build, --release, --manifest-path, "research/prime_field_kummer_mobius_bases_20261217/native/kummer_mobius_bases/Cargo.toml"]
+    timeout_s: 3600
+    outputs: ["research/prime_field_kummer_mobius_bases_20261217/native/kummer_mobius_bases/target/release/kummer_mobius_bases"]
+    on_failure: stop
+  - id: cell
+    scope: per_cell
+    runs_on: host
+    needs: [build]
+    argv: ["research/prime_field_kummer_mobius_bases_20261217/native/kummer_mobius_bases/target/release/kummer_mobius_bases", cell, --cell, "{{cell.id}}", --out, "{{paths.out}}/cell-{{cell.id}}.json"]
+    timeout_s: 3600
+    outputs: ["{{paths.out}}/cell-{{cell.id}}.json"]
+    done_when: [{kind: file_exists, path: "{{paths.out}}/cell-{{cell.id}}.json"}]
+    capture: {decision_inputs: {json_key: decision_inputs}}
+    gates: {after: [cell-ok]}
+    evidence: true
+    on_failure: skip_cell
+  - id: summarize
+    scope: once
+    runs_on: host
+    needs: [cell]
+    argv: ["research/prime_field_kummer_mobius_bases_20261217/native/kummer_mobius_bases/target/release/kummer_mobius_bases", summarize, --dir, "{{paths.out}}", --out, "{{paths.out}}/summary.json"]
+    timeout_s: 1800
+    outputs: ["{{paths.out}}/summary.json"]
+    gates: {after: [replay-ok]}
+
+gates:
+  - id: cell-ok
+    kind: checks
+    description: the cell's JSON reports status ok or censored with a reason
+    checks: [{kind: json, json: {file: "{{paths.out}}/cell-{{cell.id}}.json", path: status}, op: in, value: [ok, censored]}]
+    on_fail: void_cell
+  - id: replay-ok
+    kind: checks
+    description: the binary's frozen replay reproduced the committed cell sample byte-identically
+    checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: replay_identical}, op: eq, value: true}]
+    on_fail: escalate
+
+hosts:
+  selection: ordered
+  candidates:
+    - id: workstation
+      backend: local
+      paid: false
+      provides: {vcpus: 4, memory_gb: 32, arch: x86_64}
+      timing_valid: false
+      preemptible: false
+
+budget: {max_cost_usd: 0, max_wall_hours: 6}
+
+metrics:
+  - {id: first_gb_cols, kind: counted, unit: "columns", description: "primary metric: first_gb_cols", source: {file: "{{paths.out}}/summary.json", path: first_gb_cols}, primary: true}
+  - {id: cells_done, kind: counted, description: cells with status ok, source: {file: "{{paths.out}}/summary.json", path: cells_done}}
+
+outcome:
+  decision_rules:
+    - {id: R1, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "closure", verdict: "closure", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "closure"}]}
+    - {id: R2, about: [Q1], when: every cell done or censored and the replay gate passed and summary.decision == "open_lead", verdict: "open_lead", checks: [{kind: json, json: {file: "{{paths.out}}/summary.json", path: decision}, op: eq, value: "open_lead"}]}
+  censoring: [timeouts and resource caps are retained as status censored with a reason; a censored cell never counts toward a falsifier]
+
+reporting:
+  results_file: research/prime_field_kummer_mobius_bases_20261217/RESULTS.md
+  required_artifacts: ["{{paths.out}}/cell-{{cell.id}}.json", "{{paths.out}}/summary.json"]
+  visuals: true
+
+agent:
+  executor_model: claude-haiku-5-5
+  director_model: claude-sonnet-5-5
+  autonomy: {launch_paid_host: never, terminate_own_hosts: allowed, git_commit: never, git_push: never, open_pr: never}
+  escalate_on: [gate_failed, step_failed, spec_drift, any_error]

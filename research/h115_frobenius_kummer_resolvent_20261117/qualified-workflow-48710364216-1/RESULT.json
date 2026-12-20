@@ -1,0 +1,76 @@
+{
+  "schema": "h115.github-custody-result/v1",
+  "protocol_id": "H115-FROBENIUS-KUMMER-RESOLVENT",
+  "source_revision": "6d8def547359e858e00377dddf6c688c1f1e254a",
+  "workflow_revision": "90b60356e8a357d05c6a0a209ff193e4d721d3d2",
+  "workflow_run_id": 48710364216,
+  "workflow_run_attempt": 1,
+  "classification": "CENSORED_FROZEN_RANDOM_LINE_CARDINALITY",
+  "scientific_result": "INCOMPLETE_NOT_SCORED",
+  "first_failing_operation": "draw random-line control replicate 4 for h115-fp7-a1-b1-r5-d4 at multiplier 1",
+  "cause": {
+    "subgroup_order": 5,
+    "requested_distinct_nonzero_normalized_lines": 8,
+    "maximum_distinct_nonzero_normalized_lines": 4,
+    "observed_distinct_line_ids": [1, 2, 3, 4],
+    "producer_error": "failed to draw a distinct non-eigen control line",
+    "scope": "The exact cardinality contradiction applies to this frozen r=5 row and its distinct normalized-line control request; it is not a generic mathematical obstruction to the candidate construction."
+  },
+  "execution": {
+    "dispatches": 1,
+    "producer_executions": 1,
+    "producer_retries": 0,
+    "producer_exit": 1,
+    "producer_started_at": "2026-12-11T04:04:22Z",
+    "producer_finished_at": "2026-12-11T04:04:22Z",
+    "aws_credentials_present": false,
+    "retained_prefix_bytes": 13161,
+    "retained_prefix_records": 27,
+    "terminal_summary_present": false,
+    "frozen_verify_job_status": "SKIPPED_AFTER_PRODUCER_FAILURE",
+    "frozen_replay_job_status": "SKIPPED_AFTER_PRODUCER_FAILURE",
+    "local_frozen_verifier_status": "REJECTED_INCOMPLETE_PREFIX",
+    "local_frozen_verifier_error": "last record is not the summary"
+  },
+  "observed_prefix": {
+    "curve": "h115-fp7-a1-b1-r5-d4",
+    "multiplier": 1,
+    "candidate": {
+      "moments": 4,
+      "summary_records": 1,
+      "targets": 4,
+      "best_score": 2,
+      "best_id_count": 67,
+      "exact_predicate_count": 0,
+      "status": "OBSERVED_PREFIX_ONLY"
+    },
+    "random_line_controls": [
+      {"replicate": 0, "line_id": 4, "moments": 4, "best_score": 2, "best_id_count": 73},
+      {"replicate": 1, "line_id": 3, "moments": 4, "best_score": 2, "best_id_count": 73},
+      {"replicate": 2, "line_id": 1, "moments": 4, "best_score": 2, "best_id_count": 73},
+      {"replicate": 3, "line_id": 2, "moments": 4, "best_score": 2, "best_id_count": 73}
+    ],
+    "bounded_native_audit": "VERIFIED_INTERNAL_SCORE_SUMMARIES_AND_LINE_ID_CARDINALITY"
+  },
+  "planned_panel": {
+    "candidate_rows": {"planned": 15, "complete_in_prefix": 1},
+    "candidate_moments": {"planned": 366, "observed": 4},
+    "random_line_rows": {"planned": 48, "complete_in_prefix": 4},
+    "random_line_moments": {"planned": 240, "observed": 16},
+    "matched_label_controls": {"planned": 48, "observed": 0},
+    "rational_line_moments": {"planned": 366, "observed": 0},
+    "coordinate_isomorphism_moments": {"planned": 122, "observed": 0},
+    "decoder_targets": {"observed": 0},
+    "mutation_classes": {"planned": 8, "observed": 0}
+  },
+  "policy": {
+    "rerun_permitted_under_frozen_protocol": false,
+    "rerun_issued": false,
+    "replacement_fitted": false,
+    "performance_metric_admitted": false,
+    "candidate_win_loss_admitted": false,
+    "subexponential_claim": false,
+    "ecdlp_claim": false
+  },
+  "claim_boundary": "The retained evidence and independent bounded audit establish one incomplete candidate row, four incomplete-panel random-line controls, their internal predicate-score summaries, and an unavoidable 4<8 distinct-line contradiction for the frozen r=5 row. They do not establish the full-panel candidate, any win/loss, scalar recovery, complexity, subexponential runtime, or ECDLP result."
+}

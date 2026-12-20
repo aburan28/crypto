@@ -96,12 +96,18 @@ def doubling(E, V):
 
 
 def main() -> int:
+    import sys
     p = 100003
-    name = "p100003"
+    alpha = 1.0 / 3.0
+    if "--p" in sys.argv:
+        p = int(sys.argv[sys.argv.index("--p") + 1])
+    if "--alpha" in sys.argv:
+        alpha = float(sys.argv[sys.argv.index("--alpha") + 1])
+    name = f"p{p}"
     inst = base.make_instance(p, name)
     E, G, n = inst["curve"], inst["G"], inst["n"]
-    B = max(3, round(p ** (1.0 / 3.0)))
-    rnd = random.Random(hashlib.sha256(b"doubling/p100003").digest())
+    B = max(3, round(p ** alpha))
+    rnd = random.Random(hashlib.sha256(f"doubling/{name}/{alpha}".encode()).digest())
 
     a0 = rnd.randrange(1, p)
     q = max(1, p // B)
@@ -136,10 +142,11 @@ def main() -> int:
     out = {
         "protocol": "smoothness-doubling-20261210/v1",
         "instance": {"p": p, "n": n, "a": inst["a"], "b": inst["b"], "B": B,
-                     "mu_order": d, "ap_step": q},
+                     "alpha": alpha, "mu_order": d, "ap_step": q},
         "families": rows,
     }
-    path = Path(__file__).with_name("doubling_results.json")
+    suffix = "" if (p == 100003 and abs(alpha - 1/3) < 1e-9) else f"_p{p}_a{alpha:.3f}"
+    path = Path(__file__).with_name(f"doubling_results{suffix}.json")
     path.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     print(f"\nwrote {path}")
     return 0

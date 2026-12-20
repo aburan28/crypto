@@ -1,0 +1,84 @@
+{
+  "schema": "exp-amo-rh/run-summary/v1",
+  "source_commit": "9b6568f0cc1d76003f399b90fa6fdf30f56c6695",
+  "created_utc": "2026-12-17T14:34:06Z",
+  "non_claims": "No PCC claim, leaderboard row or speed claim is produced here; every number is [pcc:unverified]. No M31 evidence; no deployed-curve attack; the inventory signature is a seal, not custody.",
+  "fixtures": [
+    {
+      "id": "A3-52",
+      "records": 3,
+      "panel_complete": false,
+      "acceptance": null,
+      "arms": [
+        {
+          "arm": "hybrid",
+          "records": 1,
+          "found": 1,
+          "censored": 0,
+          "median_cold_total": 19828241376
+        },
+        {
+          "arm": "join",
+          "records": 1,
+          "found": 1,
+          "censored": 0,
+          "median_cold_total": 19828239839
+        },
+        {
+          "arm": "native",
+          "records": 1,
+          "found": 0,
+          "censored": 1,
+          "median_cold_total": 340282366920938463463374607431768211455
+        }
+      ],
+      "parity_verdicts": [
+        [
+          "hybrid rep0",
+          "true"
+        ],
+        [
+          "join rep0",
+          "true"
+        ],
+        [
+          "native rep0",
+          "null"
+        ]
+      ],
+      "toy": false
+    }
+  ],
+  "predictions": [
+    [
+      "",
+      "P1 (hybrid < native × 0.1 where native completes): vacuous — native censored on every fixture (300 s wall budget)"
+    ],
+    [
+      "",
+      "P2 (hybrid ≥ join on every fixture and replicate; acceptance vs join fails): confirmed"
+    ],
+    [
+      "",
+      "P3 (descriptive, supply): toy parity holds (0 fixtures checked); A3 cross-arm parity: A3-52 hybrid rep0: true; A3-52 join rep0: true"
+    ],
+    [
+      "",
+      "P4 (descriptive): join median cold_total per fixture: A3-52: 19828239839"
+    ]
+  ],
+  "kill_rules": [
+    [
+      "",
+      "K1 does not fire (acceptance not false on every fixture, or panel incomplete)"
+    ],
+    [
+      "",
+      "K2 (receipts): the replay tool `aps_receipt_replay` is the R1–R6 gate (external); driver-side self-checks (A1 stream re-derivation, A2 digests, witness recomputation, parity gate) passed at record-write time"
+    ],
+    [
+      "",
+      "K3 (censoring): not a kill; censored arms are recorded as censored and no claim extends beyond the completed evidence"
+    ]
+  ]
+}

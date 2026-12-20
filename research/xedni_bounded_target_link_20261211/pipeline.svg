@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="640" viewBox="0 0 1180 640" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="640" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    A path past the xedni lifting obstruction: the bounded independent target-link relation
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    toy tier, 2026-12-11, crypto T-183 / PR #7826 — every executed check below is [pcc:unverified]
+  </text>
+
+  <!-- Stage 1: obstacle -->
+  <rect x="30" y="80" width="330" height="150" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="195" y="104" text-anchor="middle" font-size="14" font-weight="bold" fill="#922b21">OBSTACLE (relation finding by lifting)</text>
+  <text x="46" y="128" font-size="11.5" fill="#333">1. JKSST conditional height obstruction (xedni),</text>
+  <text x="46" y="145" font-size="11.5" fill="#333">   kernel-checked audit: 8 proof obligations open</text>
+  <text x="60" y="162" font-size="11" fill="#666">(research/jksst_xedni_audit_20261101/)</text>
+  <text x="46" y="182" font-size="11.5" fill="#333">2. Signed-square lemma (H-XEDN-0ea2b6): f&#8314;, f&#8315; distinct</text>
+  <text x="60" y="199" font-size="11.5" fill="#333">   positive primes ⇒ P,Q independent mod torsion</text>
+  <text x="46" y="219" font-size="11.5" fill="#333">3. Naive integer-x lift: two-valued, not compositional</text>
+
+  <!-- Stage 2: eligibility funnel -->
+  <rect x="420" y="80" width="330" height="150" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="585" y="104" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">ELIGIBILITY FUNNEL (F1–F5)</text>
+  <text x="436" y="128" font-size="11.5" fill="#333">faithful = both targets odd order (prime-order DLP)</text>
+  <text x="436" y="148" font-size="11.5" fill="#333">F2: p ≡ 3 mod 4 ⇒ faithful pairs are (+,+) only;</text>
+  <text x="450" y="165" font-size="11.5" fill="#333">opposite-sign and (−,−) arms empty</text>
+  <text x="436" y="185" font-size="11.5" fill="#333">F5: the independence lemma applies to NO faithful</text>
+  <text x="450" y="202" font-size="11.5" fill="#333">target at p ≡ 3 mod 4 → the (+,+) arm is unclaimed</text>
+  <text x="436" y="222" font-size="11" fill="#666">re-derived natively at p=353: F1 0 violations, C3 172</text>
+
+  <!-- Stage 3: escape -->
+  <rect x="810" y="80" width="340" height="150" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="980" y="104" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">ESCAPE: SILENT CELLS (G1–G4)</text>
+  <text x="826" y="128" font-size="11.5" fill="#333">silent event f&#8315; = c² (square, not a distinct prime</text>
+  <text x="840" y="145" font-size="11.5" fill="#333">pair) removes the lemma's sufficient condition</text>
+  <text x="826" y="165" font-size="11.5" fill="#333">halving: P = 2S, Q = 3S with integral S = (±1, c);</text>
+  <text x="840" y="182" font-size="11.5" fill="#333">family needs 2c | B−1; then 3P − 2Q = O,</text>
+  <text x="840" y="199" font-size="11.5" fill="#333">‖(3,−2)‖∞ = 3 ≤ 8, primitive</text>
+  <text x="826" y="219" font-size="11" fill="#666">executed: 41/41 cells certified dependent (c≤6, B≤61)</text>
+
+  <!-- arrows top row -->
+  <line x1="360" y1="155" x2="418" y2="155" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="750" y1="155" x2="808" y2="155" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Stage 4: search + certification -->
+  <rect x="200" y="290" width="380" height="170" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="390" y="314" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">BOUNDED PRESCRIBED-LIFT SEARCH</text>
+  <text x="216" y="338" font-size="11.5" fill="#333">frozen corpus: 32 pairs, t-rule (t_max 64, 4 reps),</text>
+  <text x="230" y="355" font-size="11.5" fill="#333">ordinate shifts j,k ∈ [−8,8], acceptance</text>
+  <text x="230" y="372" font-size="11.5" fill="#333">s_P·w² ≡ s_Q·z² mod |n|</text>
+  <text x="216" y="392" font-size="11.5" fill="#333">coefficient cube max(|a|,|b|) ≤ 8, both ≠ 0;</text>
+  <text x="230" y="409" font-size="11.5" fill="#333">exact rational group law (modular pre-filter +</text>
+  <text x="230" y="426" font-size="11.5" fill="#333">exact bignum confirmation)</text>
+  <text x="216" y="446" font-size="11" fill="#666">executed: fixture (3,−2)✓ · planted [2]P✓ · lemma domain 0/18</text>
+
+  <!-- Stage 5: certification -->
+  <rect x="640" y="290" width="330" height="170" rx="10" fill="#f4ecf7" stroke="#7d3c98" stroke-width="1.5"/>
+  <text x="805" y="314" text-anchor="middle" font-size="14" font-weight="bold" fill="#6c3483">CERTIFICATION ("independent")</text>
+  <text x="656" y="338" font-size="11.5" fill="#333">lifts certified non-torsion ⇒ relation is a genuine</text>
+  <text x="670" y="355" font-size="11.5" fill="#333">rank dependence, not torsion noise</text>
+  <text x="656" y="375" font-size="11.5" fill="#333">signed-square lemma covers only its own domain;</text>
+  <text x="670" y="392" font-size="11.5" fill="#333">outside it: height certificate = audit obligation 3</text>
+  <text x="656" y="412" font-size="11.5" fill="#333">primitive (a,b): gcd(a,b) = 1</text>
+  <text x="656" y="432" font-size="11.5" fill="#333">full-point (x,y) lifts: single-valued group law,</text>
+  <text x="670" y="449" font-size="11.5" fill="#333">avoids H-PFDR-e0988d two-valued x-line</text>
+
+  <!-- Stage 6: target link -->
+  <rect x="330" y="510" width="520" height="100" rx="10" fill="#fdf2e9" stroke="#ca6f1e" stroke-width="1.5"/>
+  <text x="590" y="534" text-anchor="middle" font-size="14" font-weight="bold" fill="#935116">TARGET-LINK EXTRACTION (the missing object, delivered)</text>
+  <text x="346" y="558" font-size="11.5" fill="#333">reduce a·P̂ + b·Q̂ = O mod p (good reduction: p ∤ 16B²D) ⇒ a·P + b·Q = O in E(F_p)</text>
+  <text x="346" y="578" font-size="11.5" fill="#333">q = ord(P̄) odd ⇒ m ≡ −a·b⁻¹ (mod q);  verify [m]P̄ = Q̄ —</text>
+  <text x="346" y="598" font-size="11.5" fill="#333">executed: fixture mod 353, q = 185, m = 94, [94]P̄ = Q̄ ✓</text>
+
+  <!-- arrows bottom -->
+  <line x1="390" y1="230" x2="390" y2="288" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="580" y1="375" x2="638" y2="375" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="805" y1="460" x2="640" y2="520" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="390" y1="460" x2="500" y2="508" stroke="#444" stroke-width="2" marker-end="url(#arr)"/>
+
+  <text x="590" y="632" text-anchor="middle" font-size="10.5" fill="#777">
+    next: frozen-corpus runner (targets.json sha256 55cfa882…, 600 s / 1 GiB / 1 worker) — blocked on vault access; falsification: zero dependencies closes only the declared domain
+  </text>
+
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#444"/>
+    </marker>
+  </defs>
+</svg>

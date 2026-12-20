@@ -1,0 +1,40 @@
+# T3 obligation 2: engine-route call-structure cost data (MODEL-DERIVED, not runtime)
+# model: Nd = 2X/c_m at m*(L); log2(Nd) = 1 + L/m* + log2(1/c_m*); r = 2^(L/2) (rho unit)
+
+L  m*  log2_Nd  log2Nd/L  alpha_eff=2*log2Nd/L
+     16    2       26.2    1.64050    3.28099
+     64    3       48.7    0.76127    1.52254
+    256    6       95.2    0.37175    0.74349
+   1024   11      187.2    0.18278    0.36557
+   4096   20      386.9    0.09445    0.18891
+  16384   38      808.3    0.04933    0.09866
+  65536   73     1686.8    0.02574    0.05148
+ 262144  141     3512.9    0.01340    0.02680
+1048576  273     7298.9    0.00696    0.01392
+log2(Nd)/L decreasing on the 9 displayed sizes: YES
+
+# competitor fits over all 9 sizes (LN unit; r = 2^(L/2)):
+form A: ln(Nd) = ln(K) + alpha*ln(r):  alpha = 0.01364  K = 1.151e151  max|resid| = 8.48e2
+form B: + k*ln(ln r):                  alpha = 0.01089  k = 128.10133  K = 3.438e-189  max|resid| = 4.17e2
+
+# window dependence of the form-A alpha (fit over the largest n sizes):
+  largest 4 sizes (L = 16384..1048576): alpha = 0.01182  max|resid| = 4.81e2
+  largest 6 sizes (L = 1024..1048576): alpha = 0.01290  max|resid| = 7.01e2
+  largest 8 sizes (L = 64..1048576): alpha = 0.01346  max|resid| = 8.12e2
+  largest 9 sizes (L = 16..1048576): alpha = 0.01364  max|resid| = 8.48e2
+
+# holdout L_h = 1048584 (>= 8 bits above the largest fitted 1048576):
+  model exact: m* = 273  log2_Nd = 7298.9
+  frozen fit (form B) prediction: log2_Nd = 7450.1  rel err = 2.07e-2
+  (deterministic model: the holdout checks extrapolation consistency,
+   not statistical prediction — stated honestly)
+
+# composition (T3 argument):
+#   call structure: log2(Nd(m*)) = o(L) (above; ratio -> 0, alpha_eff -> 0)
+#   per-call engine cost: 2^o(L) (Lean driver_subexp, given hT/H1)
+#   total: 2^o(L) (iteration-52 theorem engine_route_subexp, T3_Conditional.lean)
+#   fixed-m reading: Nd(m) = 2^(L/m + O(1)) (positive exponent L/m — the paper's
+#   m >= 5 rho-beating reading), NOT 2^o(L); the subexponential conclusion
+#   needs the growing-m call-structure model (uniformity, obligation 3, open).
+
+All checks passed.

@@ -1,0 +1,40 @@
+{
+  "schema": "quotient-source-review/v1",
+  "prior_review": "e5a98f9efe4443cecc725c380586924c0f13c610",
+  "KB": "no tools available; bounded source fallback",
+  "novelty_claim": false,
+  "actual_path": "packed/flat produce -> compact construction -> shared change_order -> dense dependence",
+  "finding": "Each query rebuilds/reduces matrix; zero scalar elimination not skipped. Root degree admission2..8, actual dimensions unmeasured.",
+  "files": [
+    {
+      "path": "crates/certified-relations/src/kernels/quotient.rs",
+      "sha256": "50643d14d3dc072eded174b4bb443cdbd5da37b1f2ed419147f284ad025c84af",
+      "git_blob": "d124666e56e7cd77e64143abb9893df1a15046bb"
+    },
+    {
+      "path": "crates/certified-relations/src/kernels/compact.rs",
+      "sha256": "064f132822ea5cdd9a1da9cd7095ca77cd06cf9ac393f6938bb8f6d838d6117f",
+      "git_blob": "edad193b34004be036d6d98241c44058d0b5489a"
+    },
+    {
+      "path": "crates/certified-relations/src/packed_body.rs",
+      "sha256": "c55664939a7b9e235282d805484ceca9b1b4284a9812b6b17eea2445576434a3",
+      "git_blob": "41e5dbee1c92dfc53e323bc9415f400ecb4f179f"
+    },
+    {
+      "path": "crates/certified-relations/src/packed_constructor.rs",
+      "sha256": "d38580e914c4ee906b5cc7f6a61df19be4668a5a6822cc7979537206f1cb8ffc",
+      "git_blob": "ac5480b157c36bb24490001e64119acd2f87b6ee"
+    },
+    {
+      "path": "crates/certified-relations/src/lib.rs",
+      "sha256": "d70dc578964c3f63af89fd875f2f266f82fff3e8c82350af9311768ff57458b2",
+      "git_blob": "2c441fb3d12da8a26218937d6c9ee83ec0338034"
+    },
+    {
+      "path": "crates/relation-replay-checker/src/packed.rs",
+      "sha256": "be0c00b82416dba87e2f9bfa738cbc6e8811a1b44e623fe2feee77d0d4fbcb20",
+      "git_blob": "84d682ad02c093190955a9dd04f4eb13957e8603"
+    }
+  ]
+}

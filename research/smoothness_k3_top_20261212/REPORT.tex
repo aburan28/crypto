@@ -1,0 +1,157 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Which height-16 triples are required on four elliptic K3 surfaces?}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/5f2e02c18d29c67de1f865bf3a05eb678475ab5d/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_top_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 HEIGHT-16 TRIPLES \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+\begin{document}
+\titleline{01 \quad DICTIONARY}{51 height-16 classes suffice across four surfaces}
+Keep all old letters and all genuine triples through height 14. Add \textbf{37} height-16 triple classes on fixture 4 and \textbf{14} on fixture 8. Fixtures 5 and 7 need none. With both signs of every selected class, this fixed dictionary achieves the original minimum height in at most two letters for all 152,076,755 reachable points. Pair additions are forbidden.
+
+\head{How many height-16 classes are necessary?}
+\begin{center}
+\begin{tikzpicture}[x=.275cm,y=1cm,font=\sffamily\small]
+\foreach \t in {0,5,...,40}{
+ \draw[ink!12] (\t,0)--(\t,2.45);
+ \node[below,text=ink] at (\t,0){\t};}
+\foreach \lab/\y/\lo/\hi in {4/1.8/15/37,8/.65/9/14}{
+ \node[anchor=east,text=ink] at (-1,\y){Fixture \lab};
+ \draw[ink!35,line width=4pt](\lo,\y)--(\hi,\y);
+ \fill[amber](\lo,\y) circle (3pt);
+ \fill[sea](\hi,\y) circle (3pt);
+ \node[above=3pt,text=amber,font=\bfseries] at (\lo,\y){\lo};
+ \node[above=3pt,text=sea,font=\bfseries] at (\hi,\y){\hi};
+}
+\node[text=amber] at (8,-.85){Lower bound};
+\node[text=sea] at (28,-.85){Constructed cover};
+\end{tikzpicture}
+\end{center}
+The minimum across the separate surface dictionaries lies between \textbf{24 and 51}. Every retained class has a private obstruction. Deleting it from this construction loses coverage. A different selection could be smaller.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Fixture & Full height-16 pool & Retained & Lower bound & Gap\\
+\midrule
+\file{records/keep-4.tsv}{4}&16,288&37&15&22\\
+\file{records/keep-5.tsv}{5}&16,288&0&0&0\\
+\file{records/keep-7.tsv}{7}&18,645&0&0&0\\
+\file{records/keep-8.tsv}{8}&16,288&14&9&5\\
+\midrule
+Total&67,509&51&24&27\\
+\bottomrule
+\end{tabular}
+\end{center}
+Together with 23,634 fixed lower triple classes, the construction uses 23,685 additions. Counts combine signs within each surface. The two budget regions of the \source{smoothness_k3_pairfree_20261212/REPORT.pdf}{previous study} still refer to complete height-bounded pools.
+
+{\small\texttt{[pcc:unverified]} throughout. \file{solve.txt}{Construction log} \quad \file{checks.txt}{Independent checks} \quad \source{smoothness_k3_20261206/fixtures.tsv}{Original models}}
+\newpage
+\titleline{02 \quad SUPPORTS}{Four points force two distinct top letters}
+A top letter is a genuine triple of height 16. The original signed factors, including $\pm S$ on fixture 7, remain free. A genuine triple has shortest original length three even after all label equalities. Triples through height 14 stay available. No genuine pair, meaning a label of shortest original length two, enters the dictionary.
+
+\head{Which points still need height 16?}
+At pair budget zero and triple cap 14 the \source{smoothness_k3_pairfree_20261212/records/grid.tsv}{previous census} leaves 5,050 signed points. The remaining 152,071,705 reachable points keep their earlier witnesses. Include the fibres at infinity and count a point fixed by negation once. Singular fibres, the 102,466 nonimages and unresolved fixtures 1, 2, 3 and 6 stay outside the result.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Fixture & Residual points & Orbits & One top suffices & Two needed\\
+\midrule
+\file{records/modes-4.tsv}{4}&4,274&2,137&4,270&4\\
+\file{records/modes-8.tsv}{8}&776&390&776&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+All 5,050 points admit a two-distinct-top word. None admits a repeated top letter. The 5,046 one-top cases may also use one old letter, a lower triple or zero padding. These alternatives may use different minimizing lifts.
+
+\head{The shared obstruction}
+On fixture 4 the \file{records/lifts-4-00.tsv}{point $(7756,3879)$ over $s=163$} and \file{records/lifts-4-03.tsv}{$(7385,1870)$ over $s=1415$} have the same unique minimizing label
+\[
+  (-6,3,-9,3,3,3,0,0,0,0)
+\]
+in the stored convention, with the first eight entries divided by three. The height is 36 and the old length is four. Each point has 176 possible two-class supports and no singleton. Slots $-27781,-25245$ give a word at both points. Negating both slots solves the opposite points. This proves the one-top restriction fails even when a class may be reused.
+
+\head{How the lists are reduced}
+The support of a word consists of its distinct absolute top slots. Retain every singleton and every two-class set containing no working singleton. Dropping a superset never changes feasibility for any selected dictionary. The \file{solve.rs}{producer} gives 386,926 singletons and 356,240 minimal pairs on fixture 4, and 113,002 singletons and 92,734 minimal pairs on fixture 8, summed over orbit representatives.
+
+\newpage
+\titleline{03 \quad DELETIONS}{How many deletions can the full pool survive?}
+Delete top classes with both signs, keeping every lower letter available. A point fails exactly when the deletion set intersects every minimal support. The smallest possible loss of coverage occurs after \textbf{60 deletions} on fixture 4 or \textbf{197 deletions} on fixture 8. Fixtures 5 and 7 survive deletion of the entire top pool.
+
+\begin{center}
+\begin{tikzpicture}[x=.055cm,y=.85cm,font=\sffamily\small]
+\foreach \t in {0,50,100,150,200}{
+ \draw[ink!15](\t,0)--(\t,2.4);
+ \node[below,text=ink] at (\t,0){\t};}
+\foreach \lab/\y/\n in {4/1.75/60,8/.65/197}{
+ \node[anchor=east,text=ink] at (-4,\y){Fixture \lab};
+ \fill[sea!18](0,\y-.24) rectangle (\n,\y+.24);
+ \draw[amber,very thick](\n,\y-.32)--(\n,\y+.32);
+ \node[right,text=amber,font=\bfseries] at (\n,\y){\n};
+}
+\node[text=ink] at (100,-.96){Number of classes removed before a first failure is possible};
+\end{tikzpicture}
+\end{center}
+
+\head{Lower and upper certificates}
+On fixture 4, every orbit has at least 60 pairwise disjoint supports. A deletion can meet at most one of them. Orbit 472 has exactly 60 supports and the \file{records/break-4.tsv}{listed 60 slots} meet them all. Its representative is $(3576,1993)$ over $s=710$. On fixture 8 the same two tests give 197 with \file{records/break-8.tsv}{orbit 8}, the point $(405,1711)$ over $s=655$. The \file{audit.rs}{checker} constructs disjoint families in lexicographic order and tests the listed deletions directly.
+
+\head{Exact one- and two-deletion profiles}
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Fixture & Single choices & Unordered pairs & Zero incidence\\
+\midrule
+\file{records/loss-4.tsv}{4}&16,288&132,641,328&128\\
+\file{records/loss-5.tsv}{5}&16,288&132,641,328&16,288\\
+\file{records/loss-7.tsv}{7}&18,645&173,808,690&18,645\\
+\file{records/loss-8.tsv}{8}&16,288&132,641,328&920\\
+\bottomrule
+\end{tabular}
+\end{center}
+Every choice loses zero points. Zero incidence counts classes absent from all minimal supports. No class is essential in the full pool and there is no destructive pair. Counting classes separately across surfaces also includes cross-surface deletions, giving 2,278,698,786 pairs, all safe.
+\newpage
+\titleline{04 \quad CERTIFICATES}{Size bounds and full verification}
+\head{Why at least 15 and 9?}
+Assign every orbit $i$ a nonnegative integer weight $w_i$. For a class $j$, charge $2w_i$ if $\{j\}$ is a support, $w_i$ if $j$ occurs only in minimal pairs, and zero otherwise. Sum these charges over orbits to obtain $L_j$. Any dictionary $D$ covering all points must satisfy
+\[
+  |D|\max_j L_j \ \ge\ \sum_{j\in D}L_j\ \ge\ 2\sum_i w_i .
+\]
+Indeed a selected singleton pays the whole charge. A selected pair pays at least one share at each endpoint. Orbit representatives suffice because both signs are available.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Weights & Demand & Largest slot load & Ceiling\\
+\midrule
+\file{records/weights-4.tsv}{4}&84,011,401,285,320&5,651,178,683,480&15\\
+\file{records/weights-8.tsv}{8}&598,738,574,004&73,328,281,048&9\\
+\bottomrule
+\end{tabular}
+\end{center}
+The \file{improve.rs}{weight search} downweights rows incident to a heaviest slot. Only the integer inequality is needed to verify the bound. Disjoint lists of candidate classes alone yielded 5 and 2. The \file{cover.rs}{upper search} starts with a pair when forced, adds slots by marginal coverage, then tries deletions and two-for-one exchanges. The final checker tests every orbit and the listed private row for each retained slot.
+
+\head{Completeness and costs}
+The \rust{three/triples/top.rs}{native pass} recovers 3,214 labels for the 2,527 orbits. It uses all prior upper ties and solves the low cosets again. Each label has the required height and specialization. Distinctness and the earlier multiplicities prove completeness. Every solution must use a top letter. Testing its signed complement against all allowed letters takes 104,699,264 probes.
+
+The \file{check.rs}{verifier} generates unordered original triples independently, then scans from both ends of the sorted signed labels. A sum below the target rules out the smallest entry, a larger sum rules out the largest, and equality fixes both complements. It includes equal entries. After 139,976,244 comparisons it agrees on all 980,154 words. The \rust{three/triples/replay.rs}{polynomial replay} uses 42,850 slots and 1,431,966 samples for 1,956,876 signed checks. A \file{proof.rs}{second group law} checks every word. The 52 \file{EXPORTS.sha256}{expanded tables} add 35,492,779 bytes to the previous census.
+
+{\small\texttt{[pcc:unverified]} \quad \file{replay.sh}{Replay at 5f2e02c18d}. No speed or general smoothness claim.}
+\end{document}

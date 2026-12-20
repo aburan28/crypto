@@ -1,0 +1,54 @@
+{
+  "schema": "primefield-ic-kernel-incidence-source-freeze/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "created_utc": "2026-12-10T19:05:31Z",
+  "freeze_stage": "producer-verifier-v1",
+  "implementation_commit": "71de730d8b02e8cee81b76b088f0a753704798c5",
+  "implementation_tree": "0f250fabbe9037fa9d38e3e805554fdd2f05fbd4",
+  "protocol_parent_commit": "781cd2161dd858a8ad56d7e73f47f44e8d7ebd6a",
+  "files_sha256": {
+    "PROTOCOL.md": "09f322cd762110357e03970d92c07302438645c3ca645a628d4249de199d13fc",
+    "SEEDS.json": "60d2fe91c807e6b567c8f8ea802c2e7a3f939737d71b8ce7964113665faf66f7",
+    "FROZEN_INPUTS.json": "48e7626c6131e779aaf91078102980fa384234267c3dc43bbf3aa809f3fbeaac",
+    "native/producer/Cargo.toml": "8c3d9b68e67b3b5afcdacf8c3e358628c2cfd938a40e5ca59c9d18768448201d",
+    "native/producer/Cargo.lock": "baccb9c3f5b05ae1f8c24fb4d1a1007dde4156ee4aa91337b4289c4c2462f446",
+    "native/producer/src/main.rs": "294b2b812c18bdc1c6038389ae7c1628e236b80ed587f5b8d6967acab4616e4c",
+    "native/verifier/Cargo.toml": "cb6d7cb52559a14872b1abc1242cc0196e554afe379834878549b1312c66cb7e",
+    "native/verifier/Cargo.lock": "e22d7d2ff5adbf571400a3a276ed5891fb944fa802684df9a26fc733248ce505",
+    "native/verifier/src/main.rs": "295eea4a989e81f0da5dedb5cd62bc0e1492a094918cbaae130b3b3435c76f45",
+    "native/schema/system-manifest.schema.json": "53e7fbd8e63bdb56b77493678d58065759d72d4c6b33c3fa72e1f1b3697e1192",
+    "native/schema/census.schema.json": "2129bdae6bfb00011aceaeba7ef6e47c10a267c8540cddff05ad229d6e59da06"
+  },
+  "toolchain": {
+    "target": "x86_64-unknown-linux-gnu",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "rustc_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+    "cargo_clippy_sha256": "5352349174538b94cb92878248e88a57be25c2e770c03d7175670a80eec7ee91"
+  },
+  "static_receipts": {
+    "producer_test": { "passed": 3, "failed": 0, "offline": true, "locked": true },
+    "verifier_test": { "passed": 3, "failed": 0, "offline": true, "locked": true },
+    "producer_clippy_warnings_denied": "pass",
+    "verifier_clippy_warnings_denied": "pass",
+    "json_syntax": "pass",
+    "new_prose_claim_lint_findings": 0
+  },
+  "observation_boundary": {
+    "producer_scientific_invocations": 0,
+    "verifier_census_invocations": 0,
+    "msolve_invocations": 0,
+    "candidate_output_observed": false,
+    "random_output_observed": false,
+    "toy_output_observed": false
+  },
+  "qualified_execution_authorized": false,
+  "remaining_before_qualified_execution": [
+    "native msolve parser and semantic replay",
+    "mutation suite",
+    "Lean instance gate and proof",
+    "final executable and image custody",
+    "checkpoint gate and bench records"
+  ]
+}

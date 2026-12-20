@@ -1,0 +1,434 @@
+{
+  "production": {
+    "ref": "496897f9464939dc9e6b5d882a8921044bc8d452",
+    "manifests": {
+      "Cargo.toml": {
+        "package": "crypto",
+        "features": {
+          "default": [
+            "redis-native-tls",
+            "jemalloc"
+          ],
+          "redis-native-tls": [
+            "redis/tls-native-tls"
+          ],
+          "wide-vars": [],
+          "ic-cli-contracts": [],
+          "nagao-template-counters": [
+            "certified-relations/count-field-ops"
+          ],
+          "mt-fasthash": [],
+          "f4-four-tables": [],
+          "f4-five-tables": [],
+          "f4-wide-tables": [],
+          "redis-cache": [],
+          "rho_debug": [],
+          "jemalloc": [
+            "dep:tikv-jemallocator"
+          ],
+          "cryptopro-b-opcount": [],
+          "endo-chain-opcount": [],
+          "pdp-opcount": [],
+          "scan-probes": []
+        },
+        "build": null,
+        "lib": {
+          "name": "crypto_lib",
+          "path": "src/lib.rs"
+        }
+      },
+      "crates/certified-relations/Cargo.toml": {
+        "package": "certified-relations",
+        "features": {
+          "count-field-ops": [],
+          "scale-screen": []
+        },
+        "build": null,
+        "lib": {}
+      },
+      "crates/relation-replay-checker/Cargo.toml": {
+        "package": "relation-replay-checker",
+        "features": {},
+        "build": null,
+        "lib": {}
+      },
+      "crates/hashed-ecdl-tensor/Cargo.toml": {
+        "package": "hashed-ecdl-tensor",
+        "features": {},
+        "build": null,
+        "lib": {}
+      },
+      "crates/ecdl-tensor-ic/Cargo.toml": {
+        "package": "ecdl-tensor-ic",
+        "features": {},
+        "build": null,
+        "lib": {
+          "name": "ecdl_tensor_ic",
+          "path": "src/lib.rs"
+        }
+      },
+      "research/pencil_large_prime_20261029/Cargo.toml": {
+        "package": "pencil-symbolic-graph",
+        "features": {
+          "reporting": [
+            "dep:serde",
+            "dep:serde_json"
+          ],
+          "producer": [
+            "dep:five-leads-study",
+            "dep:libc",
+            "reporting"
+          ]
+        },
+        "build": null,
+        "lib": {
+          "path": "src/lib.rs"
+        }
+      },
+      "tools/factor-base/Cargo.toml": {
+        "package": "factor-base",
+        "features": {},
+        "build": null,
+        "lib": {}
+      },
+      "tools/volcano-cli/Cargo.toml": {
+        "package": "volcano-cli",
+        "features": {},
+        "build": null,
+        "lib": {
+          "name": "volcano_cli"
+        }
+      },
+      "isogeny_algos/Cargo.toml": {
+        "package": "isogeny_algos",
+        "features": {
+          "experimental-subnlogn": []
+        },
+        "build": null,
+        "lib": {}
+      },
+      "research/five_leads_e2e_20261019/native/Cargo.toml": {
+        "package": "five-leads-study",
+        "features": {},
+        "build": null,
+        "lib": {
+          "path": "lib.rs"
+        }
+      }
+    },
+    "edges": [
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "certified-relations",
+        "to": "crates/certified-relations/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "relation-replay-checker",
+        "to": "crates/relation-replay-checker/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "hashed-ecdl-tensor",
+        "to": "crates/hashed-ecdl-tensor/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "ecdl-tensor-ic",
+        "to": "crates/ecdl-tensor-ic/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "pencil-symbolic-graph",
+        "to": "research/pencil_large_prime_20261029/Cargo.toml",
+        "features": [
+          "reporting"
+        ],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "factor-base",
+        "to": "tools/factor-base/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "volcano-cli",
+        "to": "tools/volcano-cli/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "isogeny_algos",
+        "to": "isogeny_algos/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "research/pencil_large_prime_20261029/Cargo.toml",
+        "section": "dependencies",
+        "dependency": "five-leads-study",
+        "to": "research/five_leads_e2e_20261019/native/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": true
+      },
+      {
+        "from": "tools/volcano-cli/Cargo.toml",
+        "section": "dependencies",
+        "dependency": "isogeny_algos",
+        "to": "isogeny_algos/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      }
+    ],
+    "all_path_edges_considered_including_optional_and_target": true,
+    "dev_dependencies_not_part_of_lib_build": true
+  },
+  "control": {
+    "ref": "f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd",
+    "manifests": {
+      "Cargo.toml": {
+        "package": "crypto",
+        "features": {
+          "default": [
+            "redis-native-tls",
+            "jemalloc"
+          ],
+          "redis-native-tls": [
+            "redis/tls-native-tls"
+          ],
+          "wide-vars": [],
+          "ic-cli-contracts": [],
+          "nagao-template-counters": [
+            "certified-relations/count-field-ops"
+          ],
+          "relation-p53-fold": [
+            "certified-relations/p53-fold"
+          ],
+          "mt-fasthash": [],
+          "f4-four-tables": [],
+          "f4-five-tables": [],
+          "f4-wide-tables": [],
+          "redis-cache": [],
+          "rho_debug": [],
+          "jemalloc": [
+            "dep:tikv-jemallocator"
+          ],
+          "cryptopro-b-opcount": [],
+          "endo-chain-opcount": [],
+          "pdp-opcount": [],
+          "scan-probes": []
+        },
+        "build": null,
+        "lib": {
+          "name": "crypto_lib",
+          "path": "src/lib.rs"
+        }
+      },
+      "crates/certified-relations/Cargo.toml": {
+        "package": "certified-relations",
+        "features": {
+          "p53-fold": [],
+          "count-field-ops": [],
+          "scale-screen": []
+        },
+        "build": null,
+        "lib": {}
+      },
+      "crates/relation-replay-checker/Cargo.toml": {
+        "package": "relation-replay-checker",
+        "features": {},
+        "build": null,
+        "lib": {}
+      },
+      "crates/hashed-ecdl-tensor/Cargo.toml": {
+        "package": "hashed-ecdl-tensor",
+        "features": {},
+        "build": null,
+        "lib": {}
+      },
+      "crates/ecdl-tensor-ic/Cargo.toml": {
+        "package": "ecdl-tensor-ic",
+        "features": {},
+        "build": null,
+        "lib": {
+          "name": "ecdl_tensor_ic",
+          "path": "src/lib.rs"
+        }
+      },
+      "research/pencil_large_prime_20261029/Cargo.toml": {
+        "package": "pencil-symbolic-graph",
+        "features": {
+          "reporting": [
+            "dep:serde",
+            "dep:serde_json"
+          ],
+          "producer": [
+            "dep:five-leads-study",
+            "dep:libc",
+            "reporting"
+          ]
+        },
+        "build": null,
+        "lib": {
+          "path": "src/lib.rs"
+        }
+      },
+      "tools/factor-base/Cargo.toml": {
+        "package": "factor-base",
+        "features": {},
+        "build": null,
+        "lib": {}
+      },
+      "tools/volcano-cli/Cargo.toml": {
+        "package": "volcano-cli",
+        "features": {},
+        "build": null,
+        "lib": {
+          "name": "volcano_cli"
+        }
+      },
+      "isogeny_algos/Cargo.toml": {
+        "package": "isogeny_algos",
+        "features": {
+          "experimental-subnlogn": []
+        },
+        "build": null,
+        "lib": {}
+      },
+      "research/five_leads_e2e_20261019/native/Cargo.toml": {
+        "package": "five-leads-study",
+        "features": {},
+        "build": null,
+        "lib": {
+          "path": "lib.rs"
+        }
+      }
+    },
+    "edges": [
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "certified-relations",
+        "to": "crates/certified-relations/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "relation-replay-checker",
+        "to": "crates/relation-replay-checker/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "hashed-ecdl-tensor",
+        "to": "crates/hashed-ecdl-tensor/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "ecdl-tensor-ic",
+        "to": "crates/ecdl-tensor-ic/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "pencil-symbolic-graph",
+        "to": "research/pencil_large_prime_20261029/Cargo.toml",
+        "features": [
+          "reporting"
+        ],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "factor-base",
+        "to": "tools/factor-base/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "volcano-cli",
+        "to": "tools/volcano-cli/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "Cargo.toml",
+        "section": "dependencies",
+        "dependency": "isogeny_algos",
+        "to": "isogeny_algos/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      },
+      {
+        "from": "research/pencil_large_prime_20261029/Cargo.toml",
+        "section": "dependencies",
+        "dependency": "five-leads-study",
+        "to": "research/five_leads_e2e_20261019/native/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": true
+      },
+      {
+        "from": "tools/volcano-cli/Cargo.toml",
+        "section": "dependencies",
+        "dependency": "isogeny_algos",
+        "to": "isogeny_algos/Cargo.toml",
+        "features": [],
+        "default_features": true,
+        "optional": false
+      }
+    ],
+    "all_path_edges_considered_including_optional_and_target": true,
+    "dev_dependencies_not_part_of_lib_build": true
+  }
+}

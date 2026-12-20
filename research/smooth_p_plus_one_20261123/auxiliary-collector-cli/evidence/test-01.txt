@@ -1,0 +1,61 @@
+     Locking 49 packages to latest compatible versions
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling zmij v1.0.23
+   Compiling generic-array v0.14.7
+   Compiling cfg-if v1.0.5
+   Compiling serde_json v1.0.154
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling memchr v2.8.3
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling itoa v1.0.19
+   Compiling crossbeam-utils v0.8.23
+   Compiling zerocopy v0.8.65
+   Compiling crossbeam-epoch v0.9.21
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling num-traits v0.2.19
+   Compiling serde_derive v1.0.229
+   Compiling getrandom v0.2.17
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling rayon-core v1.13.0
+   Compiling digest v0.10.7
+   Compiling rand_core v0.6.4
+   Compiling ppv-lite86 v0.2.21
+   Compiling cpufeatures v0.2.17
+   Compiling sha2 v0.10.9
+   Compiling rand_chacha v0.3.1
+   Compiling either v1.19.0
+   Compiling rr5-original-f4-closure v0.1.0 (/workspace/scratch/auxiliary-collector-cli/research/prime31_four_summand_20261122/native/f4-source)
+   Compiling rayon v1.12.0
+   Compiling num-integer v0.1.47
+   Compiling rand v0.8.8
+   Compiling num-bigint v0.4.8
+error: failed to run custom build command for `rr5-original-f4-closure v0.1.0 (/workspace/scratch/auxiliary-collector-cli/research/prime31_four_summand_20261122/native/f4-source)`
+
+Caused by:
+  process didn't exit successfully: `/workspace/scratch/rr5-production-target/debug/build/rr5-original-f4-closure-266cfbdc9b93ff30/build-script-build` (exit status: 101)
+  --- stdout
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/f4_fp.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/f4_fp/reuse.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/f4_fp/canonical_row.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/f4_fp/pair_certificate.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/f4_fp/certified.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/fp_gemm.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/challenge_ladder.rs
+  cargo:rerun-if-changed=/workspace/scratch/auxiliary-collector-cli/src/cryptanalysis/glv_invariant_base.rs
+
+  --- stderr
+
+  thread 'main' panicked at /workspace/scratch/auxiliary-collector-cli/research/prime31_four_summand_20261122/native/f4-source/build.rs:52:5:
+  assertion `left == right` failed: production source changed: src/cryptanalysis/glv_invariant_base.rs; review the dependency closure before deliberately updating its pinned hash
+    left: "c501d0274872a83738c07ef932d711c463358f418cab23dc82d02d22be5d5beb"
+   right: "7d68d79c441713afcd57278efb74ae6a8d7a89e855dd4faf3ad9ee440988a9b4"
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+warning: build failed, waiting for other jobs to finish...

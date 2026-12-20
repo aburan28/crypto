@@ -1,0 +1,186 @@
+{
+  "schema": "exp-amo-rh/case/v1",
+  "source_commit": "3eed5d6cb44dd6c319060db4346736e4c08618d5",
+  "fixture": {
+    "id": "T101",
+    "p": 101,
+    "a": 59,
+    "b": 6,
+    "r": 107,
+    "g": [
+      78,
+      4
+    ],
+    "q_placeholder": [
+      51,
+      15
+    ],
+    "generator_spec": {
+      "kind": "frozen"
+    }
+  },
+  "arm": "hybrid",
+  "replicate": 2,
+  "base_size": 16,
+  "attempts_used": 1,
+  "found_informative": true,
+  "censored": false,
+  "derived_streams": {
+    "fixture_id": "T101",
+    "replicate": 2,
+    "r": 107,
+    "target_scalar": 36,
+    "base_size": 16,
+    "attempts": [
+      {
+        "attempt": 0,
+        "seed": 7542329708342055106,
+        "base_points": [
+          {
+            "x": 82,
+            "y": 45,
+            "u": 0,
+            "v": 66
+          },
+          {
+            "x": 37,
+            "y": 25,
+            "u": 64,
+            "v": 100
+          },
+          {
+            "x": 73,
+            "y": 6,
+            "u": 83,
+            "v": 13
+          },
+          {
+            "x": 78,
+            "y": 97,
+            "u": 49,
+            "v": 64
+          },
+          {
+            "x": 70,
+            "y": 10,
+            "u": 80,
+            "v": 60
+          },
+          {
+            "x": 15,
+            "y": 78,
+            "u": 63,
+            "v": 71
+          },
+          {
+            "x": 65,
+            "y": 98,
+            "u": 47,
+            "v": 4
+          },
+          {
+            "x": 100,
+            "y": 42,
+            "u": 18,
+            "v": 79
+          },
+          {
+            "x": 8,
+            "y": 92,
+            "u": 96,
+            "v": 28
+          },
+          {
+            "x": 40,
+            "y": 3,
+            "u": 97,
+            "v": 46
+          },
+          {
+            "x": 47,
+            "y": 42,
+            "u": 20,
+            "v": 66
+          },
+          {
+            "x": 31,
+            "y": 66,
+            "u": 18,
+            "v": 43
+          },
+          {
+            "x": 42,
+            "y": 32,
+            "u": 24,
+            "v": 68
+          },
+          {
+            "x": 45,
+            "y": 19,
+            "u": 57,
+            "v": 85
+          },
+          {
+            "x": 9,
+            "y": 16,
+            "u": 11,
+            "v": 30
+          },
+          {
+            "x": 94,
+            "y": 19,
+            "u": 58,
+            "v": 38
+          }
+        ]
+      }
+    ]
+  },
+  "pair_workload": [
+    {
+      "attempt": 0,
+      "digest_t1": "3d0a0e19b2db544799322fcc4da9d8f85f5819e5142320666853155dc6b2a676",
+      "digest_t2": "83d000adbe8dec3ac10cca46108a8178bbd2a1097b376fd13b04fe7afa61a682",
+      "table_inserts": 64,
+      "common_keys": 12
+    }
+  ],
+  "fallback_events": [],
+  "ledger_complete": true,
+  "per_attempt_ledgers": [
+    {
+      "field_add": 4985,
+      "field_mul": 9731,
+      "field_sq": 1309,
+      "field_inv": 493,
+      "group_add": 150,
+      "group_double": 180,
+      "base_draws": 0,
+      "base_reject_pair": 0,
+      "base_reject_x": 0,
+      "base_reject_infinity": 0,
+      "base_reject_uniform_stream": 0,
+      "table_inserts": 64,
+      "join_probes": 12,
+      "candidate_tuples": 19,
+      "sign_pattern_checks": 38,
+      "relations_total": 0,
+      "relations_informative": 0,
+      "relations_uninformative_b0": 0,
+      "final_checks": 36,
+      "base_attempts": 0
+    }
+  ],
+  "costs": {
+    "cold_field": 16518,
+    "cold_group": 330,
+    "cold_total": 16848,
+    "wall_ms": 0.16513899999999998,
+    "budget_ms": 0,
+    "censored": false
+  },
+  "verdicts": {
+    "parity": true,
+    "acceptance": null
+  }
+}

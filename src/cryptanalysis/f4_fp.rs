@@ -86,6 +86,8 @@ pub use reuse::{TracePool, TraceStats};
 /// F4 solving-degree or regularity observations or change the default engine.
 pub mod certified;
 pub mod split_domain;
+/// S4 on a shared finite domain, with bounded fiber interpolation.
+pub mod split_domain_fiber;
 /// Bounded opt-in scaling of the split-domain solver. The original module is
 /// retained separately because a sealed benchmark records its exact source.
 pub mod split_domain_scaled;
@@ -1568,7 +1570,7 @@ pub fn domain_frobenius_cost(degree: u32, p: u64) -> u64 {
 
 /// Multiplications of the square-and-multiply loop of [`powmod`] for exponent
 /// `e`: one squaring a bit and one product a set bit.
-fn powmod_muls(e: u64) -> u64 {
+pub(crate) fn powmod_muls(e: u64) -> u64 {
     u64::from(64 - e.leading_zeros()) + u64::from(e.count_ones())
 }
 

@@ -1,0 +1,36 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-18T03:32:29.856791Z",
+  "ended": "2026-12-18T03:32:22Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/8574",
+    "merge commit fcdad00ed0 (merged 2026-12-18T03:26:20Z by auto-merge; merge set gate/size/artifacts SUCCESS on head 9fe9f44890)",
+    "CI run 50064529280 job 154343683378 on main at 3a7fa4b634: PASS 3/3, counters identical, 32/32 every rung; k0n31 0.08->0.924 (CI host, host-sensitive near parity), k0n41 12.03->9.91 (floor 6.02), k0n53 29.88->17.49 (floor 14.94)",
+    "evidence dir research/ic_e2e_perf_20261215/runs/main-ci-replay-3a7fa4b634/; session-log entry docs/session-logs/2026-12-18.md 02:55:00Z"
+  ],
+  "incidents": [
+    {
+      "kind": "gh run view --log returned an empty body for run 50064529280 - fetched the job log through the actions API instead",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "main moved mid-flight and the shared session log docs/session-logs/2026-12-18.md conflicted - resolved keeping both sides in time order per lesson L-1e09e78e395f (02:41:55Z ECDLP entry first, this PR's 02:55:00Z entry last), no entry dropped",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "first head failed the artifacts check: full 70,745-byte CI job log over the 64 KiB data-file cap and tools/artifacts push failed NoCredentials (no AWS creds on this host) - replaced with a 15,848-byte extract (runner identity + benchmark section verbatim) whose header pins the full log sha256, size and re-fetch command",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 8574,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_d87bfd411ffe0wfwvcPz809g79",
+  "started": "2026-12-18T02:52:00Z",
+  "task": "Independent CI replay of the PR #8352 merge state: frozen L3 gate PASS 3/3 on main at merge commit 3a7fa4b634 (different host, fresh build); evidence and session-log entry recorded, PR #8574 merged",
+  "task_class": "docs-tooling",
+  "tokens": null,
+  "usd": null
+}

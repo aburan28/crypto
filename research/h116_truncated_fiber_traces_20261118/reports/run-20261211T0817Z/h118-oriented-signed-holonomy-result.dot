@@ -1,0 +1,39 @@
+digraph H118 {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, nodesep=0.42, ranksep=0.58,
+         fontname="DejaVu Sans", fontsize=13,
+         label="H118 oriented signed relative holonomy — calibrated nonexact", labelloc=t];
+  node [shape=box, style="rounded,filled", fillcolor="#eef5fb", color="#315a75",
+        fontname="DejaVu Sans", fontsize=10, margin="0.13,0.08"];
+  edge [color="#596b78", fontname="DejaVu Sans", fontsize=9, arrowsize=0.7];
+
+  q [label="Q = [d]G\n1,242 coordinate inputs"];
+  r [label="R = [2⁻¹]Q\nunique rational section"];
+  k [label="K⁻ = ker(1+F)\norders 249, 287, 323, 455"];
+  fiber [label="X_Q = R + K⁻\nP + F(P) = Q"];
+  select [label="least non-rational tuple\ns(Q) = min(x₀,x₁,y₀,y₁)\n0 rational selections"];
+  h [label="h(Q) = F(s)-s\n= (x_h, c_h u)"];
+  bit [label="b(Q) = 1[χ(c_h)=-1]\nsign-retaining", fillcolor="#fff4dd", color="#8a641e"];
+  score [label="622 / 1,242\n4,096 / 4,096 null exceedances\np = 1", fillcolor="#fdeaea", color="#8a3131"];
+
+  q -> r [label="scalar half"];
+  r -> fiber [label="translate"];
+  k -> fiber;
+  fiber -> select [label="coordinate order"];
+  select -> h;
+  h -> bit;
+  bit -> score;
+
+  negq [label="-Q = [r-d]G", fillcolor="#f2eefb", color="#5d477e"];
+  negs [label="s(-Q) = -s(Q)\n0 mismatches", fillcolor="#f2eefb", color="#5d477e"];
+  negh [label="c_h(-Q) = -c_h(Q)", fillcolor="#f2eefb", color="#5d477e"];
+  flip [label="b(-Q) = 1-b(Q)\n0 mismatches", fillcolor="#fff4dd", color="#8a641e"];
+  q -> negq [label="negate", style=dashed, color="#5d477e"];
+  negq -> negs [color="#5d477e"];
+  negs -> negh [color="#5d477e"];
+  negh -> flip [label="χ(-1)=-1", color="#5d477e"];
+  flip -> score [label="pair alignment tested", color="#8a641e"];
+
+  control [label="controls\ncomplete spectra: 1,242/1,242\nx character: 621/1,242\nrational section: 621/1,242\npair placebo: 640/1,242\nalternate-basis mismatches: 0\nplanted scorer: 1,242/1,242",
+           fillcolor="#edf8ef", color="#3e6d47"];
+  control -> score [style=dotted, color="#3e6d47"];
+}

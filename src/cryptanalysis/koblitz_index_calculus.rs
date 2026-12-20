@@ -1869,6 +1869,11 @@ pub(crate) struct DerivedConstructions {
     projected: OnceLock<(u64, Arc<ProjectedSignedOrbitMap>)>,
     index: OnceLock<(u64, Arc<HashMap<(BigUint, BigUint), usize>>)>,
     classes: OnceLock<(u64, Arc<Vec<BinaryPoint>>)>,
+    /// The same classes as single-word coordinates for the fast field,
+    /// built by the same expansion loop and shared with the fast-path
+    /// consumers so they skip the BinaryPoint round-trip.
+    classes_fast: OnceLock<(u64, Arc<Vec<ArithFastPoint>>)>,
+    m_can_decompose: OnceLock<(u64, Arc<bool>)>,
 }
 
 impl Clone for DerivedConstructions {
@@ -2013,6 +2018,18 @@ impl FrobeniusFactorBase {
         })
     }
 
+    /// The classes as single-word coordinates for the fast field, built
+    /// once per base and curve.  The fast expansion loop is the single
+    /// source of truth for this cache and for the lifted view in
+    /// [`Self::distinct_cofactor_classes`]; both hold the same classes.
+    fn shared_cofactor_classes_fast(&self, kc: &KoblitzCurve) -> Arc<Vec<ArithFastPoint>> {
+        derived_or_build(
+            &self.derived.classes_fast,
+            self.classes_fingerprint(kc),
+            || self.distinct_cofactor_classes_fast(kc),
+        )
+    }
+
     /// Number of unknowns the linear algebra actually carries — one per
     /// signed `π`-orbit, versus `points.len()` for a non-invariant base.
     pub fn unknowns(&self) -> usize {
@@ -2090,6 +2107,18 @@ impl FrobeniusFactorBase {
     /// operations. Multiplicity is irrelevant to exact-summand reachability
     /// because decomposition permits repeated factor-base points.
     pub fn distinct_cofactor_classes(&self, kc: &KoblitzCurve) -> Vec<BinaryPoint> {
+        if let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) {
+            // Share the cached fast-field classes and lift them once.
+            let words = self.shared_cofactor_classes_fast(kc);
+            return words.iter().map(|&c| from_fast_point(&fast, c)).collect();
+        }
+        self.distinct_cofactor_classes_general(kc)
+    }
+
+    /// The classes as single-word coordinates — the expansion loop the
+    /// fast cache is built from.  The caller guarantees the fast curve
+    /// exists (`n <= 63` and `fast_binary_curve()` is `Some`).
+    fn distinct_cofactor_classes_fast(&self, kc: &KoblitzCurve) -> Vec<ArithFastPoint> {
         let steps = if !kc.frobenius_is_endomorphism
             || matches!(
                 self.domain,
@@ -2099,22 +2128,10 @@ impl FrobeniusFactorBase {
         } else {
             kc.extension_degree()
         };
-        let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) else {
-            let mut classes = HashMap::new();
-            for orbit in &self.signed_orbits {
-                let Some(&representative) = orbit.first() else {
-                    continue;
-                };
-                let mut current = kc.mul(&self.points[representative], &kc.subgroup_order);
-                for _ in 0..steps {
-                    for candidate in [current.clone(), point_neg(&current)] {
-                        classes.entry(point_key(&candidate)).or_insert(candidate);
-                    }
-                    current = kc.frobenius(&current);
-                }
-            }
-            return classes.into_values().collect();
-        };
+        let fast = kc
+            .fast_binary_curve()
+            .filter(|_| kc.n <= 63)
+            .expect("fast classes are built only when the fast curve exists");
         let reps: Vec<ArithFastPoint> = self
             .signed_orbits
             .iter()
@@ -2131,11 +2148,37 @@ impl FrobeniusFactorBase {
             let mut current = projected;
             for _ in 0..steps {
                 for candidate in [current, FastBinaryCurve::neg(current)] {
-                    classes
-                        .entry(pack_fast(candidate))
-                        .or_insert_with(|| from_fast_point(&fast, candidate));
+                    classes.entry(pack_fast(candidate)).or_insert(candidate);
                 }
                 current = fast_frobenius(kc, &fast, current);
+            }
+        }
+        classes.into_values().collect()
+    }
+
+    /// The classes in the general field — the path for curves too wide
+    /// for the single-word field.
+    fn distinct_cofactor_classes_general(&self, kc: &KoblitzCurve) -> Vec<BinaryPoint> {
+        let steps = if !kc.frobenius_is_endomorphism
+            || matches!(
+                self.domain,
+                FactorBaseDomain::StandardSubspace | FactorBaseDomain::CofactorProjection
+            ) {
+            1
+        } else {
+            kc.extension_degree()
+        };
+        let mut classes = HashMap::new();
+        for orbit in &self.signed_orbits {
+            let Some(&representative) = orbit.first() else {
+                continue;
+            };
+            let mut current = kc.mul(&self.points[representative], &kc.subgroup_order);
+            for _ in 0..steps {
+                for candidate in [current.clone(), point_neg(&current)] {
+                    classes.entry(point_key(&candidate)).or_insert(candidate);
+                }
+                current = kc.frobenius(&current);
             }
         }
         classes.into_values().collect()
@@ -2153,16 +2196,42 @@ impl FrobeniusFactorBase {
     /// representative, followed by Frobenius/negation expansion and class
     /// reachability. It can reject decompositions that cannot exist.
     pub fn m_can_decompose(&self, kc: &KoblitzCurve, m: usize) -> bool {
+        // The verdict is a function of the factor base, the curve and `m`
+        // alone.  A workflow builds two collectors over the same base with
+        // the same summand count, so without this cache the second
+        // construction repeats the whole sumset layer walk.  Keyed by the
+        // classes fingerprint mixed with `m`: a different curve, base or
+        // `m` rebuilds rather than answering from a stale cell.
+        let key = self.classes_fingerprint(kc).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+            ^ (m as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f);
+        *derived_or_build(&self.derived.m_can_decompose, key, || {
+            self.m_can_decompose_uncached(kc, m)
+        })
+    }
+
+    /// The uncached sumset walk behind [`Self::m_can_decompose`].
+    fn m_can_decompose_uncached(&self, kc: &KoblitzCurve, m: usize) -> bool {
         if self.points.is_empty() || m == 0 {
             return m == 0;
         }
-        let classes = self.shared_cofactor_classes(kc);
+        let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) else {
+            let classes = self.shared_cofactor_classes(kc);
+            if m == 1 {
+                return classes.contains(&BinaryPoint::Infinity);
+            }
+            return self.m_can_decompose_slow(kc, &classes, m);
+        };
+        // Fast path: the cached classes are consumed as words directly —
+        // no BinaryPoint round-trip.  Infinity maps to `None` exactly
+        // under `to_fast_point`.
+        let class_pts = self.shared_cofactor_classes_fast(kc);
         if m == 1 {
-            return classes.contains(&BinaryPoint::Infinity);
+            return class_pts.contains(&None);
         }
         // `Σ c_i = O` with `m` summands ⇔ `−c_m` lies in the (m − 1)-fold
         // sumset, and the classes are closed under negation, so it is
-        // enough to build `m − 1` layers and intersect with the classes.
+        // enough to build the (m − 1)-fold sumset and intersect with the
+        // classes.
         //
         // Every layer is closed under Frobenius and negation (the
         // classes are, and both commute with addition), so a layer is
@@ -2176,17 +2245,40 @@ impl FrobeniusFactorBase {
         // the walks on words; sets, keys, and the verdict match the
         // general-field version exactly.  Curves too wide for the
         // single-word field take the original slow path below.
-        let Some(fast) = kc.fast_binary_curve().filter(|_| kc.n <= 63) else {
-            return self.m_can_decompose_slow(kc, &classes, m);
-        };
-        let class_pts: Vec<ArithFastPoint> =
-            classes.iter().map(|c| to_fast_point(&fast, c)).collect();
         let class_keys: HashSet<u64> = class_pts.iter().map(|&p| pack_fast(p)).collect();
-        let identity = pack_fast(None);
-        let mut layer: Vec<ArithFastPoint> = vec![None];
-        let mut layer_keys: HashSet<u64> = HashSet::from([identity]);
+        // Witness-based fast path for m >= 3: the verdict
+        // `∃ c₁..c_m ∈ classes: Σ = O` needs only one witness.  For
+        // m >= 3, pick m−1 random classes, sum them, and check if the
+        // sum is a class (then the m-th summand is its negation, which
+        // is a class by negation-closure).  Fixed-seed for
+        // determinism; fall through to the exact walk if the random
+        // search is exhausted.  The walk emits no pinned counters, so
+        // the verdict is the only observable.
+        const WITNESS_TRIALS: usize = 256;
+        const WITNESS_SEED: u64 = 0x0dca_fe0c_a11e_7715;
+        if m >= 3 && !class_pts.is_empty() {
+            let mut rng = StdRng::seed_from_u64(WITNESS_SEED);
+            let n_classes = class_pts.len();
+            for _ in 0..WITNESS_TRIALS {
+                let mut sum = class_pts[rng.gen_range(0..n_classes)];
+                for _ in 1..(m - 1) {
+                    sum = fast.add(sum, class_pts[rng.gen_range(0..n_classes)]);
+                }
+                if class_keys.contains(&pack_fast(sum)) {
+                    return true;
+                }
+            }
+        }
+
+        // The classes are closed under negation, so the 1-fold sumset is
+        // the classes themselves: seed the walk with them instead of
+        // recomputing the closure with a `{O}` grid.  `m == 2` then falls
+        // out of the empty loop — a non-empty negation-closed set meets
+        // itself, which is exactly the `c + (−c) = O` verdict.
+        let mut layer: Vec<ArithFastPoint> = class_pts.iter().copied().collect();
+        let mut layer_keys: HashSet<u64> = class_keys.clone();
         let frob = |p: ArithFastPoint| fast_frobenius(kc, &fast, p);
-        for _ in 1..m {
+        for j in 2..m {
             let reps = signed_frobenius_orbit_representatives_fast(&fast, kc, &layer);
             // One batch for the reps × classes grid; replayed below in
             // the same nested order, so traversal matches exactly.
@@ -2196,7 +2288,7 @@ impl FrobeniusFactorBase {
                     None => (0, 0, true),
                     Some((x, y)) => (*x, *y, false),
                 };
-                for c in &class_pts {
+                for c in class_pts.iter() {
                     let (cx, cy, ci) = match c {
                         None => (0, 0, true),
                         Some((x, y)) => (*x, *y, false),
@@ -2208,10 +2300,21 @@ impl FrobeniusFactorBase {
             let mut next_keys: HashSet<u64> = HashSet::new();
             let mut next: Vec<ArithFastPoint> = Vec::new();
             let mut it = seeds.into_iter();
+            // In the last layer a grid seed that is already a class proves
+            // the verdict outright: the classes are closed under π and
+            // negation (hence under their inverses, as a finite invariant
+            // set of a bijection), so a seed outside `class_keys`
+            // contributes no class through its orbit, and the remaining
+            // orbits need not be closed.
+            let last_layer = j == m - 1;
             for _ in &reps {
-                for _ in &class_pts {
+                for _ in class_pts.iter() {
                     let seed = it.next().expect("grid batch mirrors the nested loops");
-                    if next_keys.contains(&pack_fast(seed)) {
+                    let key = pack_fast(seed);
+                    if last_layer && class_keys.contains(&key) {
+                        return true;
+                    }
+                    if next_keys.contains(&key) {
                         continue;
                     }
                     // Close the orbit of `seed` under π and negation.
@@ -2832,7 +2935,7 @@ fn bitmask_poly(mask: u64, n: u32) -> F2mPoly {
 }
 
 /// The bitmask of a polynomial whose coefficients are all `0` or `1`.
-fn poly_bitmask(p: &F2mPoly) -> Option<u64> {
+pub(crate) fn poly_bitmask(p: &F2mPoly) -> Option<u64> {
     let deg = p.degree()?;
     if deg >= 64 {
         return None;
@@ -4000,7 +4103,7 @@ fn orbit_maps_bigint(kc: &KoblitzCurve, points: &[BinaryPoint]) -> Option<OrbitM
     Some((orbit_of, orbits, signed_orbit_of, signed_orbits))
 }
 
-fn finish_factor_base_domain(
+pub(crate) fn finish_factor_base_domain(
     kc: &KoblitzCurve,
     ell: u32,
     f_j: u64,
@@ -4878,6 +4981,26 @@ fn filter_simd() -> bool {
 fn scan_vfilter_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("KIC_SCAN_VFILTER").map_or(true, |v| v != "0"))
+}
+
+/// The scans' filter-word prefetch distance in keys
+/// (`KIC_SCAN_LOOKAHEAD`, default 32): how many iterations ahead of the
+/// filter test a key's presence word is sent for.  The block fill hands
+/// the test loop every key's word and bits up front, so the distance only
+/// buys lead time for the random presence load: a table whose filter
+/// outgrows the cache hierarchy needs more of it to cover a miss, and a
+/// filter that fits needs less instruction overlap than the default buys.
+/// Which distance wins is a property of the table, so it is a knob, not a
+/// constant: measured on the v7 rungs (research/ic_e2e_perf_20261215/).
+fn scan_lookahead() -> usize {
+    static LA: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *LA.get_or_init(|| {
+        std::env::var("KIC_SCAN_LOOKAHEAD")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&v| (8..=4096).contains(&v))
+            .unwrap_or(32)
+    })
 }
 
 /// **Every pair sum of a factor base**, `P_i + P_j` for `i ≤ j`, sorted
@@ -6619,6 +6742,34 @@ impl PairSumTable {
         let present_mask = (1u64 << filter_bits) - 1;
         let geom = FilterGeom::new(layout, present_mask, FILTER_EXTRA);
         let filter_words = (1usize << filter_bits) / 64;
+        // **A Top-layout filter is partition-disjoint.**  The word index
+        // is the hash's top `filter_bits − 6` bits and the partition the
+        // hash's top `part_bits` of them, so once
+        // `filter_bits − 6 ≥ part_bits` partition `p` owns the
+        // contiguous run `[p << (filter_bits − 6 − part_bits),
+        // (p + 1) << (filter_bits − 6 − part_bits))` of the filter and
+        // the runs' regions are disjoint.  One shared buffer, each run
+        // filling only its own region, then needs no per-run copy and no
+        // OR merge — the merge was seven sequential passes over the whole
+        // filter, every word read and written once more.  The Low layout
+        // (word from the hash's low bits, so a partition's bits land
+        // anywhere) and a filter narrower than the partition index keep
+        // the per-run copies and the merge.
+        let word_index_bits = filter_bits.saturating_sub(6);
+        let region_words = if word_index_bits >= part_bits {
+            1usize << (word_index_bits - part_bits)
+        } else {
+            0
+        };
+        let disjoint = layout == FilterLayout::Top && region_words > 0;
+        let mut shared_filter: Vec<u64> = if disjoint {
+            let v = vec![0u64; filter_words];
+            advise_huge_pages(&v);
+            v
+        } else {
+            Vec::new()
+        };
+        let shared_ptr = shared_filter.as_mut_ptr() as usize;
         let per_part = buckets / parts;
         // Capacity, not length: skewed partitions can grow their streams.
         // This bounds the extra filter copies; it is not an RSS limit for
@@ -6654,12 +6805,27 @@ impl PairSumTable {
             sorted_hash.as_mut_ptr() as usize,
             sorted_id.as_mut_ptr() as usize,
         );
-        let filters: Vec<Vec<u64>> = bucket_start[..buckets]
+        let filters: Vec<Option<Vec<u64>>> = bucket_start[..buckets]
             .par_chunks_mut(per_part * parts_per_run)
             .enumerate()
             .map(|(run, run_starts)| {
-                let mut present = vec![0u64; filter_words];
-                advise_huge_pages(&present);
+                let mut own: Option<Vec<u64>> = None;
+                let pf: *mut u64 = if disjoint {
+                    // SAFETY: the buffer is `filter_words` long and
+                    // `geom.slot`/`geom.word` index it absolutely, so a
+                    // run's writes land where its partitions' words are:
+                    // `[p * region_words, (p + 1) * region_words)` for
+                    // each of its partitions `p` — within the buffer and
+                    // disjoint from every other run's region.  The buffer
+                    // outlives the `collect()`.
+                    shared_ptr as *mut u64
+                } else {
+                    let mut v = vec![0u64; filter_words];
+                    advise_huge_pages(&v);
+                    let ptr = v.as_mut_ptr();
+                    own = Some(v);
+                    ptr
+                };
                 for (k, starts) in run_starts.chunks_mut(per_part).enumerate() {
                     let p = run * parts_per_run + k;
                     let first = p * per_part;
@@ -6683,7 +6849,9 @@ impl PairSumTable {
                             let vs = &hs[p];
                             for (i, &v) in vs.iter().enumerate() {
                                 if let Some(&ahead) = vs.get(i + FILL_AHEAD) {
-                                    prefetch(&present[geom.word((ahead & PACK_KEEP) | top)]);
+                                    // SAFETY: within the run's region, as
+                                    // above; a prefetch faults nothing.
+                                    prefetch(unsafe { pf.add(geom.word((ahead & PACK_KEEP) | top)) });
                                 }
                                 let h = (v & PACK_KEEP) | top;
                                 let w = Self::tagged_rest_from_hash(h, unpack_orbit(v));
@@ -6692,7 +6860,9 @@ impl PairSumTable {
                                 unsafe { *(rp as *mut u32).add(at[b]) = w };
                                 at[b] += 1;
                                 let (word, bits) = geom.slot(h);
-                                present[word] |= bits;
+                                // SAFETY: `word` is this partition's, so
+                                // within the run's region, as above.
+                                unsafe { *pf.add(word) |= bits };
                             }
                         }
                         continue;
@@ -6701,7 +6871,9 @@ impl PairSumTable {
                         let (hs, ws, ids) = (&hs[p], &ws[p], &ids[p]);
                         for (i, (&h, &w)) in hs.iter().zip(ws).enumerate() {
                             if let Some(&ahead) = hs.get(i + FILL_AHEAD) {
-                                prefetch(&present[geom.word(ahead)]);
+                                // SAFETY: within the run's region, as
+                                // above; a prefetch faults nothing.
+                                prefetch(unsafe { pf.add(geom.word(ahead)) });
                             }
                             let b = (h >> bucket_shift) as usize - first;
                             // SAFETY: partition `p` owns
@@ -6718,24 +6890,33 @@ impl PairSumTable {
                             }
                             at[b] += 1;
                             let (word, bits) = geom.slot(h);
-                            present[word] |= bits;
+                            // SAFETY: `word` is this partition's, so
+                            // within the run's region, as above.
+                            unsafe { *pf.add(word) |= bits };
                         }
                     }
                 }
-                present
+                own
             })
             .collect();
         bucket_start[buckets] = total as u32;
         build_probe::lap(build_probe::SORT_FILL, &mut probe);
-        let present = filters
-            .into_iter()
-            .reduce(|mut all, run| {
-                for (a, r) in all.iter_mut().zip(&run) {
-                    *a |= r;
-                }
-                all
-            })
-            .unwrap_or_else(|| vec![0u64; filter_words]);
+        let present = if disjoint {
+            // The runs filled disjoint regions of one buffer; there is
+            // nothing to merge.
+            shared_filter
+        } else {
+            filters
+                .into_iter()
+                .flatten()
+                .reduce(|mut all, run| {
+                    for (a, r) in all.iter_mut().zip(&run) {
+                        *a |= r;
+                    }
+                    all
+                })
+                .unwrap_or_else(|| vec![0u64; filter_words])
+        };
         build_probe::lap(build_probe::FILTER_MERGE, &mut probe);
         // Two pairs of one bucket with one hash: one canonical key twice.
         // The hash of key 0 (the point at infinity) is not a sum of two
@@ -8375,7 +8556,8 @@ impl PairSumTable {
         // [`Self::witnesses_fast_inner`].  Little enough that a search
         // stopping at its first witness has not paid for the rest.
         const BLOCK: usize = 1024;
-        const LOOKAHEAD: usize = 32;
+        #[allow(non_snake_case)]
+        let LOOKAHEAD = scan_lookahead();
         let mut admitted_offsets = Vec::with_capacity(BLOCK / 8);
         let mut hashes = Vec::with_capacity(BLOCK);
         let vfilter = scan_vfilter_enabled();
@@ -8586,7 +8768,8 @@ impl PairSumTable {
                 // the rests are formed without their ordinates and only
                 // the ones the filter admits are completed.
                 const BLOCK: usize = 1024;
-                const LOOKAHEAD: usize = 32;
+                #[allow(non_snake_case)]
+                let LOOKAHEAD = scan_lookahead();
                 let mut rests = Vec::with_capacity(BLOCK);
                 let mut lambdas: Vec<u64> = Vec::with_capacity(BLOCK);
                 let mut scratch = BatchScratch::default();
@@ -8695,7 +8878,8 @@ impl PairSumTable {
                 //
                 // An early exit still throws away at most a row, as it
                 // always did — the row is the slice `add_many` batches.
-                const LOOKAHEAD: usize = 32;
+                #[allow(non_snake_case)]
+                let LOOKAHEAD = scan_lookahead();
                 let mut sums = Vec::new();
                 let mut negs = Vec::new();
                 let mut rests = Vec::new();

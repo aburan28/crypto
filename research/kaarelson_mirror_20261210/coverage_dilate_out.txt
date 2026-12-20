@@ -1,0 +1,31 @@
+# coverage_dilate cross-check: native (exact DP) vs reference dilate.py committed output
+# reference: upstream_fast_ecdlp/scripts/coverage/dilates/dilate_out.txt
+
+## p=30013 A=5 B=7
+--- ./coverage_dilate 30013 5 7 2 173
+p=30013 A=5 B=7 n=29922 cyclic
+ m=2 X=173 #dil=15006: mean f=172.5  cov mean=0.393 min=0.202 frac(cov>0.1)=1.000
+    w=1 box: f=172 cov=0.393
+    (max cov=0.567; exact DP, all m-sums; energy/charsums not computed)
+--- ./coverage_dilate 30013 5 7 3 31
+p=30013 A=5 B=7 n=29922 cyclic
+ m=3 X=31 #dil=15006: mean f=30.9  cov mean=0.163 min=0.003 frac(cov>0.1)=0.755
+    w=1 box: f=32 cov=0.167
+    (max cov=0.552; exact DP, all m-sums; energy/charsums not computed)
+--- ./coverage_dilate 30013 5 7 3 90
+p=30013 A=5 B=7 n=29922 cyclic
+ m=3 X=90 #dil=15006: mean f=89.7  cov mean=0.970 min=0.576 frac(cov>0.1)=1.000
+    w=1 box: f=98 cov=0.995
+    (max cov=1.000; exact DP, all m-sums; energy/charsums not computed)
+
+## p=10009 A=0 B=5
+--- ./coverage_dilate 10009 0 5 2 100
+p=10009 A=0 B=5 n=10029 cyclic
+ m=2 X=100 #dil=5004: mean f=100.6  cov mean=0.399 min=0.193 frac(cov>0.1)=1.000
+    w=1 box: f=118 cov=0.507
+    (max cov=0.612; exact DP, all m-sums; energy/charsums not computed)
+--- ./coverage_dilate 10009 0 5 3 22
+p=10009 A=0 B=5 n=10029 cyclic
+ m=3 X=22 #dil=5004: mean f=22.2  cov mean=0.183 min=0.010 frac(cov>0.1)=0.748
+    w=1 box: f=30 cov=0.335
+    (max cov=0.566; exact DP, all m-sums; energy/charsums not computed)
