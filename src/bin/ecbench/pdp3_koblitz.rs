@@ -597,6 +597,75 @@ fn stats_extra(s: &SolveStats) -> BTreeMap<String, u64> {
     e
 }
 
+/// First and largest batch of `R − P_k` sums [`scan_rests`] forms with one
+/// field inversion.  The first is short so a target that hits early does
+/// not pay for a long batch; the cap bounds the work past a hit.
+const REST_BATCH_FIRST: usize = 16;
+const REST_BATCH_MAX: usize = 128;
+
+/// Visit `R − P_k` for `t = 0..len`, `k = (start + t) mod |F|`, in that
+/// order, until `visit` returns a value.
+///
+/// The sums are formed `REST_BATCH_FIRST`-then-doubling at a time by
+/// `FastCurve::add_many`, which shares one field inversion across a batch
+/// (Montgomery's trick), where one `g.add` per `k` pays an inversion each.
+/// The values are those of `g.add`.  The ledger is charged exactly as a
+/// loop of `g.add` charges it: one group addition for each `k` the caller
+/// is shown, and none for a sum formed past the hit and never shown, so
+/// the engines that scan this way keep the counted `S` they always had.
+///
+/// `negated` and `rests` are the caller's buffers, kept across targets.
+#[allow(clippy::too_many_arguments)]
+fn scan_rests<T>(
+    g: &BinaryGroup<'_>,
+    fb: &FactorBase<FastPoint>,
+    ops: &mut GroupOps,
+    add_scratch: &mut BatchScratch,
+    negated: &mut Vec<FastPoint>,
+    rests: &mut Vec<FastPoint>,
+    point: FastPoint,
+    start: usize,
+    len: usize,
+    mut visit: impl FnMut(usize, FastPoint, &mut GroupOps) -> Option<T>,
+) -> Option<T> {
+    let n = fb.points.len();
+    debug_assert!(start < n || len == 0);
+    // `k` walks the base cyclically by compare-and-reset: a `%` per
+    // element costs more than the xor that negates the point.
+    let mut k = start;
+    let mut t = 0usize;
+    let mut batch = REST_BATCH_FIRST;
+    while t < len {
+        let take = batch.min(len - t);
+        let batch_start = k;
+        negated.clear();
+        negated.extend((0..take).map(|_| {
+            let q = g.neg(fb.points[k]);
+            k += 1;
+            if k == n {
+                k = 0;
+            }
+            q
+        }));
+        rests.clear();
+        g.0.add_many(point, negated, rests, add_scratch);
+        let mut visited = batch_start;
+        for &rest in rests.iter() {
+            ops.adds += 1;
+            if let Some(found) = visit(visited, rest, ops) {
+                return Some(found);
+            }
+            visited += 1;
+            if visited == n {
+                visited = 0;
+            }
+        }
+        t += take;
+        batch = (batch * 2).min(REST_BATCH_MAX);
+    }
+    None
+}
+
 /// `pdp3-koblitz:m=3,engine=inherited-f4|f6-ic|f6-ic-pair,degree=D,node_budget=N[,linear_harvest=H]`,
 /// `pdp3-koblitz:m=2|3,engine=rootfind`,
 /// `pdp3-koblitz:m=3,engine=rootfind-window`,
@@ -758,26 +827,36 @@ impl<'i> Pdp3KoblitzOracle<'i> {
                 } else {
                     (0, n)
                 };
-                for t in 0..len {
-                    let k = (start + t) % n;
-                    let rest = g.add(ops, point, g.neg(fb.points[k]));
-                    if g.is_identity(&rest) {
-                        continue;
-                    }
-                    counters.lookups += 1;
-                    table.pairs_for(rest, &mut pairs);
-                    for &(i, j) in &pairs {
-                        let (i, j) = (i as usize, j as usize);
-                        if g.add(ops, fb.points[i], fb.points[j]) == rest {
-                            let mut found = vec![i, j, k];
-                            found.sort_unstable();
-                            return Some(found);
+                let table_mismatches = &mut self.table_mismatches;
+                scan_rests(
+                    g,
+                    fb,
+                    ops,
+                    &mut self.scan_scratch,
+                    &mut self.scan_addends,
+                    &mut self.scan_sums,
+                    point,
+                    start,
+                    len,
+                    |k, rest, ops| {
+                        if g.is_identity(&rest) {
+                            return None;
                         }
-                        self.table_mismatches += 1;
-                        counters.frobfold_mismatches += 1;
-                    }
-                }
-                None
+                        counters.lookups += 1;
+                        table.pairs_for(rest, &mut pairs);
+                        for &(i, j) in &pairs {
+                            let (i, j) = (i as usize, j as usize);
+                            if g.add(ops, fb.points[i], fb.points[j]) == rest {
+                                let mut found = vec![i, j, k];
+                                found.sort_unstable();
+                                return Some(found);
+                            }
+                            *table_mismatches += 1;
+                            counters.frobfold_mismatches += 1;
+                        }
+                        None
+                    },
+                )
             }
             _ => None,
         }
@@ -913,19 +992,26 @@ impl<'i> Pdp3KoblitzOracle<'i> {
         }
         let len = self.scan_window_len.max(1).min(n);
         let start = (point.x as usize) % n;
-        for t in 0..len {
-            let k = (start + t) % n;
-            let rest = g.add(ops, point, g.neg(fb.points[k]));
-            if g.is_identity(&rest) {
-                continue;
-            }
-            if let Some((i, j)) = table.probe(g, fb, ops, &mut counters.lookups, rest) {
+        scan_rests(
+            g,
+            fb,
+            ops,
+            &mut self.scan_scratch,
+            &mut self.scan_addends,
+            &mut self.scan_sums,
+            point,
+            start,
+            len,
+            |k, rest, ops| {
+                if g.is_identity(&rest) {
+                    return None;
+                }
+                let (i, j) = table.probe(g, fb, ops, &mut counters.lookups, rest)?;
                 let mut found = vec![i, j, k];
                 found.sort_unstable();
-                return Some(found);
-            }
-        }
-        None
+                Some(found)
+            },
+        )
     }
 }
 
