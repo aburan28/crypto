@@ -15716,8 +15716,99 @@ pub fn decompose_mitm<G: CountedGroup>(
     }
 }
 
+/// First and largest batch of `R − P_k` sums [`scan_rests`] forms with one
+/// field inversion.  The first is short so a target that hits early does
+/// not pay for a long batch; the cap bounds the work formed past a hit.
+const REST_BATCH_FIRST: usize = 16;
+const REST_BATCH_MAX: usize = 128;
+
+/// Buffers [`scan_rests`] reuses from one target to the next.
+#[derive(Default)]
+pub struct RestScratch {
+    batch: BatchScratch,
+    negated: Vec<FastPoint>,
+    rests: Vec<FastPoint>,
+}
+
+/// **The `m = 3` root-finding scan, shared by every binary oracle that
+/// has one**: visit `R − P_k` for `t = 0..len`, `k = (start + t) mod |F|`,
+/// in that order, until `visit` returns a value.
+///
+/// The sums are formed `REST_BATCH_FIRST`-then-doubling at a time by
+/// [`FastCurve::add_many`], which shares one field inversion across a
+/// batch (Montgomery's trick), where one [`CountedGroup::add`] per `k`
+/// pays an inversion each.  The values are those of `g.add`.  The ledger
+/// is charged exactly as a loop of `g.add` charges it: one group addition
+/// for each `k` the caller is shown, and none for a sum formed past the
+/// hit and never shown.  An oracle that scans this way therefore keeps
+/// the counted `S`, relations and recovered logarithm it always had; only
+/// the native instructions go down.
+///
+/// `start < |F|` unless `len == 0`.
+#[allow(clippy::too_many_arguments)]
+pub fn scan_rests<T>(
+    g: &BinaryGroup<'_>,
+    fb: &FactorBase<FastPoint>,
+    ops: &mut GroupOps,
+    scratch: &mut RestScratch,
+    point: FastPoint,
+    start: usize,
+    len: usize,
+    mut visit: impl FnMut(usize, FastPoint, &mut GroupOps) -> Option<T>,
+) -> Option<T> {
+    let n = fb.points.len();
+    debug_assert!(start < n || len == 0);
+    let RestScratch {
+        batch: add_scratch,
+        negated,
+        rests,
+    } = scratch;
+    // `k` walks the base cyclically by compare-and-reset: a `%` per
+    // element costs more than the xor that negates the point.
+    let mut k = start;
+    let mut t = 0usize;
+    let mut batch = REST_BATCH_FIRST;
+    while t < len {
+        let take = batch.min(len - t);
+        let batch_start = k;
+        negated.clear();
+        negated.extend((0..take).map(|_| {
+            let q = g.neg(fb.points[k]);
+            k += 1;
+            if k == n {
+                k = 0;
+            }
+            q
+        }));
+        rests.clear();
+        g.0.add_many(point, negated, rests, add_scratch);
+        let mut visited = batch_start;
+        for &rest in rests.iter() {
+            ops.adds += 1;
+            if let Some(found) = visit(visited, rest, ops) {
+                return Some(found);
+            }
+            visited += 1;
+            if visited == n {
+                visited = 0;
+            }
+        }
+        t += take;
+        batch = (batch * 2).min(REST_BATCH_MAX);
+    }
+    None
+}
+
+thread_local! {
+    /// [`scan_rests`]'s buffers for the oracles that have nowhere to keep
+    /// their own, one set per thread.
+    static REST_SCRATCH: std::cell::RefCell<RestScratch> =
+        std::cell::RefCell::new(RestScratch::default());
+}
+
 /// Meet in the middle on the Frobenius-folded table: the same loop as
-/// [`decompose_mitm`] with the folded probe.
+/// [`decompose_mitm`] with the folded probe, and for `m = 3` the batched
+/// [`scan_rests`] in place of one inversion per `R − P_k`.
 pub fn decompose_mitm_frobenius(
     g: &BinaryGroup,
     fb: &FactorBase<FastPoint>,
@@ -15731,18 +15822,25 @@ pub fn decompose_mitm_frobenius(
         2 => table
             .probe(g, fb, ops, ctr, target)
             .map(|(i, j)| vec![i, j]),
-        3 => {
-            for i in 0..fb.points.len() {
-                let s = g.add(ops, target, g.neg(fb.points[i]));
-                if g.is_identity(&s) {
-                    continue;
-                }
-                if let Some((j, k)) = table.probe(g, fb, ops, ctr, s) {
-                    return Some(vec![i, j, k]);
-                }
-            }
-            None
-        }
+        3 => REST_SCRATCH.with(|cell| {
+            let mut scratch = cell.borrow_mut();
+            scan_rests(
+                g,
+                fb,
+                ops,
+                &mut scratch,
+                target,
+                0,
+                fb.points.len(),
+                |i, s, ops| {
+                    if g.is_identity(&s) {
+                        return None;
+                    }
+                    let (j, k) = table.probe(g, fb, ops, ctr, s)?;
+                    Some(vec![i, j, k])
+                },
+            )
+        }),
         _ => None,
     }
 }
@@ -22832,6 +22930,68 @@ mod tests {
         }
         assert_eq!(ctr.frobfold_mismatches, 0);
         assert!(table.calibrate_canon(10_000) > 0.0);
+    }
+
+    #[test]
+    fn batched_m3_scan_is_the_one_add_per_k_loop_with_the_same_ledger() {
+        let inst = koblitz_instance_best(17).expect("K_a / 2^17");
+        let (frob, desc) = choose_koblitz_base(&inst, 1, 6000).expect("base");
+        let folded =
+            koblitz_factor_base(&inst, &frob, ColumnFold::SignedFrobeniusOrbit, desc).unwrap();
+        let g = BinaryGroup(&inst.fast);
+        let table =
+            FrobeniusPairTable::build(&inst, &folded).expect("a normal basis and a closed base");
+        let n = folded.points.len();
+        let mut scratch = RestScratch::default();
+        let mut rng = StdRng::seed_from_u64(11);
+        let (mut hits, mut misses) = (0, 0);
+        for round in 0..60 {
+            let q = g.mul(
+                &mut GroupOps::default(),
+                inst.generator,
+                rng.gen_range(1..inst.r),
+            );
+            // Reference: one `g.add` per k, in order, until the first hit.
+            let (mut ref_ops, mut ref_ctr) = (GroupOps::default(), OracleCounters::default());
+            let mut expected = None;
+            for i in 0..n {
+                let s = g.add(&mut ref_ops, q, g.neg(folded.points[i]));
+                if g.is_identity(&s) {
+                    continue;
+                }
+                if let Some((j, k)) = table.probe(&g, &folded, &mut ref_ops, &mut ref_ctr, s) {
+                    expected = Some(vec![i, j, k]);
+                    break;
+                }
+            }
+            // Batched: the shipped oracle, then the scan from a rotated start.
+            let (mut ops, mut ctr) = (GroupOps::default(), OracleCounters::default());
+            let got = decompose_mitm_frobenius(&g, &folded, &table, 3, &mut ops, &mut ctr, q);
+            assert_eq!(got, expected, "round {round}");
+            assert_eq!(ops.adds, ref_ops.adds, "round {round}: ledger additions");
+            assert_eq!(ctr.lookups, ref_ctr.lookups, "round {round}: lookups");
+            // A cyclic window starting mid-base visits the same k in the same order.
+            let start = (round * 37) % n;
+            let len = 1 + (round * 53) % n;
+            let (mut o1, mut o2) = (GroupOps::default(), GroupOps::default());
+            let mut seen = Vec::new();
+            let _ = scan_rests::<()>(&g, &folded, &mut o1, &mut scratch, q, start, len, |k, s, _| {
+                seen.push((k, s));
+                None
+            });
+            assert_eq!(seen.len(), len);
+            assert_eq!(o1.adds, len as u64);
+            for (t, &(k, s)) in seen.iter().enumerate() {
+                assert_eq!(k, (start + t) % n);
+                assert_eq!(s, g.add(&mut o2, q, g.neg(folded.points[k])));
+            }
+            if expected.is_some() {
+                hits += 1;
+            } else {
+                misses += 1;
+            }
+        }
+        assert_eq!(hits + misses, 60);
     }
 
     #[test]

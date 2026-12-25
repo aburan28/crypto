@@ -135,8 +135,8 @@ use crypto_lib::binary_ecc::{BinaryCurve, F2mElement};
 use crypto_lib::cryptanalysis::bitop_tally;
 use crypto_lib::cryptanalysis::ecbench::methods::BinaryPlugins;
 use crypto_lib::cryptanalysis::ic_boundary::{
-    decompose_mitm, koblitz_factor_base, lift_abscissae, BinaryGroup, BinaryInstance, ColumnFold,
-    CountedGroup, FactorBase, GroupOps, OracleCounters, PairTable,
+    decompose_mitm, koblitz_factor_base, lift_abscissae, scan_rests, BinaryGroup, BinaryInstance,
+    ColumnFold, CountedGroup, FactorBase, GroupOps, OracleCounters, PairTable, RestScratch,
 };
 use crypto_lib::cryptanalysis::ic_framework::stages::{
     DecompositionOracle, FactorBaseBuilder, InstanceCtx, Params, SolverCost, SolverTotals,
@@ -597,75 +597,6 @@ fn stats_extra(s: &SolveStats) -> BTreeMap<String, u64> {
     e
 }
 
-/// First and largest batch of `R − P_k` sums [`scan_rests`] forms with one
-/// field inversion.  The first is short so a target that hits early does
-/// not pay for a long batch; the cap bounds the work past a hit.
-const REST_BATCH_FIRST: usize = 16;
-const REST_BATCH_MAX: usize = 128;
-
-/// Visit `R − P_k` for `t = 0..len`, `k = (start + t) mod |F|`, in that
-/// order, until `visit` returns a value.
-///
-/// The sums are formed `REST_BATCH_FIRST`-then-doubling at a time by
-/// `FastCurve::add_many`, which shares one field inversion across a batch
-/// (Montgomery's trick), where one `g.add` per `k` pays an inversion each.
-/// The values are those of `g.add`.  The ledger is charged exactly as a
-/// loop of `g.add` charges it: one group addition for each `k` the caller
-/// is shown, and none for a sum formed past the hit and never shown, so
-/// the engines that scan this way keep the counted `S` they always had.
-///
-/// `negated` and `rests` are the caller's buffers, kept across targets.
-#[allow(clippy::too_many_arguments)]
-fn scan_rests<T>(
-    g: &BinaryGroup<'_>,
-    fb: &FactorBase<FastPoint>,
-    ops: &mut GroupOps,
-    add_scratch: &mut BatchScratch,
-    negated: &mut Vec<FastPoint>,
-    rests: &mut Vec<FastPoint>,
-    point: FastPoint,
-    start: usize,
-    len: usize,
-    mut visit: impl FnMut(usize, FastPoint, &mut GroupOps) -> Option<T>,
-) -> Option<T> {
-    let n = fb.points.len();
-    debug_assert!(start < n || len == 0);
-    // `k` walks the base cyclically by compare-and-reset: a `%` per
-    // element costs more than the xor that negates the point.
-    let mut k = start;
-    let mut t = 0usize;
-    let mut batch = REST_BATCH_FIRST;
-    while t < len {
-        let take = batch.min(len - t);
-        let batch_start = k;
-        negated.clear();
-        negated.extend((0..take).map(|_| {
-            let q = g.neg(fb.points[k]);
-            k += 1;
-            if k == n {
-                k = 0;
-            }
-            q
-        }));
-        rests.clear();
-        g.0.add_many(point, negated, rests, add_scratch);
-        let mut visited = batch_start;
-        for &rest in rests.iter() {
-            ops.adds += 1;
-            if let Some(found) = visit(visited, rest, ops) {
-                return Some(found);
-            }
-            visited += 1;
-            if visited == n {
-                visited = 0;
-            }
-        }
-        t += take;
-        batch = (batch * 2).min(REST_BATCH_MAX);
-    }
-    None
-}
-
 /// `pdp3-koblitz:m=3,engine=inherited-f4|f6-ic|f6-ic-pair,degree=D,node_budget=N[,linear_harvest=H]`,
 /// `pdp3-koblitz:m=2|3,engine=rootfind`,
 /// `pdp3-koblitz:m=3,engine=rootfind-window`,
@@ -710,6 +641,9 @@ pub struct Pdp3KoblitzOracle<'i> {
     dense_probe: bool,
     /// Reused by the batched `m = 3` scan; all completed additions are charged.
     scan_scratch: BatchScratch,
+    /// Buffers of the batched `m = 3` `R − P_k` scan of `rootfind` and
+    /// `rootfind-window-negfold`, kept across targets.
+    rest_scratch: RestScratch,
     scan_addends: Vec<FastPoint>,
     scan_sums: Vec<FastPoint>,
     scan_lambdas: Vec<u64>,
@@ -762,6 +696,7 @@ impl<'i> Pdp3KoblitzOracle<'i> {
             torsion_seed_rows: 0,
             dense_probe: false,
             scan_scratch: BatchScratch::default(),
+            rest_scratch: RestScratch::default(),
             scan_addends: Vec::new(),
             scan_sums: Vec::new(),
             scan_lambdas: Vec::new(),
@@ -832,9 +767,7 @@ impl<'i> Pdp3KoblitzOracle<'i> {
                     g,
                     fb,
                     ops,
-                    &mut self.scan_scratch,
-                    &mut self.scan_addends,
-                    &mut self.scan_sums,
+                    &mut self.rest_scratch,
                     point,
                     start,
                     len,
@@ -996,9 +929,7 @@ impl<'i> Pdp3KoblitzOracle<'i> {
             g,
             fb,
             ops,
-            &mut self.scan_scratch,
-            &mut self.scan_addends,
-            &mut self.scan_sums,
+            &mut self.rest_scratch,
             point,
             start,
             len,
