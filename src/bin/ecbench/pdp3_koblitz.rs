@@ -135,8 +135,8 @@ use crypto_lib::binary_ecc::{BinaryCurve, F2mElement};
 use crypto_lib::cryptanalysis::bitop_tally;
 use crypto_lib::cryptanalysis::ecbench::methods::BinaryPlugins;
 use crypto_lib::cryptanalysis::ic_boundary::{
-    decompose_mitm, koblitz_factor_base, lift_abscissae, BinaryGroup, BinaryInstance, ColumnFold,
-    CountedGroup, FactorBase, GroupOps, OracleCounters, PairTable,
+    decompose_mitm, koblitz_factor_base, lift_abscissae, scan_rests, BinaryGroup, BinaryInstance,
+    ColumnFold, CountedGroup, FactorBase, GroupOps, OracleCounters, PairTable, RestScratch,
 };
 use crypto_lib::cryptanalysis::ic_framework::stages::{
     DecompositionOracle, FactorBaseBuilder, InstanceCtx, Params, SolverCost, SolverTotals,
@@ -641,6 +641,9 @@ pub struct Pdp3KoblitzOracle<'i> {
     dense_probe: bool,
     /// Reused by the batched `m = 3` scan; all completed additions are charged.
     scan_scratch: BatchScratch,
+    /// Buffers of the batched `m = 3` `R − P_k` scan of `rootfind` and
+    /// `rootfind-window-negfold`, kept across targets.
+    rest_scratch: RestScratch,
     scan_addends: Vec<FastPoint>,
     scan_sums: Vec<FastPoint>,
     scan_lambdas: Vec<u64>,
@@ -693,6 +696,7 @@ impl<'i> Pdp3KoblitzOracle<'i> {
             torsion_seed_rows: 0,
             dense_probe: false,
             scan_scratch: BatchScratch::default(),
+            rest_scratch: RestScratch::default(),
             scan_addends: Vec::new(),
             scan_sums: Vec::new(),
             scan_lambdas: Vec::new(),
@@ -758,26 +762,34 @@ impl<'i> Pdp3KoblitzOracle<'i> {
                 } else {
                     (0, n)
                 };
-                for t in 0..len {
-                    let k = (start + t) % n;
-                    let rest = g.add(ops, point, g.neg(fb.points[k]));
-                    if g.is_identity(&rest) {
-                        continue;
-                    }
-                    counters.lookups += 1;
-                    table.pairs_for(rest, &mut pairs);
-                    for &(i, j) in &pairs {
-                        let (i, j) = (i as usize, j as usize);
-                        if g.add(ops, fb.points[i], fb.points[j]) == rest {
-                            let mut found = vec![i, j, k];
-                            found.sort_unstable();
-                            return Some(found);
+                let table_mismatches = &mut self.table_mismatches;
+                scan_rests(
+                    g,
+                    fb,
+                    ops,
+                    &mut self.rest_scratch,
+                    point,
+                    start,
+                    len,
+                    |k, rest, ops| {
+                        if g.is_identity(&rest) {
+                            return None;
                         }
-                        self.table_mismatches += 1;
-                        counters.frobfold_mismatches += 1;
-                    }
-                }
-                None
+                        counters.lookups += 1;
+                        table.pairs_for(rest, &mut pairs);
+                        for &(i, j) in &pairs {
+                            let (i, j) = (i as usize, j as usize);
+                            if g.add(ops, fb.points[i], fb.points[j]) == rest {
+                                let mut found = vec![i, j, k];
+                                found.sort_unstable();
+                                return Some(found);
+                            }
+                            *table_mismatches += 1;
+                            counters.frobfold_mismatches += 1;
+                        }
+                        None
+                    },
+                )
             }
             _ => None,
         }
@@ -913,19 +925,24 @@ impl<'i> Pdp3KoblitzOracle<'i> {
         }
         let len = self.scan_window_len.max(1).min(n);
         let start = (point.x as usize) % n;
-        for t in 0..len {
-            let k = (start + t) % n;
-            let rest = g.add(ops, point, g.neg(fb.points[k]));
-            if g.is_identity(&rest) {
-                continue;
-            }
-            if let Some((i, j)) = table.probe(g, fb, ops, &mut counters.lookups, rest) {
+        scan_rests(
+            g,
+            fb,
+            ops,
+            &mut self.rest_scratch,
+            point,
+            start,
+            len,
+            |k, rest, ops| {
+                if g.is_identity(&rest) {
+                    return None;
+                }
+                let (i, j) = table.probe(g, fb, ops, &mut counters.lookups, rest)?;
                 let mut found = vec![i, j, k];
                 found.sort_unstable();
-                return Some(found);
-            }
-        }
-        None
+                Some(found)
+            },
+        )
     }
 }
 
