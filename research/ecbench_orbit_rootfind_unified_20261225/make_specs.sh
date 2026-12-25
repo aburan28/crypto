@@ -7,11 +7,11 @@ OUT="$ROOT/research/ecbench_orbit_rootfind_unified_20261225/specs"
 mkdir -p "$OUT"
 # a n columns targets rounds target_seed   (columns: the per-curve choice of
 # research/ecbench_generator_orbit_20261022/make_specs.sh, not retuned)
-PANEL="0 13 1 32 3 202612251001
-1 17 1 32 3 202612251003
-0 19 2 32 3 202612251005
-0 23 3 32 3 202612251007
-1 29 1 64 3 202612251009"
+PANEL="0 13 1 32 4 202612251001
+1 17 1 32 4 202612251003
+0 19 2 32 4 202612251005
+0 23 3 32 4 202612251007
+1 29 1 64 4 202612251009"
 ic() { # name role oracle fb targets
   jq -n --arg name "$1" --arg role "$2" --arg or "$3" --arg fb "$4" --arg tg "$5" \
     '{name:$name, role:$role, method:{id:"ic.pipeline_full", params:{factor_base:$fb, oracle:$or, max_trials:"1000000000", targets:$tg}}}'
