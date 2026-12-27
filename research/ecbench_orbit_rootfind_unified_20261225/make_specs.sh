@@ -26,7 +26,8 @@ while read -r a n c t rounds seed; do
     {name:"rho-frob-aa", role:"control", method:{id:"rho.signed_frobenius_full"}}]')
   jq -n --argjson arms "$arms" --argjson a "$a" --argjson n "$n" --argjson seed "$seed" \
         --argjson t "$t" --argjson rounds "$rounds" '{
-    schema:"ecbench.spec/v1",
+    schema:"ecbench.spec/v2",
+    curve_policy:{mode:"diagnostic", off_panel_reason:"engineering comparison of two oracles of one pipeline on the generator-orbit study curves and column counts (research/ecbench_generator_orbit_20261022), not the phased panel"},
     label:"Orbit-layout table with the batched m = 3 root-finding scan, fully priced, vs the m = 2 orbit IC and rho: Koblitz a=\($a) n=\($n)",
     description:"Frozen in research/ecbench_orbit_rootfind_unified_20261225/PROTOCOL.md before its data. Both IC arms are *_full methods on the generator-orbit base; they differ in the oracle id only (m=2 against m=3). Engineering; no security claim.",
     workloads:{curves:[{kind:"koblitz", a:$a, n:$n}], targets_per_curve:$t, target_seed:$seed, target_kind:"public"},

@@ -39,3 +39,9 @@ No result is combined across curves into a single claim, and none is compared wi
 ## 5. Limits
 
 L0 only: counted cost, no wall time, no isolation tier, no independent host. Not validated under the 2026-10-19 gate until a `VALIDATION.json` exists. The matched rho is `rho.signed_frobenius_full`, not shown to be the strongest rho.
+
+## 6. Amendment 2026-12-27 (before any data)
+
+The first launch was refused by the harness: `ecbench.spec/v1` is historical and current specs state their curve policy. The specs are therefore `ecbench.spec/v2` with `curve_policy` = `diagnostic` and an `off_panel_reason` (the study reuses the generator-orbit study's curves and column counts, not the phased panel). Consequence: the session is diagnostic and is never current `vs_rho` claim evidence, whatever its numbers. Nothing else changed; no run produced data before this amendment.
+
+Run route (owner, 2026-12-27, "locally"): local, L0, counted cost only. The resume-checkpoint and benchmark-record hooks were skipped by name and reason because this session has no S3 upload token; no benchmark record is filed and no wall-time claim is made. The patched binary's SHA-256 is in `BINARY.sha256`.
