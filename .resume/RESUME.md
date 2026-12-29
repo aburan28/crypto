@@ -1,3 +1,27 @@
+# Resume: crypto @ claude/rho-audit-reruns-20261229 (draft PR #29)
+
+## Goal
+Owner (2026-11-21, "1-2"; resumed 2026-12-29): run the three rerun plans of
+research/rho_reference_audit_20261121/AUDIT.md step 5 against a strong rho.
+Plan A row 32 (multi-target), Plan B row 5 (genus-3 fast group law), Plan C rows 16/28
+(GHS-weak batched negation rho).
+
+## Spec
+AUDIT.md step 5 is the plan text. Each study freezes PROTOCOL.md + a seed manifest
+(docs/experiment-seeds.md) with FROZEN.sha256 before data, runs through its bench record
+(benchmarks/records/20261127T0609Z-rho-audit-rerun-*.json), and leaves RESULTS.md, a figure
+and REPORT.pdf. Studies: research/rho_audit_rerun_{A,B,C}_20261229/.
+
+## State
+2026-11-27 attempt: Plan A ran (verdict SURVIVES on the counted metric at I=10M) but the
+container was replaced before its study dir was committed, so its protocol, seeds and 3,600 raw
+rows are LOST and nothing from it is citable; B and C never ran (usage limit). Branch and PR
+#5273 are gone from the remote; only the three open bench records reached main.
+Lesson applied: commit each study directory as soon as its protocol freezes and again when data lands.
+
+## Next
+Freeze and run A, B, C; commit after each freeze and each result; reports; PR #29 ready.
+
 # Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
 
 ## Goal
