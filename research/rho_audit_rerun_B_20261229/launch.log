@@ -1,0 +1,41 @@
+[23:41:54 left=4500s] binary /tmp/claude-0/s/980096273447/scratchpad/reruns/B/tgt/release/genus_ladder sha256 0d078ca8b38c9883bb68f92f5333840748eb8a294bd5960539feb73d821722b4
+[23:41:54 left=4500s] RUN phase0_R_cantor primes=8209,16411 arms=R seeds=2 law=cantor
+[23:42:21 left=4473s] DONE phase0_R_cantor rc=0 lines=22
+[23:42:21 left=4473s] RUN phase0_R_fast primes=8209,16411 arms=R seeds=2 law=fast
+[23:42:44 left=4450s] DONE phase0_R_fast rc=0 lines=22
+[23:42:44 left=4450s] RUN phase0_c_cantor primes=8209,16411 arms=c seeds=2 law=cantor
+[23:43:05 left=4429s] DONE phase0_c_cantor rc=0 lines=22
+[23:43:05 left=4429s] RUN phase0_c_fast primes=8209,16411 arms=c seeds=2 law=fast
+[23:43:27 left=4407s] DONE phase0_c_fast rc=0 lines=22
+== identity control (PROTOCOL.md §5) ==
+P1 rho arm R: pairs=12 mismatches=0 PASS
+P1 IC arm c: pairs=12 mismatches=0 PASS
+P2 tally closure: FAIL (24 ops)
+P3 fallback rate: 0.0003371659445300287 PASS
+P4 p=8209: FPM_mid/group-op cantor=269.01 fast=107.10 speedup=2.512
+P4 p=16411: FPM_mid/group-op cantor=269.03 fast=107.06 speedup=2.513
+== step 1: exact repricing of rho at the ideal step count ==
+FPM_mid, genus 3.  (a) cantor/cantor  (b) fast rho / cantor IC  (c) both fast
+      p  rec s/s*  recorded                    (a)                    (b)                    (c)
+   8209     1.112     0.591    0.657 [0.465,1.203]    1.650 [1.168,3.028]    1.505 [1.064,2.762]
+  16411     1.380     0.741    1.022 [0.829,1.165]    2.569 [2.083,2.927]    2.361 [1.922,2.691]
+  32771     1.323     0.537    0.710 [0.522,1.052]    1.785 [1.312,2.645]    1.651 [1.213,2.447]
+[23:43:27 left=4407s] RUN phase2_R_fast_8209 primes=8209 arms=R seeds=20 law=fast
+[23:43:41 left=4393s] DONE phase2_R_fast_8209 rc=0 lines=66
+[23:43:41 left=4393s] RUN phase2_R_cantor_8209 primes=8209 arms=R seeds=20 law=cantor
+[23:44:06 left=4368s] DONE phase2_R_cantor_8209 rc=0 lines=66
+[23:44:06 left=4368s] RUN phase2_R_fast_16411 primes=16411 arms=R seeds=20 law=fast
+[23:44:39 left=4335s] DONE phase2_R_fast_16411 rc=0 lines=66
+[23:44:39 left=4335s] RUN phase2_R_cantor_16411 primes=16411 arms=R seeds=20 law=cantor
+[23:45:40 left=4274s] DONE phase2_R_cantor_16411 rc=0 lines=66
+[23:45:40 left=4274s] RUN phase2_R_fast_32771 primes=32771 arms=R seeds=20 law=fast
+[23:47:44 left=4150s] DONE phase2_R_fast_32771 rc=0 lines=66
+[23:47:44 left=4150s] RUN phase2_R_cantor_32771 primes=32771 arms=R seeds=20 law=cantor
+[23:51:09 left=3945s] DONE phase2_R_cantor_32771 rc=0 lines=66
+[23:51:09 left=3945s] RUN phase3_c_fast_8209 primes=8209 arms=c seeds=4 law=fast
+[23:51:15 left=3939s] DONE phase3_c_fast_8209 rc=0 lines=18
+[23:51:15 left=3939s] RUN phase3_c_cantor_8209 primes=8209 arms=c seeds=4 law=cantor
+[23:51:21 left=3933s] DONE phase3_c_cantor_8209 rc=0 lines=18
+[23:51:21 left=3933s] RUN phase3_c_fast_16411 primes=16411 arms=c seeds=4 law=fast
+[23:51:41 left=3913s] DONE phase3_c_fast_16411 rc=0 lines=18
+[23:51:41 left=3913s] RUN phase3_c_cantor_16411 primes=16411 arms=c seeds=4 law=cantor
