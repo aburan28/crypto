@@ -30,3 +30,52 @@ at the freeze, and it contains no test code. The sha256 of
 the scripts that existed at freeze time (`launch.sh`, `identity_check.py`,
 `reprice.py`). It implements §8 of the frozen protocol and nothing else; its
 sha256 is in `sources_after_addendum.sha256`.
+
+## 3. Phase ordering: the unit tests ran after phases 0-3, not before
+
+**What.** PROTOCOL.md §6 puts `cargo test --release` (controls IC2 and NEG) at
+the head of phase 0. It was run last instead.
+
+**Why.** The first attempt was killed by the kernel for lack of memory while
+compiling the `crypto` lib-test crate on this shared container. A second attempt
+with `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=32`/`LTO=false` lowered the peak but
+invalidated the whole dependency cache and began rebuilding every crate, so it
+was stopped (by pid) and restarted with the original profile and `-j1`, which
+reuses the cached dependencies. Rather than hold the measurement behind a
+compile on a host shared with another agent, the measured phases were run first.
+
+**Effect on the measurement.** None. The test target is `#[cfg(test)]` code that
+is not in the measurement binary (`binaries.sha256`), and IC2/NEG duplicate in
+the crate what control IC1 demonstrates on the actual measured runs; IC1 did run
+before any of phases 1-3, inside the launcher, and passed with 0 mismatches on
+24 pairs.
+
+## 4. Defect found after the freeze: the IC arm does not report `trivial_ops`
+
+**What.** Control IC3 (prediction P2, tally closure) fails on the index-calculus
+arm: `fast_ops + fallback_ops + trivial_ops` is short of `group_ops` by 46-59
+operations out of about 45,000 on all 12 IC pairs. The rho arm closes exactly on
+all 12 of its pairs. The cause is in `src/cryptanalysis/genus_ladder.rs`: the IC
+path assigns only `(res.fast_ops, res.fallback_ops) = (t.fast_ops,
+t.fallback_ops)`, while the rho path assigns `fast_ops`, `fallback_ops` **and**
+`trivial_ops`. Emitted IC rows therefore always carry `trivial_ops = 0`.
+
+**Why it was not fixed here.** The protocol and the measurement binary were
+frozen and phases 0-3 were already running against that binary. Changing the
+source mid-study would have invalidated `binaries.sha256`.
+
+**Effect on the measurement.** None on price. `fast_field_work` sums
+`fast_mul + fallback_mul` and `fast_inv + fallback_inv` only, so operations on
+the trivial path contribute no field work and enter no FPM figure. The omission
+can only under-report IC group operations, which biases against the reversal
+this study reports, so the verdict is conservative with respect to it. The fix
+(one assignment, plus extending the assertion in
+`group_law_fast_is_an_identity_on_steps_and_answers_g3`) is left as a named
+follow-up.
+
+## 5. Files written after the freeze
+
+`figure.py`, `figure.svg`, `figure.png`, `RESULTS.md`, `REPORT.typ`,
+`REPORT.pdf`, `binaries.sha256` and `sources_after_addendum.sha256`. None of
+them is an input to any measurement; `binaries.sha256` records the sha256 of the
+binary that produced every measured cell.
