@@ -4605,7 +4605,8 @@ mod tests {
             assert_eq!(ic_c.trials, ic_f.trials, "ic trials cs={cs}");
             assert_eq!(ic_c.relations, ic_f.relations, "ic relations cs={cs}");
             assert_eq!(ic_c.recovered, ic_f.recovered, "ic recovered cs={cs}");
-            assert_eq!(ic_c.la_mul, ic_f.la_mul, "ic la cs={cs}");
+            assert_eq!(ic_c.la.mul, ic_f.la.mul, "ic la cs={cs}");
+            assert_eq!(ic_c.rel.mul, ic_f.rel.mul, "ic rel cs={cs}");
             assert_eq!(ic_c.group_ops(), ic_f.group_ops(), "ic group_ops cs={cs}");
             assert_eq!(ic_f.group_law, GroupLaw::Fast);
             assert!(ic_f.cantor_mul < ic_c.cantor_mul, "ic cheaper cs={cs}");
