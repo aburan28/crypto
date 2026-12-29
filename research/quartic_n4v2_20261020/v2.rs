@@ -312,6 +312,13 @@ fn rho_cmd(q: u64, seed: u64, i0: usize, i1: usize, which: &str) {
             let r = match w {
                 "plain" => rho2::rho_plain(inst, kk, seed * 1000 + i as u64),
                 "neg" => rho2::rho_neg(inst, kk, seed * 1000 + i as u64),
+                // batched negation rho (AUDIT.md Plan C): "lanesK<L>" / "lanesQ<L>", L lockstep
+                // lanes with one simultaneous inversion per round (in K, resp. on the F_q norms).
+                _ if w.starts_with("lanesK") || w.starts_with("lanesQ") => {
+                    let l: usize = w[6..].parse().expect("lanes count");
+                    let ink = w.as_bytes()[5] == b'K';
+                    rho2::rho_neg_lanes(inst, kk, seed * 1000 + i as u64, &rho2::LaneOpts { lanes: l, ink })
+                }
                 _ => panic!("rho variant"),
             };
             let cpu_run = ic2::cpu_now() - cpu0;
