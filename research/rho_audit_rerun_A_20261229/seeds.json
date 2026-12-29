@@ -1,0 +1,76 @@
+{
+ "schema": "seed-manifest/v1",
+ "policy": "isogeny-labs/experiment-seeds/v1",
+ "study_id": "crypto-rho-audit-rerun-A-20261229",
+ "protocol": "PROTOCOL.md",
+ "source_commit": "155640d2f73bc8a1e2a8c953f82bf75f18580342",
+ "source_file": {
+  "path": "examples/mt_fieldops.rs",
+  "sha256": "38cd39e096e6bbcb534471c509d8afe1b13bcfa78d5f8d731a802019541cd815"
+ },
+ "binary": {
+  "path": "/tmp/claude-0/s/980096273447/scratchpad/reruns/A/tgt/release/mt_fieldops",
+  "sha256": "fc7974c6b8cc9d9fd6cfa2ea41e62622ea20472b8dbb4272985355e2d685cc93",
+  "toolchain": "cargo 1.100.1 (3acc79c0c 2026-11-05) / rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "profile": "release (default: opt-level=3, lto=off, codegen-units=16)",
+  "features": "none (mt-fasthash off)"
+ },
+ "prng": {
+  "arm_randomness": {
+   "library": "rand 0.8 (StdRng / SmallRng as used by examples/mt_fieldops.rs)",
+   "seeding": "the single u64 CLI argument `seed`, passed explicitly on every command line; no wall clock, pid, host or global default is read",
+   "value": 43,
+   "width": "u64, decimal on the command line",
+   "note": "the instance file fixes the curve, the base point and the target set; `seed` drives the arm-internal walk/offset randomness. The binary is deterministic: for a fixed (instance, T, seed, arm, params) the counted fields I, M, S, H, L, N are bit-identical across repeats. This is verified as a gate (PROTOCOL.md section 5, item 5) and is why the counted A/A noise floor is exactly zero."
+  },
+  "scheduling": {
+   "library": "python3 random.Random (Mersenne Twister)",
+   "seed": 20261229,
+   "scope": "execution order of the interleaved repeats only; it does not enter any arm's input or randomness",
+   "derivation": "one Random(20261229) shuffles range(n_keys) once per repeat index, in repeat order"
+  }
+ },
+ "panel": {
+  "sizes_bits": [
+   24,
+   28
+  ],
+  "targets_T": [
+   1024,
+   4096,
+   16384
+  ],
+  "instance_ids": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "replicates": {
+   "repeats_per_key": 3,
+   "kind": "repeated deterministic execution = plumbing/replay and wall-time noise, NOT independent replication; between-instance variation is the independent axis (4 instances per cell)"
+  },
+  "instance_dir": "research/mt_fieldops_v5_20261112/instances",
+  "instance_sha256": {
+   "W24-0.json": "863f24f6811fe3e795ac873a4db08d46188bb15eadea17c8d752c181373afb30",
+   "W24-1.json": "30e1e0fc80933a4daadf5cef729c0aaec392c38991fb30b9605b0cbd47c0afdc",
+   "W24-2.json": "94f33a870ba343c2b59b69144cbe5643c7ed0d1d39b9ca1611c2aff4d1ce1ed8",
+   "W24-3.json": "5960775327bafc9563875a09669c7fb3aa648450ec2d8dd8b01c08fbb8913547",
+   "W28-0.json": "88ff8adc12534d7229ab69a35c912f7ebfad4778b51500092adefb2d384314ac",
+   "W28-1.json": "e2054b3662dfa8831a9d18d68dd439bdb4a3a7b31328003e92a95fb1325a254b",
+   "W28-2.json": "b2766d341f14127bec215d073c288c2841cf0f795945040945f7e044fcd22551",
+   "W28-3.json": "d7ab58b06433a8842912d9a8185c8737b32e078e0c757827ebd2c872cbb1527d"
+  },
+  "stream_sharing": "shared: the workload key (bits, instance, T, seed) excludes the arm; every arm in a cell solves the same T targets on the same curve"
+ },
+ "duplicate_streams": {
+  "intentional_reuse": [
+   "rho2xksp:0.1 and rho2xkspAA:0.1 are the identical workload and identical command, run as two labelled keys: the declared A/A control"
+  ]
+ },
+ "replay": {
+  "command": "MTBIN=<binary> PIN=2 REPEATS=3 python3 research/rho_audit_rerun_A_20261229/run.py main",
+  "reproducibility": "bitwise on the counted fields I, M, S, H, L, N and on `ok`; wall time (ms_arm, wall_s) is not expected to match and is secondary"
+ },
+ "custody": "public synthetic benchmark instances committed in this repository; no private key or secret is involved. Target logarithms are internal to the instance files as already published in research/mt_fieldops_v5_20261112/instances."
+}
