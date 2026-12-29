@@ -1,0 +1,30 @@
+# FROZEN — Plan B rerun (research/rho_audit_rerun_B_20261229)
+# Frozen before any measurement.  PROTOCOL.md and seeds.json are not
+# edited after this file exists; any later change goes in a dated
+# ADDENDUM.md with its reason.
+frozen_utc = 2026-12-29T05:39:42Z
+source_commit = 033373af500b58c6e9df5af56b914defc445177e
+branch = claude/rho-audit-reruns-20261229
+working_tree = dirty (the --group-law change of PROTOCOL.md §12 is uncommitted at freeze time; the sha256 of each changed source file is below)
+
+## frozen documents
+3f39c3b9237645a19f34557467e8b2a41c213081acecd4a0d4e74cb430566840  research/rho_audit_rerun_B_20261229/PROTOCOL.md
+1bbaf8e95aa70ba1de5b2bb448611973fa399d7347f42722c1e04e8875b543fa  research/rho_audit_rerun_B_20261229/seeds.json
+
+## analysis and launch scripts at freeze time
+d3760fa1a370c533e905e8107f933b206442cc676402816c61bf07285b7e0f9b  research/rho_audit_rerun_B_20261229/launch.sh
+ddfaf7c6404d99cc3d42e203ddce2e95db03d668bf6a2cfc7ff61eb208ef458e  research/rho_audit_rerun_B_20261229/identity_check.py
+bdcaa7a0fbc985f666735a8a30e9d3b3ffebc586f820b01dc7c2a4a9e6b19c92  research/rho_audit_rerun_B_20261229/reprice.py
+
+## changed sources (PROTOCOL.md §12)
+e6b6a628ad125d2cfa512e2f446aa97d4b1bc5520bed9f26abc579467df6dd70  src/bin/genus_ladder.rs
+3cb735929b905b4f1a4da373ac646d2f882d8bf67d9b01950e81a7d692068e4b  src/cryptanalysis/genus_ladder.rs
+
+## unchanged sources relied on
+b9e49449677bbdabef8701e8414e62e39f8467a96b6fb4ec557c4a4340eae355  src/cryptanalysis/genus_ladder_fastgroup.rs
+41e134a7d6b3d5f9c37ab87a164a498ac4e7662b62faa0b4ff88f55484a15c92  src/bin/genus_ladder_analyze.rs
+
+## input data (frozen recorded study)
+ed8258049ae38a5fab5ebc5dfe6138d7823aa99ed2b2b2016297c03a311382fd  research/genus_ladder_scale_20261115/scale_g3.jsonl
+
+## binaries (sha256 appended by the launcher once built; see binaries.sha256)
