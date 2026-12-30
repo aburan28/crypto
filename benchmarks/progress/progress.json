@@ -157,13 +157,13 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261210T1118Z-rootfind-v1-v2-p31-isolated",
+  "latest_record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 31,
     "invalid": 38,
-    "measured": 396,
-    "open": 70
+    "measured": 397,
+    "open": 69
   },
   "repo": "crypto",
   "schema": "bench.progress/v1",
@@ -32182,6 +32182,135 @@
       ],
       "problem": "ic:quartic-dl-ghs-weak",
       "unit": "percent"
+    },
+    {
+      "better": "lower",
+      "first": 0.0,
+      "latest": 0.0,
+      "latest_derived": {},
+      "metric": "counted_nondeterminism",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 1272,
+          "record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Audit row 32 rerun: multi-target IC vs the best of rho2xksp, rhodpup and a batched DP rho at 2^24-2^28 (3,816 executions, L0, unverified). UNRESOLVED by the frozen rule: IC cheaper 0.886-0.968 at cI=10 h=0 but dearer 1.071-1.185 at cI=3, and the wall control fails in all six cells. Post-hoc, row 32's own IC arm loses at 1.191-1.476.",
+          "value": 0.0
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 0.912,
+      "latest": 0.912,
+      "latest_derived": {
+        "value_over_reference": 0.912
+      },
+      "metric": "ic_over_best_rho_h0_2p28_t16384",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {
+            "value_over_reference": 0.912
+          },
+          "n": 4,
+          "record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": [
+            0.907,
+            0.913
+          ],
+          "summary": "Audit row 32 rerun: multi-target IC vs the best of rho2xksp, rhodpup and a batched DP rho at 2^24-2^28 (3,816 executions, L0, unverified). UNRESOLVED by the frozen rule: IC cheaper 0.886-0.968 at cI=10 h=0 but dearer 1.071-1.185 at cI=3, and the wall control fails in all six cells. Post-hoc, row 32's own IC arm loses at 1.191-1.476.",
+          "value": 0.912
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.185,
+      "latest": 1.185,
+      "latest_derived": {
+        "value_over_reference": 1.185
+      },
+      "metric": "ic_over_best_rho_h0_ci3_worst",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {
+            "value_over_reference": 1.185
+          },
+          "n": 4,
+          "record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": null,
+          "summary": "Audit row 32 rerun: multi-target IC vs the best of rho2xksp, rhodpup and a batched DP rho at 2^24-2^28 (3,816 executions, L0, unverified). UNRESOLVED by the frozen rule: IC cheaper 0.886-0.968 at cI=10 h=0 but dearer 1.071-1.185 at cI=3, and the wall control fails in all six cells. Post-hoc, row 32's own IC arm loses at 1.191-1.476.",
+          "value": 1.185
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.476,
+      "latest": 1.476,
+      "latest_derived": {},
+      "metric": "posthoc_icb_over_best_rho_h0_2p28",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 4,
+          "record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Audit row 32 rerun: multi-target IC vs the best of rho2xksp, rhodpup and a batched DP rho at 2^24-2^28 (3,816 executions, L0, unverified). UNRESOLVED by the frozen rule: IC cheaper 0.886-0.968 at cI=10 h=0 but dearer 1.071-1.185 at cI=3, and the wall control fails in all six cells. Post-hoc, row 32's own IC arm loses at 1.191-1.476.",
+          "value": 1.476
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 0.875,
+      "latest": 0.875,
+      "latest_derived": {},
+      "metric": "rhodpb_over_rho2xksp_h0",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 24,
+          "record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            0.83,
+            0.92
+          ],
+          "summary": "Audit row 32 rerun: multi-target IC vs the best of rho2xksp, rhodpup and a batched DP rho at 2^24-2^28 (3,816 executions, L0, unverified). UNRESOLVED by the frozen rule: IC cheaper 0.886-0.968 at cI=10 h=0 but dearer 1.071-1.185 at cI=3, and the wall control fails in all six cells. Post-hoc, row 32's own IC arm loses at 1.191-1.476.",
+          "value": 0.875
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
     },
     {
       "better": "lower",
