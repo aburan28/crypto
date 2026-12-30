@@ -157,13 +157,13 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
+  "latest_record": "20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 31,
     "invalid": 38,
-    "measured": 397,
-    "open": 69
+    "measured": 399,
+    "open": 67
   },
   "repo": "crypto",
   "schema": "bench.progress/v1",
@@ -32207,6 +32207,29 @@
       "unit": "count"
     },
     {
+      "better": "higher",
+      "first": 2.512,
+      "latest": 2.512,
+      "latest_derived": {},
+      "metric": "fast_law_cantor_over_fast_per_group_op",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 2,
+          "record": "20261127T0609Z-rho-audit-rerun-genus3-fastlaw-row5",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Audit row 5 rerun: genus-3 IC vs a negation rho given the repository's fast Jacobian law (L0, unverified). REVERSED at the frozen reading point: 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured at p=32771, against a recorded 0.537. Band-dependent: 0.458 where an inversion costs 1 multiplication. FPM-band reading only; the row stays NOT-A-CLAIM across the GAE band.",
+          "value": 2.512
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
       "better": "lower",
       "first": 0.912,
       "latest": 0.912,
@@ -32265,6 +32288,171 @@
     },
     {
       "better": "lower",
+      "first": 0.458,
+      "latest": 0.458,
+      "latest_derived": {
+        "value_over_reference": 0.458
+      },
+      "metric": "ic_over_rho_fpm_low_p32771",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {
+            "value_over_reference": 0.458
+          },
+          "n": 12,
+          "record": "20261127T0609Z-rho-audit-rerun-genus3-fastlaw-row5",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": [
+            0.338,
+            0.674
+          ],
+          "summary": "Audit row 5 rerun: genus-3 IC vs a negation rho given the repository's fast Jacobian law (L0, unverified). REVERSED at the frozen reading point: 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured at p=32771, against a recorded 0.537. Band-dependent: 0.458 where an inversion costs 1 multiplication. FPM-band reading only; the row stays NOT-A-CLAIM across the GAE band.",
+          "value": 0.458
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.543,
+      "latest": 1.543,
+      "latest_derived": {
+        "value_over_reference": 1.543
+      },
+      "metric": "ic_over_rho_fpm_mid_p32771_measured",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {
+            "value_over_reference": 1.543
+          },
+          "n": 12,
+          "record": "20261127T0609Z-rho-audit-rerun-genus3-fastlaw-row5",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": [
+            1.147,
+            2.706
+          ],
+          "summary": "Audit row 5 rerun: genus-3 IC vs a negation rho given the repository's fast Jacobian law (L0, unverified). REVERSED at the frozen reading point: 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured at p=32771, against a recorded 0.537. Band-dependent: 0.458 where an inversion costs 1 multiplication. FPM-band reading only; the row stays NOT-A-CLAIM across the GAE band.",
+          "value": 1.543
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.651,
+      "latest": 1.651,
+      "latest_derived": {
+        "value_over_reference": 1.651
+      },
+      "metric": "ic_over_rho_fpm_mid_p32771_repriced",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {
+            "value_over_reference": 1.651
+          },
+          "n": 12,
+          "record": "20261127T0609Z-rho-audit-rerun-genus3-fastlaw-row5",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": [
+            1.213,
+            2.45
+          ],
+          "summary": "Audit row 5 rerun: genus-3 IC vs a negation rho given the repository's fast Jacobian law (L0, unverified). REVERSED at the frozen reading point: 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured at p=32771, against a recorded 0.537. Band-dependent: 0.458 where an inversion costs 1 multiplication. FPM-band reading only; the row stays NOT-A-CLAIM across the GAE band.",
+          "value": 1.651
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 0.0,
+      "latest": 0.0,
+      "latest_derived": {},
+      "metric": "identity_mismatches",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 24,
+          "record": "20261127T0609Z-rho-audit-rerun-genus3-fastlaw-row5",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Audit row 5 rerun: genus-3 IC vs a negation rho given the repository's fast Jacobian law (L0, unverified). REVERSED at the frozen reading point: 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured at p=32771, against a recorded 0.537. Band-dependent: 0.458 where an inversion costs 1 multiplication. FPM-band reading only; the row stays NOT-A-CLAIM across the GAE band.",
+          "value": 0.0
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "count"
+    },
+    {
+      "better": "higher",
+      "first": 0.902,
+      "latest": 0.902,
+      "latest_derived": {},
+      "metric": "phi_best_batched_over_rho_neg_q2011",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 5,
+          "record": "20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            0.813,
+            0.996
+          ],
+          "summary": "Audit rows 16 and 28 rerun: GHS-weak IC vs a batched negation rho (5,180 runs, L0, unverified). NOT DECIDED BY BATCHING and the lever is dead: seed-matched after dedup the best batched arm stays inside the A/A spread at every at-risk q. Limitation stated: the frozen rule's consequent is falsified, two cells move SURVIVES -> UNRESOLVED on the negation map.",
+          "value": 0.902
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.044,
+      "latest": 1.044,
+      "latest_derived": {},
+      "metric": "phi_best_batched_over_rho_neg_q991",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 5,
+          "record": "20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            0.966,
+            1.122
+          ],
+          "summary": "Audit rows 16 and 28 rerun: GHS-weak IC vs a batched negation rho (5,180 runs, L0, unverified). NOT DECIDED BY BATCHING and the lever is dead: seed-matched after dedup the best batched arm stays inside the A/A spread at every at-risk q. Limitation stated: the frozen rule's consequent is falsified, two cells move SURVIVES -> UNRESOLVED on the negation map.",
+          "value": 1.044
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
       "first": 1.476,
       "latest": 1.476,
       "latest_derived": {},
@@ -32285,6 +32473,29 @@
       ],
       "problem": "ic:rho-audit-rerun",
       "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 2.0,
+      "latest": 2.0,
+      "latest_derived": {},
+      "metric": "prereg_rows_both_band_ends",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 19,
+          "record": "20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Audit rows 16 and 28 rerun: GHS-weak IC vs a batched negation rho (5,180 runs, L0, unverified). NOT DECIDED BY BATCHING and the lever is dead: seed-matched after dedup the best batched arm stays inside the A/A spread at every at-risk q. Limitation stated: the frozen rule's consequent is falsified, two cells move SURVIVES -> UNRESOLVED on the negation map.",
+          "value": 2.0
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "count"
     },
     {
       "better": "lower",
@@ -32311,6 +32522,29 @@
       ],
       "problem": "ic:rho-audit-rerun",
       "unit": "ratio"
+    },
+    {
+      "better": "neutral",
+      "first": 2.0,
+      "latest": 2.0,
+      "latest_derived": {},
+      "metric": "standing_changes",
+      "points": [
+        {
+          "commit": "c1062429d088",
+          "date": "2026-12-30",
+          "derived": {},
+          "n": 19,
+          "record": "20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Audit rows 16 and 28 rerun: GHS-weak IC vs a batched negation rho (5,180 runs, L0, unverified). NOT DECIDED BY BATCHING and the lever is dead: seed-matched after dedup the best batched arm stays inside the A/A spread at every at-risk q. Limitation stated: the frozen rule's consequent is falsified, two cells move SURVIVES -> UNRESOLVED on the negation map.",
+          "value": 2.0
+        }
+      ],
+      "problem": "ic:rho-audit-rerun",
+      "unit": "count"
     },
     {
       "better": "lower",
