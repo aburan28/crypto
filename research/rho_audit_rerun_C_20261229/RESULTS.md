@@ -8,10 +8,12 @@ panel measurement). Raw data: `raw/`, 5,180 records in the frozen panel plus the
 `raw/pilot/`. Analysis: `analyze.py` → `analysis.json`. Figure: `figure.svg`, `figure.png`.
 Bench record: `benchmarks/records/20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16.json`.
 
-**This is revision 2 of the analysis**, after an independent verifier rejected revision 1.
-Every repair, what caused it and what number it moved is in `ADDENDUM-20261229.md` items 5-13.
-No measurement was added, removed or re-run: the raw data is the same 5,180 records.
-[pcc:unverified]
+**This is revision 2 of the analysis**, after an independent verifier rejected revision 1; its
+reporting was corrected a second time on 2026-12-30 after an independent re-verification rejected
+it again on three reporting items. Every repair, what caused it and what number it moved is in
+`ADDENDUM-20261229.md` items 5-13 (the first round) and 14-16 (the second). No measurement was
+added, removed or re-run in either round: the raw data is the same 5,180 records, and the second
+round changed no number computed from the data. [pcc:unverified]
 
 **Every number below is an unverified assertion.** No pcc claim id was signed for this study.
 `research-kb` was unavailable (`ToolSearch` for `search_knowledge` found no such MCP tool); prior
@@ -58,15 +60,76 @@ q = 991, 2011, 4051, 8191, 16363 and 32719. [pcc:unverified]
 | 28 | B2 | `plain` | 16363 | 0.103 [0.094, 0.114] | 0.162 [0.128, 0.209] | 0.116 [0.092, 0.149] | SURVIVES (unchanged) |
 | 28 | B2 | `plain` | 32719 | 0.082 [0.074, 0.091] | 0.099 [0.079, 0.126] | 0.072 [0.057, 0.091] | SURVIVES (unchanged) |
 
-Which published inputs were quoted in `PROTOCOL.md` §6.3 before the freeze and which were read
-from the same source files afterwards is marked row by row in `published.jsonl` (`prereg` field)
-and explained in `ADDENDUM-20261229.md` item 6; of the 19 rows above, 11 are preregistered and 8
-are not, and the two cells that change standing (row 16 B0 vs `plain` at q = 4051 and row 28 B2 at
-q = 991) are both preregistered. [pcc:unverified]
+Which published inputs were quoted in `PROTOCOL.md` §6.3 before the freeze, and in what form, is
+marked row by row in `published.jsonl` (`prereg` and the new `prereg_ends` field) and explained in
+`ADDENDUM-20261229.md` items 6 and 14. Counted directly from that file, the 19 rows above carry
+9 `point+interval` labels, 3 `point only` and 7 `no`: 12 rows were quoted in §6.3 in some form and
+7 were not quoted at all. Every verdict in the table needs both ends of the §5a band, and by that
+measure only **2** of the 19 rows are preregistered — row 16 B0 vs `neg` at q = 4051 and at
+q = 65479, the only two rows §6.3 quotes with a w = 1 band. The other 17 are 7 rows with a
+preregistered w = 0 band only (the six row-16-vs-`plain` rows, which §6.3 quotes "all w = 0", and
+row 28 B2 at q = 2011), 3 rows quoted as a bare point with no band at either end, and 7 rows not
+quoted at all. [pcc:unverified]
+
+Revision 2 of this report stated this split as 11 preregistered and 8 not. That count reproduces
+from no labelling of `published.jsonl` — the file marks 7 rows `prereg: "no"`, not 8 — and it is
+withdrawn and replaced by the recount above. [pcc:unverified]
+
+Of the two cells whose standing changes, only row 16 B0 vs `plain` at q = 4051 moves on a
+preregistered input: §6.3 quotes its w = 0 band 0.735 [0.662, 0.816], and repricing that band
+alone gives 1.107 [0.866, 1.415], which contains 1, so the cell is already UNRESOLVED without its
+post-freeze w = 1 end. Row 28 B2 at q = 991 does **not**: §6.3 quotes only the bare point 0.791
+for that cell, with no band and no w = 1 reading, while its UNRESOLVED verdict is carried by the
+repriced interval 0.925 [0.751, 1.126], which cannot be formed without the post-freeze band
+[0.70982, 0.88091], and its w = 1 end 0.613 [0.477, 0.790] rests on the post-freeze reading
+0.52363 [0.45146, 0.61815]. Revision 2's claims that "both cells whose standing changes are
+preregistered" and that "no conclusion of this study rests on a post-freeze input" are therefore
+false and are withdrawn: one of the two standing changes rests on a post-freeze input, and since
+only 2 of the 19 rows are preregistered at both ends of the band, so does the w = 1 half of almost
+every cell in the table. [pcc:unverified]
 
 No cell is **REVERSED** by batching. One row-28 cell (q = 991) and one row-16-against-plain cell
 (q = 4051) move from SURVIVES to UNRESOLVED, and in both cases the whole of the move is the
 negation map, which AUDIT.md already charges as part of F. [pcc:unverified]
+
+### The frozen decision rule: its antecedent holds, its consequent does not
+
+`PROTOCOL.md` §7 is frozen and is not reworded here. It defines **NOT DECIDED BY BATCHING** as
+taken when "φ_best(q) ≤ 1, or φ_best(q)'s interval contains 1, or φ_best(q) lies inside the A/A
+spread, at every at-risk q of the panel", and attaches to it the consequent "Then every cell keeps
+the standing AUDIT.md revision 5 gives it, and the remaining lever is named."
+
+The antecedent holds, on the reading this study uses: φ_best is measured against the unbatched
+negation-map walk `rho_neg`, the walk the batching lever is a lever on, and at every at-risk q its
+point lies inside the A/A spread of ±0.206 and its interval contains 1 — except q = 2011, where
+the interval lies entirely below 1 and the batched arm is the slower of the two, which is the
+"φ_best ≤ 1" branch of the same antecedent. [pcc:unverified]
+
+The consequent does not hold. Two cells do not keep the standing AUDIT.md revision 5 gives them:
+row 16 B0 vs `plain` at q = 4051, repriced to 1.107 [0.866, 1.415] at w = 0, and row 28 B2 at
+q = 991, repriced to 0.925 [0.751, 1.126] at w = 0, both SURVIVES → UNRESOLVED. The frozen rule is
+falsified by this data: its antecedent is satisfied and its consequent is not. [pcc:unverified]
+
+The two can come apart because both of those cells have `plain` as their published reference arm,
+and both move on the **negation map**, which the antecedent does not cover: it compares batched
+arms with unbatched `rho_neg` only, and says nothing about replacing `plain` by a negation-map
+walk. The size of the two effects is different — M-eq(`plain`) / M-eq(best batched) is 1.17 at
+q = 991 and 1.51 at q = 4051, against 1.044 and 1.076 for the same arms measured against
+`rho_neg`. The frozen rule assumed a dead batching lever implies no standing moves; on this data
+it does not. [pcc:unverified]
+
+Read strictly against §6.2, which assigns `plain` as the reference arm for row 28, the antecedent
+also fails for that row: φ_best against `plain` at the at-risk q = 2011 is 1.244 [1.126, 1.380],
+above 1, with an interval excluding 1 and a point outside the ±0.206 A/A spread. This study reads
+"the unbatched reference" in §7 as unbatched `rho_neg` instead, because that is the comparison the
+batching lever is about. That reading is an interpretive choice made after the freeze; it is
+recorded as such in `ADDENDUM-20261229.md` item 16. [pcc:unverified]
+
+The verdict is therefore reported with that limitation attached, and no new verdict word is
+invented for it: **NOT DECIDED BY BATCHING** — at every at-risk q, batching buys no measured
+difference against the unbatched negation-map walk, and the lever is dead — while, contrary to the
+consequent the frozen rule attaches to that verdict, two cells do change standing, on the negation
+map and not on batching. [pcc:unverified]
 
 **Distance remaining to the strongest rho measured here** (point IC/rho at w = 0, against
 `lanesQ`-batched `rho_neg`): row 16 B0 is 1.28× above rho at q = 4051, 0.90× at q = 8191, 0.77× at
@@ -210,10 +273,17 @@ L ≥ 128. [pcc:unverified]
 - The IC side is **not** re-measured; it is carried from the frozen summaries of
   `research/quartic_n4v2_20261020` and `research/quartic_n4_la_20261021`. If those IC numbers are
   wrong, every repriced cell is wrong by the same factor.
-- 8 of the 19 published inputs were not quoted in `PROTOCOL.md` §6.3 before the freeze; they are
-  marked `prereg: "no"` in `published.jsonl`. Both cells whose standing changes are preregistered,
-  so no conclusion of this study rests on a post-freeze input, but the non-preregistered rows are
-  weaker evidence than the preregistered ones. [pcc:unverified]
+- 7 of the 19 published inputs were not quoted in `PROTOCOL.md` §6.3 before the freeze at all
+  (`prereg: "no"` in `published.jsonl`), 3 more were quoted as a bare point with no band, and 7
+  more with a w = 0 band only; only 2 rows are preregistered at both ends of the §5a band. One of
+  the two cells whose standing changes, row 28 B2 at q = 991, therefore rests on a post-freeze
+  input — the band and the w = 1 reading its UNRESOLVED verdict needs — and so does the w = 1 half
+  of almost every other cell. [pcc:unverified]
+- The study verdict satisfies the antecedent of the frozen §7 rule but not its consequent: two
+  cells change standing. The rule is falsified on this data, for the reason given above — the two
+  moves are negation-map moves, which the antecedent does not cover — and the §7 reading of "the
+  unbatched reference" as `rho_neg` rather than §6.2's per-row reference is a post-freeze
+  interpretive choice. [pcc:unverified]
 - The repriced intervals are the outer product of the published interval and this session's φ
   interval, which over-covers; they are conservative, not exact bootstrap intervals of the joint.
 - The q = 65479 row applies a φ measured at q = 16363, not at q = 65479. It is an extrapolation,

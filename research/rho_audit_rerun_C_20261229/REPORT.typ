@@ -11,9 +11,11 @@
   #text(size: 9pt, style: "italic")[Every sentence with a number is an unverified assertion. No pcc claim id was signed.]
 ]
 
-This is revision 2 of the analysis, after an independent verifier rejected revision 1. No
-measurement was added, removed or re-run: the raw data is the same 5,180 records. Every repair,
-its cause and the number it moved are listed in `ADDENDUM-20261229.md`, items 5 to 13.
+This is revision 2 of the analysis, after an independent verifier rejected revision 1; its
+reporting was corrected again after an independent re-verification rejected it on three reporting
+items. No measurement was added, removed or re-run in either round: the raw data is the same 5,180
+records, and the second round changed no number computed from it. Every repair, its cause and the
+number it moved are listed in `ADDENDUM-20261229.md`, items 5 to 13 and 14 to 16.
 [pcc:unverified]
 
 = Verdict
@@ -77,9 +79,52 @@ Distance remaining to the strongest rho measured here, point IC/rho at w = 0 aga
 at q = 16363 and 0.50 at q = 32719; row 28 B2 is 0.93 at q = 991, 0.54 at q = 2011 and 0.10 at
 q = 32719. [pcc:unverified]
 
-Of the 19 published inputs above, 11 were quoted verbatim in the frozen protocol and 8 were read
-from the same source files after the freeze; the `prereg` field of `published.jsonl` marks each
-one, and both cells whose standing changes are preregistered. [pcc:unverified]
+Counted from the `prereg` and `prereg_ends` fields of `published.jsonl`, the 19 published inputs
+above are 9 `point+interval`, 3 `point only` and 7 `no`: 12 were quoted in the frozen protocol
+#sym.section 6.3 in some form and 7 were not quoted at all. A verdict needs both ends of the band,
+and only 2 rows are quoted with a w = 1 band (row 16 B0 against `neg` at q = 4051 and q = 65479);
+7 carry a w = 0 band only, 3 a bare point, 7 nothing. Revision 2 of this report said 11 and 8, and
+called them quoted verbatim; that count reproduces from no labelling of the file and is withdrawn
+(`ADDENDUM-20261229.md` item 14). [pcc:unverified]
+
+Of the two cells whose standing changes, row 16 B0 against `plain` at q = 4051 moves on a
+preregistered input: #sym.section 6.3 quotes its w = 0 band 0.735 [0.662, 0.816] and repricing
+that alone gives 1.107 [0.866, 1.415], which contains 1. Row 28 B2 at q = 991 does not:
+#sym.section 6.3 quotes only the bare point 0.791 there, with no band and no w = 1 reading, while
+the UNRESOLVED verdict is carried by the repriced 0.925 [0.751, 1.126], which needs the post-freeze
+band [0.70982, 0.88091], and by the w = 1 end 0.613 [0.477, 0.790] from the post-freeze reading
+0.52363 [0.45146, 0.61815]. Revision 2's claims that both standing changes are preregistered and
+that no conclusion rests on a post-freeze input are false and are withdrawn: one of the two does,
+and so does the w = 1 half of almost every cell in the table. [pcc:unverified]
+
+== The frozen decision rule: antecedent holds, consequent does not
+
+The frozen protocol #sym.section 7 is not reworded here. It takes *NOT DECIDED BY BATCHING* when
+$phi_"best" (q)$ #sym.lt.eq 1, or its interval contains 1, or it lies inside the A/A spread, at
+every at-risk q, and attaches the consequent "Then every cell keeps the standing AUDIT.md
+revision 5 gives it".
+
+The antecedent holds on the reading used here, with $phi_"best"$ measured against the unbatched
+negation-map walk `rho_neg`: at every at-risk q the point is inside the #sym.plus.minus 0.206 A/A
+spread and the interval contains 1, except q = 2011, where the interval lies below 1 and the
+batched arm is slower, which is the same antecedent's $phi$ #sym.lt.eq 1 branch. The consequent
+does not hold: row 16 B0 against `plain` at q = 4051 (1.107 [0.866, 1.415]) and row 28 B2 at
+q = 991 (0.925 [0.751, 1.126]) both move SURVIVES #sym.arrow UNRESOLVED. The frozen rule is
+falsified by this data. [pcc:unverified]
+
+The two come apart because both falsifying cells have `plain` as their published reference and
+both move on the negation map, which the antecedent does not cover: it compares batched arms with
+unbatched `rho_neg` only. M-eq(`plain`) / M-eq(best batched) is 1.17 at q = 991 and 1.51 at
+q = 4051, against 1.044 and 1.076 for the same arms against `rho_neg`. Read strictly against
+#sym.section 6.2, which assigns `plain` as row 28's reference, the antecedent itself also fails
+for that row at the at-risk q = 2011, where $phi_"best"$ against `plain` is 1.244
+[1.126, 1.380] — above 1, interval excluding 1, point outside the A/A spread. Reading "the
+unbatched reference" of #sym.section 7 as unbatched `rho_neg` is a post-freeze interpretive
+choice, recorded in `ADDENDUM-20261229.md` item 16. [pcc:unverified]
+
+The verdict stands with that limitation attached, and no new verdict word is invented for it:
+*NOT DECIDED BY BATCHING*, the lever is dead, and two cells nonetheless change standing, on the
+negation map and not on batching. [pcc:unverified]
 
 == The q = 65479 number the protocol promised
 
@@ -187,6 +232,14 @@ r_lmul as published in `research/quartic_n4v2_20261020/results/summary.json`, is
 #sym.minus 3.7% and +2.7% of the published rho M-eq of that file; priced at this host's own
 measured r_inv it is within #sym.minus 1.3% and +9.4%. Both are inside the frozen 15% gate.
 [pcc:unverified]
+
+Of the 19 published inputs, 7 were not quoted in the frozen protocol #sym.section 6.3 at all, 3
+were quoted as a bare point and 7 with a w = 0 band only, so only 2 are preregistered at both ends
+of the band; one of the two cells that change standing, row 28 B2 at q = 991, therefore rests on a
+post-freeze input, as does the w = 1 half of almost every other cell. The study verdict satisfies
+the #sym.section 7 antecedent but not its consequent, and the #sym.section 7 reading of "the
+unbatched reference" as `rho_neg` rather than #sym.section 6.2's per-row reference is a post-freeze
+interpretive choice. [pcc:unverified]
 
 The IC side is not re-measured: it is carried from the frozen summaries of
 `research/quartic_n4v2_20261020` and `research/quartic_n4_la_20261021`, because a rho-side law
