@@ -1,13 +1,24 @@
 {
   "branch": "claude/rho-audit-reruns-20261127",
-  "closed_utc": null,
-  "commands": [],
+  "closed_utc": "2026-12-30T00:39:33+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/rho_audit_rerun_A_20261229/launch.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-29T05:27:13+00:00",
+      "wall_s": 1295.586
+    }
+  ],
   "commit": "c1062429d088100ccec13c87fd8818636f1af822",
   "commit_dirty": false,
   "created_utc": "2026-11-27T06:09:38+00:00",
   "curve_uid": null,
   "entries": [
-    "benchmarks/20261127-rho-audit-rerun-A"
+    "benchmarks/20261229-rho-audit-rerun-A"
   ],
   "host": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -17,19 +28,119 @@
     "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
   },
   "id": "20261127T0609Z-rho-audit-rerun-multitarget-row32",
-  "metrics": [],
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 4,
+      "name": "ic_over_best_rho_h0_2p28_t16384",
+      "note": "best IC / best rho (min of rho2xksp, rhodpup, rhodpb), cI=10, h=0; cell medians 0.886-0.968 across six cells",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": [
+        0.907,
+        0.913
+      ],
+      "unit": "ratio",
+      "value": 0.912
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 4,
+      "name": "ic_over_best_rho_h0_ci3_worst",
+      "note": "same comparison at cI=3, h=0: IC dearer 1.071-1.185; the band's worst corner for IC",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.185
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 24,
+      "name": "rhodpb_over_rho2xksp_h0",
+      "note": "batched DP rho vs the rematch best rho; batching lever exists at 2^24-2^28",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.83,
+        0.92
+      ],
+      "unit": "ratio",
+      "value": 0.875
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1272,
+      "name": "counted_nondeterminism",
+      "note": "counted fields bit-identical across all three repeats of every key-configuration",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 0.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 4,
+      "name": "posthoc_icb_over_best_rho_h0_2p28",
+      "note": "post-hoc, descriptive, no frozen rule uses it: row 32's own IC arm (unbatched inversion) vs the strengthened rho",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.476
+    }
+  ],
   "problem": "ic:rho-audit-rerun",
-  "raw": [],
+  "raw": [
+    {
+      "bytes": 2889462,
+      "path": "research/rho_audit_rerun_A_20261229/results/main/runs.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/50/50dab72eb89e22800d875a5544fda82a226dcabd13e7985ba46d3069b46ae567",
+      "sha256": "50dab72eb89e22800d875a5544fda82a226dcabd13e7985ba46d3069b46ae567",
+      "uploaded": false
+    },
+    {
+      "bytes": 39118,
+      "path": "research/rho_audit_rerun_A_20261229/results/smoke/runs.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/36/3668398111f8af08dd651cde5d7be35822e1ccb8c38f5a9eedc57166867a2ae1",
+      "sha256": "3668398111f8af08dd651cde5d7be35822e1ccb8c38f5a9eedc57166867a2ae1",
+      "uploaded": false
+    },
+    {
+      "bytes": 2922,
+      "path": "research/rho_audit_rerun_A_20261229/results/repro/repro.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/cc/cc69bdc79156089d601502563ce76e997e97ef1078398b27110ee2c3e0d0766f",
+      "sha256": "cc69bdc79156089d601502563ce76e997e97ef1078398b27110ee2c3e0d0766f",
+      "uploaded": false
+    },
+    {
+      "bytes": 51004,
+      "path": "research/rho_audit_rerun_A_20261229/summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/5c/5cc157f8aaac68649cf2f4aa5c519e4d752f829d71504e893386f819153f16de",
+      "sha256": "5cc157f8aaac68649cf2f4aa5c519e4d752f829d71504e893386f819153f16de",
+      "uploaded": false
+    }
+  ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "benchmarks/20261229-rho-audit-rerun-A/report.pdf",
+    "png": [
+      "benchmarks/20261229-rho-audit-rerun-A/fig_planA.png"
+    ],
+    "svg": [
+      "benchmarks/20261229-rho-audit-rerun-A/fig_planA.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "rho-audit-rerun-multitarget-row32",
-  "status": "open",
-  "summary": "",
+  "status": "measured",
+  "summary": "Audit row 32 rerun: multi-target IC vs the best of rho2xksp, rhodpup and a batched DP rho at 2^24-2^28 (3,816 executions, L0, unverified). UNRESOLVED by the frozen rule: IC cheaper 0.886-0.968 at cI=10 h=0 but dearer 1.071-1.185 at cI=3, and the wall control fails in all six cells. Post-hoc, row 32's own IC arm loses at 1.191-1.476.",
   "validation": null
 }

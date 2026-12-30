@@ -1,0 +1,198 @@
+{
+ "checks": [
+  {
+   "check": "rematch_row",
+   "args": [
+    "rho2xksp",
+    "W24-0",
+    "1024",
+    "43",
+    "0.1"
+   ],
+   "want": {
+    "I": 110621,
+    "M": 292071,
+    "S": 205400,
+    "H": 267159,
+    "L": 0,
+    "N": 70829
+   },
+   "got": {
+    "I": 110621,
+    "M": 292071,
+    "S": 205400,
+    "H": 267159,
+    "L": 0,
+    "N": 70829
+   },
+   "ok": 1024,
+   "targets": 1024,
+   "pass_": true
+  },
+  {
+   "check": "rematch_row",
+   "args": [
+    "rhodpup",
+    "W24-0",
+    "1024",
+    "43",
+    "0.0",
+    "0"
+   ],
+   "want": {
+    "I": 184381,
+    "M": 368763,
+    "S": 208331,
+    "H": 30965,
+    "L": 0,
+    "N": 294648
+   },
+   "got": {
+    "I": 184381,
+    "M": 368763,
+    "S": 208331,
+    "H": 30965,
+    "L": 0,
+    "N": 294648
+   },
+   "ok": 1024,
+   "targets": 1024,
+   "pass_": true
+  },
+  {
+   "check": "rematch_row",
+   "args": [
+    "ic5b",
+    "W24-0",
+    "1024",
+    "43",
+    "1.0",
+    "4",
+    "1.2",
+    "flat",
+    "32"
+   ],
+   "want": {
+    "I": 133865,
+    "M": 281591,
+    "S": 256955,
+    "H": 184402,
+    "L": 0,
+    "N": 0
+   },
+   "got": {
+    "I": 133865,
+    "M": 281591,
+    "S": 256955,
+    "H": 184402,
+    "L": 0,
+    "N": 0
+   },
+   "ok": 1024,
+   "targets": 1024,
+   "pass_": true
+  },
+  {
+   "check": "rhodpup_eq_rhodpu",
+   "pb": 24,
+   "T": "1024",
+   "kappa": 0.0,
+   "off": "0",
+   "pass_": true
+  },
+  {
+   "check": "rhodpup_eq_rhodpu",
+   "pb": 24,
+   "T": "1024",
+   "kappa": 0.25,
+   "off": "-1",
+   "pass_": true
+  },
+  {
+   "check": "rho2xksp_recovers",
+   "pb": 24,
+   "T": "1024",
+   "kappa": "0.05",
+   "pass_": true,
+   "dsteps": 2896,
+   "per_target": 2.828125
+  },
+  {
+   "check": "rho2xksp_recovers",
+   "pb": 24,
+   "T": "1024",
+   "kappa": "0.5",
+   "pass_": true,
+   "dsteps": -215,
+   "per_target": -0.2099609375
+  },
+  {
+   "check": "ic5b_eq_ic5",
+   "pb": 24,
+   "T": "1024",
+   "mode": "std",
+   "batch": "1",
+   "pass_": true
+  },
+  {
+   "check": "ic5b_eq_ic5",
+   "pb": 24,
+   "T": "1024",
+   "mode": "flat",
+   "batch": "32",
+   "pass_": true
+  },
+  {
+   "check": "rhodpup_eq_rhodpu",
+   "pb": 28,
+   "T": "1024",
+   "kappa": 0.0,
+   "off": "0",
+   "pass_": true
+  },
+  {
+   "check": "rhodpup_eq_rhodpu",
+   "pb": 28,
+   "T": "1024",
+   "kappa": 0.25,
+   "off": "-1",
+   "pass_": true
+  },
+  {
+   "check": "rho2xksp_recovers",
+   "pb": 28,
+   "T": "1024",
+   "kappa": "0.05",
+   "pass_": true,
+   "dsteps": 2877,
+   "per_target": 2.8095703125
+  },
+  {
+   "check": "rho2xksp_recovers",
+   "pb": 28,
+   "T": "1024",
+   "kappa": "0.5",
+   "pass_": true,
+   "dsteps": 4714,
+   "per_target": 4.603515625
+  },
+  {
+   "check": "ic5b_eq_ic5",
+   "pb": 28,
+   "T": "1024",
+   "mode": "std",
+   "batch": "1",
+   "pass_": true
+  },
+  {
+   "check": "ic5b_eq_ic5",
+   "pb": 28,
+   "T": "1024",
+   "mode": "flat",
+   "batch": "32",
+   "pass_": true
+  }
+ ],
+ "failures": 0,
+ "bin_sha256": "fc7974c6b8cc9d9fd6cfa2ea41e62622ea20472b8dbb4272985355e2d685cc93"
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "rho_audit_rerun_C_20261229",
+  "manifest_version": "1",
+  "frozen_utc": "2026-12-29T05:40:00Z",
+  "master_seed": "0x00000000000000000000000000000000",
+  "master_seed_note": "This study has no master seed draw. Every stream is a fixed small integer fixed here by enumeration, exactly as the source study research/quartic_n4v2_20261020 does. Nothing is drawn from the clock, the PID, the host or any entropy default.",
+  "prng": {
+    "algorithm": "Rng (xorshift-style 64-bit LCG/xorshift) of research/quartic_n4_20261019/common.rs",
+    "library": "none (in-repository, no external RNG crate)",
+    "seed_width_bits": 64,
+    "encoding": "u64, decimal in the command line, mixed into the state by Rng::new",
+    "initialization": "Rng::new(s) with the per-stream s below"
+  },
+  "stream_derivation": {
+    "method": "fixed arithmetic domain separation inside the committed source; no KDF, no worker arithmetic",
+    "instance_stream": "Inst::search(q, seed, 200000) - deterministic instance search keyed by (q, seed); produces curve E0/F_{q^3}, order, ell, generator g",
+    "target_and_preamble_stream": "Rng::new(seed ^ 0x1234) in v2.rs preamble(); the planted k of run index i is the (i+1)-th draw rng.below(ell-1)+1",
+    "walk_stream_plain": "Rng::new((seed*1000 + i) ^ 0xABCDEF) in rho2::rho_plain",
+    "walk_stream_neg_and_lanes": "Rng::new((seed*1000 + i) ^ 0x4E4547) in rho2::rho_neg and rho2::rho_neg_lanes - IDENTICAL seeding, so the partition points ma/mb/mp and the lane starting points of lanesK/lanesQ are the same draws as rho_neg's at L = 1",
+    "arm_label_in_key": "NO for the instance and target streams (shared workload key, arm excluded); the walk stream is shared between neg and lanes* by design, and differs for plain by its own 0xABCDEF domain tag inherited from N4",
+    "shared_paired_or_independent": "instances and planted targets are SHARED across arms (paired A/B on the same instance and the same k); walk randomness is PAIRED between neg and lanes* and independent for plain, which is the source study's established independently-selected walk-seed design, preserved unchanged"
+  },
+  "seed_panel": {
+    "instance_seeds": [1, 2, 3, 4, 5],
+    "q_values": [991, 2011, 4051, 8191, 16363, 32719],
+    "replicate_ids_run_index_i": {
+      "G1_q_991_2011_4051_8191": "0..29",
+      "G2_q_16363_32719": "0..19",
+      "G3_L_sweep_q_991_4051_16363_seeds_1_2_3": "0..19",
+      "G4_AA_q_991_4051_16363_seeds_1..5": "0..59, split A = 0..29, B = 30..59",
+      "C1_identity_q_991_2011_4051_8191_seeds_1_2_3": "0..9"
+    }
+  },
+  "cells": [
+    {"grid": "G1", "q": [991, 2011, 4051, 8191], "seeds": [1,2,3,4,5], "arms": ["plain","neg","lanesK16","lanesQ16"], "i": [0,30]},
+    {"grid": "G2", "q": [16363, 32719], "seeds": [1,2,3,4,5], "arms": ["plain","neg","lanesK16","lanesQ16"], "i": [0,20]},
+    {"grid": "G3", "q": [991, 4051, 16363], "seeds": [1,2,3], "arms": ["lanesK8","lanesQ8","lanesQ32","lanesQ64"], "i": [0,20]},
+    {"grid": "G4", "q": [991, 4051, 16363], "seeds": [1,2,3,4,5], "arms": ["neg"], "i": [0,60]},
+    {"grid": "C1", "q": [991, 2011, 4051, 8191], "seeds": [1,2,3], "arms": ["neg","lanesK1","lanesQ1"], "i": [0,10]}
+  ],
+  "duplicate_streams_declared": [
+    "G4 re-executes arm neg at q in {991, 4051, 16363}, seeds 1..5, i = 0..29 with exactly the stream G1/G2 uses there. This reuse is INTENTIONAL: it is the A/A half-A sample and a bitwise replay check of those cells. The A/A contrast is i = 0..29 against i = 30..59, which are disjoint streams.",
+    "C1 re-executes arm neg at q in {991, 2011, 4051, 8191}, seeds 1..3, i = 0..9 with the stream G1 uses there. This reuse is INTENTIONAL: it is the identity control's reference and a bitwise replay check."
+  ],
+  "analysis_randomness": {
+    "bootstrap": "numpy.random.default_rng(20261229) in analyze.py, 2000 resamples, PCG64; the seed is fixed here before any data is taken"
+  },
+  "scheduling": {
+    "threads": 2,
+    "affinity": "taskset -c 2 and taskset -c 3; the q partition across the two CPUs is fixed in run_C.sh and does not change any case's random inputs",
+    "note": "worker identity and machine count do not enter any stream key"
+  },
+  "custody": "No challenge logarithm is involved. Every target is a planted k drawn inside the driver on a public synthetic GHS-weak instance; the whole study is public toy parameters (q <= 32719). No secret or private key is used."
+}
