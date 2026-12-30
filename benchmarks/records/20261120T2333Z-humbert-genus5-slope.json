@@ -1,6 +1,6 @@
 {
   "branch": "claude/humbert-next-leads-20261120",
-  "closed_utc": null,
+  "closed_utc": "2026-12-30T17:47:33+00:00",
   "commands": [
     {
       "argv": [
@@ -183,14 +183,18 @@
   ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "benchmarks/20261120-humbert-genus5-slope/report.pdf",
+    "png": [
+      "benchmarks/20261120-humbert-genus5-slope/v8_ic_vs_rho.png"
+    ],
+    "svg": [
+      "benchmarks/20261120-humbert-genus5-slope/v8_ic_vs_rho.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "humbert-genus5-slope",
-  "status": "open",
-  "summary": "",
+  "status": "measured",
+  "summary": "Genus-5 cover slope test against a SIMD matched rho (160 runs, toy q=16001-65521, L0, unverified): 160/160 solved, counted identity 10/10 vs v7 and 40/40 with LA_FASTMOD. LA_FASTMOD makes t_LA 0.21-0.24x and t_ic 0.45-0.69x; the SIMD rho runs at 3.6-4.5x the previous matched rho's steps per second. The best IC arm takes 3.89/1.97/2.00/1.37 of its expected time; slopes 1.21 for IC and 2.00 for rho put the extrapolated crossover near q~92000.",
   "validation": null
 }
