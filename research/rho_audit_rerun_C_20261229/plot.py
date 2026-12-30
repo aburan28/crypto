@@ -43,9 +43,16 @@ for k,(row,ic,rho,mk,col) in enumerate([(16,'B0','neg','o','#2b6cb0'),(16,'B0','
     q=[p['q'] for p in pts]
     ax[2].plot(q, [p['ratio'][0] for p in pts], marker=mk, ms=4, ls=':', lw=1, color=col, alpha=.55,
                label=f'row {row} {ic}/{rho} published (w=0)')
-    y=[p['new_w0'] for p in pts]
-    ax[2].errorbar(q, y, yerr=[[p['new_w0']-p['new_w0_lo'] for p in pts],[p['new_w0_hi']-p['new_w0'] for p in pts]],
+    meas = [p for p in pts if not p.get('extrapolated')]
+    ax[2].errorbar([p['q'] for p in meas], [p['new_w0'] for p in meas],
+                   yerr=[[p['new_w0']-p['new_w0_lo'] for p in meas],[p['new_w0_hi']-p['new_w0'] for p in meas]],
                    marker=mk, ms=5, lw=1.6, capsize=3, color=col, label=f'row {row} {ic}/batched rho (w=0)')
+    ext = [p for p in pts if p.get('extrapolated')]
+    if ext:
+        ax[2].errorbar([p['q'] for p in ext], [p['new_w0'] for p in ext],
+                       yerr=[[p['new_w0']-p['new_w0_lo'] for p in ext],[p['new_w0_hi']-p['new_w0'] for p in ext]],
+                       marker=mk, ms=7, mfc='none', ls='none', lw=1.2, capsize=3, color=col,
+                       label=f'row {row} {ic}/batched rho, extrapolated phi (no run)')
 ax[2].axhline(1.0, color='k', lw=1)
 ax[2].set_xscale('log'); ax[2].set_yscale('log'); ax[2].set_xlabel('q')
 ax[2].set_ylabel('IC / rho   (>1 = rho lower)')

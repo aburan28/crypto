@@ -4,11 +4,22 @@
 Counted FPM only.  Hierarchical bootstrap (curves, then runs within a curve,
 2000 resamples, percentile 2.5/97.5), as src/bin/genus_ladder_analyze.rs.
 """
-import json, math, os, sys, random, glob
+import json, math, os, sys, random, glob, hashlib
 
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 BANDS = {"low": (1.0, 1.0), "mid": (10.0, 9.0), "high": (30.0, 9.0)}
 BOOT, SEED = 2000, 20261229
+
+
+def substream(*parts):
+    """Stable per-cell bootstrap stream key (ADDENDUM.md 6).
+
+    Replaces `SEED + abs(hash((name, p, band))) % 10**6`, which used Python's
+    per-process-salted builtin hash() and so made no interval reproducible.
+    The offset is now the first four bytes of SHA-256 over the cell label.
+    """
+    h = hashlib.sha256("|".join(str(x) for x in parts).encode()).digest()
+    return SEED + int.from_bytes(h[:4], "big") % 10**6
 
 
 def runs(pattern):
@@ -25,17 +36,41 @@ def runs(pattern):
     return out
 
 
-def fpm(r, band):
+def fpm(r, band, verify_cantor=None):
+    """Counted FPM of one run.
+
+    `verify_cantor` is the Cantor (mul, inv) per group operation at this
+    prime.  It is supplied for the FAST-law IC runs only: the `certify`
+    closure of src/cryptanalysis/genus_ladder.rs calls `curve.mul` directly
+    instead of the routed law, so its `verify_ops` group operations never
+    reach FastJ and their Cantor field work is dropped from
+    `fast_field_work`, while the Cantor arm counts it in `curve.fmul()`.
+    Adding it back prices both arms alike (ADDENDUM.md 8).
+    """
     i, k = BANDS[band]
-    return (r.get("cantor_mul", 0) + r.get("rel_mul", 0)
-            + i * r.get("cantor_inv", 0) + k * r.get("la_mul", 0))
+    v = (r.get("cantor_mul", 0) + r.get("rel_mul", 0)
+         + i * r.get("cantor_inv", 0) + k * r.get("la_mul", 0))
+    if verify_cantor is not None:
+        m, iv = verify_cantor
+        v += r.get("verify_ops", 0) * (m + i * iv)
+    return v
 
 
-def by_curve(rs, band):
+def by_curve(rs, band, verify_cantor=None):
     d = {}
     for r in rs:
-        d.setdefault(r["curve_seed"], []).append(fpm(r, band))
+        d.setdefault(r["curve_seed"], []).append(fpm(r, band, verify_cantor))
     return d
+
+
+def cantor_per_op(rs):
+    """(mul, inv) per group operation measured on this prime's Cantor rho runs."""
+    rs = [r for r in rs if r.get("kind") == "run"]
+    go = sum(r["group_ops"] for r in rs)
+    if not go:
+        return None
+    return (sum(r["cantor_mul"] for r in rs) / go,
+            sum(r["cantor_inv"] for r in rs) / go)
 
 
 def mean(d):
@@ -87,6 +122,9 @@ for p in primes:
     cell = {}
     sel = lambda s: [r for r in s if r["p"] == p and r.get("kind") == "run"]
     rf, rc, cf, cc = sel(rho_f), sel(rho_c), sel(ic_f), sel(ic_c)
+    vc = cantor_per_op(rc)
+    cell["cantor_per_group_op"] = vc
+    vcs = {"ic_fast": vc}
     cell["n"] = {"rho_fast": len(rf), "rho_cantor": len(rc),
                  "ic_fast": len(cf), "ic_cantor": len(cc)}
     if rf:
@@ -102,13 +140,13 @@ for p in primes:
         for tag, s in (("rho_fast", rf), ("rho_cantor", rc),
                        ("ic_fast", cf), ("ic_cantor", cc)):
             if s:
-                b[tag] = mean(by_curve(s, band))
-        for name, num, den in (("c_fast_both", cf, rf),
-                               ("a_cantor_cantor", cc, rc),
-                               ("b_fastrho_cantoric", cc, rf)):
+                b[tag] = mean(by_curve(s, band, vcs.get(tag)))
+        for name, num, den, nvc in (("c_fast_both", cf, rf, vc),
+                                    ("a_cantor_cantor", cc, rc, None),
+                                    ("b_fastrho_cantoric", cc, rf, None)):
             if num and den:
-                nb, db = by_curve(num, band), by_curve(den, band)
-                lo, hi = boot_ratio(nb, db, SEED + abs(hash((name, p, band))) % 10**6)
+                nb, db = by_curve(num, band, nvc), by_curve(den, band)
+                lo, hi = boot_ratio(nb, db, substream(name, p, band))
                 b[name] = {"ratio": mean(nb) / mean(db), "lo": lo, "hi": hi}
         cell["bands"][band] = b
     # A/A: two disjoint halves of the fast-rho seed panel
