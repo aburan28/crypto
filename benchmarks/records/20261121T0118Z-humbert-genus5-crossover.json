@@ -1,6 +1,6 @@
 {
   "branch": "claude/humbert-next-leads-20261120",
-  "closed_utc": null,
+  "closed_utc": "2026-12-30T17:47:33+00:00",
   "commands": [
     {
       "argv": [
@@ -156,14 +156,18 @@
   ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "benchmarks/20261121-humbert-genus5-crossover/report.pdf",
+    "png": [
+      "benchmarks/20261121-humbert-genus5-crossover/v9_gap_to_rho.png"
+    ],
+    "svg": [
+      "benchmarks/20261121-humbert-genus5-crossover/v9_gap_to_rho.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "humbert-genus5-crossover",
-  "status": "open",
-  "summary": "",
+  "status": "measured",
+  "summary": "Genus-5 cover crossover test at q<2^17 (150 runs, toy q=65521-131071, L0, unverified): 150/150 solved, no rho run at the cap. The crossover extrapolated from the slope study (q~92000) is falsified: the best IC arm's per-instance ratio to the SIMD rho's expected time rises 1.21/1.48/1.68/1.79/2.00. Two measured causes: LA is quadratic in q at fixed alpha (slope 1.98 against 1.05 for relations), and the r<2^62 rule shrinks r/q^4 from 0.050 to 0.0104, flattening rho.",
   "validation": null
 }
