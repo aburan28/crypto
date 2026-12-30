@@ -1,13 +1,23 @@
 {
   "branch": "claude/rho-audit-reruns-20261127",
-  "closed_utc": null,
-  "commands": [],
+  "closed_utc": "2026-12-30T00:50:24+00:00",
+  "commands": [
+    {
+      "argv": [
+        "research/rho_audit_rerun_B_20261229/launch.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-29T23:41:54+00:00",
+      "wall_s": 777.756
+    }
+  ],
   "commit": "c1062429d088100ccec13c87fd8818636f1af822",
   "commit_dirty": false,
   "created_utc": "2026-11-27T06:09:39+00:00",
   "curve_uid": null,
   "entries": [
-    "benchmarks/20261127-rho-audit-rerun-B"
+    "benchmarks/20261229-rho-audit-rerun-B"
   ],
   "host": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -17,19 +27,136 @@
     "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
   },
   "id": "20261127T0609Z-rho-audit-rerun-genus3-fastlaw-row5",
-  "metrics": [],
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 12,
+      "name": "ic_over_rho_fpm_mid_p32771_repriced",
+      "note": "2LP+pre / rho, fast group law both arms, rho at ideal step count; recorded row 0.537 [0.407, 0.686]; REVERSED",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": [
+        1.213,
+        2.45
+      ],
+      "unit": "ratio",
+      "value": 1.651
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 12,
+      "name": "ic_over_rho_fpm_mid_p32771_measured",
+      "note": "measured check of the same cell",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": [
+        1.147,
+        2.706
+      ],
+      "unit": "ratio",
+      "value": 1.543
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 12,
+      "name": "ic_over_rho_fpm_low_p32771",
+      "note": "band sensitivity outside the frozen rule: below 1 where an inversion costs 1 multiplication",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": [
+        0.338,
+        0.674
+      ],
+      "unit": "ratio",
+      "value": 0.458
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 2,
+      "name": "fast_law_cantor_over_fast_per_group_op",
+      "note": "Cantor / FastJ field multiplications per group operation at p = 8209 and 16411; audit projected 2.3-2.5",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 2.512
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 24,
+      "name": "identity_mismatches",
+      "note": "counted fields with and without --group-law fast; 12 rho + 12 IC pairs",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 0.0
+    }
+  ],
   "problem": "ic:rho-audit-rerun",
-  "raw": [],
+  "raw": [
+    {
+      "bytes": 9315,
+      "path": "research/rho_audit_rerun_B_20261229/reprice.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/07/076cba4381d95d7ea5cfb60dd0e7c3d14865d5573f63f24d2e59bdcbfe9eb1cc",
+      "sha256": "076cba4381d95d7ea5cfb60dd0e7c3d14865d5573f63f24d2e59bdcbfe9eb1cc",
+      "uploaded": false
+    },
+    {
+      "bytes": 15322,
+      "path": "research/rho_audit_rerun_B_20261229/identity_control.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4a/4afe56d9cd4691162aafc0a9fe423d0151ebba416e48f1f225bf17a8c28b3bc5",
+      "sha256": "4afe56d9cd4691162aafc0a9fe423d0151ebba416e48f1f225bf17a8c28b3bc5",
+      "uploaded": false
+    },
+    {
+      "bytes": 28611,
+      "path": "research/rho_audit_rerun_B_20261229/phase2_R_fast_32771.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fb/fb5cb114670dfd39eec52d1878be73af25a853022a34afcf1d164bdce58fec56",
+      "sha256": "fb5cb114670dfd39eec52d1878be73af25a853022a34afcf1d164bdce58fec56",
+      "uploaded": false
+    },
+    {
+      "bytes": 28337,
+      "path": "research/rho_audit_rerun_B_20261229/phase2_R_cantor_32771.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ca/ca5e391afa7cdbb917d0e10a4b0f77678d328c1d5ad44ae9295ab26901d4149b",
+      "sha256": "ca5e391afa7cdbb917d0e10a4b0f77678d328c1d5ad44ae9295ab26901d4149b",
+      "uploaded": false
+    },
+    {
+      "bytes": 10919,
+      "path": "research/rho_audit_rerun_B_20261229/phase3_c_fast_32771.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f0/f0019a1a7e7712caaa7e008a6f20d1bad1422a6e63943870232b298645228f78",
+      "sha256": "f0019a1a7e7712caaa7e008a6f20d1bad1422a6e63943870232b298645228f78",
+      "uploaded": false
+    },
+    {
+      "bytes": 10884,
+      "path": "research/rho_audit_rerun_B_20261229/phase3_c_cantor_32771.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f4/f42c4b79d1a2ccac9d61849fc6fc78f234d0aa684797ceb99da0d8f6312e74fb",
+      "sha256": "f42c4b79d1a2ccac9d61849fc6fc78f234d0aa684797ceb99da0d8f6312e74fb",
+      "uploaded": false
+    }
+  ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "benchmarks/20261229-rho-audit-rerun-B/report.pdf",
+    "png": [
+      "benchmarks/20261229-rho-audit-rerun-B/figure.png"
+    ],
+    "svg": [
+      "benchmarks/20261229-rho-audit-rerun-B/figure.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "rho-audit-rerun-genus3-fastlaw-row5",
-  "status": "open",
-  "summary": "",
+  "status": "measured",
+  "summary": "Audit row 5 rerun: genus-3 IC vs a negation rho given the repository's fast Jacobian law (L0, unverified). REVERSED at the frozen reading point: 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured at p=32771, against a recorded 0.537. Band-dependent: 0.458 where an inversion costs 1 multiplication. FPM-band reading only; the row stays NOT-A-CLAIM across the GAE band.",
   "validation": null
 }

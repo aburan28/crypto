@@ -1,0 +1,31 @@
+# FROZEN.sha256 - Plan C rerun, research/rho_audit_rerun_C_20261229
+# Written before any measurement of the frozen panel was taken.
+utc: 2026-12-29T05:34:22Z
+source_commit: 1fa2f029432161aa2c90de1a80b0a70673c71df2
+branch: claude/rho-audit-reruns-20261229
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+host: Linux 6.18.44-fc-v5796 x86_64 cpus_online=4
+
+## frozen documents (must not be edited; later changes go in a dated ADDENDUM.md)
+b73104f5edce1b85c4c64af661730d5159a3dab155236931c9cd7918e7a24f2c  research/rho_audit_rerun_C_20261229/PROTOCOL.md
+25fab370467b8ea0e26e36b6d2c7792b4526cd1c26dba3c276c7116aef5a3a82  research/rho_audit_rerun_C_20261229/seeds.json
+d9467becc918166d2a08dc3cc911856c85040ece5793c0c8a40b584c4dd3af4e  research/rho_audit_rerun_C_20261229/run_C.sh
+
+## instrument sources (edited for this study: rho_neg_lanes + the lanesK/lanesQ arms)
+16f2dbc792175b011e9e97d23750a5eae0c9dbe9438f2328ce1f752b23ac760a  research/quartic_n4v2_20261020/rho2.rs
+b6e5410811fa19d36f6390c296bf5a08e762b7477dacfe3dde6404b6bd4d66fe  research/quartic_n4v2_20261020/v2.rs
+
+## instrument sources included by path, unmodified
+832fd28810909194875a9438e164ec1b45dcefbaa83257b4e3fad3095ef865d6  research/quartic_n4_20261019/common.rs
+19c03e04a75a4557758b2546e0ab928755f26a9e49d16c2cfe28d28951b934a4  research/quartic_n4_20261019/ghs.rs
+385acda21b70873b3081f2668a43fdf6ea82a91c152eaa3243d873f6e30c074e  research/quartic_n4_20261019/ic.rs
+687eee975fd656f500bf1045b8c172c51550f588feb9c1f4ceaf3458922a58f3  research/quartic_n4_20261019/solver.rs
+92fdbbb8c25390390a7a247897eedbd30e758e30a32fc2265e4e9647771eeb92  research/quartic_n4v2_20261020/ic2.rs
+93c6fecc133d87bb4e421c6f7e4672e8e876bd67961f0c4d6b027447c063ff82  research/quartic_n4v2_20261020/la2.rs
+f3cbc75c0b65472725ed19b7adb9b1086db6c9502b0ce4e3a469c439088854c8  research/quartic_n4v2_20261020/solver2.rs
+d176d393efef148d27eec9a3834327dd5e81f5762145c8aa20c87c246142d1ba  research/quartic_n4v2_20261020/summ2.rs
+8dedccaa260bcc6304a469c0d89b93d2650a443b5463c2912d896c3ed628c0b9  src/cryptanalysis/plane_quartic_pic.rs
+
+## binary used for every measurement
+build: cd research/quartic_n4v2_20261020 && rustc --edition 2021 -O v2.rs -o /tmp/claude-0/s/980096273447/scratchpad/reruns/C/v2
+79991af8f54bbaf1963be05cf9b6492704cff7b357404f6659615c927c69f154  /tmp/claude-0/s/980096273447/scratchpad/reruns/C/v2

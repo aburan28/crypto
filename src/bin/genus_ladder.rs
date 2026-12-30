@@ -9,6 +9,7 @@
 //!     [--arms AaCcR] [--cc 2.0] [--max-h 64] [--threads 4] [--rho-cap 3e7]
 //!     [--seed-search 600] [--order-method enumerate|bsgs1|bsgs2] [--max-trials 5e7] [--smith] [--smith-census N]
 //!     [--quartic] [--quartic-alg] [--qc 3.0] [--restart-sqrt] [--sge W,F]... --out FILE.jsonl
+//!     [--group-law cantor|fast]
 //! ```
 //!
 //! Arms: `A` full base, `a` full base with the parity prefilter, `C` double
@@ -66,6 +67,12 @@ struct Cfg {
     /// the hyperelliptic cells of `p` (to re-run admitted instances of an
     /// earlier study without its seed search).  Same admission path.
     curve_seeds: std::collections::HashMap<u64, Vec<u64>>,
+    /// `--group-law cantor|fast`: the group law of the rho walk and of the
+    /// index-calculus relation walk (`gl::GroupLaw`).  `fast` routes both
+    /// through `FastJ` at genus 3 and 4, with a Cantor fallback on degenerate
+    /// inputs; results and step counts are unchanged, only the tallied field
+    /// work.  research/rho_audit_rerun_B_20261229.
+    group_law: gl::GroupLaw,
     /// Targets per admitted curve (`--targets`, default 1: the frozen grid).
     targets: u64,
     /// First target index k (`--target-from`, default 0): targets k = from..from+targets,
@@ -149,6 +156,7 @@ fn parse() -> Result<Cfg, String> {
         excess: Vec::new(),
         bounded: Vec::new(),
         order_method: gl::OrderMethod::Enumerate,
+        group_law: gl::GroupLaw::Cantor,
         out: String::new(),
     };
     let mut i = 1;
@@ -213,6 +221,7 @@ fn parse() -> Result<Cfg, String> {
             "--threads" => c.threads = num(&v)? as usize,
             "--rho-cap" => c.rho_cap = num(&v)?,
             "--seed-search" => c.seed_search = num(&v)? as u64,
+            "--group-law" => c.group_law = gl::GroupLaw::parse(&v)?,
             "--curve-seeds" => {
                 for cell in v.split(',') {
                     let (p, ss) = cell
@@ -717,7 +726,13 @@ fn main() -> ExitCode {
                             if ch == 'B' || ch == 'Q' {
                                 walk.cycle_window = 0;
                             }
-                            let o = gl::run_rho_policy(&inst, *seed, walk, policy);
+                            let o = gl::run_rho_policy_law(
+                                &inst,
+                                *seed,
+                                walk,
+                                policy,
+                                cfg.group_law,
+                            );
                             rec["kind"] = json!("run");
                             rec["certified"] = json!(o.certified);
                             rec["ok"] = json!(o.recovered == Some(inst.t_secret));
@@ -734,6 +749,10 @@ fn main() -> ExitCode {
                             rec["hash_uncharged"] = json!(o.steps);
                             rec["coef_adds_uncharged"] = json!(2 * o.steps);
                             rec["wall_ns"] = json!(o.wall_ns);
+                            rec["group_law"] = json!(o.law.name());
+                            rec["fast_ops"] = json!(o.fast_ops);
+                            rec["fallback_ops"] = json!(o.fallback_ops);
+                            rec["trivial_ops"] = json!(o.trivial_ops);
                         }
                         emit(rec);
                         continue;
@@ -776,7 +795,7 @@ fn main() -> ExitCode {
                     }
                 }
                 for (sge, excess, bounded) in combos {
-                    let o = gl::run_ic_ext_bounded(
+                    let o = gl::run_ic_ext_law(
                         &inst,
                         IcParams {
                             arm,
@@ -795,6 +814,7 @@ fn main() -> ExitCode {
                         ext,
                         excess,
                         bounded,
+                        cfg.group_law,
                     );
                     let suffix = match sge {
                         None => String::new(),
@@ -834,6 +854,9 @@ fn main() -> ExitCode {
                     rec["walk_ops"] = json!(o.walk_ops);
                     rec["verify_ops"] = json!(o.verify_ops);
                     rec["cantor_mul"] = json!(o.cantor_mul);
+                    rec["group_law"] = json!(o.group_law.name());
+                    rec["fast_ops"] = json!(o.fast_ops);
+                    rec["fallback_ops"] = json!(o.fallback_ops);
                     rec["cantor_inv"] = json!(o.cantor_inv);
                     rec["rel_mul"] = json!(o.rel.mul);
                     rec["rel_add"] = json!(o.rel.add);

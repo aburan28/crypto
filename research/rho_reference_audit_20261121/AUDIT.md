@@ -1,4 +1,4 @@
-# Audit of rho references behind "IC at or below rho" rows: steps 0-5 (revision 5)
+# Audit of rho references behind "IC at or below rho" rows: steps 0-5 (revision 6)
 
 Date 2026-11-21. Read-only. No repository file was edited (repository HEAD `833e09be0d`). Every number below
 is copied from the cited file and is an **unverified assertion** (no pcc claim id was checked in this audit;
@@ -342,6 +342,33 @@ Cells at risk inside rows of another class:
   - at risk (row 32 at 2^24-2^28).
 - **The wall-time rows** (0, 19, 31, 32) all reversed, or are at risk, once the rho was engineered like the
   IC.
+
+## Revision 6 (2026-12-30): the three rerun plans were executed
+
+Plans A, B and C of step 5 were run under protocols and seed manifests frozen before data, each
+independently verified (A first time; B after one repair round; C after two). Studies
+`research/rho_audit_rerun_{A,B,C}_20261229`, bench records
+`benchmarks/records/20261127T0609Z-rho-audit-rerun-*` (all closed measured), copies in
+`benchmarks/20261229-rho-audit-rerun-{A,B,C}`. Every number below is an unverified assertion
+[pcc:unverified]; the host is L0 and counted units carry the verdicts. The step 1-4 table above is
+NOT edited; this section records what measurement did to the rows it covers.
+
+| row | class in rev. 5 | rerun verdict | what the measurement showed |
+|--:|:--|:--|:--|
+| 32 | AT-RISK | **UNRESOLVED** | Best IC / best rho is 0.886-0.968 at cI = 10, h = 0, but 1.071-1.185 at cI = 3, so the ranking does not hold across the inversion price. The frozen rule's wall control fails in all six cells on this host. Post-hoc and descriptive, used by no rule: held at the arm row 32 was measured with, the IC loses (1.191-1.476), close to this audit's own 1.1-1.25 projection. The row now survives only on an IC arm the rematch never ran. |
+| 5 | NOT-A-CLAIM (AT-RISK in the FPM band) | **REVERSED** in the FPM band | With the repository's fast Jacobian law routed into rho's walk, 2LP+pre / rho at p = 32771 is 1.651 [1.213, 2.450] repriced and 1.543 [1.147, 2.706] measured, against a recorded 0.537 [0.407, 0.686]. Band-dependent: 0.458 [0.338, 0.674] where an inversion costs one multiplication. The GAE standing is unchanged. The projected fast-law factor was right: 2.512x measured against 2.3-2.5x projected. |
+| 16, 28 | AT-RISK / ROBUST by cell | **NOT DECIDED BY BATCHING** | The batching lever is dead at these sizes: seed-matched after deduplicating the reference pool, the best batched arm stays inside the +/-0.206 A/A spread of the unbatched negation walk at every at-risk q, and is slower at q = 2011 (0.902 [0.813, 0.996]). The 1.2-1.6x batching factor this audit assumed for these rows is not supported. Two cells still move SURVIVES to UNRESOLVED, both on the negation map, which falsifies the consequent the frozen rule attaches to that verdict. |
+
+What this changes about the audit's own method [pcc:unverified]:
+
+- The estimated strong-rho factors F were the audit's weakest component, and measurement split
+  them. The fast-group-law factor for genus 3 was accurate; the batching factor for the GHS-weak
+  rows was not, and the lever buys nothing there.
+- Row 32's survival depends on a price (the cost of an inversion) that the audit's F treats as
+  fixed. A factor is not the right instrument for a row whose order flips inside the band.
+- Plan C's study found that only 2 of its 19 published reference rows were preregistered at both
+  ends of the band. Reference numbers quoted from published rows carry the same preregistration
+  gap as the rows themselves, which this audit did not record.
 
 ## Step 5. Rerun plans (cheapest and most decisive on a 4-vCPU host)
 

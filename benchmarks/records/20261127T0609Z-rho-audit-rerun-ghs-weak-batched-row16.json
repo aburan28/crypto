@@ -1,13 +1,23 @@
 {
   "branch": "claude/rho-audit-reruns-20261127",
-  "closed_utc": null,
-  "commands": [],
+  "closed_utc": "2026-12-30T00:51:02+00:00",
+  "commands": [
+    {
+      "argv": [
+        "research/rho_audit_rerun_C_20261229/run_C.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-29T05:34:37+00:00",
+      "wall_s": 743.417
+    }
+  ],
   "commit": "c1062429d088100ccec13c87fd8818636f1af822",
   "commit_dirty": false,
   "created_utc": "2026-11-27T06:09:39+00:00",
   "curve_uid": null,
   "entries": [
-    "benchmarks/20261127-rho-audit-rerun-C"
+    "benchmarks/20261229-rho-audit-rerun-C"
   ],
   "host": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -17,19 +27,149 @@
     "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
   },
   "id": "20261127T0609Z-rho-audit-rerun-ghs-weak-batched-row16",
-  "metrics": [],
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "phi_best_batched_over_rho_neg_q991",
+      "note": "M-eq(rho_neg)/M-eq(best batched arm), seed-matched after dedup; inside the +/-0.206 A/A spread",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.966,
+        1.122
+      ],
+      "unit": "ratio",
+      "value": 1.044
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "phi_best_batched_over_rho_neg_q2011",
+      "note": "the batched arm is slower here; interval entirely below 1",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.813,
+        0.996
+      ],
+      "unit": "ratio",
+      "value": 0.902
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 19,
+      "name": "standing_changes",
+      "note": "row 16 B0 vs plain at q=4051 and row 28 B2 at q=991 move SURVIVES -> UNRESOLVED, both on the negation map, falsifying the frozen rule's consequent",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2.0
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 19,
+      "name": "prereg_rows_both_band_ends",
+      "note": "rows preregistered at w=0 and w=1 in PROTOCOL.md 6.3; 7 w=0 only, 3 point only, 7 not quoted",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2.0
+    }
+  ],
   "problem": "ic:rho-audit-rerun",
-  "raw": [],
+  "raw": [
+    {
+      "bytes": 82396,
+      "path": "research/rho_audit_rerun_C_20261229/analysis.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c8/c88f1c2a7866411bf5f76e298de8a78222c411718cd550c55f49c66938f946c6",
+      "sha256": "c88f1c2a7866411bf5f76e298de8a78222c411718cd550c55f49c66938f946c6",
+      "uploaded": false
+    },
+    {
+      "bytes": 7414,
+      "path": "research/rho_audit_rerun_C_20261229/published.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/8e/8e9834022e154017c2ca7512502cde86eacb9b8b1ea145ae1b6a5e5ca73157f8",
+      "sha256": "8e9834022e154017c2ca7512502cde86eacb9b8b1ea145ae1b6a5e5ca73157f8",
+      "uploaded": false
+    },
+    {
+      "bytes": 9550,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q2011_s1.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b8/b822dd138f1c443be10e0f30e291767aeb365cefe879f94f03ce8a6a6d874ed2",
+      "sha256": "b822dd138f1c443be10e0f30e291767aeb365cefe879f94f03ce8a6a6d874ed2",
+      "uploaded": false
+    },
+    {
+      "bytes": 9529,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q2011_s2.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/42/428630403f72b23f3383da31794003e3be48033adbf2c9b81416878e4ab7c937",
+      "sha256": "428630403f72b23f3383da31794003e3be48033adbf2c9b81416878e4ab7c937",
+      "uploaded": false
+    },
+    {
+      "bytes": 9559,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q2011_s3.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/61/61e9056eaff263397e915443c6d2654ca4ab00f5aceb409f9d5132ade6c09cd9",
+      "sha256": "61e9056eaff263397e915443c6d2654ca4ab00f5aceb409f9d5132ade6c09cd9",
+      "uploaded": false
+    },
+    {
+      "bytes": 9702,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q4051_s1.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/8d/8d3c7c7e1dc79de8b50f2bbfd3d0171437ed0f4a7a987bee515cdf0a1d747574",
+      "sha256": "8d3c7c7e1dc79de8b50f2bbfd3d0171437ed0f4a7a987bee515cdf0a1d747574",
+      "uploaded": false
+    },
+    {
+      "bytes": 9720,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q4051_s2.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/1e/1ebcf332af2639cb150aec5a532a77edf04f6e98ccaf5f57b8833e4e7f0ce1e9",
+      "sha256": "1ebcf332af2639cb150aec5a532a77edf04f6e98ccaf5f57b8833e4e7f0ce1e9",
+      "uploaded": false
+    },
+    {
+      "bytes": 9768,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q4051_s3.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b3/b3157ea542df5486df47cb281d6f3812dbc4be2e284cb2aa30b1d710f31cff05",
+      "sha256": "b3157ea542df5486df47cb281d6f3812dbc4be2e284cb2aa30b1d710f31cff05",
+      "uploaded": false
+    },
+    {
+      "bytes": 9893,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q8191_s1.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4f/4f75048907988e7c51c71a26863da80a462524b87a288d72ed6c8ffc653c025d",
+      "sha256": "4f75048907988e7c51c71a26863da80a462524b87a288d72ed6c8ffc653c025d",
+      "uploaded": false
+    },
+    {
+      "bytes": 9866,
+      "path": "research/rho_audit_rerun_C_20261229/raw/C1_q8191_s2.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a1/a15ef79989bdbbcd747e5ef512112dfc2c62801d08a42f7998b7cf75e795eaee",
+      "sha256": "a15ef79989bdbbcd747e5ef512112dfc2c62801d08a42f7998b7cf75e795eaee",
+      "uploaded": false
+    }
+  ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "benchmarks/20261229-rho-audit-rerun-C/report.pdf",
+    "png": [
+      "benchmarks/20261229-rho-audit-rerun-C/figure.png"
+    ],
+    "svg": [
+      "benchmarks/20261229-rho-audit-rerun-C/figure.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "rho-audit-rerun-ghs-weak-batched-row16",
-  "status": "open",
-  "summary": "",
+  "status": "measured",
+  "summary": "Audit rows 16 and 28 rerun: GHS-weak IC vs a batched negation rho (5,180 runs, L0, unverified). NOT DECIDED BY BATCHING and the lever is dead: seed-matched after dedup the best batched arm stays inside the A/A spread at every at-risk q. Limitation stated: the frozen rule's consequent is falsified, two cells move SURVIVES -> UNRESOLVED on the negation map.",
   "validation": null
 }

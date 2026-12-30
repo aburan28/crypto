@@ -1,0 +1,185 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "crypto-rho-audit-rerun-B-20261229",
+  "manifest_version": "1",
+  "date_utc": "2026-12-29",
+  "master_seed_source": "isogeny-labs/crypto/rho-audit-rerun-B/2026-12-29/v1",
+  "master_seed_hex": "2796f0e4585045a845f4cca8a256c6562a7050040c8ac99bd11df3250aee244b",
+  "master_seed_width_bits": 256,
+  "note": "The genus_ladder instrument takes integer curve seeds and integer target seeds, not a 256-bit master. The master seed above is recorded for the policy's registration requirement and is NOT used to derive any seed in this study: every seed below is an explicit, enumerated integer, chosen to reproduce the frozen panel of research/genus_ladder_scale_20261115 (curve seeds) and to extend its target-seed panel by the contiguous range 1..N (target seeds). Declaring them explicitly, rather than deriving them, is what keeps this study paired with the recorded one.",
+  "prng": {
+    "instance_and_walk": {
+      "library": "rand (Rust), StdRng = ChaCha12Rng",
+      "seeding": "StdRng::seed_from_u64(seed)",
+      "where": "src/cryptanalysis/genus_ladder.rs: run_ic_ext_law uses StdRng::seed_from_u64(IcParams::seed); the rho walk's jump selection is seeded from the same integer through run_rho_policy_law(inst, seed, ...)",
+      "curve_f": "genus_ladder::random_f(p, genus, curve_seed), deterministic in curve_seed",
+      "target": "genus_ladder::instance_from: the generator and the secret log are drawn from target_seed ^ 0x123456789ABCDEF0 through mix64, deterministic"
+    },
+    "analysis_bootstrap": {
+      "library": "python3 random.Random",
+      "seed": 20261229,
+      "scheme": "hierarchical: curves with replacement, then runs within a curve, 2000 resamples",
+      "note": "mirrors src/bin/genus_ladder_analyze.rs (BOOT = 2000, percentile 2.5/97.5)"
+    }
+  },
+  "arm_in_stream_key": false,
+  "arm_in_stream_key_note": "The A/B difference is the group law only. Cantor and fast arms of one (p, curve_seed, target_seed) run the same instance, the same jump table and the same walk, so the arm label must not enter any stream key. Pairing is exact and bitwise on every counted field but cantor_mul/cantor_inv (identity control IC1).",
+  "streams_declared": "shared and paired across arms",
+  "instances": {
+    "source": "research/genus_ladder_scale_20261115/scale_g3.jsonl (frozen, recorded)",
+    "genus": 3,
+    "max_h": 8,
+    "cc": 2.0,
+    "cli": "--curve-seeds 8209=6/18/23,16411=8/27/43,32771=8/16/31",
+    "curve_seeds": {
+      "8209": [
+        6,
+        18,
+        23
+      ],
+      "16411": [
+        8,
+        27,
+        43
+      ],
+      "32771": [
+        8,
+        16,
+        31
+      ]
+    },
+    "expected_r": {
+      "8209": {
+        "6": 79318712989,
+        "18": 282865503499,
+        "23": 551414095951
+      },
+      "16411": {
+        "8": 549875636117,
+        "27": 1109343192739,
+        "43": 558186726197
+      },
+      "32771": {
+        "8": 8851867655291,
+        "16": 17613478574387
+      }
+    },
+    "expected_r_note": "p = 32771, curve seed 31 is in scale_g3.jsonl but its r was not transcribed into this manifest before the freeze; it is checked against the jsonl file by the admission script, not against this list."
+  },
+  "phases": {
+    "phase0_identity_control": {
+      "primes": [
+        8209,
+        16411
+      ],
+      "target_seeds": [
+        1,
+        2
+      ],
+      "arms": [
+        "R",
+        "c"
+      ],
+      "laws": [
+        "cantor",
+        "fast"
+      ],
+      "runs": "2 primes x 3 curves x 2 seeds x 2 arms x 2 laws = 48"
+    },
+    "phase2_rho": {
+      "primes": [
+        8209,
+        16411,
+        32771
+      ],
+      "target_seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "arms": [
+        "R"
+      ],
+      "laws": [
+        "cantor",
+        "fast"
+      ],
+      "runs": "3 primes x 3 curves x 20 seeds x 2 laws = 360",
+      "aa_blocks": {
+        "A": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "B": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      "aa_note": "A/A control AA1: the fast-law rho runs are read as two labelled replicate blocks over disjoint target-seed halves of the same panel; the difference between the block means is the noise floor."
+    },
+    "phase3_ic": {
+      "primes": [
+        8209,
+        16411,
+        32771
+      ],
+      "target_seeds": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "arms": [
+        "c"
+      ],
+      "laws": [
+        "cantor",
+        "fast"
+      ],
+      "runs": "3 primes x 3 curves x 4 seeds x 2 laws = 72"
+    }
+  },
+  "duplicate_seed_declaration": "Target seeds 1 and 2 are deliberately reused across phase 0, phase 2 and phase 3 and are the same two the recorded scale_g3 study used. This reuse is intentional: it is what makes control AA2 (exact reproduction of the recorded Cantor rho and IC runs) possible. Seeds 3..20 are fresh.",
+  "scheduling": {
+    "deterministic": true,
+    "order": "phase 0, then phase 2 by prime ascending, then phase 3 by prime ascending",
+    "note": "Scheduling order and worker identity do not enter any seed: each (p, curve_seed, target_seed, arm, law) cell is independent of when it runs.",
+    "threads": 2,
+    "affinity": "taskset -c 2,3",
+    "host": "shared 4-vCPU container (L0)"
+  },
+  "retention": "Every launched cell's jsonl line is kept, including failures, uncertified solves and rho-cap skips. No seed is rerolled."
+}
