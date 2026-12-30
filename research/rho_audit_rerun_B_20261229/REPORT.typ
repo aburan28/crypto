@@ -97,6 +97,11 @@ walk-length noise.
   walk noise, carries the weight.
 - *AA2 reproduction*: the 18 cells shared with the recorded study reproduce it
   with *0 mismatches*. [pcc:unverified]
+- *IC2 and NEG not obtained.* The two unit tests exist but never ran: `rustc`
+  was killed for lack of memory compiling the lib-test crate on this shared
+  host, three times. Nothing here evidences them. IC1 covers the identity
+  property independently; the genus-2 negative control NEG is *missing* from
+  this study.
 
 = 5. Distance to rho, and limits
 

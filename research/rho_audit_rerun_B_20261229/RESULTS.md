@@ -110,12 +110,20 @@ runs launched, 432 completed, **0 failures, 0 skips, 0 capped runs**.
   `group_ops`, `la_mul`, `la_add`, `rel_mul`, `core_rows`, `core_cols`, `splits`,
   `fb_cols`, `setup_ops`, `ok`, `certified` on the IC side. **0 mismatches.**
   [pcc:unverified] The flag changes the price of the measurement and nothing else.
-- **IC2 / NEG (unit tests).** `group_law_fast_is_an_identity_on_steps_and_answers_g3`
-  and `group_law_fast_is_a_no_op_at_genus_2`, output retained in
-  `phase0_test.log`. **These ran after phases 0-3, not before them**, because the
-  lib-test crate was OOM-killed on the first attempt on this shared host; see
-  `ADDENDUM.md` §3. The in-run identity control IC1 is the stronger evidence and
-  did run first.
+- **IC2 / NEG (unit tests): NOT OBTAINED — blocked by the host.**
+  `group_law_fast_is_an_identity_on_steps_and_answers_g3` and
+  `group_law_fast_is_a_no_op_at_genus_2` are present in the source
+  (`src/cryptanalysis/genus_ladder.rs`) but **were never executed**: on three
+  attempts the kernel killed `rustc` for lack of memory while compiling the
+  `crypto` lib-test crate on this shared container. The retained
+  `phase0_test.log` shows `error: could not compile crypto (lib test)` with
+  **zero `error[Exxxx]` diagnostics** [pcc:unverified], i.e. an out-of-memory
+  kill, not a compilation failure — but this study offers **no evidence that
+  these two tests pass**, and none should be read into it. See `ADDENDUM.md` §3.
+  The in-run identity control IC1 is the stronger and independent evidence for
+  the same property, and it did run, before phases 1-3. The genus-2 negative
+  control NEG is **not covered** by IC1 and is therefore simply missing from
+  this study.
 - **IC3 (tally closure, P2).** The rho arm closes exactly on all 12 pairs.
   [pcc:unverified] The IC arm is short by 46-59 group operations out of about
   45,000 (about 0.1%). [pcc:unverified] **Diagnosed:** in
@@ -178,7 +186,11 @@ reasons in PROTOCOL.md §7.
 5. The IC arm's tally does not close (§5 IC3). The omission can only *under*-count
    IC work, which biases against the reversal, so the verdict is conservative with
    respect to it.
-6. Wall times are **not** used anywhere in this verdict: the host is a shared
+6. **The genus-2 negative control NEG was never obtained** (§5), so this study
+   does not show that the new flag is inert where `FastJ` is unsupported. The
+   measured cells are all genus 3, where the flag is meant to act, and IC1
+   bounds what it changed there; but the negative side is untested.
+7. Wall times are **not** used anywhere in this verdict: the host is a shared
    4-vCPU container (L0) with another agent running, and every number above is in
    counted FPM.
 

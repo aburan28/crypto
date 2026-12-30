@@ -31,24 +31,41 @@ the scripts that existed at freeze time (`launch.sh`, `identity_check.py`,
 `reprice.py`). It implements §8 of the frozen protocol and nothing else; its
 sha256 is in `sources_after_addendum.sha256`.
 
-## 3. Phase ordering: the unit tests ran after phases 0-3, not before
+## 3. Controls IC2 and NEG were not obtained: the lib-test crate will not build here
 
 **What.** PROTOCOL.md §6 puts `cargo test --release` (controls IC2 and NEG) at
-the head of phase 0. It was run last instead.
+the head of phase 0. **It never ran.** The two tests exist in
+`src/cryptanalysis/genus_ladder.rs` but were not executed, so this study carries
+no evidence about them either way.
 
-**Why.** The first attempt was killed by the kernel for lack of memory while
-compiling the `crypto` lib-test crate on this shared container. A second attempt
-with `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=32`/`LTO=false` lowered the peak but
-invalidated the whole dependency cache and began rebuilding every crate, so it
-was stopped (by pid) and restarted with the original profile and `-j1`, which
-reuses the cached dependencies. Rather than hold the measurement behind a
-compile on a host shared with another agent, the measured phases were run first.
+**Why.** Three attempts, all ended by the kernel killing `rustc` for lack of
+memory while compiling the `crypto` lib-test crate on this shared container:
 
-**Effect on the measurement.** None. The test target is `#[cfg(test)]` code that
-is not in the measurement binary (`binaries.sha256`), and IC2/NEG duplicate in
-the crate what control IC1 demonstrates on the actual measured runs; IC1 did run
-before any of phases 1-3, inside the launcher, and passed with 0 mismatches on
-24 pairs.
+1. default jobs — OOM;
+2. `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=32`, `LTO=false`, `-j1` — this lowered
+   the peak but invalidated the dependency cache and started rebuilding every
+   crate from scratch, so it was stopped by pid rather than spend the budget on
+   a dependency rebuild;
+3. original profile, `-j1`, reusing the cached dependencies — OOM again on
+   `crypto_lib` itself.
+
+The retained `phase0_test.log` is attempt 3. It ends in
+`error: could not compile crypto (lib test)` with **zero `error[Exxxx]`
+diagnostics**, which is the signature of a kill, not of a compile error. The
+earlier test-only fix of §1 above was therefore never confirmed by a build; it
+is a one-line change inside `#[cfg(test)]` and remains unverified.
+
+**Effect on the measurement.** None on the measured numbers: the test target is
+`#[cfg(test)]` code that is not in the measurement binary
+(`binaries.sha256`), and the measured phases were run first and are unaffected.
+
+**Effect on the controls.** Real, and it is not papered over. IC2 duplicated in
+the crate what control IC1 demonstrates directly on the measured runs, and IC1
+did run, before phases 1-3, with 0 mismatches on 24 pairs — so the identity
+property is still evidenced. **NEG (the genus-2 no-op negative control) is not
+covered by IC1 and is simply missing from this study.** Nothing here shows that
+`--group-law fast` is inert at genus 2. Obtaining IC2 and NEG on a host with
+more memory is a named follow-up.
 
 ## 4. Defect found after the freeze: the IC arm does not report `trivial_ops`
 
