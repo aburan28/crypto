@@ -6,31 +6,81 @@ Study `research/rho_audit_row8_20261231`. Executes
 AT-RISK row of the rho-reference audit. Protocol and seeds frozen before any
 measurement in `FROZEN.sha256` (`frozen_utc = 2026-12-31T01:36:53Z`);
 post-freeze changes disclosed in `ADDENDUM.md`. Every number here is
-`[pcc:unverified]`, one producer, not validated.
+`[pcc:unverified]`, one producer, not validated. **Read §0 first**: this file
+was repaired on 2026-12-31 after an independent verifier rejected the study,
+and §0 says what that changed, including that `FROZEN.sha256` no longer
+verifies and that one of the two floors is withdrawn.
 
 This is an `FPM_1` reading (`mul + 10 inv`), the convention row 8 is recorded
 in. Nothing here re-ranks row 8 in the GAE band of AGENTS.md §5a.
 
+## 0. Standing of this file after the repair round of 2026-12-31
+
+An independent verifier rejected this study on nine defects. Four of them bear
+on what a reader may conclude, and they are stated here before anything else.
+`ADDENDUM.md` §§12-18 is the full disclosure. [pcc:unverified]
+
+1. **The phase-1 freeze does not verify.** `sha256sum -c FROZEN.sha256` fails
+   on 5 of its 9 entries - `analyze.py`, both harness sources and both
+   phase-1 release binaries - because the ADDENDUM-§1 repair rewrote and
+   rebuilt them after the freeze. `FROZEN.sha256` is not edited, re-dated or
+   made to pass. The versions that produced every phase-1 number are the
+   post-freeze ones now on disk, pinned in `MANIFEST_PHASE1_AS_RUN.sha256`
+   with the frozen digest each replaced; `analysis.json` reproduces
+   byte-identically from them and from the retained raw rows, so no number
+   here is unattributed or unreproducible. The frozen *text* of those three
+   sources is lost: they were overwritten in place and never committed, so
+   only the digests and the described change survive. `ADDENDUM.md` §12.
+2. **Floor A is not an upper bound, and the frozen soundness gate fails for
+   it.** Under the other calibration prime the protocol admits, a *measured*
+   factor exceeds Floor A by 17%, and `PROTOCOL.md` §8's condition 1 fails
+   literally under both calibrations. By §8's own instruction the two-floor
+   method as frozen is reported **unsound**. Everything numerical survives,
+   because `B = max(B_A, B_B)` equals Floor B at every one of the 16 cells:
+   the ceilings below are a **Floor-B-only accounting ceiling**, a post-freeze
+   reading, not "the bound" of the frozen method. Floor A is reported as a
+   calibrated estimate. `ADDENDUM.md` §13. [pcc:unverified]
+3. **Phase 1's frozen row-level word is "still open", not ROBUST.**
+   `PROTOCOL.md` §7 freezes "still open" whenever any cell returns "can still
+   flip", and g6 p31 does. The earlier phase-1 heading and recommendation
+   said the opposite of what the frozen rule prescribes. Corrected below.
+   `ADDENDUM.md` §14.
+4. **Nothing is validated.** One producer, one container, no replay
+   certificate, no validator report, no `VALIDATION.json`. Every number is
+   `[pcc:unverified]`.
+
+The per-cell numbers, the per-cell verdicts and phase 2's row verdict
+(UNRESOLVED) are unchanged by all of this. What changed is the phase-1 row
+word, the standing of Floor A, and what the study claims about its own freeze.
+
 ## Verdict under the frozen rule (`PROTOCOL.md` §7)
 
-**Row 8 is ROBUST at every at-risk cell but one.** Of the cells AUDIT.md
-revision 6 lists as at risk, g = 7 p = 31, g = 8 p = 17 and g = 6 p = 53
-return **cannot flip** under the bound, and g = 10 p = 11 is not a below-rho
-cell at all once its own erratum is applied. The single cell that returns
-**can still flip** is **g = 6, p = 31**, and it clears the rule by 1%
-(`E(B) = 1.010`). `g = 8, p = 17` fails it by 2% (`E(B) = 0.981`).
+**Row 8 is "still open".** That is the frozen word of `PROTOCOL.md` §7: the
+row returns still open whenever at least one at-risk cell returns "can still
+flip", and **g = 6, p = 31** does, clearing the rule by 1%
+(`E(B) = 1.010`). [pcc:unverified] Of the other at-risk cells, g = 7 p = 31,
+g = 8 p = 17 and g = 6 p = 53 return **cannot flip** under the ceiling, and
+g = 10 p = 11 is not a below-rho cell at all once its own erratum is applied.
+`g = 8, p = 17` misses "can still flip" by 2% (`E(B) = 0.981`).
 [pcc:unverified]
 
-Both of those are knife-edge readings against the **most generous** of the two
-floors. Against the floor calibrated on the lab's one measured faster law they
-are 0.807 and 0.842, both clearly below 1. [pcc:unverified] And the measured
-factor **falls** with genus (2.512 at g = 3, 2.313 at g = 4), so the
+Both of those are knife-edge readings against a ceiling that is Floor B
+alone - the floor that *credits* a hypothetical law with deleting the whole
+reduction loop. There is no second, tighter floor to fall back on: Floor A is
+withdrawn as a floor (§0 item 2, `ADDENDUM.md` §13), so the readings it gave
+for these two cells are not reported as reassurance. What does argue the same
+way, and is a measurement rather than an accounting choice, is that the
+measured factor **falls** with genus (2.512 at g = 3, 2.313 at g = 4), so the
 4.4x-5.0x a flip needs at g = 6-8 is roughly twice what the only two measured
 genera deliver. [pcc:unverified]
 
-**Recommendation: do not write a faster group law for row 8.** Write it only [pcc:unverified]
-if the lab wants the g = 6 p = 31 and g = 8 p = 17 cells settled by
-measurement rather than by a bound; §8 says what that costs.
+**Recommendation, as `PROTOCOL.md` §§7 and 10 prescribe for a row that returns
+still open: write and measure a faster group law, at genus 6 first.**
+[pcc:unverified] It has
+the lowest `F needed` (4.4) and the most row-8 cells. That is what phase 2
+did, and part II below reports it. (An earlier version of this file recorded
+the opposite recommendation - "do not write a faster group law for row 8" -
+which the frozen rule does not license for this outcome; `ADDENDUM.md` §14.)
 
 ## 1. Headline
 
@@ -54,9 +104,10 @@ counters, on the group-operation mix the rho reference is priced on
   inversions per operation at every cell, because the composed `u` is already
   monic.
 
-The upper bound on the factor any faster law in the bounded family can
-recover is **4.40 to 5.10** at g = 6-10, against a bound of 3.95 at g = 3
-where the measured factor is 2.512. [pcc:unverified]
+The accounting ceiling on the factor any faster law in the bounded family can
+recover is **4.40 to 5.10** at g = 6-10, against 3.95 at g = 3 where the
+measured factor is 2.512. [pcc:unverified] It is a **Floor-B-only** ceiling:
+see §0 item 2 and §4.
 
 Against that, the at-risk cells need 4.4x (g6 p31), 5.0x (g8 p17), 10.2x
 (g7 p31) and 16.0x (g6 p53) before their index calculus reaches its matched
@@ -69,8 +120,8 @@ rho. [pcc:unverified]
 | IC0 | crate tests on the instrumented worktree | **blocked**: the test build is killed for lack of memory on this host at `--release -j 2`, `--release -j 1` and in the dev profile; `tests.log` retains it | **not attempted** (`ADDENDUM.md` §2) |
 | IC1 | stage closure, mul and inv | **0 violations on 108 rows** [pcc:unverified] | **done** |
 | IC2 | per-operation cost against row 8's own recorded rho runs | **-0.72% to +0.19% in `FPM_1` at all 11 covered cells** after the repair of `ADDENDUM.md` §1; the first frozen run failed this at -48% and was discarded, retained, and re-run | **done after a disclosed repair** |
-| IC3 | reproduction of the lab's recorded g = 3 anchor | Cantor **219.0 / 5.00** against the recorded 219.021 / 4.9988; FastJ **97.1 / 1.003** against 97.08 / 1.0017; factor **2.512** against 2.5118 [pcc:unverified] | **done** |
-| IC4 | out-of-sample bound at g = 4 | bound **2.767** (Floor A) and **4.170** (reported) against the measured **2.313**; the bound holds and Floor A over-predicts by 20% [pcc:unverified] | **done** |
+| IC3 | reproduction of the lab's recorded g = 3 anchor | every quantity within **0.03%**: Cantor **218.9565 / 4.99865** against the recorded 219.0211 / 4.99880; FastJ **97.0549 / 1.00192** against 97.0800 / 1.00172; the derived factor **2.51175** against 2.51182, which is the one figure that agrees to three decimals [pcc:unverified] | **done** |
+| IC4 | out-of-sample check at g = 4 | reported ceiling **4.170** against the measured **2.313**: it holds, with 80% slack. Floor A gives 2.767, 20% slack, but Floor A is withdrawn as a floor (§0 item 2), so the ceiling's only out-of-sample constraint is the loose one [pcc:unverified] | **done, and weaker than it looked** |
 | NEG | `FastJ` must refuse genus 6-10 | `FastJ::new` returns an error at every genus but 3 and 4, so the anchor harness emits no `fastj` row outside them: `anchor.jsonl` holds 12 `cantor` and 12 `fastj` rows, all at g = 3 and 4 | **done** |
 
 IC2 is the control that mattered: it caught a harness that was pricing a group
@@ -144,11 +195,32 @@ more generous to a faster law. [pcc:unverified]
 | g10 p11 | 3501.8 | 809.7 | 705.4 | 4.32 | 4.96 | **4.96** |
 | g10 p13 | 3540.1 | 809.7 | 697.8 | 4.37 | 5.07 | **5.07** |
 
-**Floor A, calibrated.** `FastJ` at g = 3, p = 8209 costs 107.1 `FPM_1` per
-operation, which is 6.69 per `(g + 1)^2`, the unit of one schoolbook product
-of two degree-g polynomials. [pcc:unverified] Floor A at genus g is
-`6.69 * (g + 1)^2`. Assumption: an explicit-formula law at genus g is no
-cheaper per `(g + 1)^2` than `FastJ` is at genus 3.
+**Floor A, calibrated - WITHDRAWN as a floor; read it as an estimate.**
+`FastJ` at g = 3, p = 8209 costs 107.1 `FPM_1` per operation, which is 6.69
+per `(g + 1)^2`, the unit of one schoolbook product of two degree-g
+polynomials. [pcc:unverified] Floor A at genus g is `6.69 * (g + 1)^2`.
+Assumption: an explicit-formula law at genus g is no cheaper per `(g + 1)^2`
+than `FastJ` is at genus 3.
+
+> `PROTOCOL.md` §6 does not pin the calibration **prime**, only the genus, and
+> p = 8209 was chosen after the freeze (`ADDENDUM.md` §5). Under the other
+> admissible choice, p = 31, Floor A at g3 p8209 is 2.155 against a
+> **measured** factor of 2.512 - exceeded by 17%. [pcc:unverified] A quantity
+> a measurement exceeds is not an upper bound, so Floor A is reported here as
+> a calibrated estimate, not as a floor, and `PROTOCOL.md` §8's condition 1
+> is reported as **failed** for it (§5 below, `ADDENDUM.md` §13). Where the
+> gate does pass for Floor A it is tautological: at its own calibration cell
+> `B_A` equals the measured factor identically, 2.511746773456695 on both
+> sides. [pcc:unverified] The `B_A` column above is retained for the record
+> and carries no verdict.
+
+**The reported ceiling is Floor B alone.** `B = max(B_A, B_B)` equals `B_B` at
+all 16 cells of the grid, in both calibrations, so every `B` and every `E(B)`
+in this file is a Floor-B number and is unchanged by the withdrawal above.
+[pcc:unverified] The cost of that is stated plainly: the floor that sets the
+ceiling is the one the out-of-sample check at genus 4 barely constrains (80%
+slack), and the floor the check bound tightly (20% slack) is the one now
+withdrawn.
 
 **Floor B, structural.** A faster law is credited with removing, in full, the
 extended gcd, the whole reduction loop, the final monic normalisation, and
@@ -202,15 +274,30 @@ same bound. [pcc:unverified]
   harness and an instrumented build. [pcc:unverified] The bound is above it,
   as a bound must be.
 - The **out-of-sample** check is genus 4, which the calibration never saw.
-  Floor A predicts a ceiling of **2.767** there; the measured factor is
-  **2.313**. The bound holds, and it is tight to 20%. [pcc:unverified] Had
-  the measured value exceeded the bound, the method would have been reported
-  unsound and the genus 6-10 numbers withheld; it does not.
-- The gate of `PROTOCOL.md` §8 is read per prime, for the reason in
-  `ADDENDUM.md` §4. Under that reading both conditions pass. Under the
-  literal single-number reading, the reported bound `B` still passes at both
-  genus-3 cells, and Floor A alone fails at g = 3, p = 31 only because it is
-  being compared with a factor measured at a different prime.
+  Floor A predicts 2.767 there and the reported ceiling 4.170; the measured
+  factor is **2.313**. Both hold. [pcc:unverified] Floor A is tight to 20%
+  and the reported ceiling is loose by 80% - and it is Floor A, the tight
+  one, that is withdrawn (§4), so the single genuine out-of-sample constraint
+  on the number that carries the verdicts has 80% slack.
+- **The gate of `PROTOCOL.md` §8 FAILS for Floor A, and the two-floor method
+  as frozen is therefore reported unsound.** Condition 1 is
+  `B_A(3) >= 2.512 and B_B(3) >= 2.512`. Read literally against the frozen
+  number, it fails under **both** calibrations: the largest genus-3 `B_A` is
+  2.51175, below 2.512 (`gate1_literal_2512` is `false` in both).
+  [pcc:unverified] Read per prime (`ADDENDUM.md` §4, a post-freeze
+  re-reading), it fails under the p = 31 calibration - `B_A` 2.155 against a
+  measured 2.512 - and passes under the p = 8209 calibration chosen after the
+  freeze, where the comparison is tautological. So gate 1 clears for Floor A
+  only on two post-freeze choices taken together, and then says nothing.
+  `PROTOCOL.md` §8 says that if either condition fails, the method is
+  reported unsound and the genus 6-10 numbers are not reported as **the
+  bound**. They are not: they are reported as a Floor-B-only accounting
+  ceiling (§4), numerically identical, explicitly a post-freeze reading.
+- **Floor B clears both conditions on its own**, and does not depend on the
+  calibration at all: `B_B(3)` is 3.70 at p = 31 and 3.95 at p = 8209 against
+  measured factors of 2.05 and 2.51, literally and per prime; `B_B(4)` is
+  4.17 against a measured 2.313; and in phase 2 the largest
+  `F_measured / B` anywhere is 0.58. [pcc:unverified]
 - **A trend the bound does not use, and that argues the same way.** The
   measured factor falls from 2.512 at g = 3 to 2.313 at g = 4 at the same
   prime, while the bound rises from 3.95 to 4.17. The gap between what a law
@@ -225,19 +312,23 @@ arm's `FPM_1`; `E(B)` is the cell's reading when a law faster by the bound `B`
 is priced into both arms; `F needed` is the factor at which the cell would
 reach 1. [pcc:unverified]
 
-| cell | best arm | E recorded | M | share | B | **E(B)** | F needed | verdict |
-|:--|:--|--:|--:|--:|--:|--:|--:|:--|
-| g6 p31 | E_deg2_lp | 0.4252 | 2.35 | 0.60 | 4.51 | **1.010** | 4.4 | **can still flip** |
-| g6 p53 | E_deg2_lp | 0.1332 | 7.51 | 0.57 | 4.66 | 0.345 | 16.0 | cannot flip |
-| g6 p101 | E_deg2_lp | 0.0716 | 13.97 | 0.51 | 4.71 | 0.200 | 27.7 | cannot flip (control) |
-| g6 p211 | E_deg2_lp | 0.0240 | 41.67 | 0.47 | 4.79 | 0.073 | 77.1 | cannot flip (control) |
-| g7 p17 | D_deg2_full | 1.1897 | 0.84 | 0.69 | 4.63 | 2.534 | - | already at or above rho |
-| g7 p31 | D_deg2_full | 0.2138 | 4.68 | 0.60 | 4.94 | 0.550 | 10.2 | **cannot flip** |
-| g7 p53 | D_deg2_full | 0.0641 | 15.59 | 0.56 | 5.10 | 0.181 | 33.8 | cannot flip (control) |
-| g8 p11 | D_deg2_full | 1.0278 | 0.97 | 0.71 | 4.40 | 2.016 | - | already at or above rho |
-| g8 p17 | D_deg2_full | 0.4439 | 2.25 | 0.68 | 4.84 | **0.981** | 5.0 | **cannot flip, by 2%** |
-| g8 p31 | D_deg2_full | 0.0664 | 15.05 | 0.61 | 5.10 | 0.173 | 36.9 | cannot flip (control) |
-| g10 p11 | D_deg2_full | 1.0269 | 0.97 | 0.72 | 4.96 | 2.155 | - | **already at rho; see below** |
+`n` is the number of (curve, seed) pairs the cell's geometric means are taken
+over; it is very unequal across cells and is reported here for the first time
+(`ADDENDUM.md` §15). [pcc:unverified]
+
+| cell | best arm | n | E recorded | M | share | B | **E(B)** | F needed | verdict |
+|:--|:--|--:|--:|--:|--:|--:|--:|--:|:--|
+| g6 p31 | E_deg2_lp | 6 | 0.4252 | 2.35 | 0.60 | 4.51 | **1.010** | 4.4 | **can still flip** |
+| g6 p53 | E_deg2_lp | 4 | 0.1332 | 7.51 | 0.57 | 4.66 | 0.345 | 16.0 | cannot flip |
+| g6 p101 | E_deg2_lp | 6 | 0.0716 | 13.97 | 0.51 | 4.71 | 0.200 | 27.7 | cannot flip (control) |
+| g6 p211 | E_deg2_lp | 4 | 0.0240 | 41.67 | 0.47 | 4.79 | 0.073 | 77.1 | cannot flip (control) |
+| g7 p17 | D_deg2_full | 6 | 1.1897 | 0.84 | 0.69 | 4.63 | 2.534 | - | already at or above rho |
+| g7 p31 | D_deg2_full | 6 | 0.2138 | 4.68 | 0.60 | 4.94 | 0.550 | 10.2 | **cannot flip** |
+| g7 p53 | D_deg2_full | 6 | 0.0641 | 15.59 | 0.56 | 5.10 | 0.181 | 33.8 | cannot flip (control) |
+| g8 p11 | D_deg2_full | 6 | 1.0278 | 0.97 | 0.71 | 4.40 | 2.016 | - | already at or above rho |
+| g8 p17 | D_deg2_full | 6 | 0.4439 | 2.25 | 0.68 | 4.84 | **0.981** | 5.0 | **cannot flip, by 2%** |
+| g8 p31 | D_deg2_full | 2 | 0.0664 | 15.05 | 0.61 | 5.10 | 0.173 | 36.9 | cannot flip (control) |
+| g10 p11 | D_deg2_full | 6 | 1.0269 | 0.97 | 0.72 | 4.96 | 2.155 | - | **already at rho; see below** |
 
 Checks against AUDIT.md revision 6's figures, pre-registered in
 `PROTOCOL.md` §1: g7 p31 0.2138 against 0.214, g8 p17 0.4439 against 0.444,
@@ -334,8 +425,10 @@ it has the lowest `F needed` (4.4) and the largest number of row-8 cells.
 
 | file | what |
 |:--|:--|
-| `PROTOCOL.md`, `seeds.json`, `FROZEN.sha256` | frozen before measurement |
-| `ADDENDUM.md` | the five post-freeze changes and their reasons |
+| `PROTOCOL.md`, `seeds.json`, `FROZEN.sha256` | frozen before measurement. `sha256sum -c FROZEN.sha256` **fails on 5 of 9 entries** by the design of `ADDENDUM.md` §1; it is left exactly as frozen and is not made to pass (§0 item 1) |
+| `MANIFEST_PHASE1_AS_RUN.sha256` | the phase-1 versions **as run**, with the frozen digest each one replaced and the reason; verifies 8 of 8 [pcc:unverified] |
+| `MANIFEST_FINAL.sha256` | every study file after the repair round, `REPORT.typ` and `REPORT.pdf` both; supersedes `sources_after_addendum.sha256` and `sources_phase2_final.sha256` |
+| `ADDENDUM.md` | the post-freeze changes and their reasons: §§1-5 phase 1, §§6-11 phase 2, §§12-18 the repair round |
 | `instrument_row8.patch` | the additive counters and the two `MAX_GENUS` / `CAP` lines |
 | `row8_cantor_profile.rs`, `row8_fast_anchor.rs` | the harnesses, as run |
 | `profile.jsonl`, `anchor.jsonl` | the measurements that feed the verdict |
@@ -378,9 +471,19 @@ factor, **every at-risk cell of row 8 holds**:
 [pcc:unverified]
 
 `g = 6, p = 31` reads UNRESOLVED because the frozen rule asks for **both** the
-measured law and the bound to leave the cell below rho, and phase 1's bound
+measured law and the bound to leave the cell below rho, and phase 1's ceiling
 `B = 4.51` still exceeds the 4.45 the cell needs, by 1%. The law that exists
 leaves it at 0.515, a factor of 2.9 short of a flip. [pcc:unverified]
+
+**This verdict is unchanged by the repair round of §0.** Every `E(B)` in the
+table is read at `B = max(B_A, B_B)`, which equals Floor B at all 16 cells, so
+withdrawing Floor A as a floor changes no number and no verdict here.
+[pcc:unverified] What it changes is the standing of the cell that is left
+open: g6 p31 is unresolved by a **Floor-B-only accounting ceiling** whose sole
+out-of-sample constraint has 80% slack, not by a two-floor bound that cleared
+its own frozen soundness gate. The gate did not clear (§5, `ADDENDUM.md` §13).
+That makes the §13 rebuild of Floor B on this law's measured reduction-loop
+residual the one step that can settle the cell.
 
 Three cells `AUDIT.md` lists in row 8 are **not below rho as recorded** once
 row 8's own errata are applied (g7 p17 at 1.19, g8 p11 at 1.03, g10 p11 at
@@ -408,6 +511,16 @@ cell, fallback work included (`PROTOCOL_PHASE2.md` §4).
 |:--|--:|--:|--:|--:|--:|--:|
 | g3 p31 | 255.9 | 130.6 | 1.959 | 84.1% | 2.170 | 2.233 |
 | g3 p8209 | 268.9 | 117.1 | 2.297 | 99.9% | 2.299 | 2.610 |
+
+Denominator note (found in re-verification, 2026-12-31; ADDENDUM.md section 20). In
+`analyze_phase2.py` the Cantor arm's per-operation cost divides by `cantor_calls` while the NagaoJ
+arm divides by `ops_requested`. The two differ only where an operand is the identity, and g3 p31 is
+the only cell in this grid with such operations in the NagaoJ arm (570 of 60000 on curve seed 64).
+Its row above is therefore read on mismatched denominators: on a matched denominator NagaoJ is
+131.85 rather than 130.6 and `F` is 1.941 rather than 1.959, an overstatement of 1.0%.
+[pcc:unverified] g3 p31 is an anchor cell, not an at-risk cell; no verdict moves, and control C3 is
+unaffected because the FastJ arm uses the same `ops_requested` denominator. The row is left as run
+and corrected here rather than by a re-run.
 | g4 p31 | 444.2 | 250.8 | 1.771 | 85.6% | 1.951 | 1.959 |
 | g4 p8209 | 462.9 | 220.1 | 2.103 | 100.0% | 2.104 | 2.325 |
 | g6 p31 | 1079.4 | 701.8 | 1.538 | 77.7% | 1.729 | 1.621 |
@@ -436,8 +549,12 @@ Readings:
 - **The reduction loop is why.** Removing the extended gcd, which is what the
   composition change buys, is worth 21.5% of the multiplications at g = 3 but
   9.7-14% at g = 6-10 (§3). What remains is the reduction loop, and the law
-  still has to run it: 1.6 to 2.7 iterations per operation after the folded
-  one. [pcc:unverified]
+  still has to run it: 1.6 to 2.7 iterations **per operation**, and - the
+  figure the argument actually wants - **2.01-2.10 at g = 6, 3.06-3.19 at
+  g = 7, 3.20-3.65 at g = 8 and 4.89-5.08 per fast-path operation at
+  g = 10**, after the folded one. [pcc:unverified] The per-operation figure
+  divides by Cantor fallbacks that never increment the counter and so
+  understates the residual; `ADDENDUM.md` §16.
 - **The fallback rate dominates the small primes.** At p = 11-17 the law falls
   back to Cantor on 33-56% of the operations (a common root of the two `u`'s,
   a degenerate divisor, a vanishing pivot), which is a property of the tiny
@@ -487,10 +604,13 @@ Not settled:
   4.45x that g6 p31 needs is not of that order. [pcc:unverified]
 - The bound `B` remains an accounting bound, and it is what leaves g6 p31
   UNRESOLVED. Narrowing it is now a measurement rather than a guess: the
-  reduction loop this law still runs is direct evidence against Floor B's
-  credit of deleting it in full, and a floor rebuilt on the measured residual
-  would close that cell. That rebuild is **not** done here and no verdict
-  claims it. [pcc:unverified]
+  reduction loop this law still runs - 2.0 to 5.1 iterations per fast-path
+  operation at g = 6-10, not the 1.6 to 2.7 per operation an earlier draft
+  quoted (`ADDENDUM.md` §16) - is direct evidence against Floor B's credit of
+  deleting it in full, and a floor rebuilt on the measured residual would
+  close that cell. [pcc:unverified] That rebuild is **not** done here and no
+  verdict claims it. It is now the only floor the ceiling rests on, Floor A
+  having been withdrawn (§0 item 2), which makes the rebuild more urgent.
 - Nothing here is validated: one producer, no `VALIDATION.json`, no replay
   certificate, no independent validator report. No leaderboard row follows
   from it, and nothing re-ranks row 8 in the GAE band of AGENTS.md §5a.

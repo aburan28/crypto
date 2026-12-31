@@ -1,6 +1,26 @@
 #!/usr/bin/env python3
 """Row 8 phase 1 REPORT.pdf. No typst or LaTeX on this host (ADDENDUM):
-the PDF is rendered from analysis.json with matplotlib. [pcc:unverified]"""
+the PDF is rendered from analysis.json with matplotlib. [pcc:unverified]
+
+RETRACTED, 2026-12-31 (ADDENDUM.md section 19). The verdict text below is the
+PRE-REPAIR phase-1 text. Three of its statements were retracted by the repair
+round and are kept here only as the record of what was written:
+
+  * "Row 8 is ROBUST at every at-risk cell but one" - the frozen verdict word
+    for this outcome is "still open" (PROTOCOL.md section 7); see RESULTS.md.
+  * "RECOMMENDATION.  Do not write a faster group law for row 8." - reversed:
+    the frozen rule prescribes writing and measuring the law, which phase 2 did.
+  * "Against the floor calibrated on the lab's one measured faster law those
+    two read 0.842 and 0.807" and "IC4 out-of-sample at g = 4: bound 2.767" -
+    Floor A is withdrawn as a floor; it is exceeded by a measurement.
+  * "IC3 reproduces the lab's g = 3 anchor to three decimals" - only the
+    derived factor does; the per-operation figures agree to about 0.03%.
+
+This script therefore no longer writes REPORT.pdf. It writes
+REPORT_phase1_superseded.pdf and stamps a retraction banner on the page, so
+that running it cannot overwrite the repaired report with retracted text.
+The current conclusions are in RESULTS.md and REPORT.typ/REPORT.pdf.
+"""
 import json, os, textwrap
 import matplotlib
 matplotlib.use('Agg')
@@ -22,6 +42,10 @@ def page(pdf, title, body, mono=True):
     pdf.savefig(fig); plt.close(fig)
 
 L = []
+L.append('*** RETRACTED RENDERING - superseded 2026-12-31 (ADDENDUM.md section 19). ***')
+L.append('*** The verdict word, the recommendation and the Floor A figures below were ***')
+L.append('*** retracted by the repair round. Current conclusions: RESULTS.md, REPORT.pdf. ***')
+L.append('')
 L.append('VERDICT (PROTOCOL.md section 7).  All numbers [pcc:unverified].')
 L.append('')
 L.append('Row 8 is ROBUST at every at-risk cell but one.  g7 p31, g6 p53 and every cell')
@@ -47,7 +71,7 @@ L.append('ADDENDUM.md section 1).  IC3 reproduces the lab\'s g = 3 anchor to thr
 L.append('decimals.  IC4 out-of-sample at g = 4: bound 2.767 against measured 2.313.')
 L.append('IC0 blocked: the crate test build is killed for lack of memory on this host.')
 
-with PdfPages(os.path.join(HERE, 'REPORT.pdf')) as pdf:
+with PdfPages(os.path.join(HERE, 'REPORT_phase1_superseded.pdf')) as pdf:
     page(pdf, 'Audit row 8, phase 1: a Cantor step at genus 6-10\nand the ceiling on a faster group law',
          '\n'.join(L))
 
@@ -111,4 +135,4 @@ with PdfPages(os.path.join(HERE, 'REPORT.pdf')) as pdf:
     img = plt.imread(os.path.join(HERE, 'figure.png'))
     ax = fig.add_axes((0, 0, 1, 1)); ax.imshow(img); ax.axis('off')
     pdf.savefig(fig); plt.close(fig)
-print('wrote REPORT.pdf')
+print('wrote REPORT_phase1_superseded.pdf (retracted rendering; see ADDENDUM.md section 19)')

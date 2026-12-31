@@ -22,12 +22,43 @@
   the $"FPM"_(g^2)$ convention reported beside it.
 ]
 
+#block(fill: rgb("#ffe4e4"), inset: 8pt, radius: 3pt, width: 100%)[
+  *An independent verifier rejected this study on nine defects; it was
+  repaired on 2026-12-31 and this edition is the repaired one.*
+  `[pcc:unverified]` Three findings bear on what a reader may conclude, and
+  are stated here before anything else (`RESULTS.md` §0, `ADDENDUM.md`
+  §§12--18).
+
+  #set enum(numbering: "1.")
+  + *The phase-1 freeze does not verify.* `sha256sum -c FROZEN.sha256` fails
+    on 5 of its 9 entries, because the ADDENDUM-§1 repair rewrote and rebuilt
+    them after the freeze. `FROZEN.sha256` is not edited, re-dated or made to
+    pass. The versions that produced every phase-1 number are pinned in
+    `MANIFEST_PHASE1_AS_RUN.sha256`, and `analysis.json` reproduces
+    byte-identically from them, so no number is unattributed; the frozen
+    *text* of three sources is lost and the diff cannot be shown.
+  + *Floor A is not an upper bound.* Under the other calibration prime the
+    protocol admits, a #emph[measured] factor exceeds it by 17%, and the
+    frozen soundness gate's condition 1 fails for it literally under both
+    calibrations. The two-floor method as frozen is reported *unsound*. All
+    the numbers survive, because the reported $B = max(B_A, B_B)$ equals
+    Floor B at every one of the 16 cells: what this report calls the bound is
+    a *Floor-B-only accounting ceiling*, a post-freeze reading.
+  + *Phase 1's frozen row word is "still open", not ROBUST*, because one cell
+    returns "can still flip"; the earlier prose said the opposite of what the
+    frozen rule prescribes.
+
+  No per-cell number and no per-cell verdict changed. Phase 2's row verdict,
+  UNRESOLVED, is unchanged.
+]
+
 = The question
 
 `research/rho_reference_audit_20261121/AUDIT.md` (revision 6) prices row 8's
 rho reference with a group operation costed by *Cantor* arithmetic, and
 estimated — without measuring — that a faster group law would cost 1.2 to 2.5
-times less, which could move the row's "index calculus at or below rho" cells.
+times less `[pcc:unverified]`, which could move the row's "index calculus at
+or below rho" cells.
 In PR #29 two such estimates were tested: at genus 3 the estimate held and the
 row reversed; for the GHS-weak rows it was wrong and the lever bought nothing.
 An estimate is not a result in either direction, so row 8 was settled in two
@@ -41,15 +72,22 @@ rho reference is priced on, with the instrument's own counters. The reduction
 loop, not the composition, holds the work, and its share grows with genus
 (52% of the multiplications at $g = 3$, 70% at $g = 10$); the extended gcd
 shrinks from 21.5% to 9.7%; inversions fall from 18.6% to 3.8% of
-$"FPM"_1$. Two accounting floors were frozen before the data, and the bound
+$"FPM"_1$. Two accounting floors were frozen before the data, and the ceiling
 reported is the larger (more generous) factor: $B = 4.40$ to $5.10$ across
-$g = 6$--$10$. Calibrated at genus 3 only, the bound was checked out of sample
-at genus 4, where it holds and is tight to 20%.
+$g = 6$--$10$ `[pcc:unverified]`. One of the two, Floor A, is withdrawn as a
+floor in the repair round above; $B$ equals the other, Floor B, at every
+cell, so the numbers are unchanged. The out-of-sample check at genus 4 holds
+(4.17 against a measured 2.313) but with 80% slack: the floor that the check
+bound tightly, to 20%, is the withdrawn one.
 
-Repriced at that bound, one at-risk cell returned "can still flip" ($g = 6$,
-$p = 31$, clearing by 1%) and one missed by 2% ($g = 8$, $p = 17$). Both
-readings rest on Floor B, which *credits* a hypothetical law with deleting the
-whole reduction loop.
+Repriced at that ceiling, one at-risk cell returned "can still flip"
+($g = 6$, $p = 31$, clearing by 1%) and one missed by 2% ($g = 8$,
+$p = 17$) `[pcc:unverified]`, so the row's frozen phase-1 word is
+*"still open"* and the rule's prescription is to write and measure the law —
+which phase 2 did. Every reading rests on Floor B, which *credits* a
+hypothetical law with deleting the whole reduction loop. Per-cell geometric
+means are over 6 (curve, seed) pairs, except 4 at $g 6 p 53$ and $g 6 p 211$
+and 2 at $g 8 p 31$ `[pcc:unverified]`.
 
 #figure(image("figure.png", width: 100%), caption: [Phase 1: where a Cantor
 group operation spends its field work, and the two floors. `[pcc:unverified]`])
@@ -113,11 +151,13 @@ measured law does.
 `NagaoJ` is one law, 5--9% behind `FastJ`'s explicit formulas where both
 exist; an explicit genus-6 law might reach perhaps 1.7x where this one reaches
 1.54x, which is not the order of the 4.45x a flip needs. The bound remains an
-accounting bound and is what leaves one cell unresolved; the reduction loop
-this law still runs (1.6 to 2.7 iterations per operation after the folded one)
-is direct evidence against Floor B's credit of deleting it in full, and a
-floor rebuilt on that measured residual would close the cell — that rebuild is
-not done here. Karatsuba, FFT and fast Euclidean methods, a different walk,
+accounting ceiling and is what leaves one cell unresolved; the reduction loop
+this law still runs — 2.0 to 5.1 iterations per #emph[fast-path] operation at
+$g = 6$--$10$, where the per-operation figure of 1.6 to 2.7 divides by Cantor
+fallbacks that never increment the counter `[pcc:unverified]` — is direct
+evidence against Floor B's credit of deleting it in full, and a floor rebuilt
+on that measured residual would close the cell. That rebuild is not done here,
+and with Floor A withdrawn it is the only way to tighten the ceiling. Karatsuba, FFT and fast Euclidean methods, a different walk,
 and repricing the index-calculus arm's own non-group-law work are all outside
 both the law and the bound. Control `cargo test` is blocked on this host for
 lack of memory; the identity control stands in its place at full grid scale.
@@ -125,8 +165,10 @@ lack of memory; the identity control stands in its place at full grid scale.
 #block(fill: rgb("#f0f0f0"), inset: 8pt, radius: 3pt, width: 100%)[
   Protocols `PROTOCOL.md`, `PROTOCOL_PHASE2.md`; freezes `FROZEN.sha256`,
   `FROZEN_PHASE2.sha256`; post-freeze changes `ADDENDUM.md`; results
-  `RESULTS.md`; data `profile.jsonl`, `anchor.jsonl`, `nagao.jsonl`; analyses
-  `analysis.json`, `analysis_phase2.json`. Bench records
+  `RESULTS.md`; as-run manifests `MANIFEST_PHASE1_AS_RUN.sha256` and
+  `MANIFEST_FINAL.sha256`; data `profile.jsonl`, `anchor.jsonl`,
+  `nagao.jsonl`; analyses `analysis.json`, `analysis_phase2.json`. Bench
+  records
   `benchmarks/records/20261231T0104Z-rho-audit-row8-genus6-10.json` and
   `benchmarks/records/20261231T0226Z-rho-audit-row8-phase2-nagao.json`.
 ]
