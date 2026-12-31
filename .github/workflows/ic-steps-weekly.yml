@@ -1,0 +1,121 @@
+name: ic steps weekly
+
+# Week-over-week speed of every index-calculus step on one shared Koblitz
+# curve panel (docs/perf/ic-steps-panel.json): relation finding, F4, F5, the
+# brute-force decomposer and SAT, each timed on the same curves and targets
+# by examples/ic_steps_weekly.rs on one pinned thread, plus the prime-field
+# F4 (examples/f4_fp_bench) on the panel's fixed cases at 4 threads, unpinned,
+# so a change that is slower only with several threads shows up. One run
+# file per week is appended to the
+# `ic-steps-history` branch together with the rendered IC_STEPS.md table and
+# the ic-steps.png speed-over-time graph (scripts/perf/ic_steps_weekly.py).
+# The branch keeps measurements off main, as perf-history does. Read with
+#   git fetch origin ic-steps-history && git show origin/ic-steps-history:IC_STEPS.md
+#
+# Informational: nothing is blocked on a slower step. The run fails only when
+# the decomposers disagree on a target or return a witness that does not sum
+# to it, or a prime-field F4 case returns a different basis than last week,
+# since a "speedup" that answers differently is not one.
+
+on:
+  schedule:
+    - cron: '17 9 * * 1'   # Mondays 09:17 UTC
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Revision to measure (default: the branch this runs on). Use it to back-fill history.'
+        required: false
+        default: ''
+      note:
+        description: 'A note stored with the run'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ic-steps-weekly
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  HISTORY_BRANCH: ic-steps-history
+
+jobs:
+  record:
+    runs-on: ${{ contains(vars.CRYPTO_EKS_WORKFLOWS, '|ic-steps-weekly.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Check out the history branch (created on the first run)
+        run: |
+          if git ls-remote --exit-code --heads origin "$HISTORY_BRANCH" >/dev/null; then
+            git worktree add history "origin/$HISTORY_BRANCH"
+            git -C history checkout -B "$HISTORY_BRANCH" "origin/$HISTORY_BRANCH"
+          else
+            git worktree add --detach history
+            git -C history checkout --orphan "$HISTORY_BRANCH"
+            git -C history rm -rq --cached . && git -C history clean -fdxq
+          fi
+      - name: Use this revision's harness and panel on a back-filled ref
+        if: inputs.ref != ''
+        run: |
+          git fetch --no-tags origin "${{ github.sha }}"
+          git checkout "${{ github.sha }}" -- examples/ic_steps_weekly.rs \
+            scripts/perf/ic_steps_weekly.py docs/perf/ic-steps-panel.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the benchmarks
+        run: cargo build --release --example ic_steps_weekly --example f4_fp_bench
+      - name: Measure every step on the shared panel
+        id: measure
+        run: |
+          python3 scripts/perf/ic_steps_weekly.py record \
+            --binary target/release/examples/ic_steps_weekly \
+            --panel docs/perf/ic-steps-panel.json \
+            --history history/runs --taskset 1 \
+            --fp-binary target/release/examples/f4_fp_bench \
+            --commit "$(git rev-parse HEAD)" --note "${{ inputs.note }}" \
+            || echo "verdict_failed=1" >> "$GITHUB_OUTPUT"
+      - name: Render the graph and table
+        run: |
+          python3 -m pip install --quiet matplotlib
+          python3 scripts/perf/ic_steps_weekly.py render --history history/runs \
+            --png history/ic-steps.png --md history/IC_STEPS.md
+          sed 's#!\[speed over time\](ic-steps.png)##' history/IC_STEPS.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit and push the run
+        working-directory: history
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add runs IC_STEPS.md ic-steps.png
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -qm "ic steps weekly: $(git -C .. rev-parse --short HEAD)"
+          for attempt in 1 2 3 4 5; do
+            if git push origin "HEAD:$HISTORY_BRANCH"; then exit 0; fi
+            git fetch origin "$HISTORY_BRANCH"
+            git rebase "origin/$HISTORY_BRANCH" || { git rebase --abort; exit 1; }
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ic-steps-weekly-${{ github.run_id }}
+          path: |
+            history/IC_STEPS.md
+            history/ic-steps.png
+            history/runs
+      - name: Fail on a verdict disagreement
+        if: steps.measure.outputs.verdict_failed == '1'
+        run: |
+          echo "::error::the decomposers disagreed, a witness was bad, or a prime-field F4 basis changed; see verdict_check in the run file"
+          exit 1
