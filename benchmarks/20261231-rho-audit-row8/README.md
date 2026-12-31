@@ -1,5 +1,9 @@
 # Rho-reference audit row 8: the ceiling on a faster group law at genus 6-10, and a faster law written and measured (2026-12-31) [pcc:unverified]
 
+> **Errata.** The two bench records were closed before the repair round and their
+> `summary` fields carry retracted phase-1 text. See [ERRATA.md](ERRATA.md). The records
+> themselves are left byte-equal.
+
 Study: `research/rho_audit_row8_20261231` (PROTOCOL.md and seeds.json frozen before data;
 ADDENDUM.md, RESULTS.md, figure.svg / figure.png, REPORT.pdf). Record:
 `benchmarks/records/20261231T0104Z-rho-audit-row8-genus6-10.json`.
