@@ -26,7 +26,7 @@ Each number is an unverified assertion from its own study, with that study's hos
 | elliptic cover, `F_{q^4}` | threads, batched affine walks, one shared inversion per batch | about 14x the scalar walk's steps per second | `research/humbert_genus5_cover_20261021/next_leads_20261120` |
 | elliptic cover, `F_{q^4}` | SIMD lane kernel on top of the above | a further 3.6-4.5x | `.../slope_20261120` |
 | genus-3 hyperelliptic | the repository's own fast Jacobian law (`FastJ`) in place of Cantor | 2.512x the field work per group operation | `research/rho_audit_rerun_B_20261229` |
-| genus 6-10 hyperelliptic | a genus-generic Nagao-style law in place of Cantor | 1.28-1.87x | `research/rho_audit_row8_20261231` |
+| genus 6-10 hyperelliptic | a genus-generic Nagao-style law in place of Cantor | 1.06-1.87x | `research/rho_audit_row8_20261231` |
 | GHS-weak, `E_0/F_{q^3}` | batching the inversion of the negation walk | nothing: inside the A/A noise, and slower at one q | `research/rho_audit_rerun_C_20261229` |
 | multi-target, 2^24-2^28 | a batched distinguished-point walk against the tuned retention walk | 0.83-0.92x at `h = 0` | `research/rho_audit_rerun_A_20261229` |
 
@@ -35,7 +35,7 @@ Two readings matter more than the individual numbers [pcc:unverified]:
 - **A lever that pays in one family can be dead in another.** Batching the inversion is worth
   about 4x in the genus-5 cover walk and nothing at all in the GHS-weak walk. A rule that names a
   lever rather than a per-family reference would get this wrong.
-- **The fast-group-law lever decays with genus**, 2.512x at genus 3 against 1.28-1.87x at genus
+- **The fast-group-law lever decays with genus**, 2.512x at genus 3 against 1.06-1.87x at genus
   6-10, because the reduction loop, not the extended gcd or the inversions, dominates as genus
   grows. A single hyperelliptic factor would be wrong at one end or the other.
 

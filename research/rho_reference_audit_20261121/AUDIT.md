@@ -351,7 +351,7 @@ rounds. Every number is an unverified assertion [pcc:unverified].
 
 | row | class in rev. 5-6 | rerun verdict | what the measurement showed |
 |--:|:--|:--|:--|
-| 8 | AT-RISK | **UNRESOLVED**, one cell | This audit estimated the Cantor-vs-faster-law factor at genus 6-10 at 1.2-2.5 without measuring it. A genus-generic Nagao-style law was written and checked exactly equal to Cantor, and the measured factor is 1.28-1.87. Repriced, 7 of the 8 at-risk cells SURVIVE; only g6 p31 is unresolved, and by the accounting ceiling (it needs 4.45, the ceiling is 4.51) rather than by the law, which leaves it at 0.515. |
+| 8 | AT-RISK | **UNRESOLVED**, one cell | This audit estimated the Cantor-vs-faster-law factor at genus 6-10 at 1.2-2.5 without measuring it. A genus-generic Nagao-style law was written and checked exactly equal to Cantor, and the measured factor is 1.06-1.87 (1.060 at g10 p11 to 1.866 at g6 p211; the 1.28 lower end quoted earlier is the lowest at-risk cell, not the measured range). Repriced, 7 of the 8 at-risk cells SURVIVE; only g6 p31 is unresolved, and by the accounting ceiling (it needs 4.45, the ceiling is 4.51) rather than by the law, which leaves it at 0.515. |
 
 Why the factor is small, measured rather than assumed [pcc:unverified]: at these genera the
 reduction loop dominates and grows with genus (52 % of the multiplications at g = 3, 63 % at
