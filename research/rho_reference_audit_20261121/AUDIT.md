@@ -1,4 +1,4 @@
-# Audit of rho references behind "IC at or below rho" rows: steps 0-5 (revision 6)
+# Audit of rho references behind "IC at or below rho" rows: steps 0-5 (revision 7)
 
 Date 2026-11-21. Read-only. No repository file was edited (repository HEAD `833e09be0d`). Every number below
 is copied from the cited file and is an **unverified assertion** (no pcc claim id was checked in this audit;
@@ -342,6 +342,37 @@ Cells at risk inside rows of another class:
   - at risk (row 32 at 2^24-2^28).
 - **The wall-time rows** (0, 19, 31, 32) all reversed, or are at risk, once the rho was engineered like the
   IC.
+
+## Revision 7 (2026-12-31): row 8, the last AT-RISK row, was executed
+
+Study `research/rho_audit_row8_20261231` (PR #32), two bench records closed measured, copies in
+`benchmarks/20261231-rho-audit-row8` with an `ERRATA.md`. Independently verified across two
+rounds. Every number is an unverified assertion [pcc:unverified].
+
+| row | class in rev. 5-6 | rerun verdict | what the measurement showed |
+|--:|:--|:--|:--|
+| 8 | AT-RISK | **UNRESOLVED**, one cell | This audit estimated the Cantor-vs-faster-law factor at genus 6-10 at 1.2-2.5 without measuring it. A genus-generic Nagao-style law was written and checked exactly equal to Cantor, and the measured factor is 1.06-1.87 (1.060 at g10 p11 to 1.866 at g6 p211; the 1.28 lower end quoted earlier is the lowest at-risk cell, not the measured range). Repriced, 7 of the 8 at-risk cells SURVIVE; only g6 p31 is unresolved, and by the accounting ceiling (it needs 4.45, the ceiling is 4.51) rather than by the law, which leaves it at 0.515. |
+
+Why the factor is small, measured rather than assumed [pcc:unverified]: at these genera the
+reduction loop dominates and grows with genus (52 % of the multiplications at g = 3, 63 % at
+g = 6, 70 % at g = 10), while the extended gcd shrinks (21.5 % to 9.7 %) and inversions become
+marginal (18.6 % to 3.8 %). The classic explicit-formula lever, trading inversions for
+multiplications, is worth at most a few per cent at g = 6-10, which is why the genus-3 factor of
+2.512 does not carry over.
+
+What this says about the audit's method, continuing revision 6's note:
+
+- All four estimated factors have now been tested. Genus-3 fast law: accurate. GHS-weak batching:
+  wrong, the lever is dead. Multi-target: the row's survival turned on a price the estimate held
+  fixed. Genus 6-10 fast law: roughly right, at the low end of the estimated range.
+- An estimated factor was the right instrument for triage and the wrong one for a verdict. Every
+  row it was used to classify has needed a measurement to settle.
+- Row 8's own phase 1 proposed an upper bound in place of a measurement, and re-verification
+  found the bound was not one: it was exceeded by a measured factor, and its calibration was
+  chosen after the freeze. A bound offered instead of a measurement deserves the scrutiny of a
+  measurement.
+
+With row 8 settled, every AT-RISK row this audit identified has been executed.
 
 ## Revision 6 (2026-12-30): the three rerun plans were executed
 

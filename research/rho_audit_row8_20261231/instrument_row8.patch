@@ -1,0 +1,245 @@
+diff --git a/src/cryptanalysis/genus_ladder.rs b/src/cryptanalysis/genus_ladder.rs
+index 361620db94..71caaa1b96 100644
+--- a/src/cryptanalysis/genus_ladder.rs
++++ b/src/cryptanalysis/genus_ladder.rs
+@@ -62,10 +62,10 @@ use super::genus_ladder_fastgroup::FastJ;
+ use super::residual_walk::{is_prime_u64, mix64};
+ 
+ /// Largest genus the fixed arrays hold.
+-pub const MAX_GENUS: usize = 5;
++pub const MAX_GENUS: usize = 16;
+ /// Polynomial capacity: the largest Cantor intermediate at `g = 5` is
+ /// `v²` with `deg v ≤ 2g − 1`, 19 coefficients.
+-const CAP: usize = 24;
++const CAP: usize = 4 * MAX_GENUS + 8;
+ 
+ // ── polynomials over F_p on the stack ───────────────────────────────────
+ 
+@@ -121,16 +121,46 @@ struct Fk {
+     p: u64,
+     mul: Cell<u64>,
+     inv: Cell<u64>,
++    /// ROW8 PROFILE (additive counters; they do not change any arithmetic).
++    /// Current stage: 0 outside, 1 compose, 2 reduce loop, 3 final monic.
++    pr_stage: Cell<u8>,
++    pr_stage_mul: [Cell<u64>; 4],
++    pr_stage_inv: [Cell<u64>; 4],
++    /// Coefficient products spent inside `divrem` (including those reached
++    /// through `xgcd`), and inversions of a non-monic leading coefficient.
++    pr_divrem_mul: Cell<u64>,
++    pr_divrem_inv: Cell<u64>,
++    /// Coefficient products and inversions spent inside `xgcd` (its own
++    /// `divrem`, `mul`, `scale` calls included).
++    pr_xgcd_mul: Cell<u64>,
++    pr_xgcd_inv: Cell<u64>,
++    /// Coefficient products spent in `Fk::mul` (schoolbook poly product)
++    /// and in `Fk::scale`.
++    pr_polymul_mul: Cell<u64>,
++    pr_scale_mul: Cell<u64>,
++    /// Of the `Fk::mul` products, those in a product of a polynomial with
++    /// itself: diagonal terms (true squarings) and off-diagonal terms
++    /// (each counted twice by the schoolbook loop).
++    pr_sqr_diag: Cell<u64>,
++    pr_sqr_off: Cell<u64>,
++    /// Calls.
++    pr_cantor_ops: Cell<u64>,
++    pr_cantor_coprime: Cell<u64>,
++    pr_reduce_iters: Cell<u64>,
+ }
+ 
+ impl Fk {
+     #[inline]
+     fn tick(&self, n: usize) {
+         self.mul.set(self.mul.get() + n as u64);
++        let s = self.pr_stage.get() as usize;
++        self.pr_stage_mul[s].set(self.pr_stage_mul[s].get() + n as u64);
+     }
+     fn inv(&self, a: u64) -> u64 {
+         debug_assert!(a != 0 && a < self.p);
+         self.inv.set(self.inv.get() + 1);
++        let st = self.pr_stage.get() as usize;
++        self.pr_stage_inv[st].set(self.pr_stage_inv[st].get() + 1);
+         let (mut r0, mut r1) = (self.p as i64, a as i64);
+         let (mut t0, mut t1) = (0i64, 1i64);
+         while r1 != 0 {
+@@ -180,6 +210,7 @@ impl Fk {
+             q.c[i] = a.c[i] * s % self.p;
+         }
+         self.tick(a.n);
++        self.pr_scale_mul.set(self.pr_scale_mul.get() + a.n as u64);
+         q.n = a.n;
+         q.trim();
+         q
+@@ -199,6 +230,13 @@ impl Fk {
+             }
+         }
+         self.tick(a.n * b.n);
++        self.pr_polymul_mul
++            .set(self.pr_polymul_mul.get() + (a.n * b.n) as u64);
++        if std::ptr::eq(a, b) {
++            self.pr_sqr_diag.set(self.pr_sqr_diag.get() + a.n as u64);
++            self.pr_sqr_off
++                .set(self.pr_sqr_off.get() + (a.n * a.n - a.n) as u64);
++        }
+         let mut q = Poly::ZERO;
+         let p = self.p as u128;
+         for i in 0..n {
+@@ -210,6 +248,15 @@ impl Fk {
+     }
+     /// `(a div b, a mod b)`, `b ≠ 0`.
+     fn divrem(&self, a: &Poly, b: &Poly) -> (Poly, Poly) {
++        let (pm0, pi0) = (self.mul.get(), self.inv.get());
++        let r = self.divrem_inner(a, b);
++        self.pr_divrem_mul
++            .set(self.pr_divrem_mul.get() + (self.mul.get() - pm0));
++        self.pr_divrem_inv
++            .set(self.pr_divrem_inv.get() + (self.inv.get() - pi0));
++        r
++    }
++    fn divrem_inner(&self, a: &Poly, b: &Poly) -> (Poly, Poly) {
+         assert!(!b.is_zero(), "division by the zero polynomial");
+         let p = self.p;
+         let mut r = *a;
+@@ -253,6 +300,15 @@ impl Fk {
+     }
+     /// `(g, s, t)` with `s·a + t·b = g`, `g` monic.
+     fn xgcd(&self, a: &Poly, b: &Poly) -> (Poly, Poly, Poly) {
++        let (pm0, pi0) = (self.mul.get(), self.inv.get());
++        let r = self.xgcd_inner(a, b);
++        self.pr_xgcd_mul
++            .set(self.pr_xgcd_mul.get() + (self.mul.get() - pm0));
++        self.pr_xgcd_inv
++            .set(self.pr_xgcd_inv.get() + (self.inv.get() - pi0));
++        r
++    }
++    fn xgcd_inner(&self, a: &Poly, b: &Poly) -> (Poly, Poly, Poly) {
+         let (mut r0, mut r1) = (*a, *b);
+         let (mut s0, mut s1) = (Poly::constant(1), Poly::ZERO);
+         let (mut t0, mut t1) = (Poly::ZERO, Poly::constant(1));
+@@ -394,6 +450,20 @@ impl JCurve {
+             p,
+             mul: Cell::new(0),
+             inv: Cell::new(0),
++            pr_stage: Cell::new(0),
++            pr_stage_mul: Default::default(),
++            pr_stage_inv: Default::default(),
++            pr_divrem_mul: Cell::new(0),
++            pr_divrem_inv: Cell::new(0),
++            pr_xgcd_mul: Cell::new(0),
++            pr_xgcd_inv: Cell::new(0),
++            pr_polymul_mul: Cell::new(0),
++            pr_scale_mul: Cell::new(0),
++            pr_sqr_diag: Cell::new(0),
++            pr_sqr_off: Cell::new(0),
++            pr_cantor_ops: Cell::new(0),
++            pr_cantor_coprime: Cell::new(0),
++            pr_reduce_iters: Cell::new(0),
+         };
+         let fp = Poly::from_slice(f);
+         let mut d = Poly::ZERO;
+@@ -432,6 +502,57 @@ impl JCurve {
+         self.k.inv.get()
+     }
+ 
++    /// ROW8 PROFILE.  Cumulative additive counters, in the fixed order
++    /// documented by `ROW8_PROFILE_FIELDS`.  Reading them changes nothing.
++    pub fn row8_profile(&self) -> [u64; 17] {
++        let k = &self.k;
++        [
++            k.mul.get(),
++            k.inv.get(),
++            k.pr_stage_mul[1].get(),
++            k.pr_stage_inv[1].get(),
++            k.pr_stage_mul[2].get(),
++            k.pr_stage_inv[2].get(),
++            k.pr_stage_mul[3].get(),
++            k.pr_stage_inv[3].get(),
++            k.pr_stage_mul[0].get(),
++            k.pr_stage_inv[0].get(),
++            k.pr_divrem_mul.get(),
++            k.pr_divrem_inv.get(),
++            k.pr_xgcd_mul.get(),
++            k.pr_xgcd_inv.get(),
++            k.pr_sqr_diag.get(),
++            k.pr_sqr_off.get(),
++            k.pr_reduce_iters.get(),
++        ]
++    }
++
++    /// Names of the entries of `row8_profile`, in order.
++    pub const ROW8_PROFILE_FIELDS: [&'static str; 17] = [
++        "mul_total",
++        "inv_total",
++        "compose_mul",
++        "compose_inv",
++        "reduce_mul",
++        "reduce_inv",
++        "final_monic_mul",
++        "final_monic_inv",
++        "outside_mul",
++        "outside_inv",
++        "divrem_mul",
++        "divrem_inv",
++        "xgcd_mul",
++        "xgcd_inv",
++        "sqr_diag",
++        "sqr_offdiag",
++        "reduce_iters",
++    ];
++
++    /// ROW8 PROFILE: calls of `cantor`, and of those the coprime-`u` branch.
++    pub fn row8_calls(&self) -> (u64, u64) {
++        (self.k.pr_cantor_ops.get(), self.k.pr_cantor_coprime.get())
++    }
++
+     fn polys(&self, d: &JDiv) -> (Poly, Poly) {
+         let n = d.deg as usize;
+         let mut u = Poly::ZERO;
+@@ -542,9 +663,15 @@ impl JCurve {
+             return a;
+         }
+         let k = &self.k;
++        k.pr_cantor_ops.set(k.pr_cantor_ops.get() + 1);
++        let pr_outer = k.pr_stage.get();
++        k.pr_stage.set(1);
+         let (u1, v1) = self.polys(&a);
+         let (u2, v2) = self.polys(&b);
+         let (d1, e1, e2) = k.xgcd(&u1, &u2);
++        if d1.n == 1 {
++            k.pr_cantor_coprime.set(k.pr_cantor_coprime.get() + 1);
++        }
+         let (u, v) = if d1.n == 1 {
+             let u = k.mul(&u1, &u2);
+             let t = k.mul(&k.mul(&e1, &u1), &k.sub(&v2, &v1));
+@@ -563,13 +690,17 @@ impl JCurve {
+             debug_assert!(vr.is_zero(), "the v numerator divides by d");
+             (u, k.rem(&vq, &u))
+         };
+-        self.reduce(u, v)
++        let out = self.reduce(u, v);
++        k.pr_stage.set(pr_outer);
++        out
+     }
+ 
+     fn reduce(&self, mut u: Poly, mut v: Poly) -> JDiv {
+         let k = &self.k;
+         let g = self.genus as usize;
++        k.pr_stage.set(2);
+         while u.deg() > g {
++            k.pr_reduce_iters.set(k.pr_reduce_iters.get() + 1);
+             let t = k.sub(&self.f, &k.mul(&v, &v));
+             let (q, r) = k.divrem(&t, &u);
+             debug_assert!(r.is_zero(), "(f − v²)/u is exact");
+@@ -577,8 +708,11 @@ impl JCurve {
+             v = k.rem(&k.neg(&v), &un);
+             u = un;
+         }
++        k.pr_stage.set(3);
+         let u = k.monic(&u);
+-        self.pack(&u, &v)
++        let out = self.pack(&u, &v);
++        k.pr_stage.set(0);
++        out
+     }
+ 
+     pub fn negate(&self, d: JDiv) -> JDiv {
