@@ -1,0 +1,31 @@
+{
+  "schema": "experiment-seeds/v1",
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study": "research/split_dreg_pair_20261231",
+  "bench_record": "benchmarks/records/20261231T1957Z-split-dreg-pair.json",
+  "master_seed": "5d1e6a17c0de2026",
+  "stream": "SplitMix64 (src/cryptanalysis/pdp_split_fp.rs SplitMix64; ffd_fp::null_control)",
+  "forbidden": "Python hash(), wall-clock entropy, /dev/urandom",
+  "logical_streams": {
+    "instance": "splitmix64(master ^ ((i + 100*m) * 0x123456789ABCDEF1))",
+    "target_abscissa": "successive splitmix64 draws from the instance seed; first value < p lifting to E(F_p)",
+    "slices": "pdp_split_fp::random_slices(m, p, instance_seed ^ 0x5EED)",
+    "null": "splitmix64(instance_seed ^ 0xA5A55A5ADEADBEEF ^ (k * 0x9E3779B97F4A7C15))"
+  },
+  "panel": {
+    "p": 1009,
+    "a": 3,
+    "b": 5,
+    "max_degree_f4": 20,
+    "nulls_per_cell": 3,
+    "macaulay_cap_by_nvars": {"<=3": 14, "4": 12, "5": 8, ">=6": 7},
+    "cells": [
+      {"plan": [3], "m": 3, "seeds": 3},
+      {"plan": [2, 1], "m": 3, "seeds": 3},
+      {"plan": [4], "m": 4, "seeds": 2},
+      {"plan": [3, 1], "m": 4, "seeds": 2},
+      {"plan": [2, 2], "m": 4, "seeds": 2},
+      {"plan": [2, 1, 1], "m": 4, "seeds": 2}
+    ]
+  }
+}
