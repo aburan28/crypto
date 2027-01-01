@@ -22,8 +22,8 @@
 //!
 //! Everything printed is `[pcc:unverified]`: producer-run, no replay.
 
-use crypto::cryptanalysis::genus_ladder::{random_f, JCurve, JDiv};
-use crypto::cryptanalysis::genus_ladder_nagao::NagaoJ;
+use crypto_lib::cryptanalysis::genus_ladder::{random_f, JCurve, JDiv};
+use crypto_lib::cryptanalysis::genus_ladder_nagao::NagaoJ;
 
 fn mix64(mut z: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
