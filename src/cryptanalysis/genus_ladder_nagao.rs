@@ -42,8 +42,10 @@
 //!
 //! The source is the law written and measured for
 //! `research/rho_audit_row8_20261231` (`PROTOCOL_PHASE2.md` §1), promoted here
-//! unchanged in its arithmetic.  That study measured it at **1.28x–1.87x**
-//! Cantor's field work per group operation at genus 6–10 and 1.77x–2.30x at
+//! unchanged in its arithmetic.  That study measured it at **1.06x–1.87x**
+//! Cantor's field work per group operation at genus 6–10 (§11 over every
+//! g = 6-10 cell, and §13; the narrower 1.28x–1.87x is the span over audit
+//! row 8's at-risk cells alone and is not the law's measured range) and 1.77x–2.30x at
 //! genus 3–4, and checked it equal to Cantor on 960,000 random pairs and 1,344
 //! degenerate cases [pcc:unverified].  **Those genus 6–10 figures were taken on
 //! an instrumented worktree that raised [`MAX_GENUS`](super::genus_ladder) from

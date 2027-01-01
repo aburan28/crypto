@@ -925,12 +925,18 @@ impl CountedGroup for JCurve {
 /// |:--|:--|:--|:--|
 /// | `cantor` | [`JCurve::cantor`] | every genus | 1 (the reference) |
 /// | `fast` | [`FastJ`] | 3 and 4 only | 2.31x at g = 4, 2.51x at g = 3 |
-/// | `nagao` | [`NagaoJ`] | every genus `JCurve` accepts | 2.10x at g = 4, 2.30x at g = 3; 1.28x-1.87x at g = 6-10 |
+/// | `nagao` | [`NagaoJ`] | every genus `JCurve` accepts | 2.10x at g = 4, 2.30x at g = 3; 1.06x-1.87x at g = 6-10 |
 /// | `auto` | `FastJ` at genus 3 and 4, `NagaoJ` at every other genus | every genus | the better of the two, per genus |
 ///
 /// The factors are `research/rho_audit_row8_20261231` §5 and §11
 /// [pcc:unverified]; the genus 6-10 ones were taken on a worktree that raised
-/// [`MAX_GENUS`] to 16, which this crate does not.
+/// [`MAX_GENUS`] to 16, which this crate does not.  The genus 6-10 span is
+/// that study's §11 table read over **all** of its g = 6-10 cells (1.060 at
+/// g10 p11 to 1.866 at g6 p211) and its §13 summary, "1.06x-1.87x".  The
+/// narrower "1.28x-1.87x" that circulated while this law was being promoted
+/// is the span over the *at-risk* cells of audit row 8 only (§5: 1.283 at
+/// g8 p17 up to 1.866), which drops g7 p17, g8 p11 and g10 p11-p13; it is
+/// not the law's measured range and is not used here.
 ///
 /// **Why `auto` is a value and not a default.**  `FastJ`'s hand-written
 /// explicit formulas beat the genus-generic law at the two genera where both
@@ -4994,7 +5000,7 @@ mod tests {
                 continue;
             };
             assert!(GroupLaw::Cantor.law_for(&inst.curve).is_none());
-            let a = run_rho_policy(&inst, 11, RhoWalk::negation());
+            let a = run_rho_policy(&inst, 11, RhoWalk::negation(), WalkPolicy::legacy());
             let b = run_rho_policy_law(
                 &inst,
                 11,
