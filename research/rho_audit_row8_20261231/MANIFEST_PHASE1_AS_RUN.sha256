@@ -1,0 +1,70 @@
+# Phase 1, the versions AS RUN: what actually produced profile.jsonl,
+# anchor.jsonl and analysis.json.
+#
+# WHY THIS FILE EXISTS. `sha256sum -c FROZEN.sha256` FAILS on 5 of its 9
+# entries. That is not corruption and not a mistake in FROZEN.sha256: the
+# five files were deliberately changed after the freeze, under ADDENDUM.md
+# sections 1, 3, 4 and 5, and the frozen versions are gone from the disk and
+# were never committed, so they cannot be restored. FROZEN.sha256 is left
+# exactly as it was written at 2026-12-31T01:36:53Z and is NOT rewritten,
+# re-dated or made to pass. It records what was frozen. This file records
+# what was run. ADDENDUM.md section 12 is the prose account.
+#
+# written_utc = 2026-12-31T04:00:00Z (after the fact, and labelled as such)
+# supersedes, for these five entries only: FROZEN.sha256
+# the other four FROZEN.sha256 entries (PROTOCOL.md, seeds.json,
+# instrument_row8.patch, launch.sh) still verify OK and are unchanged.
+#
+# frozen (01:36:53Z) -> as run. The frozen column is copied from
+# FROZEN.sha256; no file with those digests exists any longer.
+#
+#   row8_cantor_profile.rs
+#     frozen d58aa8f878c076068cd90f7972ec52b9e99c72075bad1a51ccb0da7cd24ded27
+#     as run 5cf8ceb0da21af074496f540adcfbd7f7bd6291f3b3ade521aa71c7fd4e36b65
+#     reason ADDENDUM.md section 1: the jump table is built as [k_i] D0
+#            instead of JCurve::random_divisor, because the frozen draw was
+#            degenerate at small p and failed control IC2.
+#   row8_fast_anchor.rs
+#     frozen b5c7231c2ff6f52c803f8023037ed7cc4f43b65019320c5bac303105f4f084ef
+#     as run 15476aa030f20377974c7a54b9f05570b7c77e2429abed2b299ba335294031a2
+#     reason the same repair, in the anchor harness.
+#   analyze.py
+#     frozen ad5c4eee2af9f655494456298be3a28821e8b1b854db2d0ef4d6aa64fca9e0d4
+#     as run 5a57c5cda442b8b122328715b67ab71652c572c879dc6ffdcb1092410e4b3979
+#     reason ADDENDUM.md section 3 (the raw-row source set is P1/main +
+#            P1/supp + the E3b curve-27 certificate), section 4 (the
+#            soundness gate is also read per prime) and section 5 (both
+#            admissible calibration primes are computed). The frozen version
+#            is not retained, so the diff cannot be shown, only the effect of
+#            the change as described in those sections.
+#   target/release/row8_cantor_profile
+#     frozen 084392afe6be8f0aea5d545d0840db7215e0d66b60c0cea27187a5c5ef43155a
+#     as run 5cb953de610b6188889840f90689088dce4d4fede5c8430f8a59b1643d17ed56
+#     reason rebuilt from the repaired source above.
+#   target/release/row8_fast_anchor
+#     frozen 2dfa8961f23b05bddaec2e5974e8b3aebdeb04df2ec435784b2223ce668025b3
+#     as run e7f3ece08b886fd4e12e0e10bf5ffbba81dd35de46a321d222b8e76e6b68e913
+#     reason rebuilt from the repaired source above.
+#
+# ATTRIBUTION OF THE PHASE-1 NUMBERS. Every phase-1 number in RESULTS.md,
+# REPORT.pdf and the benchmarks entry comes from analysis.json, and
+# analysis.json is reproduced BYTE-IDENTICALLY (sha256
+# 7fb0bd06043ed8a6fe750e16b49f10326fe66351ac88158d47f4e0d256478c55) by
+# running the as-run analyze.py above on the retained profile.jsonl,
+# anchor.jsonl and the retained raw rows of row 8's own run. That check was
+# re-executed on 2026-12-31 during the repair. The two .jsonl files are tied
+# to the as-run binaries by this manifest and by their modification times
+# (binaries 01:48, profile.jsonl 01:48, anchor.jsonl 01:48), not by
+# re-execution: the measurement was not re-run during the repair.
+# The output of the FROZEN versions is also retained, in full, as
+# profile_v1_degenerate.jsonl, anchor_v1_degenerate.jsonl and
+# analysis_v1_degenerate.json. No phase-1 number is unattributed and none is
+# unreproducible.
+5cf8ceb0da21af074496f540adcfbd7f7bd6291f3b3ade521aa71c7fd4e36b65  row8_cantor_profile.rs
+15476aa030f20377974c7a54b9f05570b7c77e2429abed2b299ba335294031a2  row8_fast_anchor.rs
+5a57c5cda442b8b122328715b67ab71652c572c879dc6ffdcb1092410e4b3979  analyze.py
+0799726c8f5f126a2aa20ba6154dff588e8e262e569471a6280e7e008217ea47  profile.jsonl
+5f3246dc165474f1f02061b9a8b12dadba8eb14e2b251b666fe423d0a1251ca6  anchor.jsonl
+7fb0bd06043ed8a6fe750e16b49f10326fe66351ac88158d47f4e0d256478c55  analysis.json
+5cb953de610b6188889840f90689088dce4d4fede5c8430f8a59b1643d17ed56  /tmp/claude-0/s/980096273447/scratchpad/row8/target/release/row8_cantor_profile
+e7f3ece08b886fd4e12e0e10bf5ffbba81dd35de46a321d222b8e76e6b68e913  /tmp/claude-0/s/980096273447/scratchpad/row8/target/release/row8_fast_anchor

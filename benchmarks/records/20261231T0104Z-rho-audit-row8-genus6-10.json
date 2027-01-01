@@ -1,0 +1,201 @@
+{
+  "branch": "claude/rho-audit-row8-20261231",
+  "closed_utc": "2026-12-31T02:00:40+00:00",
+  "commands": [
+    {
+      "argv": [
+        "research/rho_audit_row8_20261231/launch.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-31T01:44:30+00:00",
+      "wall_s": 7.787
+    },
+    {
+      "argv": [
+        "research/rho_audit_row8_20261231/launch.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-31T01:48:41+00:00",
+      "wall_s": 9.493
+    }
+  ],
+  "commit": "00e479d770f4ad721c3b827a665e4156bbacc2f7",
+  "commit_dirty": false,
+  "created_utc": "2026-12-31T01:04:32+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261231-rho-audit-row8"
+  ],
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpus_online": 4,
+    "hostname": "vm",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+  },
+  "id": "20261231T0104Z-rho-audit-row8-genus6-10",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 3,
+      "name": "cantor_fpm1_per_group_op_g7_p31",
+      "note": "FPM_1 = mul + 10 inv; walk mix, 3 curves x 20000 ops; row-8 recorded rho runs give 1606.0 (control IC2)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 1605.9
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 3,
+      "name": "cantor_fpm1_per_group_op_g10_p11",
+      "note": "FPM_1; walk mix, 3 curves x 20000 ops",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 3501.8
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "faster_law_factor_upper_bound_g6_p31",
+      "note": "max(Floor A 3.29, Floor B 4.51); PROTOCOL section 6",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 4.51
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "faster_law_factor_upper_bound_g8_p17",
+      "note": "max(Floor A 3.84, Floor B 4.84)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 4.84
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_fastj_factor_g3_p8209",
+      "note": "IC3: reproduces rho_audit_rerun_B_20261229 2.5118 on an instrumented build",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 2.512
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_fastj_factor_g4_p8209",
+      "note": "IC4 out-of-sample: Floor A predicted a ceiling of 2.767",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 2.313
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "e_at_bound_g7_p31",
+      "note": "IC/rho at the bound; needs 10.2x, ceiling at infinite factor is 2.5x",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.55
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "e_at_bound_g8_p17",
+      "note": "cannot flip, by 2 percent",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.981
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "e_at_bound_g6_p31",
+      "note": "the one cell that can still flip; needs 4.4x",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.01
+    }
+  ],
+  "problem": "ic:rho-audit-rerun",
+  "raw": [
+    {
+      "bytes": 43196,
+      "path": "research/rho_audit_row8_20261231/profile.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/07/0799726c8f5f126a2aa20ba6154dff588e8e262e569471a6280e7e008217ea47",
+      "sha256": "0799726c8f5f126a2aa20ba6154dff588e8e262e569471a6280e7e008217ea47",
+      "uploaded": false
+    },
+    {
+      "bytes": 7555,
+      "path": "research/rho_audit_row8_20261231/anchor.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/5f/5f3246dc165474f1f02061b9a8b12dadba8eb14e2b251b666fe423d0a1251ca6",
+      "sha256": "5f3246dc165474f1f02061b9a8b12dadba8eb14e2b251b666fe423d0a1251ca6",
+      "uploaded": false
+    },
+    {
+      "bytes": 42911,
+      "path": "research/rho_audit_row8_20261231/profile_v1_degenerate.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/0b/0b22c5924e65a06a879f5696c7690b4225b70ca20d2767e1d6a8c1aabfb382cd",
+      "sha256": "0b22c5924e65a06a879f5696c7690b4225b70ca20d2767e1d6a8c1aabfb382cd",
+      "uploaded": false
+    },
+    {
+      "bytes": 7567,
+      "path": "research/rho_audit_row8_20261231/anchor_v1_degenerate.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/89/8983a0db55cf992364412f6439f30f0c3824761b10c6ec0b35206732eda867e0",
+      "sha256": "8983a0db55cf992364412f6439f30f0c3824761b10c6ec0b35206732eda867e0",
+      "uploaded": false
+    },
+    {
+      "bytes": 74016,
+      "path": "research/rho_audit_row8_20261231/analysis.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/7f/7fb0bd06043ed8a6fe750e16b49f10326fe66351ac88158d47f4e0d256478c55",
+      "sha256": "7fb0bd06043ed8a6fe750e16b49f10326fe66351ac88158d47f4e0d256478c55",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261231-rho-audit-row8/report.pdf",
+    "png": [],
+    "svg": [
+      "benchmarks/20261231-rho-audit-row8/figure.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "rho-audit-row8-genus6-10",
+  "status": "measured",
+  "summary": "Row 8 phase 1: Cantor field-work breakdown at g = 6-10 and an upper bound on any faster group law. Bound 4.40-5.10; the at-risk cells need 4.4x-16x. Row 8 is ROBUST at every at-risk cell but g6 p31 (E at the bound 1.010, clears by 1 percent); g8 p17 fails by 2 percent; g10 p11 rests on a withdrawn figure. [pcc:unverified]",
+  "validation": null
+}
