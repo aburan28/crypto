@@ -59,6 +59,7 @@ use super::ic_boundary::{
     PointClasses, RhoWalk, WalkPolicy,
 };
 use super::genus_ladder_fastgroup::FastJ;
+use super::genus_ladder_nagao::NagaoJ;
 use super::residual_walk::{is_prime_u64, mix64};
 
 /// Largest genus the fixed arrays hold.
@@ -913,18 +914,48 @@ impl CountedGroup for JCurve {
 
 /// Which group law the rho walk and the index-calculus relation walk use.
 ///
-/// [`GroupLaw::Cantor`] is the frozen instrument, count for count.
-/// [`GroupLaw::Fast`] routes every group operation through
-/// [`FastJ`] (genus 3 and 4 only; `deg f = 2g + 1`, `h = 0`), whose results
-/// are identical to [`JCurve::cantor`] by construction: degenerate inputs
-/// fall back to `cantor` and are tallied separately.  Only the field-work
-/// tally changes, never the walk, its steps or its answer — which is what
-/// the identity control of `research/rho_audit_rerun_B_20261229` checks.
+/// [`GroupLaw::Cantor`] is the frozen instrument, count for count, and the
+/// default: no other law is ever reached unless a caller names it.
+///
+/// Every other value names **one** law explicitly, except [`GroupLaw::Auto`],
+/// which is itself an explicit request for "the faster of the two at this
+/// genus".
+///
+/// | value | law | genera it covers | measured factor over Cantor |
+/// |:--|:--|:--|:--|
+/// | `cantor` | [`JCurve::cantor`] | every genus | 1 (the reference) |
+/// | `fast` | [`FastJ`] | 3 and 4 only | 2.31x at g = 4, 2.51x at g = 3 |
+/// | `nagao` | [`NagaoJ`] | every genus `JCurve` accepts | 2.10x at g = 4, 2.30x at g = 3; 1.28x-1.87x at g = 6-10 |
+/// | `auto` | `FastJ` at genus 3 and 4, `NagaoJ` at every other genus | every genus | the better of the two, per genus |
+///
+/// The factors are `research/rho_audit_row8_20261231` §5 and §11
+/// [pcc:unverified]; the genus 6-10 ones were taken on a worktree that raised
+/// [`MAX_GENUS`] to 16, which this crate does not.
+///
+/// **Why `auto` is a value and not a default.**  `FastJ`'s hand-written
+/// explicit formulas beat the genus-generic law at the two genera where both
+/// exist (2.51x against 2.30x at genus 3, 2.31x against 2.10x at genus 4), so
+/// routing everything through `NagaoJ` would make genus 3 and 4 *slower* than
+/// `fast` already makes them.  `auto` never does that.  `nagao` deliberately
+/// may — it is the value that says "this law, at this genus, whatever it
+/// costs", which is what a measurement of the law itself needs — and that is
+/// why it is its own value rather than something `fast` silently becomes.
+///
+/// Whichever law runs, its results are identical to [`JCurve::cantor`]'s by
+/// construction: degenerate inputs fall back to `cantor` and are tallied
+/// separately.  Only the field-work tally changes, never the walk, its steps
+/// or its answer — which is what the identity controls of
+/// `research/rho_audit_rerun_B_20261229` and of
+/// `research/rho_audit_row8_20261231` (control C1) check.  At a genus the
+/// requested law does not support the request is a silent, recorded no-op:
+/// the Cantor path runs and the result records `cantor`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GroupLaw {
     #[default]
     Cantor,
     Fast,
+    Nagao,
+    Auto,
 }
 
 impl GroupLaw {
@@ -932,23 +963,124 @@ impl GroupLaw {
         match s {
             "cantor" => Ok(GroupLaw::Cantor),
             "fast" => Ok(GroupLaw::Fast),
-            _ => Err(format!("--group-law wants cantor or fast, not {s}")),
+            "nagao" => Ok(GroupLaw::Nagao),
+            "auto" => Ok(GroupLaw::Auto),
+            _ => Err(format!(
+                "--group-law wants cantor, fast, nagao or auto, not {s}"
+            )),
         }
     }
     pub fn name(self) -> &'static str {
         match self {
             GroupLaw::Cantor => "cantor",
             GroupLaw::Fast => "fast",
+            GroupLaw::Nagao => "nagao",
+            GroupLaw::Auto => "auto",
         }
     }
-    /// A [`FastJ`] for this curve when the law is `Fast` and the genus is
-    /// supported; `None` keeps the Cantor path (so an unsupported genus is a
-    /// silent, recorded no-op rather than an error).
-    pub fn fast_for(self, curve: &JCurve) -> Option<FastJ> {
-        if self != GroupLaw::Fast {
-            return None;
+    /// The law to run on this curve, or `None` to keep the Cantor path (so an
+    /// unsupported genus is a silent, recorded no-op rather than an error).
+    ///
+    /// `Auto` prefers [`FastJ`] wherever `FastJ` is written and falls back to
+    /// [`NagaoJ`] elsewhere, so it is never slower than `Fast` at genus 3 or 4.
+    pub fn law_for(self, curve: &JCurve) -> Option<LawJ> {
+        let (p, g, f) = (curve.p(), curve.genus(), curve.f_coeffs());
+        match self {
+            GroupLaw::Cantor => None,
+            GroupLaw::Fast => FastJ::new(p, g, &f).ok().map(LawJ::Fast),
+            GroupLaw::Nagao => NagaoJ::new(p, g, &f).ok().map(LawJ::Nagao),
+            GroupLaw::Auto => {
+                if FastJ::supports_genus(g) {
+                    if let Ok(fj) = FastJ::new(p, g, &f) {
+                        return Some(LawJ::Fast(fj));
+                    }
+                }
+                NagaoJ::new(p, g, &f).ok().map(LawJ::Nagao)
+            }
         }
-        FastJ::new(curve.p(), curve.genus(), &curve.f_coeffs()).ok()
+    }
+}
+
+/// The field work and per-path operation counts of a [`LawJ`], in the shape
+/// [`FastTally`] and [`NagaoTally`] share.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LawTally {
+    pub fast_ops: u64,
+    pub fast_mul: u64,
+    pub fast_inv: u64,
+    pub fallback_ops: u64,
+    pub fallback_mul: u64,
+    pub fallback_inv: u64,
+    pub trivial_ops: u64,
+    /// Reduction-loop iterations after the folded one; `NagaoJ` only, 0 for
+    /// [`FastJ`], which has no such loop.
+    pub reduce_iters: u64,
+}
+
+/// One of the faster group laws, chosen by a [`GroupLaw`].  Both return
+/// [`JCurve::cantor`]'s result on every input.
+pub enum LawJ {
+    /// Genus 3 and 4, hand-written explicit formulas.
+    Fast(FastJ),
+    /// Every genus, Nagao-style polynomial remainder sequences.
+    Nagao(NagaoJ),
+}
+
+impl LawJ {
+    /// Which law this is, for the record — never `Cantor` or `Auto`.
+    pub fn law(&self) -> GroupLaw {
+        match self {
+            LawJ::Fast(_) => GroupLaw::Fast,
+            LawJ::Nagao(_) => GroupLaw::Nagao,
+        }
+    }
+    pub fn curve(&self) -> &JCurve {
+        match self {
+            LawJ::Fast(f) => f.curve(),
+            LawJ::Nagao(n) => n.curve(),
+        }
+    }
+    pub fn add(&self, a: JDiv, b: JDiv) -> JDiv {
+        match self {
+            LawJ::Fast(f) => f.add(a, b),
+            LawJ::Nagao(n) => n.add(a, b),
+        }
+    }
+    pub fn tally(&self) -> LawTally {
+        match self {
+            LawJ::Fast(f) => {
+                let t = f.tally();
+                LawTally {
+                    fast_ops: t.fast_ops,
+                    fast_mul: t.fast_mul,
+                    fast_inv: t.fast_inv,
+                    fallback_ops: t.fallback_ops,
+                    fallback_mul: t.fallback_mul,
+                    fallback_inv: t.fallback_inv,
+                    trivial_ops: t.trivial_ops,
+                    reduce_iters: 0,
+                }
+            }
+            LawJ::Nagao(n) => {
+                let t = n.tally();
+                LawTally {
+                    fast_ops: t.fast_ops,
+                    fast_mul: t.fast_mul,
+                    fast_inv: t.fast_inv,
+                    fallback_ops: t.fallback_ops,
+                    fallback_mul: t.fallback_mul,
+                    fallback_inv: t.fallback_inv,
+                    trivial_ops: t.trivial_ops,
+                    reduce_iters: t.reduce_iters,
+                }
+            }
+        }
+    }
+    pub fn reset_tally(&self) {
+        match self {
+            LawJ::Fast(f) => f.reset_tally(),
+            LawJ::Nagao(n) => n.reset_tally(),
+        }
     }
 }
 
@@ -956,6 +1088,12 @@ impl GroupLaw {
 /// path and the Cantor fallback together (counts tallied as executed).
 pub fn fast_field_work(fj: &FastJ) -> (u64, u64) {
     let t = fj.tally();
+    (t.fast_mul + t.fallback_mul, t.fast_inv + t.fallback_inv)
+}
+
+/// [`fast_field_work`] for whichever law a [`GroupLaw`] selected.
+pub fn law_field_work(law: &LawJ) -> (u64, u64) {
+    let t = law.tally();
     (t.fast_mul + t.fallback_mul, t.fast_inv + t.fallback_inv)
 }
 
@@ -978,6 +1116,62 @@ impl CountedGroup for FastJ {
     fn double(&self, ops: &mut GroupOps, a: JDiv) -> JDiv {
         ops.doubles += 1;
         FastJ::add(self, a, a)
+    }
+    fn neg(&self, a: JDiv) -> JDiv {
+        self.curve().negate(a)
+    }
+    fn key(&self, d: &JDiv) -> u64 {
+        self.curve().key_of(d)
+    }
+}
+
+impl CountedGroup for NagaoJ {
+    type Elt = JDiv;
+    fn identity(&self) -> JDiv {
+        JDiv::IDENTITY
+    }
+    fn is_identity(&self, d: &JDiv) -> bool {
+        d.is_identity()
+    }
+    fn add(&self, ops: &mut GroupOps, a: JDiv, b: JDiv) -> JDiv {
+        if a == b {
+            ops.doubles += 1;
+        } else {
+            ops.adds += 1;
+        }
+        NagaoJ::add(self, a, b)
+    }
+    fn double(&self, ops: &mut GroupOps, a: JDiv) -> JDiv {
+        ops.doubles += 1;
+        NagaoJ::add(self, a, a)
+    }
+    fn neg(&self, a: JDiv) -> JDiv {
+        self.curve().negate(a)
+    }
+    fn key(&self, d: &JDiv) -> u64 {
+        self.curve().key_of(d)
+    }
+}
+
+impl CountedGroup for LawJ {
+    type Elt = JDiv;
+    fn identity(&self) -> JDiv {
+        JDiv::IDENTITY
+    }
+    fn is_identity(&self, d: &JDiv) -> bool {
+        d.is_identity()
+    }
+    fn add(&self, ops: &mut GroupOps, a: JDiv, b: JDiv) -> JDiv {
+        match self {
+            LawJ::Fast(f) => CountedGroup::add(f, ops, a, b),
+            LawJ::Nagao(n) => CountedGroup::add(n, ops, a, b),
+        }
+    }
+    fn double(&self, ops: &mut GroupOps, a: JDiv) -> JDiv {
+        match self {
+            LawJ::Fast(f) => CountedGroup::double(f, ops, a),
+            LawJ::Nagao(n) => CountedGroup::double(n, ops, a),
+        }
     }
     fn neg(&self, a: JDiv) -> JDiv {
         self.curve().negate(a)
@@ -1910,11 +2104,14 @@ pub fn run_ic_ext_bounded(
 }
 
 /// [`run_ic_ext_bounded`] under a chosen [`GroupLaw`].  `GroupLaw::Cantor` is
-/// [`run_ic_ext_bounded`], count for count.  Under `GroupLaw::Fast` the
-/// relation walk's group operations (the jump table, the restarts and the
-/// walk step) go through [`FastJ`]; `FastJ` returns `JCurve::cantor`'s result,
-/// so the trials, the relations, the linear algebra and the answer are
-/// identical and only `cantor_mul` / `cantor_inv` change.
+/// [`run_ic_ext_bounded`], count for count — `GroupLaw::law_for` returns
+/// `None` and not one line of this function's Cantor path is reached.  Under
+/// any other law the relation walk's group operations (the jump table, the
+/// restarts and the walk step) go through [`FastJ`] or [`NagaoJ`]; both return
+/// `JCurve::cantor`'s result, so the trials, the relations, the linear algebra
+/// and the answer are identical and only `cantor_mul` / `cantor_inv` change.
+/// `res.group_law` records the law that actually ran, so `Auto` is recorded as
+/// the `fast` or `nagao` it resolved to, and an unsupported genus as `cantor`.
 #[allow(clippy::too_many_arguments)]
 pub fn run_ic_ext_law(
     inst: &Instance,
@@ -1930,15 +2127,15 @@ pub fn run_ic_ext_law(
     );
     let start = std::time::Instant::now();
     let curve = &inst.curve;
-    let fast = law.fast_for(curve);
+    let fast = law.law_for(curve);
     // The relation walk's group law.  `gadd` / `gmul` are `curve.add` /
     // `curve.mul` when the law is Cantor, count for count.
     let gadd = |ops: &mut GroupOps, a: JDiv, b: JDiv| match fast.as_ref() {
-        Some(fj) => CountedGroup::add(fj, ops, a, b),
+        Some(lj) => CountedGroup::add(lj, ops, a, b),
         None => curve.add(ops, a, b),
     };
     let gmul = |ops: &mut GroupOps, d: JDiv, k: u64| match fast.as_ref() {
-        Some(fj) => CountedGroup::mul(fj, ops, d, k),
+        Some(lj) => CountedGroup::mul(lj, ops, d, k),
         None => curve.mul(ops, d, k),
     };
     let (p, r, h) = (inst.p, inst.r, inst.h);
@@ -2387,15 +2584,15 @@ pub fn run_ic_ext_law(
     res.group = ops;
     res.walk_ops = (ops.adds + ops.doubles) - res.setup_ops - res.verify_ops;
     (res.cantor_mul, res.cantor_inv) = match fast.as_ref() {
-        Some(fj) => fast_field_work(fj),
+        Some(lj) => law_field_work(lj),
         None => (curve.fmul() - fm0, curve.finv() - fi0),
     };
     res.group_law = match fast.as_ref() {
-        Some(_) => law,
+        Some(lj) => lj.law(),
         None => GroupLaw::Cantor,
     };
-    if let Some(fj) = fast.as_ref() {
-        let t = fj.tally();
+    if let Some(lj) = fast.as_ref() {
+        let t = lj.tally();
         (res.fast_ops, res.fallback_ops) = (t.fast_ops, t.fallback_ops);
     }
     if prm.verify_relations {
@@ -3335,11 +3532,11 @@ pub struct RhoOut {
     pub wall_ns: u64,
     /// The group law the walk ran under.
     pub law: GroupLaw,
-    /// Group operations taken on `FastJ`'s fast path (`GroupLaw::Fast`).
+    /// Group operations taken on the selected law's fast path (any
+    /// `GroupLaw` but `Cantor`).
     pub fast_ops: u64,
     /// Group operations delegated to `JCurve::cantor` because the input was
-    /// degenerate (`GroupLaw::Fast`).  Their field work is inside
-    /// `cantor_mul` / `cantor_inv`.
+    /// degenerate.  Their field work is inside `cantor_mul` / `cantor_inv`.
     pub fallback_ops: u64,
     /// Group operations with an identity operand (no field work).
     pub trivial_ops: u64,
@@ -3373,11 +3570,13 @@ pub fn run_rho_policy(inst: &Instance, seed: u64, walk: RhoWalk, policy: WalkPol
 }
 
 /// [`run_rho_policy`] under a chosen [`GroupLaw`].  `GroupLaw::Cantor` is
-/// [`run_rho_policy`], count for count.  Under `GroupLaw::Fast` the walk is
-/// the same walk on the same divisors (`FastJ` returns `JCurve::cantor`'s
-/// result), so `steps`, `group_ops`, `walk_ops` and the recovered log are
-/// identical; only `cantor_mul` / `cantor_inv` change, to the fast path's and
-/// the fallback's executed `F_p` work.
+/// [`run_rho_policy`], count for count — `GroupLaw::law_for` returns `None`
+/// and the walk runs on `inst.curve` exactly as before.  Under any other law
+/// the walk is the same walk on the same divisors ([`FastJ`] and [`NagaoJ`]
+/// both return `JCurve::cantor`'s result), so `steps`, `group_ops`,
+/// `walk_ops` and the recovered log are identical; only `cantor_mul` /
+/// `cantor_inv` change, to the fast path's and the fallback's executed `F_p`
+/// work.  `RhoOut::law` records the law that actually ran.
 pub fn run_rho_policy_law(
     inst: &Instance,
     seed: u64,
@@ -3385,7 +3584,7 @@ pub fn run_rho_policy_law(
     policy: WalkPolicy,
     law: GroupLaw,
 ) -> RhoOut {
-    let fast = law.fast_for(&inst.curve);
+    let fast = law.law_for(&inst.curve);
     let (fm0, fi0) = (inst.curve.fmul(), inst.curve.finv());
     let max_steps = (60.0 * (inst.r as f64).sqrt()) as u64 + 10_000;
     macro_rules! walk_on {
@@ -3418,14 +3617,14 @@ pub fn run_rho_policy_law(
         };
     }
     let rr = match fast.as_ref() {
-        Some(fj) => walk_on!(fj),
+        Some(lj) => walk_on!(lj),
         None => walk_on!(&inst.curve),
     };
     let (cm, ci) = match fast.as_ref() {
-        Some(fj) => fast_field_work(fj),
+        Some(lj) => law_field_work(lj),
         None => (inst.curve.fmul() - fm0, inst.curve.finv() - fi0),
     };
-    let ft = fast.as_ref().map(FastJ::tally).unwrap_or_default();
+    let ft = fast.as_ref().map(LawJ::tally).unwrap_or_default();
     let certified = rr
         .recovered
         .map(|d| inst.curve.mul_rtl(inst.g, d) == inst.target)
@@ -3454,7 +3653,10 @@ pub fn run_rho_policy_law(
             .sum(),
         steps: rr.steps,
         wall_ns: rr.wall_ns,
-        law: if fast.is_some() { law } else { GroupLaw::Cantor },
+        law: match fast.as_ref() {
+            Some(lj) => lj.law(),
+            None => GroupLaw::Cantor,
+        },
         fast_ops: ft.fast_ops,
         fallback_ops: ft.fallback_ops,
         trivial_ops: ft.trivial_ops,
@@ -4643,6 +4845,236 @@ mod tests {
         assert_eq!(c.steps, f.steps);
         assert_eq!(c.cantor_mul, f.cantor_mul);
         assert_eq!(c.cantor_inv, f.cantor_inv);
+    }
+
+    /// `GroupLaw::Nagao` is the same identity control as the test above, at
+    /// the genera the genus-generic law is the only one written for: the rho
+    /// walk and the index-calculus relation walk take exactly the same steps
+    /// and return exactly the same answer as under `GroupLaw::Cantor`, while
+    /// the tallied `F_p` work falls.  research/rho_audit_row8_20261231,
+    /// control C1 and C2.
+    #[test]
+    fn group_law_nagao_is_an_identity_on_steps_and_answers() {
+        let mut checked = 0;
+        for g in [3u32, 5] {
+            for cs in 3000..3200u64 {
+                let Ok(inst) = make_instance(1031, g, cs, 7, 8) else {
+                    continue;
+                };
+                if inst.r < 1000 {
+                    continue;
+                }
+                let c = run_rho_policy_law(
+                    &inst,
+                    11,
+                    RhoWalk::negation(),
+                    WalkPolicy::legacy(),
+                    GroupLaw::Cantor,
+                );
+                let n = run_rho_policy_law(
+                    &inst,
+                    11,
+                    RhoWalk::negation(),
+                    WalkPolicy::legacy(),
+                    GroupLaw::Nagao,
+                );
+                assert_eq!(c.law, GroupLaw::Cantor);
+                assert_eq!(n.law, GroupLaw::Nagao, "g={g} cs={cs}");
+                assert_eq!(c.steps, n.steps, "steps g={g} cs={cs}");
+                assert_eq!(c.recovered, n.recovered, "recovered g={g} cs={cs}");
+                assert_eq!(c.certified, n.certified, "certified g={g} cs={cs}");
+                assert_eq!(c.group_ops(), n.group_ops(), "group_ops g={g} cs={cs}");
+                assert_eq!(c.walk_ops, n.walk_ops, "walk_ops g={g} cs={cs}");
+                assert_eq!(c.native, n.native, "native g={g} cs={cs}");
+                assert_eq!(
+                    n.fast_ops + n.fallback_ops + n.trivial_ops,
+                    n.group_ops(),
+                    "every group operation is tallied, g={g} cs={cs}"
+                );
+                assert!(n.cantor_mul < c.cantor_mul, "cheaper in mults g={g} cs={cs}");
+
+                let prm = IcParams {
+                    arm: Arm::DoubleLp,
+                    nb: fb_size_2lp(inst.p, inst.genus, 2.0),
+                    seed: 5,
+                    max_trials: 2_000_000,
+                    restart: RESTART,
+                    prefilter: true,
+                    verify_relations: false,
+                    sge: None,
+                };
+                let ic_c =
+                    run_ic_ext_law(&inst, prm, IcExt::default(), None, None, GroupLaw::Cantor);
+                let ic_n =
+                    run_ic_ext_law(&inst, prm, IcExt::default(), None, None, GroupLaw::Nagao);
+                assert_eq!(ic_c.trials, ic_n.trials, "ic trials g={g} cs={cs}");
+                assert_eq!(ic_c.relations, ic_n.relations, "ic relations g={g} cs={cs}");
+                assert_eq!(ic_c.recovered, ic_n.recovered, "ic recovered g={g} cs={cs}");
+                assert_eq!(ic_c.la.mul, ic_n.la.mul, "ic la g={g} cs={cs}");
+                assert_eq!(ic_c.rel.mul, ic_n.rel.mul, "ic rel g={g} cs={cs}");
+                assert_eq!(ic_c.group_ops(), ic_n.group_ops(), "ic group_ops g={g}");
+                assert_eq!(ic_n.group_law, GroupLaw::Nagao);
+                checked += 1;
+                break;
+            }
+        }
+        assert_eq!(checked, 2, "one instance at genus 3 and one at genus 5");
+    }
+
+    /// The selection rule of `GroupLaw::Auto`, stated as a test: `FastJ` at
+    /// genus 3 and 4, where its explicit formulas are the faster of the two,
+    /// and `NagaoJ` at every other genus.  In particular `auto` is never
+    /// slower than `fast` at genus 3 and 4 — it *is* `fast` there — and it is
+    /// not a no-op at genus 2 and 5, where `fast` is.
+    #[test]
+    fn group_law_auto_selects_fastj_at_genus_3_and_4_and_nagao_elsewhere() {
+        for g in 1..=MAX_GENUS as u32 {
+            let Some(cs) = (3000..3100u64).find(|&cs| {
+                JCurve::new(1031, g, &random_f(1031, g, cs)).is_ok()
+            }) else {
+                panic!("no curve at genus {g}");
+            };
+            let curve = JCurve::new(1031, g, &random_f(1031, g, cs)).unwrap();
+            let picked = GroupLaw::Auto
+                .law_for(&curve)
+                .map(|l| l.law())
+                .unwrap_or(GroupLaw::Cantor);
+            let expected = if g == 3 || g == 4 {
+                GroupLaw::Fast
+            } else {
+                GroupLaw::Nagao
+            };
+            assert_eq!(picked, expected, "genus {g}");
+            // and `fast` stays what it was: genus 3 and 4 or nothing.
+            let fast = GroupLaw::Fast
+                .law_for(&curve)
+                .map(|l| l.law())
+                .unwrap_or(GroupLaw::Cantor);
+            assert_eq!(
+                fast,
+                if g == 3 || g == 4 {
+                    GroupLaw::Fast
+                } else {
+                    GroupLaw::Cantor
+                },
+                "genus {g}: --group-law fast is unchanged"
+            );
+        }
+    }
+
+    /// `GroupLaw::parse` round-trips every value, and rejects the rest.
+    #[test]
+    fn group_law_parse_round_trips() {
+        for l in [
+            GroupLaw::Cantor,
+            GroupLaw::Fast,
+            GroupLaw::Nagao,
+            GroupLaw::Auto,
+        ] {
+            assert_eq!(GroupLaw::parse(l.name()), Ok(l));
+        }
+        assert!(GroupLaw::parse("Nagao").is_err());
+        assert!(GroupLaw::parse("").is_err());
+        assert_eq!(GroupLaw::default(), GroupLaw::Cantor);
+    }
+
+    /// The default path is untouched: with no `--group-law`, every counted
+    /// field of a rho run and of an index-calculus run is bit-equal to the
+    /// same run through the explicit `GroupLaw::Cantor` entry point, and the
+    /// selected law is `None`, so not one line of either law executes.
+    /// (The binary-level demonstration is a byte-diff of the emitted JSONL
+    /// against a build of the unmodified crate.)
+    #[test]
+    fn default_path_is_the_cantor_path() {
+        for g in [2u32, 3, 5] {
+            let Some(inst) = (3000..3200u64)
+                .filter_map(|cs| make_instance(1031, g, cs, 7, 8).ok())
+                .find(|i| i.r >= 1000)
+            else {
+                continue;
+            };
+            assert!(GroupLaw::Cantor.law_for(&inst.curve).is_none());
+            let a = run_rho_policy(&inst, 11, RhoWalk::negation());
+            let b = run_rho_policy_law(
+                &inst,
+                11,
+                RhoWalk::negation(),
+                WalkPolicy::legacy(),
+                GroupLaw::Cantor,
+            );
+            assert_eq!(a.law, GroupLaw::Cantor);
+            assert_eq!(
+                (
+                    a.steps,
+                    a.group_ops(),
+                    a.walk_ops,
+                    a.cantor_mul,
+                    a.cantor_inv,
+                    a.native,
+                    a.compares,
+                    a.recovered,
+                    a.certified,
+                    a.fast_ops,
+                    a.fallback_ops,
+                    a.trivial_ops
+                ),
+                (
+                    b.steps,
+                    b.group_ops(),
+                    b.walk_ops,
+                    b.cantor_mul,
+                    b.cantor_inv,
+                    b.native,
+                    b.compares,
+                    b.recovered,
+                    b.certified,
+                    b.fast_ops,
+                    b.fallback_ops,
+                    b.trivial_ops
+                ),
+                "genus {g}: rho default path"
+            );
+            let prm = IcParams {
+                arm: Arm::DoubleLp,
+                nb: fb_size_2lp(inst.p, inst.genus, 2.0),
+                seed: 5,
+                max_trials: 2_000_000,
+                restart: RESTART,
+                prefilter: true,
+                verify_relations: false,
+                sge: None,
+            };
+            let x = run_ic_ext_bounded(&inst, prm, IcExt::default(), None, None);
+            let y = run_ic_ext_law(&inst, prm, IcExt::default(), None, None, GroupLaw::Cantor);
+            assert_eq!(x.group_law, GroupLaw::Cantor);
+            assert_eq!(
+                (
+                    x.trials,
+                    x.relations,
+                    x.recovered,
+                    x.cantor_mul,
+                    x.cantor_inv,
+                    x.rel.mul,
+                    x.la.mul,
+                    x.group_ops(),
+                    x.fast_ops,
+                    x.fallback_ops
+                ),
+                (
+                    y.trials,
+                    y.relations,
+                    y.recovered,
+                    y.cantor_mul,
+                    y.cantor_inv,
+                    y.rel.mul,
+                    y.la.mul,
+                    y.group_ops(),
+                    y.fast_ops,
+                    y.fallback_ops
+                ),
+                "genus {g}: ic default path"
+            );
+        }
     }
 
     #[test]
