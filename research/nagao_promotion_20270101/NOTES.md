@@ -63,3 +63,34 @@ retracted in place.
 - Nothing here changes row 8's verdict, which remains UNRESOLVED on one cell.
 - Raising `MAX_GENUS` is not attempted. It touches fixed-size arrays across the genus ladder and
   belongs in its own change, with its own controls.
+
+## 6. Verification status in this container: blocked, with evidence
+
+The module carries seven identity controls (`src/cryptanalysis/genus_ladder_nagao.rs`, `mod
+tests`), including equality with `JCurve::cantor` on random generic pairs at every genus the
+crate accepts, on the identity element, and on degenerate inputs where `deg u` falls below the
+genus. **None of them has been seen to pass in this container.** `cargo test --lib` builds the
+whole `crypto` crate as one test binary, and every attempt was killed by the kernel:
+
+```
+Memory cgroup out of memory: Killed process 22768 (rustc) total-vm:17884624kB, anon-rss:13895940kB
+Memory cgroup out of memory: Killed process  9453 (rustc) total-vm:20225036kB, anon-rss:13884936kB
+```
+
+Three attempts: `--release` with default parallelism, debug with `-j1`, and debug with `-j1` and
+debug info off. All OOM at roughly 13.9 GB resident against this container's limit; the third
+also drove the volume to 2.6 GB free. `cargo check --lib` succeeds, so the code compiles — what
+cannot be built here is the test harness.
+
+This is the same limit `research/rho_audit_row8_20261231` recorded. It is an environment
+constraint, not evidence about the law: the study's own equality evidence (960,000 random pairs,
+1,344 degenerate cases) came from a study-local binary with a much smaller link.
+
+Consequences, stated rather than glossed:
+
+- the promotion's correctness rests on the study's equality evidence plus `cargo check`, not on
+  a test run observed here;
+- `examples/nagao_g5_cost_20270101.rs` is **written but unrun**, so there is still no measured g5
+  factor, and section 3's gap stays open;
+- the route for both is the repository's sanctioned one for heavy work (AGENTS.md §9a,
+  `isolab-eks` on EKS), or any host that can link this crate's test binary.
