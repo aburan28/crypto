@@ -17,8 +17,8 @@
 
 use std::time::Instant;
 
-use crypto::cryptanalysis::ffd_fp::{first_fall_profile, null_control, FallProfile};
-use crypto::cryptanalysis::pdp_split_fp::{
+use crypto_lib::cryptanalysis::ffd_fp::{first_fall_profile, null_control, FallProfile};
+use crypto_lib::cryptanalysis::pdp_split_fp::{
     build_split_system, measure_arm, random_slices, Curve,
 };
 
