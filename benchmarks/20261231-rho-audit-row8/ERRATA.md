@@ -21,10 +21,17 @@ Its summary says **"Row 8 is ROBUST at every at-risk cell but g6 p31"** and quot
 
 ## `benchmarks/records/20261231T0226Z-rho-audit-row8-phase2-nagao.json` (closed 02:55:45Z)
 
-Its summary is substantially correct. Two corrections [pcc:unverified]: the factor range is
-quoted as 1.06-1.87 where the genus 6-10 range reported in `RESULTS.md` is 1.28-1.87, and the
-g3 p31 anchor factor is overstated by 1.0% through mismatched denominators (`ADDENDUM.md`
-§20). Neither moves a verdict; g3 p31 is an anchor cell, not an at-risk cell.
+Its summary is substantially correct. One correction [pcc:unverified]: the g3 p31 anchor factor
+is overstated by 1.0% through mismatched denominators (`ADDENDUM.md` §20). It does not move a
+verdict; g3 p31 is an anchor cell, not an at-risk cell.
+
+**Retraction within this errata (2027-01-01).** An earlier revision of this file asserted a second
+correction: that the record's factor range "is quoted as 1.06-1.87 where the genus 6-10 range
+reported in `RESULTS.md` is 1.28-1.87". That was wrong, and the record was right. `RESULTS.md` §11
+reports a measured factor at every g = 6-10 cell from **1.060** (g10 p11) to **1.866** (g6 p211),
+and §13 summarises it as 1.06x-1.87x. The 1.28 lower end is the lowest *at-risk* cell (g8 p17,
+§5), not the law's measured range. [pcc:unverified] The error was the lead session's, propagated
+from its own summaries into this errata; no measured number changed.
 
 ## Where the current conclusions are
 
