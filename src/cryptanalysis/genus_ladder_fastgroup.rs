@@ -167,6 +167,13 @@ impl FastJ {
         })
     }
 
+    /// Whether this law can be built at `genus`: genus 3 and 4 only, the two
+    /// genera its explicit formulas are written for.  The genus-generic
+    /// [`NagaoJ`](super::genus_ladder_nagao::NagaoJ) covers the rest.
+    pub fn supports_genus(genus: u32) -> bool {
+        genus == 3 || genus == 4
+    }
+
     /// The reference curve (Cantor), for comparison and for the fallback.
     pub fn curve(&self) -> &JCurve {
         &self.curve

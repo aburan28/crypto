@@ -1,0 +1,185 @@
+{
+  "branch": "claude/rho-audit-row8-20261231",
+  "closed_utc": "2026-12-31T02:55:45+00:00",
+  "commands": [
+    {
+      "argv": [
+        "research/rho_audit_row8_20261231/launch_phase2.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-31T02:37:50+00:00",
+      "wall_s": 743.87
+    }
+  ],
+  "commit": "e38f77772e7a9684cab4359e4df0d6f99e3f2798",
+  "commit_dirty": true,
+  "created_utc": "2026-12-31T02:26:15+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261231-rho-audit-row8"
+  ],
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpus_online": 4,
+    "hostname": "vm",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+  },
+  "id": "20261231T0226Z-rho-audit-row8-phase2-nagao",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 3,
+      "name": "nagao_fpm1_per_group_op_g6_p31",
+      "note": "FPM_1 = mul + 10 inv, fallback included; Cantor 1079.4 on the identical walk",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 701.8
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 3,
+      "name": "nagao_fpm1_per_group_op_g8_p17",
+      "note": "FPM_1; Cantor 2082.1 on the identical walk",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 1623.1
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 3,
+      "name": "nagao_fpm1_per_group_op_g10_p11",
+      "note": "FPM_1; Cantor 3501.8 on the identical walk",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 3304.8
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_factor_g6_p31",
+      "note": "Cantor FPM_1 / NagaoJ FPM_1; the cell needs 4.45 to reach its matched rho; phase-1 bound 4.51",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.538
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_factor_g8_p17",
+      "note": "Cantor / NagaoJ; the cell needs 4.97; phase-1 bound 4.84",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.283
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_factor_g7_p31",
+      "note": "Cantor / NagaoJ; the cell needs 10.21; phase-1 bound 4.94",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.547
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_factor_g10_p11",
+      "note": "Cantor / NagaoJ; fallback rate 56 percent at p = 11",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.06
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 3,
+      "name": "measured_factor_g3_p8209_anchor",
+      "note": "Cantor / NagaoJ at the anchor genus; FastJ, the explicit law, gives 2.512 on the same walk (control C3)",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 2.297
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 48,
+      "name": "identity_control_mismatches",
+      "note": "control C1: NagaoJ against JCurve::cantor on 960000 random generic pairs and 1344 degenerate cases; exact divisor equality",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 0.0
+    }
+  ],
+  "problem": "ic:rho-audit-rerun",
+  "raw": [
+    {
+      "bytes": 51499,
+      "path": "research/rho_audit_row8_20261231/nagao.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/96/9684c4e245234edd5ca7ee4dfc8b4f658d7d8968d365998552c3e130fc630919",
+      "sha256": "9684c4e245234edd5ca7ee4dfc8b4f658d7d8968d365998552c3e130fc630919",
+      "uploaded": false
+    },
+    {
+      "bytes": 28876,
+      "path": "research/rho_audit_row8_20261231/analysis_phase2.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a3/a3b48694a06cf3bacb608a78c8243942664392a301d34887df5036e84bfa3be9",
+      "sha256": "a3b48694a06cf3bacb608a78c8243942664392a301d34887df5036e84bfa3be9",
+      "uploaded": false
+    },
+    {
+      "bytes": 19021,
+      "path": "research/rho_audit_row8_20261231/genus_ladder_nagao.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/90/90a4c3c03a8e7893dcdf3895783e7d88740296b8804c7ff0796a3592fb3498a0",
+      "sha256": "90a4c3c03a8e7893dcdf3895783e7d88740296b8804c7ff0796a3592fb3498a0",
+      "uploaded": false
+    },
+    {
+      "bytes": 9594,
+      "path": "research/rho_audit_row8_20261231/row8_nagao.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4f/4fabc5bffc68fbf92ad1b28bbac3e0b51ba1317737c7776469ad2c1bb0488270",
+      "sha256": "4fabc5bffc68fbf92ad1b28bbac3e0b51ba1317737c7776469ad2c1bb0488270",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261231-rho-audit-row8/report.pdf",
+    "png": [],
+    "svg": [
+      "benchmarks/20261231-rho-audit-row8/figure_phase2.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "rho-audit-row8-phase2-nagao",
+  "status": "measured",
+  "summary": "Row 8 phase 2: a genus-generic faster group law (NagaoJ) written, checked exactly equal to Cantor on 960000 random pairs and 1344 degenerate cases, and measured on the same walk. Factor 1.06-1.87 at g = 6-10 against the 4.4x-77x the at-risk cells need: every at-risk cell survives the repricing, and g6 p31 stays UNRESOLVED only through phase 1's accounting bound. [pcc:unverified]",
+  "validation": null
+}

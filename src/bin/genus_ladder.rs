@@ -9,7 +9,7 @@
 //!     [--arms AaCcR] [--cc 2.0] [--max-h 64] [--threads 4] [--rho-cap 3e7]
 //!     [--seed-search 600] [--order-method enumerate|bsgs1|bsgs2] [--max-trials 5e7] [--smith] [--smith-census N]
 //!     [--quartic] [--quartic-alg] [--qc 3.0] [--restart-sqrt] [--sge W,F]... --out FILE.jsonl
-//!     [--group-law cantor|fast]
+//!     [--group-law cantor|fast|nagao|auto]
 //! ```
 //!
 //! Arms: `A` full base, `a` full base with the parity prefilter, `C` double
@@ -67,11 +67,20 @@ struct Cfg {
     /// the hyperelliptic cells of `p` (to re-run admitted instances of an
     /// earlier study without its seed search).  Same admission path.
     curve_seeds: std::collections::HashMap<u64, Vec<u64>>,
-    /// `--group-law cantor|fast`: the group law of the rho walk and of the
-    /// index-calculus relation walk (`gl::GroupLaw`).  `fast` routes both
-    /// through `FastJ` at genus 3 and 4, with a Cantor fallback on degenerate
-    /// inputs; results and step counts are unchanged, only the tallied field
-    /// work.  research/rho_audit_rerun_B_20261229.
+    /// `--group-law cantor|fast|nagao|auto`: the group law of the rho walk
+    /// and of the index-calculus relation walk (`gl::GroupLaw`).  `cantor`
+    /// (the default) is the frozen instrument, count for count.  `fast`
+    /// routes both through `FastJ`, genus 3 and 4 only
+    /// (research/rho_audit_rerun_B_20261229).  `nagao` routes both through
+    /// the genus-generic `NagaoJ` at every genus
+    /// (research/rho_audit_row8_20261231).  `auto` takes `FastJ` at genus 3
+    /// and 4, where its explicit formulas are the faster of the two, and
+    /// `NagaoJ` at every other genus, so it is never slower than `fast`.
+    /// Each law falls back to Cantor on degenerate inputs and is a silent,
+    /// recorded no-op at a genus it does not support; results and step counts
+    /// are unchanged either way, only the tallied field work.  The emitted
+    /// `group_law` field names the law that actually ran, so `auto` is
+    /// recorded as `fast` or `nagao`, and a no-op as `cantor`.
     group_law: gl::GroupLaw,
     /// Targets per admitted curve (`--targets`, default 1: the frozen grid).
     targets: u64,

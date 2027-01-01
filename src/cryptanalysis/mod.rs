@@ -252,6 +252,7 @@ pub mod fp_gemm;
 pub mod genus_ladder;
 pub mod genus_ladder_fastgroup;
 pub mod genus_ladder_harvest;
+pub mod genus_ladder_nagao;
 pub mod genus_ladder_sieve;
 pub mod hec_dlp;
 mod hec_two_large_prime_graph;

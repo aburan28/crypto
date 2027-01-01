@@ -1,0 +1,42 @@
+{
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study": "research/rho_audit_row8_20261231",
+  "phase": "phase 1 - Cantor field-work breakdown and the bound",
+  "frozen_before_measurement": true,
+  "logical_streams": [
+    {
+      "key": "curve",
+      "what": "the hyperelliptic model y^2 = f(x)",
+      "generator": "gl::random_f(p, genus, curve_seed), SplitMix64 on curve_seed * 0x9E3779B97F4A7C15 ^ p ^ (genus << 48)",
+      "panel": [3, 13, 64],
+      "admission": "the first seed at or above the base value for which JCurve::new (resp. FastJ::new) accepts; the admitted seed is recorded in every output row as curve_seed",
+      "note": "3, 13 and 64 are the curve seeds that row 8's own run admitted at g = 7, p = 31 (P1/main/g7_p31_cDER.jsonl), reused here so the provenance control IC2 compares like with like"
+    },
+    {
+      "key": "divisor_table",
+      "what": "the 32 fixed random divisors of the r-adding walk and the start divisor",
+      "generator": "JCurve::random_divisor on a SplitMix64 state seeded 0xA5A50000 ^ curve_seed",
+      "note": "the table is drawn before the start divisor; the order of draws is part of the stream"
+    },
+    {
+      "key": "walk_index",
+      "what": "which table entry each step adds",
+      "generator": "mix64(JCurve::key_of(current)) mod 32",
+      "note": "deterministic in the walk state, so the Cantor arm and the FastJ arm of one (g, p, curve_seed) take the identical sequence of group operations"
+    }
+  ],
+  "not_in_any_stream_key": [
+    "the arm (Cantor or FastJ): paired by construction on the identical walk",
+    "the mix (walk_add or double): both are run on the same curve, each from its own start divisor drawn after the table"
+  ],
+  "grid": {
+    "6": [31, 53, 101, 211],
+    "7": [17, 31, 53],
+    "8": [11, 17, 31],
+    "10": [11, 13],
+    "3_anchor": [31, 8209],
+    "4_check": [31, 8209]
+  },
+  "ops_per_curve_per_mix": 20000,
+  "replication": "3 curves per cell; no run is dropped after seeing its outcome"
+}
